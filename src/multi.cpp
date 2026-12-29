@@ -9,11 +9,7 @@
 
 #define	TRAITERCV(op) {if((idTo!=MulticastID)&&(!bDedicated||(idTo!=SpectatorID))&&(To!=FindLocalPlayer())) {M=-1;op}}
 
-#ifndef DX3
 extern	LPDIRECTPLAY4A	lpDP;
-#else
-extern	LPDIRECTPLAY3A	lpDP;
-#endif
 
 extern	HWND	hWndWin;
 extern	struct	Blast	Blasts[MAX_PLAYERS][TOT_BLAST];
@@ -1980,22 +1976,14 @@ void SendID(DPID idFrom,DPID idTo,LPVOID lpData,DWORD dwSize)
 
 	if(bGarNeeded)
 	{
-#ifndef DX3
 		if(Gar)
 			hr=lpDP->SendEx(idFrom,idTo,  gAsync? DPSEND_ASYNC|DPSEND_GUARANTEED|DPSEND_NOSENDCOMPLETEMSG:DPSEND_GUARANTEED,  lpData,  dwSize,   gPrio?dwPriority:0,     0,   0,   0);
 		else
 			hr=lpDP->SendEx(idFrom,idTo,  nAsync? DPSEND_ASYNC|DPSEND_NOSENDCOMPLETEMSG:0 ,  lpData,  dwSize,   nPrio?dwPriority:0,     0,   0,   0);
-#else
-		if(Gar)
-			hr=lpDP->Send(idFrom,idTo,  DPSEND_GUARANTEED,  lpData,  dwSize);
-		else
-			hr=lpDP->Send(idFrom,idTo,  0,  lpData,  dwSize);
-#endif
 	}
 	else
 	{
 		NbSends++;
-#ifndef DX3
 		DWORD messcount,octcount;
 		messcount=octcount=0;
 		hr=lpDP->GetMessageQueue(0,0,DPMESSAGEQUEUE_SEND,&messcount,&octcount);
@@ -2005,9 +1993,6 @@ void SendID(DPID idFrom,DPID idTo,LPVOID lpData,DWORD dwSize)
 			OutFile("No send (saturation)");
 		if(messcount>AVERAGE_SENDMSG)
 			Overruns++;
-#else
-		hr=lpDP->Send(idFrom,idTo,  0, lpData,  dwSize);
-#endif
 	}
 
 	if((hr!=DP_OK)&&(hr!=DPERR_PENDING))
@@ -2110,9 +2095,7 @@ void UpdateRemoteData(int Num)
 	Remote.Team=Bombers[Num].Team;
 	Remote.cl_id=cl_id;
 	lpDP->SetPlayerData(BCtrl[Num].dpid,&Remote,sizeof(struct RemotePlayerData),DPSET_GUARANTEED|DPSET_REMOTE);
-#ifndef DX3
 	SendLobbyScores(Num);
-#endif
 	return;
 }
 /*
@@ -2199,7 +2182,6 @@ void ChatMessage(int From,int To,char* text,BOOL bEcho)
 		}
 	}
 
-#ifndef DX3
 	DPCHAT dpc;
 	dpc.dwSize=sizeof(DPCHAT);
 	dpc.dwFlags=0;
@@ -2229,9 +2211,6 @@ void ChatMessage(int From,int To,char* text,BOOL bEcho)
 			idFrom=BCtrl[From].dpid;
 			lpDP->SendChatMessage(idFrom,idTo,0,&dpc);
 		}
-#else
-		SendGameMessage(From,To,MSG_CHAT,(int)text,0,0,0);
-#endif
 	return;
 }
 

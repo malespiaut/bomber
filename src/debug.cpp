@@ -13,11 +13,7 @@ extern	char	szWorkingDirectory[MAX_PATH];
 const DWORD	MAX_CONSOLE_TEXT=30000;
 BOOL	bOut;
 char	szCDir[MAX_PATH];
-#ifndef DX3
 extern LPDIRECTDRAW4	 		lpDD;
-#else
-extern LPDIRECTDRAW2	 		lpDD;
-#endif
 extern	BOOL	bConsole;
 
 char* strtoupper(char* String)
@@ -305,9 +301,6 @@ void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 	FlipToGDI();
 	MessageBox(hWndWin,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
 
-#ifdef DX3
-	lpDD->RestoreDisplayMode();
-#endif
 	ShowWindow(hWndWin,SW_HIDE);
 	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);

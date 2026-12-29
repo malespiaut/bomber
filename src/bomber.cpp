@@ -175,7 +175,6 @@ DWORD	RefreshRate;
 
 //DPID grp;
 
-#ifdef DX7
 DWORD	Buffer_pagelock_cnt;
 DWORD	Sprites_pagelock_cnt;
 
@@ -191,35 +190,6 @@ LPDIRECTDRAWSURFACE7	lpDDSScore;
 LPDIRECTPLAY4A			lpDP;
 LPDIRECTPLAYLOBBY3A		lpDPL;
 
-#elif defined(DX5)
-DWORD	Buffer_pagelock_cnt;
-DWORD	Sprites_pagelock_cnt;
-
-LPDIRECTDRAWCOLORCONTROL lpDDCC;
-LPDIRECTINPUT2			lpDI;
-LPDIRECTINPUTDEVICE		lpDIDevice;
-LPDIRECTDRAW4	 		lpDD;
-LPDIRECTDRAWSURFACE4	lpDDSPrimary;
-LPDIRECTDRAWSURFACE4	lpDDSBack;
-LPDIRECTDRAWSURFACE4	lpDDSBuffer;
-LPDIRECTDRAWSURFACE4	lpDDSprites;
-LPDIRECTDRAWSURFACE4	lpDDSScore;
-LPDIRECTPLAY4A			lpDP;
-LPDIRECTPLAYLOBBY3A		lpDPL;
-
-#else
-
-LPDIRECTINPUT			lpDI;
-LPDIRECTINPUTDEVICE		lpDIDevice;
-
-LPDIRECTDRAW2	 		lpDD;
-LPDIRECTDRAWSURFACE		lpDDSPrimary;
-LPDIRECTDRAWSURFACE		lpDDSBack;
-LPDIRECTDRAWSURFACE		lpDDSBuffer;
-LPDIRECTDRAWSURFACE		lpDDSprites;
-LPDIRECTDRAWSURFACE		lpDDSScore;
-LPDIRECTPLAY3A			lpDP;
-#endif
 
 int		AffScoreX;
 BOOL	bScoreRedraw;
@@ -267,11 +237,9 @@ DWORD dwPlayingSession;
 BOOL LastCAO;
 BOOL bConsole;
 
-#ifndef DX3
 DWORD LastLobbyCheck;
 GUID PlayerGUID;
 BOOL bSendLobbyMessages;
-#endif
 
 int APIENTRY WinMain(HINSTANCE hInstance,
 					 HINSTANCE hPrevInstance,
@@ -543,13 +511,10 @@ void GereMulti()
 	if ((M==MSG_RESET)||bReset)
 		ResetAll();
 
-#ifndef DX3
 	GereLobby();
-#endif
 	return;
 }
 
-#ifndef DX3
 void GereLobby(void)
 {
 	if(lpDPL==NULL)
@@ -611,7 +576,6 @@ void SendLobbyScores(DWORD Num)
 	}
 	return;
 }
-#endif
 
 void GameLoop()
 {
@@ -1256,7 +1220,6 @@ BOOL InitStartup(const char* lpCmdLine)
 			return FALSE;;
 
 	Temporize();
-#ifndef DX3
 	if(strstr(szCmdLine,"-REGISTER"))
 	{
 		CoCreateInstance(CLSID_DirectPlayLobby,NULL,CLSCTX_INPROC_SERVER,IID_IDirectPlayLobby3A,(void**)&lpDPL);
@@ -1283,7 +1246,6 @@ BOOL InitStartup(const char* lpCmdLine)
 			if(lpDPL)
 				int hr=lpDPL->UnregisterApplication(0,BOMBER_GUID);
 		}
-#endif
 
 	dwLastNumPlayers=2;
 	dwLastNetNumPlayers=1;
@@ -1800,7 +1762,6 @@ int InitDemoSession()
 return 1;
 }
 
-#ifndef DX3
 int InitLobbySession(DPLCONNECTION* conn)
 {
 	int hr,r,Me;
@@ -2019,7 +1980,6 @@ int InitLobbySession(DPLCONNECTION* conn)
 	bSendLobbyMessages=FALSE;
 	return 1;
 }
-#endif
 
 int InitGameSession(void)
 {
@@ -2045,7 +2005,6 @@ int InitGameSession(void)
 		txtMsg[i].Valide=0;
 	cl_id=rand();
 
-#ifndef DX3
 	DWORD dwCSSize=0;
 	char *connSettings;
 
@@ -2075,7 +2034,6 @@ int InitGameSession(void)
 		else
 			SAFE_RELEASE(lpDPL);
 	}
-#endif
 /*
 	FILE* FC=NULL;
 	if(strstr(szCmdLine,"-DEDTCP"))
@@ -2096,13 +2054,8 @@ int InitGameSession(void)
 
 		if(lpDP==NULL)
 		{
-#ifndef DX3
 			CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER,
 							 IID_IDirectPlay4A, (LPVOID*)&lpDP);
-#else
-			CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
-							 IID_IDirectPlay3A, (LPVOID*)&lpDP);
-#endif
 		}
 
 		if(lpDP==NULL)
@@ -2421,13 +2374,8 @@ void InitDInput(void)
 {
 	if(Settings.USEDINPUT)
 	{
-#ifndef DX3
 		CoCreateInstance(CLSID_DirectInput,
 			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput2, (void**)&lpDI);
-#else
-		CoCreateInstance(CLSID_DirectInput,
-			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput, (void**)&lpDI);
-#endif
 		if(lpDI==0) ErrorMsg(LSZ_DI_FAILED,LSZ_DI_INIT);
 
 		if(lpDI->Initialize(hInst,DIRECTINPUT_VERSION)!=DI_OK) 
@@ -2459,7 +2407,6 @@ BOOL CALLBACK DIEnumDeviceObjectsProc(
 */
 BOOL TestColorControl()
 {
-#ifndef DX3
 	int hr;
 	DDCAPS HALCaps,HELCaps;
 	HALCaps.dwSize=HELCaps.dwSize=sizeof(DDCAPS);
@@ -2473,9 +2420,6 @@ BOOL TestColorControl()
 	else
 		return FALSE;
 	return FALSE;
-#else
-	return FALSE;
-#endif
 }
 
 void GetDisplayModes(void)
@@ -2483,13 +2427,8 @@ void GetDisplayModes(void)
 	int hr;
 
 	CreateDDObject();
-#ifndef DX3
 	DDSURFACEDESC2 ddsded;
 	ddsded.dwSize=sizeof(DDSURFACEDESC2);
-#else
-	DDSURFACEDESC ddsded;
-	ddsded.dwSize=sizeof(DDSURFACEDESC);
-#endif
 	ddsded.dwFlags=DDSD_WIDTH|DDSD_HEIGHT;
 	ddsded.dwWidth=640;
 	ddsded.dwHeight=480;
@@ -2520,13 +2459,8 @@ void SetDefaultModes(void)
 	return;
 }
 
-#ifndef DX3
 HRESULT WINAPI EnumsModesCallback(LPDDSURFACEDESC2 lpDDSurfaceDesc,
 								  LPVOID lpContext)
-#else
-HRESULT WINAPI EnumsModesCallback(LPDDSURFACEDESC lpDDSurfaceDesc,
-								  LPVOID lpContext)
-#endif
 {
 	if(NumModes<MAX_VIDMODES)
 	{
@@ -2551,16 +2485,8 @@ void CreateDDObject()
 {
 	if(lpDD!=0)
 		return;
-#ifdef DX7
 	CoCreateInstance(CLSID_DirectDraw,
 		NULL, CLSCTX_INPROC_SERVER, IID_IDirectDraw7, (void**)&lpDD);
-#elif defined DX5
-	CoCreateInstance(CLSID_DirectDraw,
-		NULL, CLSCTX_INPROC_SERVER, IID_IDirectDraw4, (void**)&lpDD);
-#else
-	CoCreateInstance(CLSID_DirectDraw,
-		NULL, CLSCTX_INPROC_SERVER, IID_IDirectDraw2, (void**)&lpDD);
-#endif
 	if(lpDD==0) ErrorMsg(LSZ_DD_FAILED,LSZ_DD_INIT);
 
 	if(strstr(szCmdLine,"-HEL"))
@@ -2582,13 +2508,8 @@ void CreateDDObject()
 
 void InitDDraw()
 {
-#ifndef DX3
 	DDSURFACEDESC2	ddsd;
 	DDSCAPS2		ddscaps;
-#else
-	DDSURFACEDESC	ddsd;
-	DDSCAPS			ddscaps;
-#endif
 	int hr;
 
 	CreateDDObject();
@@ -2733,7 +2654,6 @@ void InitDDraw()
 	}
 	DDSetColorKey(lpDDSBack,RGB(255,0,255));
 
-#ifndef DX3
 	lpDDSprites->PageLock(0);
 	lpDDSBuffer->PageLock(0);
 	Buffer_pagelock_cnt=Sprites_pagelock_cnt=1;
@@ -2755,7 +2675,6 @@ void InitDDraw()
 		else
 			OutFile(LSZ_DD_NOCC);
 	}
-#endif
 
 	AllocScoreSurface();
 	memset(&ddsd,0,sizeof(ddsd));
@@ -2802,11 +2721,7 @@ void AllocScoreSurface(void)
 
 	XperScore=X_PER_SCORE;
 	YperScore=Y_PER_SCORE;
-#ifndef DX3
 	DDSURFACEDESC2 ddsd;
-#else
-	DDSURFACEDESC ddsd;
-#endif
 	HDC hdcb;
 	TEXTMETRIC tm;
 	if(DD_OK==lpDDSBack->GetDC(&hdcb))
@@ -3386,7 +3301,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		if ((0!=HIWORD(wParam))||(WA_INACTIVE==LOWORD(wParam)))
 		{
 			//OutFile("WA_INACTIVATE");
-#ifndef DX3
 			if(lpDDSBuffer&&Buffer_pagelock_cnt)
 			{
 				lpDDSBuffer->PageUnlock(0);
@@ -3397,7 +3311,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 				lpDDSprites->PageUnlock(0);
 				Sprites_pagelock_cnt--;
 			}
-#endif
 			if(!Settings.DBGMODE)
 				SetPause();
 			bCheckRestore=0;
@@ -3441,7 +3354,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		if(bCheckRestore)
 			TryRestoreAll();
 
-#ifndef DX3
 		if(lpDDSBuffer&&(Buffer_pagelock_cnt==0))
 		{
 			lpDDSBuffer->PageLock(0);
@@ -3452,7 +3364,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			lpDDSprites->PageLock(0);
 			Sprites_pagelock_cnt++;
 		}
-#endif
 		break;
 
 
@@ -3490,7 +3401,6 @@ if(lpDDSPrimary!=0)
 	{
 		bCheckRestore=TRUE;
 		int hr;
-#ifndef DX3
 		hr=lpDD->RestoreAllSurfaces();
 		if(hr!=DD_OK)
 			if(Settings.DBGMODE)
@@ -3500,18 +3410,6 @@ if(lpDDSPrimary!=0)
 			}
 			else
 				return;
-#else
-		if(lpDDSBack!=0)
-			hr=lpDDSBack->Restore();
-		if(lpDDSPrimary!=0)
-			hr+=lpDDSPrimary->Restore();
-		if(lpDDSBuffer!=0)
-			hr+=lpDDSBuffer->Restore();
-		if(lpDDSScore!=0)
-			hr+=lpDDSScore->Restore();
-		if(lpDDSprites!=0)
-			hr+=lpDDSprites->Restore();
-#endif
 
 		if((hr!=DD_OK)&&(hr!=DDERR_IMPLICITLYCREATED))
 			if(Settings.DBGMODE)
@@ -3543,7 +3441,6 @@ void TryRestoreAll()
 
 	if(bDedicated)
 		return;
-#ifndef DX3
 	if(lpDD!=0)
 	{
 		HRESULT hr=lpDD->TestCooperativeLevel();
@@ -3569,7 +3466,6 @@ void TryRestoreAll()
 		return;
 	}
 	return;
-#endif
 	RestoreSurfaces();
 	return;
 }
@@ -3679,21 +3575,17 @@ void FinDInput(void)
 
 void FinDDraw(void)
 {
-#ifndef DX3
 	if(lpDDSBuffer!=NULL)
 		lpDDSBuffer->PageUnlock(0);
 	if(lpDDSprites!=NULL)
 		lpDDSprites->PageUnlock(0);
-#endif
 	SAFE_RELEASE(lpDDSBuffer)
 	SAFE_RELEASE(lpDDSprites)
 	SAFE_RELEASE(lpDDSBack)
 	SAFE_RELEASE(lpDDSScore)
 	SAFE_RELEASE(lpDDSPrimary)
 
-#ifndef DX3
 	SAFE_RELEASE(lpDDCC)
-#endif
 
 	ReleaseDDObject();
 
@@ -3706,9 +3598,7 @@ void FinalShutdown(void)
 {
 //	SetSysColors(NumSysColors,SysID,oldSysColors);
 //	CleanUp(0);
-#ifndef DX3
 	SAFE_RELEASE(lpDPL);
-#endif
 	UninitIA();
 	OutFileEx2(LSZ_RUNFOR,TickCount()-StartTime);
 	OutFileLF();
@@ -3719,11 +3609,7 @@ void FinalShutdown(void)
 
 void ClearSurface(const void* vpdds,DWORD color)
 {
-#ifndef DX3
 	LPDIRECTDRAWSURFACE4 pdds=(LPDIRECTDRAWSURFACE4)vpdds;
-#else
-	LPDIRECTDRAWSURFACE2 pdds=(LPDIRECTDRAWSURFACE2)vpdds;
-#endif
 	if(pdds==NULL)
 		return;
 	DDBLTFX ddbltfx;
@@ -5901,13 +5787,8 @@ BOOL CALLBACK DlgProcControls(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_INITDIALOG:
 		TmpC1=TmpC;
-#ifndef DX3
 		CoCreateInstance(CLSID_DirectInput,
 			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput2, (void**)&lpDI);
-#else
-		CoCreateInstance(CLSID_DirectInput,
-			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput, (void**)&lpDI);
-#endif
 		if(lpDI==0) return TRUE;
 
 		if(lpDI->Initialize(GetModuleHandle(0),DIRECTINPUT_VERSION)!=DI_OK)
@@ -6529,13 +6410,8 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		}
 		if(lpDP==NULL)
 		{
-#ifndef DX3
 		CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
 						 IID_IDirectPlay4A, (LPVOID*)&lpDP);
-#else
-		CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
-						 IID_IDirectPlay3A, (LPVOID*)&lpDP);
-#endif
 		}
 
 		if(lpDP==NULL)
@@ -8324,11 +8200,7 @@ void LoadSkin(const char* szSkin)
 
 void LoadSprites(void)
 {
-#ifndef DX3
 		DDSURFACEDESC2 ddsd;
-#else
-		DDSURFACEDESC ddsd;
-#endif
 
 	if(lpDDSprites==0) 
 		return;
@@ -8952,7 +8824,6 @@ BYTE	StartPos[]={
 	return;
 }
 
-#ifndef DX3
 void SetDefaultOptions(struct SETTINGS* pSettings)
 {
 	memset(pSettings,0,sizeof(struct SETTINGS));
@@ -9005,60 +8876,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	SetDefaultTextMessages(&pSettings->TM);
 	return;
 }
-#else
-void SetDefaultOptions(struct SETTINGS* pSettings)
-{
-	memset(pSettings,0,sizeof(struct SETTINGS));
-	pSettings->DBGMODE=FALSE;
-	pSettings->USEDPPROTO=FALSE;
-	pSettings->USEDINPUT=FALSE;
-	pSettings->USEFLIP=FALSE;
-	pSettings->USETBUFFER=FALSE;
-	pSettings->DEBUG=FALSE;
-	pSettings->DUPSBUFF=TRUE;
-	pSettings->SPRVIDEO=TRUE;
-	pSettings->ASYNCENUM=FALSE;
-	pSettings->ENUMEVERY=TRUE;
-	pSettings->Depth=16;
-	pSettings->TEVERY=1000;
-	pSettings->NET_TOUT=2;
-	pSettings->ENABLESON=FALSE;
-	pSettings->HISOUND=FALSE;
-	pSettings->VSYNC=FALSE;
-	pSettings->TELSVR=TRUE;
-	pSettings->TELCLNT=TRUE;
-	pSettings->LOADSKIN=TRUE;
-	pSettings->SHOWPING=FALSE;
-	pSettings->MAPDELAY=0;
-	pSettings->FILE_BLOCK_SIZE=256;
-	pSettings->ALLOWSPECTATORS=TRUE;
-	pSettings->MIGRATEHOST=FALSE;
-	pSettings->Brightness=750;
-	pSettings->Contrast=10000;
-	pSettings->Volume=9300;
-	pSettings->IsIA[0]=FALSE;
-	pSettings->IsIA[1]=FALSE;
-	pSettings->IsIA[2]=FALSE;
-	pSettings->IsIA[3]=FALSE;
-	pSettings->SAVESCORES=TRUE;
-	pSettings->BOMBTCOLOR=TRUE;
-	pSettings->PLAYERTCOLOR=FALSE;
-	pSettings->DEDICATED=ST_NORMAL;
-	strcpy(pSettings->szConfigName,LSZ_DEFAULT);
-	pSettings->szSelMap[0]='\0';
-	pSettings->szSelSkin[0]='\0';
-
-	strcpy(pSettings->Nom[0],LSZ_NAME1);
-	strcpy(pSettings->Nom[1],LSZ_NAME2);
-	strcpy(pSettings->Nom[2],LSZ_NAME3);
-	strcpy(pSettings->Nom[3],LSZ_NAME4);
-	//strcpy(pSettings->NickName,"Surnom");
-	SetDefaultGameOptions(&pSettings->GO);
-	SetDefaultControls(&pSettings->C);
-	SetDefaultTextMessages(&pSettings->TM);
-	return;
-}
-#endif
 
 void SetDefaultControls(struct Controls* pC)
 {
@@ -9132,19 +8949,11 @@ BOOL CheckOSAndDX(void)
 		else
 			OutFile(LSZ_UNKNOWN_WIN);
 
-#ifndef DX3
 	if(DXv<0x600)
 		if(MessageBox(0,LSZ_DX6ORH,LSZ_ATTENTION,MB_YESNO)==IDYES)
 			return TRUE;
 		else
 			return FALSE;
-#else
-	if(DXv<0x300)
-		if(MessageBox(0,LSZ_DX3ORH,LSZ_ATTENTION,MB_YESNO)==IDYES)
-			return TRUE;
-		else
-			return FALSE;
-#endif
 
 	return TRUE;
 }

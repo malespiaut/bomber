@@ -7,11 +7,6 @@
 #undef IDIRECTPLAY2_OR_GREATER
 #define IDIRECTPLAY2_OR_GREATER
 
-#undef DX7
-#undef DX5
-#undef DX3
-#define DX7
-
 #undef min
 #undef max
 #define min(a,b) (((a)<(b))?(a):(b))
@@ -126,15 +121,9 @@ const int BS_DEDICATED=1<<3;
 #undef DIRECTINPUT_VERSION
 #undef DIRECTSOUND_VERSION
 #undef DIRECTDRAW_VERSION
-#ifndef DX3
 #define DIRECTINPUT_VERSION 0x0500
 #define DIRECTSOUND_VERSION 0x0500
 #define DIRECTDRAW_VERSION 0x0500
-#else
-#define DIRECTINPUT_VERSION 0x0300
-#define DIRECTSOUND_VERSION 0x0300
-#define DIRECTDRAW_VERSION 0x0300
-#endif
 
 #include <windows.h>
 #include <cstdio>

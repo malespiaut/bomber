@@ -2,29 +2,13 @@
 #include <ddraw.h>
 #include "ddutil.h"
 
-#ifdef DX7
 extern "C" IDirectDrawSurface7*
 DDLoadBitmap(IDirectDraw7* pdd, LPCSTR szBitmap, int dx, int dy)
-#elif defined DX5
-extern "C" IDirectDrawSurface4*
-DDLoadBitmap(IDirectDraw4* pdd, LPCSTR szBitmap, int dx, int dy)
-#else
-extern "C" IDirectDrawSurface*
-DDLoadBitmap(IDirectDraw2* pdd, LPCSTR szBitmap, int dx, int dy)
-#endif
 {
     HBITMAP                 hbm;
     BITMAP                  bm;
-#ifdef DX7
     DDSURFACEDESC2          ddsd;
     IDirectDrawSurface7    *pdds;
-#elif defined DX5
-    DDSURFACEDESC2          ddsd;
-    IDirectDrawSurface4    *pdds;
-#else
-    DDSURFACEDESC	        ddsd;
-    IDirectDrawSurface     *pdds;
-#endif
 
     hbm = (HBITMAP) LoadImage(GetModuleHandle(NULL), szBitmap, IMAGE_BITMAP, dx,
                               dy, LR_CREATEDIBSECTION);
@@ -48,16 +32,8 @@ DDLoadBitmap(IDirectDraw2* pdd, LPCSTR szBitmap, int dx, int dy)
     return pdds;
 }
 
-#ifdef DX7
 HRESULT
 DDReLoadBitmap(IDirectDrawSurface7* pdds, LPCSTR szBitmap)
-#elif defined DX5
-HRESULT
-DDReLoadBitmap(IDirectDrawSurface4* pdds, LPCSTR szBitmap)
-#else
-HRESULT
-DDReLoadBitmap(IDirectDrawSurface* pdds, LPCSTR szBitmap)
-#endif
 {
     HBITMAP                 hbm;
     HRESULT                 hr;
@@ -75,28 +51,14 @@ DDReLoadBitmap(IDirectDrawSurface* pdds, LPCSTR szBitmap)
     return hr;
 }
 
-#ifdef DX7
 extern "C" HRESULT
 DDCopyBitmap(IDirectDrawSurface7* pdds, HBITMAP hbm, int x, int y,
              int dx, int dy)
-#elif defined DX5
-extern "C" HRESULT
-DDCopyBitmap(IDirectDrawSurface4* pdds, HBITMAP hbm, int x, int y,
-             int dx, int dy)
-#else
-extern "C" HRESULT
-DDCopyBitmap(IDirectDrawSurface* pdds, HBITMAP hbm, int x, int y,
-             int dx, int dy)
-#endif
 {
     HDC                     hdcImage;
     HDC                     hdc;
     BITMAP                  bm;
-#ifndef DX3
     DDSURFACEDESC2          ddsd;
-#else
-    DDSURFACEDESC           ddsd;
-#endif
     HRESULT                 hr;
 
     if (hbm == NULL || pdds == NULL)
@@ -125,25 +87,13 @@ DDCopyBitmap(IDirectDrawSurface* pdds, HBITMAP hbm, int x, int y,
     return hr;
 }
 
-#ifdef DX7
 extern "C" DWORD
 DDColorMatch(IDirectDrawSurface7* pdds, COLORREF rgb)
-#elif defined DX5
-extern "C" DWORD
-DDColorMatch(IDirectDrawSurface4* pdds, COLORREF rgb)
-#else
-extern "C" DWORD
-DDColorMatch(IDirectDrawSurface* pdds, COLORREF rgb)
-#endif
 {
     COLORREF                rgbT;
     HDC                     hdc;
     DWORD                   dw=CLR_INVALID;
-#ifndef DX3
     DDSURFACEDESC2          ddsd;
-#else
-    DDSURFACEDESC           ddsd;
-#endif
     HRESULT                 hres;
 
     if ((rgb!=CLR_INVALID)&&(pdds->GetDC(&hdc)==DD_OK))
@@ -171,16 +121,8 @@ DDColorMatch(IDirectDrawSurface* pdds, COLORREF rgb)
     return dw;
 }
 
-#ifdef DX7
 extern "C" HRESULT
 DDSetColorKey(IDirectDrawSurface7* pdds, COLORREF rgb)
-#elif defined DX5
-extern "C" HRESULT
-DDSetColorKey(IDirectDrawSurface4* pdds, COLORREF rgb)
-#else
-extern "C" HRESULT
-DDSetColorKey(IDirectDrawSurface* pdds, COLORREF rgb)
-#endif
 {
     DDCOLORKEY ddck;
 

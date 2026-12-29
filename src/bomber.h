@@ -2,11 +2,9 @@
 #define _BOMBER_H_
 #define MAKE_VER(o1,o2,o3,o4) ((DWORD)(((o1&255)<<24)|((o2&255)<<16)|((o3&255)<<8)|(o4&255)))
 
-#ifndef DX3
 int InitLobbySession(DPLCONNECTION*);
 void GereLobby(void);
 void SendLobbyScores(DWORD);
-#endif
 DWORD FileCRC(FILE*);
 DWORD MemoryCRC(BYTE*,DWORD);
 void ConsoleExecute(const char*);
