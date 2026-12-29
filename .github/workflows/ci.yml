@@ -31,11 +31,25 @@ jobs:
           tar xf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
 
+      - name: Cache Wine packages
+        uses: actions/cache@v6
+        with:
+          path: ~/debs
+          key: wine-ubuntu-24.04-${{ hashFiles('.github/workflows/ci.yml') }}
+
+      # The package server is sometimes very slow: give up and resume.
       - name: Install Wine
         run: |
+          mkdir -p ~/debs/partial
           sudo dpkg --add-architecture i386
-          sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends wine wine32:i386 xvfb xauth
+          install="apt-get install -qy --no-install-recommends -o Dir::Cache::archives=$HOME/debs wine wine32:i386 xvfb xauth"
+          for try in 1 2 3 4; do
+            sudo timeout 120 apt-get update -q && sudo timeout 240 $install --download-only && break
+          done
+          sudo $install
+          sudo apt-get autoclean -q -o Dir::Cache::archives="$HOME/debs"
+          sudo rm -rf ~/debs/partial ~/debs/lock
+          sudo chown -R "$USER" ~/debs
 
       - name: Build
         run: |
