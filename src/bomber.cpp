@@ -3646,101 +3646,11 @@ void InitBlocs(int NBl)
 				else
 					Blocs[i][j].Type=TILE_FLOOR;
 
-				Blocs[i][j].FloorPicture=GetTypeSol(i,j);
 				Blocs[i][j].Blocked=0;
 			}
 
-	SetAllBlocsSol();
+	SetFloorPictures(TheGame);
 	return;
-}
-
-void SetAllBlocsSol(void)
-{
-	for(i=0;i<20;i++)
-		for(j=0;j<15;j++)
-			if(Blocs[i][j].Type!=TILE_WALL)
-				Blocs[i][j].FloorPicture=GetTypeSol(i,j);
-	return;
-}
-
-int GetTypeSol(int t1,int t2)
-{
-	BYTE b0,b1,b2,b3;
-	BYTE index;
-	int convert[]={
-		15, //0
-		12, //1
-		13, //2
-		3,  //3
-		14, //4
-		5,  //5
-		0,  //6
-		9,  //7
-		11, //8
-		2,  //9
-		4,  //10
-		8,  //11
-		1,  //12
-		10, //13
-		7,  //14
-		6   //15
-	};
-
-	//Sens des aiguilles d'une montre
-	if(t2==0)
-		b0=0;
-	else
-		b0=Blocs[t1][t2-1].Type!=TILE_WALL?1:0;
-
-	if(t1==19)
-		b1=0;
-	else
-		b1=Blocs[t1+1][t2].Type!=TILE_WALL?1:0;
-
-	if(t2==14)
-		b2=0;
-	else
-		b2=Blocs[t1][t2+1].Type!=TILE_WALL?1:0;
-
-	if(t1==0)
-		b3=0;
-	else
-		b3=Blocs[t1-1][t2].Type!=TILE_WALL?1:0;
-
-	index=(b3<<3)|(b2<<2)|(b1<<1)|b0;
-	return convert[index];
-
-	/*
-	if((t1==0)&&(t2==0))
-		v=0;
-	else
-	if((t1==19)&&(t2==0))
-		v=1;
-	else
-	if((t1==19)&&(t2==14))
-		v=2;
-	else
-	if((t1==0)&&(t2==14))
-		v=3;
-	else
-	if(t1&1)
-		v=4;
-	else
-	if((t2==0)&&!(t1&1))
-		v=7;
-	else
-	if((t2==14)&&!(t1&1))
-		v=8;
-	else
-	if(t2&1)
-		v=5;
-	else
-	if((t1==0)&&!(t2&1))
-		v=9;
-	else
-		v=6;
-	return v;
-	*/
 }
 
 void GetKeys(int Num)
@@ -3997,7 +3907,7 @@ void ExtrapoleBomber(int Num,float a,float b)
 if (a)
 {
 	k=(int)_copysign(1.,a);
-	if ((EstBloque(i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
+	if ((IsBlocked(TheGame,i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
 	{
 		if(int(lrintf(Bombers[Num].Y))!=j*32+16)
 		{
@@ -4014,7 +3924,7 @@ if (a)
 if (b)
 {
 	k=(int)_copysign(1.,b);
-	if ((EstBloque(i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
+	if ((IsBlocked(TheGame,i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
 	{
 		if(int(lrintf(Bombers[Num].X))!=i*32+16)
 		{
@@ -4084,10 +3994,10 @@ void DeplaceBomber(int Num,float a,float b)
 
 	if((a!=0)&&(b!=0))
 	{
-		if(LastXDir[Bombers[Num].CmdCtrl]&&!EstBloque(i+(int)_copysign(1.,a),j))
+		if(LastXDir[Bombers[Num].CmdCtrl]&&!IsBlocked(TheGame,i+(int)_copysign(1.,a),j))
 			b=0;
 		else
-		if(LastYDir[Bombers[Num].CmdCtrl]&&!EstBloque(i,j+(int)_copysign(1.,b)))
+		if(LastYDir[Bombers[Num].CmdCtrl]&&!IsBlocked(TheGame,i,j+(int)_copysign(1.,b)))
 			a=0;
 	}
 
@@ -4148,7 +4058,7 @@ void DeplaceBomber(int Num,float a,float b)
 	{
 		k=(int)_copysign(1.,a);
 		Ecart=(float)j*32+16-Bombers[Num].Y;
-		if ((EstBloque(i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
+		if ((IsBlocked(TheGame,i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
 		{
 			if(int(lrintf(Bombers[Num].Y))!=j*32+16)
 			{
@@ -4165,7 +4075,7 @@ void DeplaceBomber(int Num,float a,float b)
 	if (b)
 	{
 		k=(int)_copysign(1.,b);
-		if ((EstBloque(i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
+		if ((IsBlocked(TheGame,i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
 		{
 			if(int(lrintf(Bombers[Num].X))!=i*32+16)
 			{
@@ -4210,7 +4120,7 @@ void DeplaceBomber(int Num,float a,float b)
 				px=RandomBetween(Dice,0,19);
 				py=RandomBetween(Dice,0,14);
 			}
-			while(EstBloque(px,py)!=0);
+			while(IsBlocked(TheGame,px,py)!=0);
 
 			if(!bConnected)
 			{
@@ -4491,12 +4401,6 @@ void UpdateScreen(RECT upds)
 	return;
 }
 
-BOOL EstBloque(int x,int y)
-{
-	if ((x<0)||(y<0)||(x>19)||(y>14)) return TRUE;
-	return ((Blocs[x][y].Type==TILE_WALL)||(Blocs[x][y].Type==TILE_CRATE)||Blocs[x][y].Blocked);
-}
-
 void PoseBomb(int Num,int Mode)
 {
 	if(Blocs[(int)lrintf(Bombers[Num].X)/32][(int)lrintf(Bombers[Num].Y)/32].Blocked) return;;
@@ -4633,7 +4537,7 @@ void ExploseBomb(int a,int b)
 				break;
 		}
 		NewBlast(a,l,Bombs[a][b].Y,0);
-		if(EstBloque(l,Bombs[a][b].Y))
+		if(IsBlocked(TheGame,l,Bombs[a][b].Y))
 			break;
 	}
 
@@ -4655,7 +4559,7 @@ void ExploseBomb(int a,int b)
 				break;
 		}
 		NewBlast(a,l,Bombs[a][b].Y,0);
-		if(EstBloque(l,Bombs[a][b].Y))
+		if(IsBlocked(TheGame,l,Bombs[a][b].Y))
 			break;
 	}
 
@@ -4677,7 +4581,7 @@ void ExploseBomb(int a,int b)
 				break;
 		}
 		NewBlast(a,Bombs[a][b].X,l,0);
-		if(EstBloque(Bombs[a][b].X,l))
+		if(IsBlocked(TheGame,Bombs[a][b].X,l))
 			break;
 	}
 
@@ -4699,7 +4603,7 @@ void ExploseBomb(int a,int b)
 				break;
 		}
 		NewBlast(a,Bombs[a][b].X,l,0);
-		if(EstBloque(Bombs[a][b].X,l))
+		if(IsBlocked(TheGame,Bombs[a][b].X,l))
 			break;
 	}
 	UpdateBombCount();
@@ -5160,7 +5064,7 @@ void ResetAll(void)
 		InitBlocs(Settings.GO.BLOC_COND);
 	const BOOL bWasHost=IsHost;
 	ResetMulti();
-	SetAllBlocsSol();
+	SetFloorPictures(TheGame);
 	ResetGame();
 	//The host is gone, and this computer replaces it: nobody else will finish the reset
 	if(IsHost&&!bWasHost)
@@ -7413,7 +7317,7 @@ int DirectDist(int x1,int y1,int x2,int y2)
 	const int dy=(y2>y1)-(y2<y1);
 	//Only the cells between the two: the mine blocks its own cell
 	for(int c=1;c<Distance;c++)
-		if(EstBloque(x1+c*dx,y1+c*dy)) return MAX_DIST;
+		if(IsBlocked(TheGame,x1+c*dx,y1+c*dy)) return MAX_DIST;
 	return Distance;
 }
 

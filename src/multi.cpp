@@ -1798,10 +1798,7 @@ int	ReceiveGameMessage(int To,int From)
 		for(t1=0;t1<20;t1++)
 			for(t2=0;t2<15;t2++)
 			{
-				Blocs[t1][t2].Type=lpBlUpd->TypeBType&3;
-				Blocs[t1][t2].Bonus=ValidBonus(lpBlUpd->TypeBType>>2);
-				Blocs[t1][t2].Blocked=0;
-				Blocs[t1][t2].FloorPicture=GetTypeSol(t1,t2);
+				SetTile(TheGame,t1,t2,lpBlUpd->TypeBType&3,ValidBonus(lpBlUpd->TypeBType>>2));
 				lpBlUpd++;
 			}
 
@@ -1820,10 +1817,7 @@ int	ReceiveGameMessage(int To,int From)
 		o1=Buffer[1];
 		o2=Buffer[2];
 		lpBlUpd=(struct BlocUpdate*)&Buffer[3];
-		Blocs[o1][o2].Type=lpBlUpd->TypeBType&3;
-		Blocs[o1][o2].Bonus=ValidBonus(lpBlUpd->TypeBType>>2);
-		Blocs[o1][o2].Blocked=0;
-		Blocs[o1][o2].FloorPicture=GetTypeSol(o1,o2);
+		SetTile(TheGame,o1,o2,lpBlUpd->TypeBType&3,ValidBonus(lpBlUpd->TypeBType>>2));
 
 		wsprintf(Buffer,LSZ_DP_RECVBLOCdON300,o2+o1*15+1);
 		SetWindowText(hWndWin,Buffer);

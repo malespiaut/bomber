@@ -10,6 +10,7 @@ include(CTest)
 
 # The rules of the game, without Windows. Builds on every system.
 add_library(bomber_core STATIC
+	src/core/board.cpp
 	src/core/random.cpp
 	src/core/scorefile.cpp
 )

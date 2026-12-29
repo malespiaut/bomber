@@ -21,4 +21,10 @@ struct Tile
 	uint8_t FloorPicture; //Tells which sides are open
 	uint8_t Blocked;
 };
+
+struct Game;
+
+bool IsBlocked(const Game& G,int X,int Y); //Also true out of the board
+void SetFloorPictures(Game& G); //After a change of the walls
+void SetTile(Game& G,int X,int Y,uint8_t Type,uint8_t Bonus);
 #endif

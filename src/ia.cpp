@@ -273,7 +273,7 @@ void ControleIA(int n)
 			FaitExploser(n,NrT);
 
 		if((F1lck[NrT]==0)&&(F2lck[NrT]==0))
-			if(EstBloque(XB,YB)||(NumCaisses()==0)||(TickCount()-LastIAMove>2500))
+			if(IsBlocked(TheGame,XB,YB)||(NumCaisses()==0)||(TickCount()-LastIAMove>2500))
 				BougeAleat(n,XB,YB,NrT);
 			else
 				bAleat[n]=FALSE;
@@ -365,28 +365,28 @@ void GenereCaisse(int x,int y, int blast)
 	Case[x][y].PoseBombe++;
 	for(px=x+1;px<=x+blast;px++)
 	{
-		if(EstBloque(px,y))
+		if(IsBlocked(TheGame,px,y))
 			break;
 		Case[px][y].Interet+=ICAISSE;
 		Case[px][y].PoseBombe++;
 	}
 	for(px=x-1;px>=x-blast;px--)
 	{
-		if(EstBloque(px,y))
+		if(IsBlocked(TheGame,px,y))
 			break;
 		Case[px][y].Interet+=ICAISSE;
 		Case[px][y].PoseBombe++;
 	}
 	for(py=y+1;py<=y+blast;py++)
 	{
-		if(EstBloque(x,py))
+		if(IsBlocked(TheGame,x,py))
 			break;
 		Case[x][py].Interet+=ICAISSE;
 		Case[x][py].PoseBombe++;
 	}
 	for(py=y-1;py>=y-blast;py--)
 	{
-		if(EstBloque(x,py))
+		if(IsBlocked(TheGame,x,py))
 			break;
 		Case[x][py].Interet+=ICAISSE;
 		Case[x][py].PoseBombe++;
@@ -411,7 +411,7 @@ void GenereCase(int n)
 		const int y=(int)lrintf(Bombers[i].Y)/32;
 		for(k=x;k<=x+Bombers[n].Blast;k++)
 		{
-			if(EstBloque(k,y))
+			if(IsBlocked(TheGame,k,y))
 				break;
 			Case[k][y].Interet+=IBOMBER;
 			Case[k][y].PoseBombe=1;
@@ -419,7 +419,7 @@ void GenereCase(int n)
 
 		for(k=x-1;k>=x-Bombers[n].Blast;k--)
 		{
-			if(EstBloque(k,y))
+			if(IsBlocked(TheGame,k,y))
 				break;
 			Case[k][y].Interet+=IBOMBER;
 			Case[k][y].PoseBombe=1;
@@ -427,7 +427,7 @@ void GenereCase(int n)
 
 		for(k=y;k<=y+Bombers[n].Blast;k++)
 		{
-			if(EstBloque(x,k))
+			if(IsBlocked(TheGame,x,k))
 				break;
 			Case[x][k].Interet+=IBOMBER;
 			Case[x][k].PoseBombe=1;
@@ -435,7 +435,7 @@ void GenereCase(int n)
 
 		for(k=y-1;k>=y-Bombers[n].Blast;k--)
 		{
-			if(EstBloque(x,k))
+			if(IsBlocked(TheGame,x,k))
 				break;
 			Case[x][k].Interet+=IBOMBER;
 			Case[x][k].PoseBombe=1;
@@ -586,7 +586,7 @@ void SimulExplosion(int a,int b)
 		Case[l][Bombs[a][b].Y].Danger=DNG_MAX;
 		Case[l][Bombs[a][b].Y].Blast=TRUE;
 		Case[l][Bombs[a][b].Y].BlastOwner=a;
-		if(EstBloque(l,Bombs[a][b].Y))
+		if(IsBlocked(TheGame,l,Bombs[a][b].Y))
 			break;
 	}
 
@@ -610,7 +610,7 @@ void SimulExplosion(int a,int b)
 		Case[l][Bombs[a][b].Y].Danger=DNG_MAX;
 		Case[l][Bombs[a][b].Y].Blast=TRUE;
 		Case[l][Bombs[a][b].Y].BlastOwner=a;
-		if(EstBloque(l,Bombs[a][b].Y))
+		if(IsBlocked(TheGame,l,Bombs[a][b].Y))
 			break;
 	}
 
@@ -634,7 +634,7 @@ void SimulExplosion(int a,int b)
 		Case[Bombs[a][b].X][l].Danger=DNG_MAX;
 		Case[Bombs[a][b].X][l].Blast=TRUE;
 		Case[Bombs[a][b].X][l].BlastOwner=a;
-		if(EstBloque(Bombs[a][b].X,l))
+		if(IsBlocked(TheGame,Bombs[a][b].X,l))
 			break;
 	}
 
@@ -658,7 +658,7 @@ void SimulExplosion(int a,int b)
 		Case[Bombs[a][b].X][l].Danger=DNG_MAX;
 		Case[Bombs[a][b].X][l].Blast=TRUE;
 		Case[Bombs[a][b].X][l].BlastOwner=a;
-		if(EstBloque(Bombs[a][b].X,l))
+		if(IsBlocked(TheGame,Bombs[a][b].X,l))
 			break;
 	}
 
@@ -736,7 +736,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 				if(FindBombe(k,Bombs[a][b].Y,&xc,&yc))
 					DangerBombe(n,xc,yc,XB,YB,bn_allexpl_present);
 			}
-		if((k!=Bombs[a][b].X)&&EstBloque(k,Bombs[a][b].Y)) break;
+		if((k!=Bombs[a][b].X)&&IsBlocked(TheGame,k,Bombs[a][b].Y)) break;
 		Case[k][Bombs[a][b].Y].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].X);
 		Case[k][Bombs[a][b].Y].Danger=Case[k][Bombs[a][b].Y].Danger!=DNG_NONE?min(Case[k][Bombs[a][b].Y].Danger,m):m;
 		Case[k][Bombs[a][b].Y].DngOwner=a;
@@ -753,7 +753,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 				if(FindBombe(k,Bombs[a][b].Y,&xc,&yc))
 					DangerBombe(n,xc,yc,XB,YB,bn_allexpl_present);
 			}
-		if((k!=Bombs[a][b].X)&&EstBloque(k,Bombs[a][b].Y)) break;
+		if((k!=Bombs[a][b].X)&&IsBlocked(TheGame,k,Bombs[a][b].Y)) break;
 		Case[k][Bombs[a][b].Y].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].X);
 		Case[k][Bombs[a][b].Y].Danger=Case[k][Bombs[a][b].Y].Danger!=DNG_NONE?min(Case[k][Bombs[a][b].Y].Danger,m):m;
 		Case[k][Bombs[a][b].Y].DngOwner=a;
@@ -770,7 +770,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 				if(FindBombe(Bombs[a][b].X,k,&xc,&yc))
 					DangerBombe(n,xc,yc,XB,YB,bn_allexpl_present);
 			}
-		if((k!=Bombs[a][b].Y)&&EstBloque(Bombs[a][b].X,k)) break;
+		if((k!=Bombs[a][b].Y)&&IsBlocked(TheGame,Bombs[a][b].X,k)) break;
 		Case[Bombs[a][b].X][k].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].Y);
 		Case[Bombs[a][b].X][k].Danger=Case[Bombs[a][b].X][k].Danger!=DNG_NONE?min(Case[Bombs[a][b].X][k].Danger,m):m;
 		Case[Bombs[a][b].X][k].DngOwner=a;
@@ -787,7 +787,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 				if(FindBombe(Bombs[a][b].X,k,&xc,&yc))
 					DangerBombe(n,xc,yc,XB,YB,bn_allexpl_present);
 			}
-		if((k!=Bombs[a][b].Y)&&EstBloque(Bombs[a][b].X,k)) break;
+		if((k!=Bombs[a][b].Y)&&IsBlocked(TheGame,Bombs[a][b].X,k)) break;
 		Case[Bombs[a][b].X][k].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].Y);
 		Case[Bombs[a][b].X][k].Danger=Case[Bombs[a][b].X][k].Danger!=DNG_NONE?min(Case[Bombs[a][b].X][k].Danger,m):m;
 		Case[Bombs[a][b].X][k].DngOwner=a;
