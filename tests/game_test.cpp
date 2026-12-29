@@ -880,6 +880,20 @@ static void TestBlastRedraw(void)
 	CHECK((bUpdateCase[7][8]!=0)&&(bUpdateCase[1][0]==0));
 }
 
+static void TestMessagesMoveUp(void)
+{
+	DDraw.Surface.Init(640,480,32,640*4);
+	lpDDSBack=&DDraw.Surface;
+	for(int m=0;m<4;m++)
+		AddMessage("text",m==0?10:100000,0);
+	AffMessage();
+	Sleep(50);
+	memset(bUpdateRow,0,sizeof(bUpdateRow));
+	AffMessage();
+	CHECK(!txtMsg[0].Valide&&txtMsg[3].Valide);
+	CHECK((bUpdateRow[0]!=0)&&(bUpdateRow[1]!=0));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -924,6 +938,7 @@ int main(int argc,char** argv)
 	RUN(TestSpriteMemory);
 	RUN(TestSpriteBits);
 	RUN(TestBlastRedraw);
+	RUN(TestMessagesMoveUp);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

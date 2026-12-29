@@ -8130,6 +8130,7 @@ void AffMessage(void)
 			if(txtMsg[tc].Shown&&(TickCount()-txtMsg[tc].FirstTime>txtMsg[tc].Delay))
 			{
 				bUpdateRow[0]=GetUpdateCount();
+				bUpdateRow[1]=GetUpdateCount(); //The others move up
 				txtMsg[tc].Valide=FALSE;
 			}
 			else
