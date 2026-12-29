@@ -33,6 +33,22 @@ static HMMIO OpenWave(char* FileName)
 	return hmmio;
 }
 
+//Voices need 16 bits, one or two channels and at least 11025 Hz: a skin's sound can have less
+void ChoosePrimaryFormat(WAVEFORMATEX* pFormat,BOOL bHighQuality)
+{
+	if(!bHighQuality||(pFormat->wBitsPerSample!=16)||(pFormat->nSamplesPerSec<11025)||(pFormat->nChannels>2))
+	{
+		pFormat->wFormatTag=WAVE_FORMAT_PCM;
+		pFormat->wBitsPerSample=16;
+		pFormat->nChannels=1;
+		pFormat->nSamplesPerSec=22050;
+		pFormat->nBlockAlign=2;
+		pFormat->nAvgBytesPerSec=44100;
+		pFormat->cbSize=0;
+	}
+	return;
+}
+
 void InitSon(char* FileName,int lVolume,BOOL bHighQuality)
 {
 	WAVEFORMATEX wfxFormat;
@@ -73,15 +89,7 @@ void InitSon(char* FileName,int lVolume,BOOL bHighQuality)
 		bHighQuality=0;
 
 	bQuality=bHighQuality;
-	if(!bHighQuality)
-	{
-		wfxFormat.wFormatTag=WAVE_FORMAT_PCM;
-		wfxFormat.wBitsPerSample=16;
-		wfxFormat.nChannels=1;
-		wfxFormat.nSamplesPerSec=22050;
-		wfxFormat.nBlockAlign=2;
-		wfxFormat.nAvgBytesPerSec=44100;
-	}
+	ChoosePrimaryFormat(&wfxFormat,bHighQuality);
 
 	lpDSPrimary->SetFormat(&wfxFormat);
 	lpDSPrimary->Play(0,0,DSBPLAY_LOOPING);

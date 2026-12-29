@@ -213,6 +213,29 @@ static void TestCompressedBlockSize(void)
 	FT_Decomp(lpComp,&Result[0]);
 }
 
+static BOOL IsFormatKept(int Freq,int Bits,int Channels,BOOL bHighQuality)
+{
+	WAVEFORMATEX Format;
+	SetFormat(&Format,Freq,Bits,Channels);
+	ChoosePrimaryFormat(&Format,bHighQuality);
+	if((Format.nSamplesPerSec==(DWORD)Freq)&&(Format.wBitsPerSample==Bits)&&(Format.nChannels==Channels))
+		return TRUE;
+	CHECK((Format.nSamplesPerSec==22050)&&(Format.wBitsPerSample==16)&&(Format.nChannels==1));
+	CHECK((Format.wFormatTag==WAVE_FORMAT_PCM)&&(Format.nBlockAlign==2)&&(Format.nAvgBytesPerSec==44100));
+	return FALSE;
+}
+
+//The voices use the format of the primary buffer
+static void TestPrimaryFormat(void)
+{
+	CHECK(IsFormatKept(44100,16,2,TRUE));
+	CHECK(IsFormatKept(11025,16,1,TRUE));
+	CHECK(!IsFormatKept(44100,16,2,FALSE));
+	CHECK(!IsFormatKept(8000,16,1,TRUE)); //Divided by zero
+	CHECK(!IsFormatKept(22050,8,1,TRUE));
+	CHECK(!IsFormatKept(44100,16,6,TRUE));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -223,6 +246,7 @@ int main(int argc,char** argv)
 	RUN(TestShortVoiceBlock);
 	RUN(TestNoVoiceBuffer);
 	RUN(TestCompressedBlockSize);
+	RUN(TestPrimaryFormat);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

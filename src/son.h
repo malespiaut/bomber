@@ -3,6 +3,7 @@
 #include <dsound.h>
 void PlaySon(double,int,BOOL);
 void StopSon(int);
+void ChoosePrimaryFormat(WAVEFORMATEX*,BOOL);
 void InitSon(char*,int,BOOL);
 void CreateWaveBuffer(int,char*);
 void CreateSBuffer(int,DWORD,WAVEFORMATEX*);
