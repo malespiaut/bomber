@@ -121,9 +121,8 @@ void CreateWaveBuffer(int Num,char* FileName)
     MMCKINFO    mmckinfoSubchunk;   // subchunk information structure 
     DWORD       dwFmtSize;          // size of "FMT" chunk 
     DWORD       dwDataSize;         // size of "DATA" chunk 
-    char	    *pFormat;           // address of "FMT" chunk 
 	WAVEFORMATEX	wfxFormat;
-	LPVOID		lpBuff;
+	LPVOID		lpBuff=NULL;
  
 	if(!Settings.ENABLESON||bDedicated)
 		return;
@@ -146,27 +145,23 @@ void CreateWaveBuffer(int Num,char* FileName)
     } 
  
     dwFmtSize = mmckinfoSubchunk.cksize; 
-	if(dwFmtSize<2+sizeof(WAVEFORMAT))
+	if(dwFmtSize<sizeof(PCMWAVEFORMAT))
 	{
         mmioClose(hmmio, 0); 
         return; 
 	}
 
-	pFormat=new char[dwFmtSize];
-    if ((DWORD)mmioRead(hmmio, pFormat, dwFmtSize) != dwFmtSize)
+    if (mmioRead(hmmio, (HPSTR) &wfxFormat, sizeof(PCMWAVEFORMAT)) != sizeof(PCMWAVEFORMAT))
 	{ 
         mmioClose(hmmio, 0); 
-		delete[]pFormat;
         return; 
     } 
-	memcpy(&wfxFormat,pFormat,2+sizeof(WAVEFORMAT));
 	wfxFormat.cbSize=0;
 	if(wfxFormat.wFormatTag!=WAVE_FORMAT_PCM)
 	{
 		mmioClose(hmmio, 0); 
 		return; 
 	}
-	delete[]pFormat;
  
     mmioAscend(hmmio, &mmckinfoSubchunk, 0); 
  
@@ -185,9 +180,13 @@ void CreateWaveBuffer(int Num,char* FileName)
         return;
     } 
 	CreateSBuffer(Num,dwDataSize,&wfxFormat);
+	if(lpDSBuffer[Num]==0) //Invalid format or size: PlaySon ignores this sound
+	{
+		mmioClose(hmmio, 0); 
+		return;
+	}
  
-	lpDSBuffer[Num]->Lock(0,dwDataSize,&lpBuff,&dwDataSize,0,0,DSBLOCK_ENTIREBUFFER);
-	if (lpBuff==0)
+	if((lpDSBuffer[Num]->Lock(0,dwDataSize,&lpBuff,&dwDataSize,0,0,DSBLOCK_ENTIREBUFFER)!=DS_OK)||(lpBuff==0))
 		ErrorMsg(LSZ_DS_CANTLOCK,LSZ_DS_INIT);
 
     if((DWORD)mmioRead(hmmio, (HPSTR) lpBuff, dwDataSize) != dwDataSize)
@@ -199,9 +198,6 @@ void CreateWaveBuffer(int Num,char* FileName)
  
 	lpDSBuffer[Num]->Unlock(lpBuff,dwDataSize,0,0);
     mmioClose(hmmio, 0); 
-
-	if (lpDSBuffer[Num]==0)
-		ErrorMsg(LSZ_DS_CANTCREATEBS,LSZ_DS_INIT);
 	return;
 }
 
@@ -306,7 +302,7 @@ BOOL LoadWave(char* szFileName,WAVEFORMATEX* lpwfxFormat,LPVOID lpBuff,LPDWORD l
     MMCKINFO    mmckinfoSubchunk;   // subchunk information structure 
     DWORD       dwFmtSize;          // size of "FMT" chunk 
     DWORD       dwDataSize;         // size of "DATA" chunk 
-    char	    *pFormat;           // address of "FMT" chunk 
+    PCMWAVEFORMAT	pcmFormat;
  
     if(!(hmmio = OpenWave(szFileName))) 
 	        return FALSE;
@@ -327,22 +323,20 @@ BOOL LoadWave(char* szFileName,WAVEFORMATEX* lpwfxFormat,LPVOID lpBuff,LPDWORD l
     } 
  
     dwFmtSize = mmckinfoSubchunk.cksize; 
-	if(dwFmtSize<2+sizeof(WAVEFORMAT))
+	if(dwFmtSize<sizeof(PCMWAVEFORMAT))
 	{
         mmioClose(hmmio, 0); 
         return FALSE; 
 	}
 
-	pFormat=new char[dwFmtSize];
-    if ((DWORD)mmioRead(hmmio, pFormat, dwFmtSize) != dwFmtSize)
+    if (mmioRead(hmmio, (HPSTR) &pcmFormat, sizeof(PCMWAVEFORMAT)) != sizeof(PCMWAVEFORMAT))
 	{ 
         mmioClose(hmmio, 0); 
-		delete[]pFormat;
         return FALSE; 
     } 
 	if(lpwfxFormat!=0)
 	{
-		memcpy(lpwfxFormat,pFormat,2+sizeof(WAVEFORMAT));
+		memcpy(lpwfxFormat,&pcmFormat,sizeof(PCMWAVEFORMAT));
 		lpwfxFormat->cbSize=0;
 		if(lpwfxFormat->wFormatTag!=WAVE_FORMAT_PCM)
 		{
@@ -350,7 +344,6 @@ BOOL LoadWave(char* szFileName,WAVEFORMATEX* lpwfxFormat,LPVOID lpBuff,LPDWORD l
 			return FALSE; 
 		}
 	}
-	delete[]pFormat;
 	if(lpdwSize==0) 
 	{
 		mmioClose(hmmio, 0); 

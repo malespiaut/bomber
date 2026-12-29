@@ -5,12 +5,15 @@
 #include "voicestack.h"
 #include "ivoicestack.h"
 #include "check.h"
+#include <mmreg.h>
 #include <malloc.h>
 #include <string>
 #include <vector>
 
 extern LPDIRECTSOUND lpDS;
 extern LPDIRECTSOUNDBUFFER lpDSPrimary;
+extern LPDIRECTSOUNDBUFFER lpDSBuffer[];
+extern struct SETTINGS Settings;
 extern LPDIRECTSOUNDBUFFER lpDSBVS[MAX_PLAYERS];
 extern struct VoiceStackElement VStack[MAX_PLAYERS][MAX_VS_ELEMENTS];
 extern char* lpVSUpsBlock;
@@ -127,6 +130,8 @@ static void Setup(void)
 	Sound.hrCreate=DS_OK;
 	lpDS=&Sound;
 	lpDSPrimary=&Primary;
+	lpDSBuffer[0]=NULL;
+	Settings.ENABLESON=TRUE;
 }
 
 //A new skin or a lost buffer restarts the sound
@@ -236,6 +241,67 @@ static void TestPrimaryFormat(void)
 	CHECK(!IsFormatKept(44100,16,6,TRUE));
 }
 
+//dwFmtSize and dwDataSize are only announced, unless they are small
+static void WriteWave(const char* szFile,int Tag,DWORD dwFmtSize,DWORD dwDataSize)
+{
+	WAVEFORMATEX Format;
+	SetFormat(&Format,22050,16,1);
+	Format.wFormatTag=Tag;
+	std::string Fmt((char*)&Format,16);
+	if(dwFmtSize<100000)
+		Fmt.resize(dwFmtSize);
+	std::string Data=std::string("WAVEfmt ")+std::string((char*)&dwFmtSize,4)+Fmt
+		+"data"+std::string((char*)&dwDataSize,4)+std::string(min(dwDataSize,100),'w');
+	DWORD dwSize=Data.size();
+	Data="RIFF"+std::string((char*)&dwSize,4)+Data;
+	FILE* F=fopen(szFile,"wb");
+	fwrite(Data.data(),1,Data.size(),F);
+	fclose(F);
+}
+
+static char szWave[]="sound_test.wav";
+
+static void TestGoodWave(void)
+{
+	WriteWave(szWave,WAVE_FORMAT_PCM,16,100);
+	CreateWaveBuffer(0,szWave);
+	CHECK(lpDSBuffer[0]==&Voice);
+	CHECK(std::string(&Voice.Data[0],Voice.Data.size())==std::string(100,'w'));
+
+	WAVEFORMATEX Format;
+	CHECK(LoadWave(szWave,&Format,NULL,NULL)&&(Format.nSamplesPerSec==22050));
+}
+
+static void TestRefusedWave(void)
+{
+	WriteWave(szWave,WAVE_FORMAT_PCM,16,0x20000000);
+	Sound.hrCreate=DSERR_INVALIDPARAM;
+	CreateWaveBuffer(0,szWave);
+	CHECK(lpDSBuffer[0]==NULL);
+}
+
+static void TestHugeWaveFormat(void)
+{
+	WriteWave(szWave,WAVE_FORMAT_PCM,0x7ffffff0,100);
+	CreateWaveBuffer(0,szWave);
+	LoadWave(szWave,NULL,NULL,NULL); //Must return
+}
+
+static void TestCompressedWave(void)
+{
+	WAVEFORMATEX Format;
+	WriteWave(szWave,WAVE_FORMAT_ADPCM,1000,100);
+	CHECK(!LoadWave(szWave,&Format,NULL,NULL));
+	size_t Before=MemoryUsed();
+	for(int w=0;w<20;w++)
+	{
+		CreateWaveBuffer(0,szWave);
+		LoadWave(szWave,&Format,NULL,NULL);
+	}
+	CHECK(lpDSBuffer[0]==NULL);
+	CHECK(MemoryUsed()<Before+1000);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -247,6 +313,10 @@ int main(int argc,char** argv)
 	RUN(TestNoVoiceBuffer);
 	RUN(TestCompressedBlockSize);
 	RUN(TestPrimaryFormat);
+	RUN(TestGoodWave);
+	RUN(TestRefusedWave);
+	RUN(TestHugeWaveFormat);
+	RUN(TestCompressedWave);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
