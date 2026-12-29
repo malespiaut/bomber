@@ -1,0 +1,12 @@
+# Bonus 3 of the manual: the whole screen
+given 2 players
+and the board has no crates
+and column 2, row 1 holds the bonus longest blast
+when player 1 walks right 1 cell
+and player 1 walks left 1 cell
+and player 1 presses the bomb key
+and player 1 walks right 2 cells
+and player 1 walks down 2 cells
+and 3000 ms pass
+then column 20, row 1 holds a blast
+and column 1, row 15 holds a blast

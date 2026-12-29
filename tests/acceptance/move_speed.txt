@@ -1,0 +1,8 @@
+# A player walks nine cells in a second, and stops when the key is released
+given 2 players
+and the board has no crates
+when player 1 holds the right key
+and 1000 ms pass
+and player 1 releases the right key
+and 500 ms pass
+then player 1 is at column 10, row 1

@@ -1,0 +1,10 @@
+# His own bomb still kills a player of a team
+given 2 players
+and the board has no crates
+and player 1 is in the red team
+and player 2 is in the blue team
+when player 1 presses the bomb key
+and 3600 ms pass
+then player 1 is dead
+and the red team has -1 point
+and the blue team has 0 points

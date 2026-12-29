@@ -1,6 +1,8 @@
 #ifndef _BOMBER_H_
 #define _BOMBER_H_
 
+#define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
+
 int InitLobbySession(DPLCONNECTION*);
 void GereLobby(void);
 void SendLobbyScores(DWORD);

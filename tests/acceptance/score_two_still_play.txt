@@ -1,0 +1,7 @@
+# A round goes on while two players live
+given 3 players
+and the board has no crates
+when player 1 presses the bomb key
+and 10000 ms pass
+then player 1 is dead
+and round 1 is being played

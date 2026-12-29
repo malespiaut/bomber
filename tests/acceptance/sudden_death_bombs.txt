@@ -1,0 +1,11 @@
+# Sudden death removes the bombs
+given 2 players
+and the board has no crates
+and sudden death after 5000 ms
+and player 1 starts at column 9, row 1
+when 4500 ms pass
+and player 1 presses the bomb key
+then column 9, row 1 holds a bomb
+when 470 ms pass
+then column 9, row 1 does not hold a bomb
+and player 1 is alive

@@ -1,0 +1,11 @@
+# The keys of a dead player do nothing
+given 3 players
+and the board has no crates
+when player 1 presses the bomb key
+and 3600 ms pass
+then player 1 is dead
+when player 1 holds the right key
+and 1000 ms pass
+and player 1 presses the bomb key
+then player 1 is at column 1, row 1
+and column 1, row 1 holds nothing

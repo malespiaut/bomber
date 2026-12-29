@@ -1,0 +1,12 @@
+# Rule 4 of the manual. Player 2 goes right onto the bonus, then left
+given 2 players
+and the board has no crates
+and the bonus normal fuse also ends reversed keys
+and column 2, row 1 holds the bonus reversed keys
+and player 2 starts at column 9, row 15
+and column 10, row 15 holds the bonus normal fuse
+when player 1 walks right 1 cell
+and player 2 holds the left key
+and 1500 ms pass
+then column 10, row 15 holds nothing
+and player 2 is at column 1, row 15

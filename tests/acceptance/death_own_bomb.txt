@@ -1,0 +1,14 @@
+# A player who stays near his own bomb kills himself, and loses one point
+given 2 players
+and the board has no crates
+when player 1 presses the bomb key
+and player 1 walks right 1 cell
+and 3300 ms pass
+then player 1 is alive
+when 200 ms pass
+then player 1 is dead
+and player 1 has 1 suicide
+and player 1 has no kills
+and player 1 has -1 point
+and player 2 is alive
+and player 2 has 0 points

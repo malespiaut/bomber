@@ -1,0 +1,18 @@
+# Three seconds after the end of a round, the next one starts. Points are kept
+given 2 players
+and the board has no crates
+when player 1 presses the bomb key
+and 3600 ms pass
+then player 1 is dead
+and round 1 is being played
+when 2800 ms pass
+then round 1 is being played
+when 300 ms pass
+then round 2 is being played
+and player 1 is alive
+and player 1 has -1 point
+when player 1 presses the bomb key
+and 7000 ms pass
+then round 3 is being played
+and player 1 has 2 suicides
+and player 1 has -2 points

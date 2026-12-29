@@ -1,0 +1,18 @@
+# The reach is the number of cells burned on each side. Walls stop the blast
+given 2 players
+and the board has no crates
+and every player starts with a reach of 2
+and player 1 starts at column 5, row 3
+when player 1 presses the bomb key
+and player 1 walks left 4 cells
+and player 1 walks up 2 cells
+and 2850 ms pass
+then column 5, row 3 holds a blast
+and column 3, row 3 holds a blast
+and column 7, row 3 holds a blast
+and column 5, row 1 holds a blast
+and column 5, row 5 holds a blast
+and column 2, row 3 holds nothing
+and column 8, row 3 holds nothing
+and column 5, row 6 holds nothing
+and column 4, row 2 holds a wall

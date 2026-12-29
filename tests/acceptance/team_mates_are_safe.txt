@@ -1,0 +1,16 @@
+# A bomb does not hurt the team of its owner, only the others
+given 3 players
+and the board has no crates
+and player 1 is in the red team
+and player 2 is in the red team
+and player 3 is in the blue team
+and player 1 starts at column 3, row 1
+and player 2 starts at column 4, row 1
+and player 3 starts at column 3, row 2
+when player 1 presses the bomb key
+and player 1 walks left 2 cells
+and player 1 walks down 2 cells
+and 3500 ms pass
+then player 2 is alive
+and player 3 is dead
+and player 1 has 1 kill

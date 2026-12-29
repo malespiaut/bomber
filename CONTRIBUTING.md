@@ -7,8 +7,9 @@ order. Build and test commands are in the [README](README.md).
 ## From issue to merge
 
 1. **Issue.** It says what a player sees, as Given / When / Then.
-2. **Acceptance tests.** Written first, by someone other than the implementer.
-   They are marked as expected to fail, so the test run stays green.
+2. **Acceptance tests.** [Scripts](tests/acceptance/README.md), written first,
+   by someone other than the implementer. They are marked as not delivered, so
+   the test run stays green.
 3. **Code.** Unit tests come first for new logic. For a bug, a test must fail
    before the fix and pass after it. The commit that delivers a function
    removes the mark from its acceptance tests.

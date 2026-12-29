@@ -1,0 +1,23 @@
+# Bonuses against an opponent never hit the own team.
+# Eight of them, so that chance alone cannot spare player 2
+given 3 players
+and the board has no crates
+and player 1 is in the red team
+and player 2 is in the red team
+and player 3 is in the blue team
+and column 2, row 1 holds the bonus reversed keys
+and column 3, row 1 holds the bonus reversed keys
+and column 4, row 1 holds the bonus reversed keys
+and column 5, row 1 holds the bonus reversed keys
+and column 6, row 1 holds the bonus reversed keys
+and column 7, row 1 holds the bonus reversed keys
+and column 8, row 1 holds the bonus reversed keys
+and column 9, row 1 holds the bonus reversed keys
+and player 2 starts at column 9, row 15
+and player 3 starts at column 9, row 5
+when player 1 walks right 8 cells
+and player 2 walks left 2 cells
+then player 2 is at column 7, row 15
+when player 3 holds the left key
+and 1500 ms pass
+then player 3 is at column 20, row 5

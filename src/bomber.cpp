@@ -29,7 +29,6 @@
 #define	PLAYSON(From,Pan,Num,Loop)	{SendGameMessage(From,-1,MSG_SNDFORME,Num,0,0,0);PlaySon(Pan,Num,Loop);}
 #define SCPOINTS(a)	(Settings.GO.MORTPNT*int(Score[a].Frag)-Settings.GO.AKPNT*int(Score[a].AK))
 #define SCSPOINTS(a)	(Settings.GO.MORTPNT*int((a).Frag)-Settings.GO.AKPNT*int((a).AK))
-#define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
 #define CALCPOINTS(frag,ak) (Settings.GO.MORTPNT*int(frag)-Settings.GO.AKPNT*int(ak))
 #define KEY_CODE(dik,vk) (Settings.USEDINPUT?(dik):(vk))
 

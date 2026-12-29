@@ -1,0 +1,15 @@
+# A blast destroys the first crate in its way, and only that one
+given 2 players
+and the board has no crates
+and every player starts with a reach of 5
+and column 5, row 1 holds a crate that hides the bonus longer blast
+and column 6, row 1 holds a crate
+and player 1 starts at column 3, row 1
+when player 1 presses the bomb key
+and player 1 walks left 2 cells
+and player 1 walks down 2 cells
+then the board has 2 crates
+when 3500 ms pass
+then column 5, row 1 holds the bonus longer blast
+and column 6, row 1 holds a crate
+and the board has 1 crate

@@ -1,0 +1,11 @@
+given 2 players
+and the board has no crates
+and every player starts with a reach of 5
+and player 1 starts at column 4, row 3
+when player 1 presses the bomb key
+and player 1 walks left 3 cells
+and player 1 walks up 2 cells
+and 2950 ms pass
+then column 5, row 3 holds a blast
+and column 4, row 2 holds a wall
+and column 4, row 1 holds nothing

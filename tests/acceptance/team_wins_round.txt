@@ -1,0 +1,11 @@
+# The round ends when one team is left, even with two players alive
+given 3 players
+and the board has no crates
+and player 1 is in the red team
+and player 2 is in the red team
+and player 3 is in the blue team
+when player 3 presses the bomb key
+and 3600 ms pass
+then player 3 is dead
+when 3100 ms pass
+then round 2 is being played

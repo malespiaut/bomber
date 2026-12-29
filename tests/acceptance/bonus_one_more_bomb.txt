@@ -1,0 +1,13 @@
+# Bonus 2 of the manual
+given 2 players
+and the board has no crates
+and column 2, row 1 holds the bonus one more bomb
+when player 1 walks right 2 cells
+and player 1 presses the bomb key
+and player 1 walks right 2 cells
+and player 1 presses the bomb key
+and player 1 walks right 2 cells
+and player 1 presses the bomb key
+then column 3, row 1 holds a bomb
+and column 5, row 1 holds a bomb
+and column 7, row 1 holds nothing

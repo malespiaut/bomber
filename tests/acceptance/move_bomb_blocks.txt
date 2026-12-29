@@ -1,0 +1,12 @@
+# A player can leave the cell of his bomb, but nobody can walk over a bomb
+given 2 players
+and the board has no crates
+and player 1 starts at column 3, row 1
+and player 2 starts at column 6, row 1
+when player 1 presses the bomb key
+and player 1 walks left 1 cell
+and player 1 holds the right key
+and player 2 holds the left key
+and 1000 ms pass
+then player 1 is at column 2, row 1
+and player 2 is at column 4, row 1
