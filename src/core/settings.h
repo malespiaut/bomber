@@ -1,6 +1,7 @@
 #ifndef _CORE_SETTINGS_H_
 #define _CORE_SETTINGS_H_
 #include <cstdint>
+#include <string>
 
 const int MAX_PLAYERS=4;
 const int BMAX_NAME=32;
@@ -125,4 +126,11 @@ uint8_t ValidTeam(uint8_t Team);
 void LimitBlockSize(struct SETTINGS* pSettings);
 void LimitGameOptions(struct GameOptions* GO);
 void LimitSettings(struct SETTINGS* pSettings);
+
+//A settings file: one "name = value" per line. A line starting with # is a comment.
+//Names and messages keep the encoding that they have in the struct
+std::string SettingsToText(const struct SETTINGS& Settings);
+//What the text does not give, or gives wrong, stays as it was. A number out of its range is
+//corrected. False for a damaged file or another format: then nothing changes
+bool SettingsFromText(const std::string& Text,struct SETTINGS& Settings);
 #endif

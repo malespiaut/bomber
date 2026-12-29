@@ -1,5 +1,10 @@
 #include "core/settings.h"
 #include "check.h"
+#include <fstream>
+#include <iterator>
+#include <string>
+
+static const std::string HEADER="format = 1\n";
 
 static void Setup(void)
 {
@@ -46,9 +51,169 @@ static void TestSettingsLimited(void)
 	LimitSettings(&S);
 	CHECK((S.SERVER_TYPE==ST_NORMAL)&&(S.NET_TOUT==2)&&(S.FILE_BLOCK_SIZE==MAX_FILE_BLOCK)&&(S.GO.NBMINE==8));
 
-	S.FILE_BLOCK_SIZE=0;
+	S=SETTINGS();
 	LimitSettings(&S);
-	CHECK(S.FILE_BLOCK_SIZE==MIN_FILE_BLOCK);
+	CHECK((S.FILE_BLOCK_SIZE==MIN_FILE_BLOCK)&&(S.TEVERY==500)&&(S.Volume==8500)&&(S.Depth==16));
+
+	S.Volume=S.Brightness=S.Contrast=1000000;
+	S.TEVERY=S.MAPDELAY=1000000;
+	S.Depth=17;
+	LimitSettings(&S);
+	CHECK((S.Volume==10000)&&(S.Brightness==10000)&&(S.Contrast==20000));
+	CHECK((S.TEVERY==99999)&&(S.MAPDELAY==99)&&(S.Depth==16));
+	S.Volume=S.Brightness=S.Contrast=-1;
+	S.Depth=32;
+	LimitSettings(&S);
+	CHECK((S.Volume==8500)&&(S.Brightness==0)&&(S.Contrast==0)&&(S.Depth==32));
+}
+
+//Another value in nearly every field, within the limits
+static struct SETTINGS MakeSettings(void)
+{
+	struct SETTINGS S;
+	memset(&S,0,sizeof(S)); //Also the bytes between the fields, for memcmp
+	strcpy(S.szConfigName,"mine");
+	strcpy(S.szSelSkin,"beach");
+	strcpy(S.szSelMap,"circus");
+	S.MAPDELAY=5;
+	S.Volume=9100;
+	S.Depth=32;
+	S.Brightness=700;
+	S.Contrast=8000;
+	S.TEVERY=1234;
+	S.NET_TOUT=4;
+	S.SERVER_TYPE=ST_MULTICAST;
+	S.FILE_BLOCK_SIZE=300;
+	S.SAVESCORES=S.VSYNC=S.PLAYERTCOLOR=S.ALLOWSPECTATORS=S.SHOWPING=S.TELCLNT=1;
+	S.HISOUND=S.USEFLIP=S.SPRVIDEO=S.ASYNCENUM=S.USEDINPUT=1;
+
+	char* const MESSAGES[]={S.TM.F1TxtMsg,S.TM.F2TxtMsg,S.TM.F3TxtMsg,S.TM.F4TxtMsg,
+		S.TM.F5TxtMsg,S.TM.F6TxtMsg,S.TM.F7TxtMsg,S.TM.F8TxtMsg};
+	for(int m=0;m<8;m++)
+		strcpy(MESSAGES[m],("text "+std::to_string(m+1)).c_str());
+	strcpy(S.Nom[0],"\xC3\x89milie = #1");
+	strcpy(S.Nom[1],"  spaces  ");
+	strcpy(S.Nom[2],"a name of thirty-one characters");
+	S.IsIA[2]=1;
+
+	uint8_t* pKeys=(uint8_t*)&S.C;
+	for(size_t k=0;k<sizeof(S.C);k++)
+		pKeys[k]=k+1;
+	S.C.DIKey_FIRE3[3]=255;
+
+	for(int b=0;b<=NUM_BONUS;b++)
+		if((b!=1)&&(b!=2)&&(b!=13)&&(b!=17)) //No such bonus
+			S.GO.BonusRepart[b]=100+b;
+	S.GO.NBBOMB=9;
+	S.GO.NBBLAST=10;
+	S.GO.BLOC_COND=11;
+	S.GO.SIMULBOMB=12;
+	S.GO.NBMINE=8;
+	S.GO.MORTPNT=6;
+	S.GO.AKPNT=7;
+	S.GO.RETNUCL=S.GO.TEAMPLAY=1;
+	S.GO.REV_TOUT=4000000000;
+	S.GO.MCH_TOUT=305;
+	S.GO.SDDEATH_TOUT=306;
+	S.GO.BOTLEVEL=2;
+	S.GO.TEAM1=S.GO.TEAM4=RED_TEAM;
+	S.GO.TEAM2=BLUE_TEAM;
+	return S;
+}
+
+static bool IsSame(const struct SETTINGS& A,const struct SETTINGS& B)
+{
+	return memcmp(&A,&B,sizeof(A))==0;
+}
+
+static void TestSavedAndLoaded(void)
+{
+	const struct SETTINGS Saved=MakeSettings();
+	struct SETTINGS Loaded;
+	memset(&Loaded,0,sizeof(Loaded));
+	CHECK(SettingsFromText(SettingsToText(Saved),Loaded));
+	CHECK(IsSame(Loaded,Saved));
+
+	//The other value of each choice
+	struct SETTINGS Opposite=Saved;
+	for(int32_t* pFlag: {&Opposite.ALLOWSPECTATORS,&Opposite.DBGMODE,&Opposite.USEDPPROTO,&Opposite.MIGRATEHOST,
+		&Opposite.USEDINPUT,&Opposite.USEFLIP,&Opposite.USETBUFFER,&Opposite.DUPSBUFF,&Opposite.SPRVIDEO,
+		&Opposite.ASYNCENUM,&Opposite.ENUMEVERY,&Opposite.ENABLESON,&Opposite.HISOUND,&Opposite.VSYNC,
+		&Opposite.SHOWPING,&Opposite.TELSVR,&Opposite.TELCLNT,&Opposite.LOADSKIN,&Opposite.SAVESCORES,
+		&Opposite.BOMBTCOLOR,&Opposite.PLAYERTCOLOR,&Opposite.IsIA[0],&Opposite.IsIA[1],&Opposite.IsIA[2],
+		&Opposite.IsIA[3],&Opposite.GO.RETNUCL,&Opposite.GO.DISPRETNUCL,&Opposite.GO.CANREV,&Opposite.GO.TEAMPLAY})
+		*pFlag=!*pFlag;
+	CHECK(SettingsFromText(SettingsToText(Opposite),Loaded));
+	CHECK(IsSame(Loaded,Opposite));
+}
+
+//The names in the file must not change, or players lose their settings
+static void TestKnownFile(void)
+{
+	std::ifstream F("settings.txt",std::ios::binary);
+	const std::string Text((std::istreambuf_iterator<char>(F)),std::istreambuf_iterator<char>());
+	CHECK(!Text.empty());
+	CHECK(SettingsToText(MakeSettings())==Text);
+}
+
+static void TestWrongLines(void)
+{
+	struct SETTINGS S=MakeSettings();
+	CHECK(SettingsFromText(HEADER+"unknown = 3\nno sign\n= 4\n\n#volume = 9999\n"
+		"mines at start = many\nreach at start = 5 cells\nbombs at start =\nsound = perhaps\n"
+		"map = oldmap\nsend skins = yes",S));
+	struct SETTINGS Expected=MakeSettings();
+	strcpy(Expected.szSelMap,"oldmap");
+	Expected.TELSVR=1;
+	CHECK(IsSame(S,Expected));
+}
+
+static void TestOutOfRange(void)
+{
+	struct SETTINGS S=MakeSettings();
+	CHECK(SettingsFromText(HEADER+"mines at start = 300\nreach at start = -1\nvolume = -99999999999999999999\n"
+		"time of reversed keys = 5000000000\nplayer 1 key up = 256\nplayer 1 team = 9\n"
+		"player 1 name = "+std::string(100,'n')+"\nskin = "+std::string(300,'s')+"\nmap = circus\n",S));
+	CHECK((S.GO.NBMINE==8)&&(S.GO.NBBLAST==1)&&(S.Volume==8500));
+	CHECK((S.GO.REV_TOUT==0xffffffff)&&(S.C.Key_UP[0]==255)&&(S.GO.TEAM1==VOID_TEAM));
+	CHECK((strlen(S.Nom[0])==BMAX_NAME-1)&&(strlen(S.szSelSkin)==BMAX_PATH-1)&&(strcmp(S.szSelMap,"circus")==0));
+}
+
+//As another editor writes it
+static void TestEditedByHand(void)
+{
+	struct SETTINGS S=MakeSettings();
+	CHECK(SettingsFromText("\xEF\xBB\xBF# Settings\r\n"
+		"format=1\r\n  volume\t=  9900 \r\nplayer 1 name=Zo\xC3\xA9\r\nplayer 2 name = Paul\r\nsound= yes \r\nskin =\r\n",S));
+	CHECK((S.Volume==9900)&&(S.ENABLESON==1)&&(S.szSelSkin[0]=='\0'));
+	CHECK((strcmp(S.Nom[0],"Zo\xC3\xA9")==0)&&(strcmp(S.Nom[1],"Paul")==0));
+}
+
+static void TestDamaged(void)
+{
+	const struct SETTINGS Before=MakeSettings();
+	struct SETTINGS S=Before;
+	const std::string DAMAGED[]={
+		"",
+		"volume = 9900\n",
+		"format = 2\nvolume = 9900\n",
+		HEADER+"volume = 9900\n"+std::string(1,'\0'),
+		std::string(3000,'x'),
+		std::string((const char*)&Before,sizeof(Before)), //As old versions saved them
+	};
+	for(const std::string& Text: DAMAGED)
+	{
+		CHECK(!SettingsFromText(Text,S));
+		CHECK(IsSame(S,Before));
+	}
+}
+
+static void TestEndOfLineInText(void)
+{
+	struct SETTINGS S=MakeSettings();
+	strcpy(S.TM.F1TxtMsg,"a\r\nvolume = 10000");
+	CHECK(SettingsFromText(SettingsToText(S),S));
+	CHECK((S.Volume==9100)&&(strcmp(S.TM.F1TxtMsg,"a  volume = 10000")==0));
 }
 
 int main(int argc,char** argv)
@@ -59,6 +224,13 @@ int main(int argc,char** argv)
 	RUN(TestRulesTooLow);
 	RUN(TestRulesInRange);
 	RUN(TestSettingsLimited);
+	RUN(TestSavedAndLoaded);
+	RUN(TestKnownFile);
+	RUN(TestWrongLines);
+	RUN(TestOutOfRange);
+	RUN(TestEditedByHand);
+	RUN(TestDamaged);
+	RUN(TestEndOfLineInText);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
