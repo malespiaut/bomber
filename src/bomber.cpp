@@ -3619,7 +3619,8 @@ void GereStats(void)
 	if(Freq==NULL)
 		return;
 
-	char sname[BMAX_NAME];
+	char sname[BMAX_NAME+1];
+	memset(sname,0,sizeof(sname));
 	if(fread(sname,1,BMAX_NAME,Freq)==0)
 	{
 		fclose(Freq);
