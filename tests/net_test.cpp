@@ -21,6 +21,8 @@ extern char szWorkingDirectory[BMAX_PATH];
 extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH];
 extern BOOL bConsole;
 
+BOOL FAR PASCAL EnumSessionsCallback(LPCDPSESSIONDESC2,LPDWORD,DWORD,LPVOID);
+
 const DPID FIRST_DPID=100;
 const DPID SPECTATOR_DPID=200;
 const DPID UNKNOWN_DPID=999;
@@ -586,6 +588,34 @@ static void TestReceivedFile(void)
 	CHECK(!Exists("Skins\\~recv.tmp"));
 }
 
+//The line that the session list shows
+static std::string SessionLine(const char* szName,DWORD dwNumber)
+{
+	HWND hDlg=CreateWindow("STATIC","",0,0,0,1,1,NULL,NULL,NULL,NULL);
+	CreateWindow("LISTBOX","",WS_CHILD,0,0,1,1,hDlg,(HMENU)IDC_SESSIONLIST,NULL,NULL);
+	DPSESSIONDESC2 Desc;
+	memset(&Desc,0,sizeof(Desc));
+	Desc.lpszSessionNameA=(char*)szName;
+	Desc.dwUser2=dwNumber;
+	Desc.dwUser3=BS_MULTICAST;
+	Desc.dwUser4=dwNumber;
+	Desc.dwMaxPlayers=dwNumber;
+	EnumSessionsCallback(&Desc,NULL,0,hDlg);
+
+	char szLine[4096]="";
+	SendDlgItemMessage(hDlg,IDC_SESSIONLIST,LB_GETTEXT,0,(LPARAM)szLine);
+	DestroyWindow(hDlg);
+	return szLine;
+}
+
+static void TestSessionNames(void)
+{
+	CHECK(SessionLine("Chez Paul",2)=="Chez Paul (Multicast): 2 joueurs (2 max) et -2 spectateurs Version 0.0.0.2");
+	std::string Line=SessionLine(std::string(1000,'n').c_str(),0xffffffff);
+	CHECK(Line.find(std::string(BMAX_NAME-1,'n')+" (Multicast): -1 joueurs")==0);
+	CHECK(SessionLine(NULL,2).find(" (Multicast): 2 joueurs")==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -613,6 +643,7 @@ int main(int argc,char** argv)
 	RUN(TestJoiningPlayer);
 	RUN(TestPlayersOfJoinedSession);
 	RUN(TestReceivedFile);
+	RUN(TestSessionNames);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

@@ -6573,16 +6573,18 @@ BOOL FAR PASCAL EnumSessionsCallback(
 	if (dwFlags & DPESC_TIMEDOUT)
 		return FALSE;
 
-	//13 pour " (.........)\0"
-	char* szEnumSName=new char[13+strlen(lpSessionDesc->lpszSessionNameA)];
+	char szName[BMAX_NAME];
+	char szEnumSName[BMAX_NAME+16]; //16 for the suffix, " (Multicast)"
+	char szLine[256]; //Name, suffix and eight numbers
+	FormatText(szName,BMAX_NAME,"%s",lpSessionDesc->lpszSessionNameA?lpSessionDesc->lpszSessionNameA:"");
 
 	if(lpSessionDesc->dwUser3&BS_DEDICATED) //Dédié
-		sprintf(szEnumSName,LSZ_DP_sDED,lpSessionDesc->lpszSessionNameA);
+		sprintf(szEnumSName,LSZ_DP_sDED,szName);
 	else
 	if(lpSessionDesc->dwUser3&BS_MULTICAST) //Multicast
-		sprintf(szEnumSName,LSZ_DP_sMULTICAST,lpSessionDesc->lpszSessionNameA);
+		sprintf(szEnumSName,LSZ_DP_sMULTICAST,szName);
 	else
-		strcpy(szEnumSName,lpSessionDesc->lpszSessionNameA);
+		strcpy(szEnumSName,szName);
 
 	dwVer=lpSessionDesc->dwUser2;
 	if(lpSessionDesc->dwMaxPlayers!=0)
@@ -6591,14 +6593,14 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		{
 			if(lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4!=1)
 			{
-				sprintf(Buff,LSZ_SESSLIST0,
+				sprintf(szLine,LSZ_SESSLIST0,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwMaxPlayers,lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
 			}
 			else
 			{
-				sprintf(Buff,LSZ_SESSLIST1,
+				sprintf(szLine,LSZ_SESSLIST1,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwMaxPlayers,lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
@@ -6608,14 +6610,14 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		{
 			if(lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4!=1)
 			{
-				sprintf(Buff,LSZ_SESSLIST2,
+				sprintf(szLine,LSZ_SESSLIST2,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwMaxPlayers,lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
 			}
 			else
 			{
-				sprintf(Buff,LSZ_SESSLIST3,
+				sprintf(szLine,LSZ_SESSLIST3,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwMaxPlayers,lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
@@ -6628,14 +6630,14 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		{
 			if(lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4!=1)
 			{
-				sprintf(Buff,LSZ_SESSLIST0nm,
+				sprintf(szLine,LSZ_SESSLIST0nm,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
 			}
 			else
 			{
-				sprintf(Buff,LSZ_SESSLIST1nm,
+				sprintf(szLine,LSZ_SESSLIST1nm,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
@@ -6645,14 +6647,14 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		{
 			if(lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4!=1)
 			{
-				sprintf(Buff,LSZ_SESSLIST2nm,
+				sprintf(szLine,LSZ_SESSLIST2nm,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
 			}
 			else
 			{
-				sprintf(Buff,LSZ_SESSLIST3nm,
+				sprintf(szLine,LSZ_SESSLIST3nm,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
@@ -6660,9 +6662,8 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		}
 	}
 
-	SAFE_DELETE_ARRAY(szEnumSName);
 	iIndex = SendDlgItemMessage(hWnd, IDC_SESSIONLIST, LB_ADDSTRING, 
-		(WPARAM) 0, (LPARAM) Buff);
+		(WPARAM) 0, (LPARAM) szLine);
 
 	if (iIndex == LB_ERR)
 		return TRUE;
