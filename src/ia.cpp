@@ -243,7 +243,7 @@ void ControleIA(int n)
 						}
 
 					if(XB>0)
-						if(((Case[XB-1][YB].Interet>InteretMin)||((rand()%2)&&(Case[XB+1][YB].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,-1,0))
+						if(((Case[XB-1][YB].Interet>InteretMin)||((rand()%2)&&(Case[XB-1][YB].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,-1,0))
 						{
 							k=XB-1;
 							l=YB;
