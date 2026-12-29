@@ -729,7 +729,7 @@ void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
 	}
 	Blocs[xSudden][ySudden].Type=MUR;
 	Blocs[xSudden][ySudden].TypeBonus=0;
-	RECT r={xSudden,ySudden,xSudden+1,ySudden+1};
+	RECT r={(LONG)xSudden,(LONG)ySudden,(LONG)xSudden+1,(LONG)ySudden+1};
 	UpdateBuffer(r);
 	bUpdateAllScreen=GetUpdateCount();
 	return;

@@ -52,7 +52,7 @@ static void Join(int NbLocals,int NbRemotes)
 		BCtrl[p].cl_id=p;
 		BCtrl[p].Connected=B_PLAYING;
 		BCtrl[p].Control=p<NbLocals?CTRL_KB:CTRL_NET;
-		FakePlayer pl={FIRST_DPID+p,p<NbLocals?DPPLAYER_LOCAL:0,"",""};
+		FakePlayer pl={FIRST_DPID+p,DWORD(p<NbLocals?DPPLAYER_LOCAL:0),"",""};
 		DP.Players.push_back(pl);
 	}
 }
