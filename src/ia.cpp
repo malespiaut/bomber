@@ -405,64 +405,42 @@ void GenereCase(int n)
 	int YB=int(lrintf(Bombers[n].Y))/32;
 	EraseData(XB,YB);
 
-	if(!Settings.GO.TEAMPLAY)
+	for(i=0;i<NumPlayers;i++)
 	{
-		for(i=0;i<NumPlayers;i++)
+		if((i==n)||(Bombers[i].Etat!=B_PLAYING)||(Bombers[i].Sens==B_MORT)) continue;
+		if(Settings.GO.TEAMPLAY&&MemeTeam(n,i)) continue;
+		const int x=(int)lrintf(Bombers[i].X)/32;
+		const int y=(int)lrintf(Bombers[i].Y)/32;
+		for(k=x;k<=x+Bombers[n].Blast;k++)
 		{
-			if((i==n)||(Bombers[i].Etat!=B_PLAYING)||(Bombers[i].Sens==B_MORT)) continue;
-			for(k=int(lrintf(Bombers[i].X/32));k<=int(lrintf(Bombers[i].X/32))+Bombers[n].Blast;k++)
-			{
-				if(EstBloque(k,(int)lrintf(Bombers[i].Y)/32))
-					break;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].Interet+=IBOMBER;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].PoseBombe=1;
-			}
-
-			for(k=int(lrintf(Bombers[i].X/32))-1;k>=int(lrintf(Bombers[i].X/32))-Bombers[n].Blast;k--)
-			{
-				if(EstBloque(k,(int)lrintf(Bombers[i].Y)/32))
-					break;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].Interet+=IBOMBER;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].PoseBombe=1;
-			}
-
-			for(k=int(lrintf(Bombers[i].Y/32));k<=int(lrintf(Bombers[i].Y/32))+Bombers[n].Blast;k++)
-			{
-				if(EstBloque((int)lrintf(Bombers[i].X)/32,k))
-					break;
-				Case[(int)lrintf(Bombers[i].X)/32][k].Interet+=IBOMBER;
-				Case[(int)lrintf(Bombers[i].X)/32][k].PoseBombe=1;
-			}
-
-			for(k=int(lrintf(Bombers[i].Y/32))-1;k>=int(lrintf(Bombers[i].Y/32))-Bombers[n].Blast;k--)
-			{
-				if(EstBloque((int)lrintf(Bombers[i].X)/32,k))
-					break;
-				Case[(int)lrintf(Bombers[i].X)/32][k].Interet+=IBOMBER;
-				Case[(int)lrintf(Bombers[i].X)/32][k].PoseBombe=1;
-			}
+			if(EstBloque(k,y))
+				break;
+			Case[k][y].Interet+=IBOMBER;
+			Case[k][y].PoseBombe=1;
 		}
-	}
-	else
-	{
-		for(i=0;i<NumPlayers;i++)
-		{
-			if((i==n)||MemeTeam(n,i)||(Bombers[i].Etat!=B_PLAYING)||(Bombers[i].Sens==B_MORT)) continue;
-			for(k=int(lrintf(Bombers[i].X/32))-Bombers[n].Blast;k<=int(lrintf(Bombers[i].X/32))+Bombers[n].Blast;k++)
-			{
-				if(k<0 || k>19) continue;
-				if(Blocs[k][(int)lrintf(Bombers[i].Y)/32].Type!=SOL) break;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].Interet+=IBOMBER;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].PoseBombe=1;
-			}
 
-			for(k=int(lrintf(Bombers[i].Y/32))-Bombers[n].Blast;k<=int(lrintf(Bombers[i].Y/32))+Bombers[n].Blast;k++)
-			{
-				if(k<0 || k>14) continue;
-				if(Blocs[(int)lrintf(Bombers[i].X)/32][k].Type!=SOL) break;
-				Case[(int)lrintf(Bombers[i].X)/32][k].Interet+=IBOMBER;
-				Case[(int)lrintf(Bombers[i].X)/32][k].PoseBombe=1;
-			}
+		for(k=x-1;k>=x-Bombers[n].Blast;k--)
+		{
+			if(EstBloque(k,y))
+				break;
+			Case[k][y].Interet+=IBOMBER;
+			Case[k][y].PoseBombe=1;
+		}
+
+		for(k=y;k<=y+Bombers[n].Blast;k++)
+		{
+			if(EstBloque(x,k))
+				break;
+			Case[x][k].Interet+=IBOMBER;
+			Case[x][k].PoseBombe=1;
+		}
+
+		for(k=y-1;k>=y-Bombers[n].Blast;k--)
+		{
+			if(EstBloque(x,k))
+				break;
+			Case[x][k].Interet+=IBOMBER;
+			Case[x][k].PoseBombe=1;
 		}
 	}
 

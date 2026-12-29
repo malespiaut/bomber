@@ -696,6 +696,30 @@ static void TestBombChain(void)
 	CHECK((Case[8][5].BlastOwner==1)&&(Case[3][5].BlastOwner==0));
 }
 
+static void TestBotTargets(void)
+{
+	MoveTo(0,15,12);
+	MoveTo(1,5,5);
+	Bombers[0].Blast=3;
+	Blocs[4][5].Type=MUR;
+	for(int Team=0;Team<2;Team++)
+	{
+		Settings.GO.TEAMPLAY=Team;
+		Bombers[0].Team=Team?RED_TEAM:VOID_TEAM;
+		Bombers[1].Team=Team?BLUE_TEAM:VOID_TEAM;
+		GenereCase(0);
+		CHECK(Case[5][5].PoseBombe&&Case[6][5].PoseBombe&&Case[8][5].PoseBombe);
+		CHECK(!Case[9][5].PoseBombe&&!Case[3][5].PoseBombe);
+		CHECK(Case[5][2].PoseBombe&&!Case[5][1].PoseBombe);
+		CHECK(Case[5][8].PoseBombe&&!Case[5][9].PoseBombe);
+	}
+
+	//Not for a player of its own team
+	Bombers[1].Team=RED_TEAM;
+	GenereCase(0);
+	CHECK(!Case[6][5].PoseBombe);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -732,6 +756,7 @@ int main(int argc,char** argv)
 	RUN(TestMineRange);
 	RUN(TestBombCluster);
 	RUN(TestBombChain);
+	RUN(TestBotTargets);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
