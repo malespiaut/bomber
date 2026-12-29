@@ -185,6 +185,34 @@ static void TestNoVoiceBuffer(void)
 	CHECK(MemoryUsed()<Before+1000);
 }
 
+//dwSize bytes that end at a page without access
+static char* GuardedBlock(DWORD dwSize)
+{
+	const DWORD PAGE=4096;
+	DWORD dwOld;
+	char* lpPages=(char*)VirtualAlloc(NULL,2*PAGE,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
+	VirtualProtect(lpPages+PAGE,PAGE,PAGE_NOACCESS,&dwOld);
+	return lpPages+PAGE-dwSize;
+}
+
+//Compression and decompression handle 32 bits at a time and touch bytes after FtCSize
+static void TestCompressedBlockSize(void)
+{
+	char* lpComp=GuardedBlock(FtCSize+FT_SLACK);
+	std::vector<short> Wave(FtDSize/2);
+	std::vector<char> Result(FtDSize);
+	for(int t=0;t<2000;t++)
+	{
+		for(size_t s=0;s<Wave.size();s++)
+			Wave[s]=(short)((rand()<<1)^rand());
+		long CSize=FT_Comp((char*)&Wave[0],lpComp);
+		CHECK((CSize>0)&&(CSize<=(long)FtCSize)); //PushVoiceStack drops longer ones
+		FT_Decomp(lpComp,&Result[0]);
+	}
+	memset(lpComp,0xff,FtCSize);
+	FT_Decomp(lpComp,&Result[0]);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -194,6 +222,7 @@ int main(int argc,char** argv)
 	RUN(TestSilenceBeforeVoice);
 	RUN(TestShortVoiceBlock);
 	RUN(TestNoVoiceBuffer);
+	RUN(TestCompressedBlockSize);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

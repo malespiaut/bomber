@@ -57,7 +57,7 @@ void InitVoiceCapture(void)
 	NumBlocks=dscbd.dwBufferBytes/(SrcChan*FtDSize*(SrcFreq/11025));
 	lpDecompBlock=new char[FtDSize];
 	lpTempBlock=new char[FtDSize*(SrcFreq/11025)];
-	lpCompBlock=new char[FtCSize];
+	lpCompBlock=new char[FtCSize+FT_SLACK];
 	return;
 }
 

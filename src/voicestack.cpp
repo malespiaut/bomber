@@ -63,7 +63,7 @@ void CreateVoiceStack(int Num)
 	for(int idx=0;idx<MAX_VS_ELEMENTS;idx++)
 	{
 		VStack[Num][idx].bActive=FALSE;
-		VStack[Num][idx].lpBlock=new char[FtCSize];
+		VStack[Num][idx].lpBlock=new char[FtCSize+FT_SLACK];
 	}
 
 	bLastWasFirst[Num]=FALSE;
