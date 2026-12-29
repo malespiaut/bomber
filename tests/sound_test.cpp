@@ -14,7 +14,6 @@ extern LPDIRECTSOUND lpDS;
 extern LPDIRECTSOUNDBUFFER lpDSPrimary;
 extern LPDIRECTSOUNDBUFFER lpDSBuffer[];
 extern struct SETTINGS Settings;
-static DWORD FtDSize,FtCSize;
 
 //A DirectSound buffer in memory
 class FakeBuffer: public IDirectSoundBuffer
@@ -116,34 +115,6 @@ static size_t MemoryUsed(void)
 		if(Info._useflag==_USEDENTRY)
 			Total+=Info._size;
 	return Total;
-}
-
-//dwSize bytes that end at a page without access
-static char* GuardedBlock(DWORD dwSize)
-{
-	const DWORD PAGE=4096;
-	DWORD dwOld;
-	char* lpPages=(char*)VirtualAlloc(NULL,2*PAGE,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
-	VirtualProtect(lpPages+PAGE,PAGE,PAGE_NOACCESS,&dwOld);
-	return lpPages+PAGE-dwSize;
-}
-
-//Compression and decompression handle 32 bits at a time and touch bytes after FtCSize
-static void TestCompressedBlockSize(void)
-{
-	char* lpComp=GuardedBlock(FtCSize+FT_SLACK);
-	std::vector<short> Wave(FtDSize/2);
-	std::vector<char> Result(FtDSize);
-	for(int t=0;t<2000;t++)
-	{
-		for(size_t s=0;s<Wave.size();s++)
-			Wave[s]=(short)((rand()<<1)^rand());
-		long CSize=FT_Comp((char*)&Wave[0],lpComp);
-		CHECK((CSize>0)&&(CSize<=(long)FtCSize)); //The buffers have no more room
-		FT_Decomp(lpComp,&Result[0]);
-	}
-	memset(lpComp,0xff,FtCSize);
-	FT_Decomp(lpComp,&Result[0]);
 }
 
 static BOOL IsFormatKept(int Freq,int Bits,int Channels,BOOL bHighQuality)
@@ -272,9 +243,7 @@ static void TestSkinSounds(void)
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
-	FT_Start((long*)&FtCSize,(long*)&FtDSize);
 
-	RUN(TestCompressedBlockSize);
 	RUN(TestPrimaryFormat);
 	RUN(TestGoodWave);
 	RUN(TestSoundRestart);

@@ -65,9 +65,8 @@ The game lists them by folder name.
 
 | Path | Contents |
 |---|---|
-| `src/` | Game code and resources; `src/cson/` is the voice chat codec |
+| `src/` | Game code and resources |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
-| `third_party/fft4asm/` | Phil Karn's FFT (1995), in the version adapted for the voice codec |
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
 | `tests/` | Test programs, run by `ctest` |
@@ -92,8 +91,7 @@ from 2000 and have not been checked:
 ## Licence
 
 The author supplied no licence with the game, so none is given here: all rights
-to the code and data remain with the author. The files in `third_party/fft4asm/` state
-no licence either. The `winter` skin is by another author, who
-set [separate terms](data/skins/winter/read_me.txt).
+to the code and data remain with the author. The `winter` skin is by another
+author, who set [separate terms](data/skins/winter/read_me.txt).
 
 miniz is under the [MIT licence](third_party/miniz/LICENSE).

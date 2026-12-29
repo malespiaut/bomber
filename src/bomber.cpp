@@ -283,7 +283,6 @@ DWORD LastLobbyCheck;
 GUID PlayerGUID;
 BOOL bSendLobbyMessages;
 #endif
-static DWORD FtDSize,FtCSize;
 
 int APIENTRY WinMain(HINSTANCE hInstance,
 					 HINSTANCE hPrevInstance,
@@ -1130,8 +1129,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	wsDP=new WSDPlay();
 
 	InitIA();
-	Temporize();
-	FT_Start((long*)&FtCSize,(long*)&FtDSize);
 	Temporize();
 	bLobby=FALSE;
 
@@ -3728,7 +3725,6 @@ void FinalShutdown(void)
 {
 //	SetSysColors(NumSysColors,SysID,oldSysColors);
 //	CleanUp(0);
-	FT_Free();
 #ifndef DX3
 	SAFE_RELEASE(lpDPL);
 #endif
