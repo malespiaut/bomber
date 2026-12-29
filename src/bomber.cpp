@@ -1,7 +1,6 @@
 //#define _WIN32_WINNT 0x400
 
 #include "general.h"
-//#include <mapi.h>
 #include <shellapi.h>
 #include <commctrl.h>
 #include <ddraw.h>
@@ -3521,10 +3520,6 @@ void CleanUp(BOOL shwScores)
 if(shwScores)
 {
 	ShowScores();
-
-//  MAIL !!!!!!!!!!!!!
-/*	if(strstr(szCmdLine,"-MAIL")!=0)
-		SendMail();*/
 }
 	for(i=0;i<MAX_SCORES;i++)
 		memset(&Score[i],0,sizeof(struct BomberScore));
@@ -8650,64 +8645,6 @@ Fail:
 Fail1:
 	if(IDYES==MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
 		remove(szScoreFile);
-	return;
-}
-void SendMail(void)
-{
-//	MAIL !!!!!!!!!!!!
-	/*
-	LPMAPISENDMAIL lpfnMAPISendMail = NULL;
-	HINSTANCE hMAPIDLL=0;
-	MapiMessage	MAPIMsg;
-	MapiRecipDesc Orig,Sto[2];
-
-	memset(&MAPIMsg,0,sizeof(MapiMessage));
-	memset(&Orig,0,sizeof(MapiRecipDesc));
-	memset(&Sto,0,sizeof(MapiRecipDesc));
-
-	MAPIMsg.flFlags=MAPI_RECEIPT_REQUESTED;
-	MAPIMsg.lpOriginator=&Orig;
-	MAPIMsg.nRecipCount=2;
-	MAPIMsg.lpRecips=Sto;
-
-	Orig.ulRecipClass=MAPI_ORIG;
-	Orig.lpszName="Sender";
-
-	Sto[0].ulRecipClass=MAPI_TO;
-	Sto[0].lpszAddress="SMTP:petitgrf@esiee.fr";
-	Sto[0].lpszName="petitgrf@esiee.fr";
-
-	Sto[1].ulRecipClass=MAPI_TO;
-	Sto[1].lpszAddress="SMTP:fabienpg@club-internet.fr";
-	Sto[1].lpszName="fabienpg@club-internet.fr";
-
-	MAPIMsg.lpszSubject="Scores Bomber";
-	MAPIMsg.lpszNoteText=new char[BMAX_PATH];
-	memset(MAPIMsg.lpszNoteText,0,BMAX_PATH);
-
-	for(i=0;i<MAX_SCORES;i++)
-	{
-		if(Score[i].bSet)
-		{
-			sprintf(Buff,"%s\n%ld\n%ld\n",Score[i].Nom,Score[i].Frag,Score[i].AK);
-			strcat(MAPIMsg.lpszNoteText,Buff);
-		}
-	}
-
-	hMAPIDLL=LoadLibrary("MAPI32.DLL");
-	if(hMAPIDLL==0) 
-		ErrorMsg("MAPI n'est pas correctement installé","SendMail");
-
-	lpfnMAPISendMail=(LPMAPISENDMAIL)GetProcAddress(hMAPIDLL,"MAPISendMail");
-
-	if(lpfnMAPISendMail!=0)
-		i=lpfnMAPISendMail(0,0,&MAPIMsg,MAPI_LOGON_UI|MAPI_NEW_SESSION,0);
-
-	FreeLibrary(hMAPIDLL);
-	SAFE_DELETE_ARRAY(MAPIMsg.lpszNoteText)
-	if(i!=SUCCESS_SUCCESS)
-		OutFile("Erreur lors de l'envoi des Scores");
-*/
 	return;
 }
 

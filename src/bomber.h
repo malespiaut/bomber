@@ -57,7 +57,6 @@ void AddMessage(const char*,DWORD,DWORD);
 void GereTextMessages(void);
 void GereAffScore(void);
 void MsgBoxScores(void);
-void SendMail(void);
 void SetDefaultOptions(struct SETTINGS*);
 void SetDefaultControls(struct Controls*);
 void SetDefaultGameOptions(struct GameOptions*);
