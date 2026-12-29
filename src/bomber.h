@@ -7,6 +7,14 @@ extern struct Game TheGame;
 extern struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]; //Those of TheGame
 extern struct Random& Dice;
 
+enum class ConfigState
+{
+	Good,
+	Missing,
+	Old, //Only the binary file of an old version, which is not read
+	Damaged
+};
+
 int InitLobbySession(DPLCONNECTION*);
 void GereLobby(void);
 void SendLobbyScores(DWORD);
@@ -81,7 +89,7 @@ int InitDedicatedSession(void);
 void InitFileSystem(void);
 BOOL TestColorControl(void);
 void SaveConfigFile(const char*,const struct SETTINGS*);
-BOOL LoadConfigFile(const char*,struct SETTINGS*);
+ConfigState LoadConfigFile(const char*,struct SETTINGS*);
 BOOL CreateNewConfigFile(const char*);
 void SendDir(int,const char*);
 void SendFile(int,const char*);
@@ -98,9 +106,6 @@ DWORD atodw(const char*);
 void ShowNow(const char*);
 void SetOptionsDialog(HWND,const struct SETTINGS*);
 void GetOptionsDialog(HWND,struct SETTINGS*);
-void LimitBlockSize(struct SETTINGS*);
-void LimitGameOptions(struct GameOptions*);
-void LimitSettings(struct SETTINGS*);
 DWORD GetBomberColor(BYTE);
 int MainGame(void);
 int	Dist(int,int,int,int);
@@ -165,11 +170,6 @@ BOOL CALLBACK DlgProcWaitSession(HWND,UINT,WPARAM,LPARAM);
 BOOL CALLBACK DlgProcWaitSPlaying(HWND,UINT,WPARAM,LPARAM);
 
 const int BOT_REVTIME=2000;
-const BYTE NUM_TEAMS=2;
-
-const BYTE VOID_TEAM=0;
-const BYTE RED_TEAM=1;
-const BYTE BLUE_TEAM=2;
 
 const int B_GAUCHEX=320;
 const int B_DROITEX=0;

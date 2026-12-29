@@ -1,0 +1,154 @@
+# Settings of Bomber
+format = 1
+
+# General
+configuration = mine
+skin = beach
+map = circus
+rounds before another map = 5
+save scores = yes
+window = no
+vertical sync = yes
+bombs in team colour = no
+players in team colour = yes
+sound = no
+volume = 9100
+
+# Network
+allow spectators = yes
+another player can become host = no
+show ping = yes
+send skins = no
+receive skins = yes
+use skin of host = no
+
+# Messages
+message F1 = text 1
+message F2 = text 2
+message F3 = text 3
+message F4 = text 4
+message F5 = text 5
+message F6 = text 6
+message F7 = text 7
+message F8 = text 8
+
+# Rules. Times are in milliseconds
+bombs at start = 9
+mines at start = 8
+reach at start = 10
+most bombs at once = 12
+percentage of crates = 11
+points for a kill = 6
+points lost for a suicide = 7
+nuclear blast takes detonators = yes
+nuclear blast removes remote bombs bonus = no
+normal fuse ends reversed keys = no
+time of reversed keys = 4000000000
+time of long and short fuses = 305
+sudden death after = 306
+level of computer players = 2
+teams = yes
+
+# Chance of each bonus under a crate, from 0 to 255
+chance of nothing = 100
+chance of longer blast = 103
+chance of one more bomb = 104
+chance of longest blast = 105
+chance of short fuse = 106
+chance of normal fuse = 107
+chance of long fuse = 108
+chance of fake bombs = 109
+chance of remote bombs = 110
+chance of nuclear blast = 111
+chance of blow up all bombs = 112
+chance of teleport = 114
+chance of one more mine = 115
+chance of reversed keys = 116
+
+# Players. Teams: 0 none, 1 red, 2 blue. Keys: numbers of Windows
+player 1 name = Émilie = #1
+player 1 is the computer = no
+player 1 team = 1
+player 1 key up = 1
+player 1 key down = 5
+player 1 key left = 9
+player 1 key right = 13
+player 1 key bomb = 17
+player 1 key detonator = 21
+player 1 key fake bomb = 25
+player 2 name =   spaces  
+player 2 is the computer = no
+player 2 team = 2
+player 2 key up = 2
+player 2 key down = 6
+player 2 key left = 10
+player 2 key right = 14
+player 2 key bomb = 18
+player 2 key detonator = 22
+player 2 key fake bomb = 26
+player 3 name = a name of thirty-one characters
+player 3 is the computer = yes
+player 3 team = 0
+player 3 key up = 3
+player 3 key down = 7
+player 3 key left = 11
+player 3 key right = 15
+player 3 key bomb = 19
+player 3 key detonator = 23
+player 3 key fake bomb = 27
+player 4 name = 
+player 4 is the computer = no
+player 4 team = 1
+player 4 key up = 4
+player 4 key down = 8
+player 4 key left = 12
+player 4 key right = 16
+player 4 key bomb = 20
+player 4 key detonator = 24
+player 4 key fake bomb = 28
+
+# DirectX
+high quality sound = yes
+shared sound buffers = no
+colour depth = 32
+brightness = 700
+contrast = 8000
+page flip = yes
+triple buffer = no
+sprites in video memory = yes
+directplay protocol = no
+search games in background = yes
+search games again = no
+time between searches = 1234
+connection speed = 4
+type of server = 1
+block size of sent files = 300
+directinput = yes
+player 1 directinput up = 29
+player 1 directinput down = 33
+player 1 directinput left = 37
+player 1 directinput right = 41
+player 1 directinput bomb = 45
+player 1 directinput detonator = 49
+player 1 directinput fake bomb = 53
+player 2 directinput up = 30
+player 2 directinput down = 34
+player 2 directinput left = 38
+player 2 directinput right = 42
+player 2 directinput bomb = 46
+player 2 directinput detonator = 50
+player 2 directinput fake bomb = 54
+player 3 directinput up = 31
+player 3 directinput down = 35
+player 3 directinput left = 39
+player 3 directinput right = 43
+player 3 directinput bomb = 47
+player 3 directinput detonator = 51
+player 3 directinput fake bomb = 55
+player 4 directinput up = 32
+player 4 directinput down = 36
+player 4 directinput left = 40
+player 4 directinput right = 44
+player 4 directinput bomb = 48
+player 4 directinput detonator = 52
+player 4 directinput fake bomb = 255

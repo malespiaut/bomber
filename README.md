@@ -50,6 +50,10 @@ cd build
 wine bomber.exe
 ```
 
+The settings are text that you can edit: `settings.txt` for the last ones, and a
+file in `configs/` for each configuration. The binary files of older versions
+(`Bomber` and `.cfg`) are not read, nor changed.
+
 On Windows, start `bomber.exe` directly. This build has only been tested under
 Wine so far.
 
@@ -84,6 +88,7 @@ The game lists them by folder name.
 |---|---|
 | `src/` | Game code and resources |
 | `src/core/` | Rules of the game, for every system |
+| `src/platform/` | What depends on the system |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
