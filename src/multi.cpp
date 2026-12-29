@@ -383,9 +383,6 @@ void InitMulti(void)
 	if(!bConnected) return;
 
 	NbSends=Overruns=0;
-	for(int gidx=0;gidx<MAX_PLAYERS;gidx++)
-		MulticastGrp[gidx]=0;
-	OtherGrp=0;
 	nongar.dwSize=gar.dwSize=sizeof(DPCAPS);
 	lpDP->GetCaps(&nongar,0);
 	lpDP->GetCaps(&gar,DPGETCAPS_GUARANTEED);

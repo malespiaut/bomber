@@ -173,6 +173,7 @@ struct	BomberScore		Score[MAX_SCORES];
 struct	RemotePlayerData	RemoteData[MAX_PLAYERS];
 struct	DPlayPlayer		DPlayer[MAX_PLAYERS];
 DPID	SpectatorID,MulticastID;
+extern DPID MulticastGrp[MAX_PLAYERS],OtherGrp;
 int NumPlayers;
 
 RECT	Window;
@@ -1851,6 +1852,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 		return 0;
 	}
 */
+	InitMulti();
 	if(IsHost)
 	{
 		if(bDedicated)
@@ -2038,7 +2040,8 @@ int InitGameSession(void)
 	int hr;
 	RestoreOwnSettings();
 	bDedicated=bScoring=bPause=bConnected=bSpectator=0;
-	MulticastID=0;
+	MulticastID=OtherGrp=0;
+	memset(MulticastGrp,0,sizeof(MulticastGrp));
 	lGTC=0;
 	bChat=0;
 	strcpy(ChatText,"\0");

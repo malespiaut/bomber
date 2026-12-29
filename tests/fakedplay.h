@@ -187,6 +187,14 @@ public:
 		return DPERR_INVALIDPLAYER;
 	}
 
+	//Supports nothing
+	STDMETHODIMP GetCaps(LPDPCAPS pCaps,DWORD)
+	{
+		memset(pCaps,0,sizeof(*pCaps));
+		pCaps->dwSize=sizeof(*pCaps);
+		return DP_OK;
+	}
+
 	STDMETHODIMP GetSessionDesc(LPVOID lpData,LPDWORD pSize)
 	{
 		DWORD dwSize=sizeof(Desc)+SessionName.size()+1;
@@ -218,7 +226,6 @@ public:
 	STDMETHODIMP EnumGroupPlayers(DPID, LPGUID, LPDPENUMPLAYERSCALLBACK2, LPVOID, DWORD) {return DP_OK;}
 	STDMETHODIMP EnumGroups(LPGUID, LPDPENUMPLAYERSCALLBACK2, LPVOID, DWORD) {return DP_OK;}
 	STDMETHODIMP EnumSessions(LPDPSESSIONDESC2, DWORD, LPDPENUMSESSIONSCALLBACK2, LPVOID, DWORD) {return DP_OK;}
-	STDMETHODIMP GetCaps(LPDPCAPS, DWORD) {return DP_OK;}
 	STDMETHODIMP GetGroupData(DPID, LPVOID, LPDWORD, DWORD) {return DP_OK;}
 	STDMETHODIMP GetGroupName(DPID, LPVOID, LPDWORD) {return DP_OK;}
 	STDMETHODIMP GetPlayerAddress(DPID, LPVOID, LPDWORD) {return DP_OK;}

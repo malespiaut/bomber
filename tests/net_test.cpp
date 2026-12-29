@@ -17,6 +17,7 @@ extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern BOOL bReset;
 extern BOOL bConnected,bSpectator,bDedicated,IsHost;
+extern DPID MulticastGrp[MAX_PLAYERS];
 extern DPID SpectatorID,MulticastID,OtherGrp;
 extern int NumPlayers;
 extern char szWorkingDirectory[BMAX_PATH];
@@ -1165,6 +1166,17 @@ static void TestNameAfterHostMigration(void)
 	CHECK(DP.SessionName==Long.substr(0,BMAX_NAME-1));
 }
 
+//The start of the game measures the connection again
+static void TestGroupsKeptAtStart(void)
+{
+	OtherGrp=77;
+	MulticastGrp[1]=88;
+	InitMulti();
+	CHECK(OtherGrp==77);
+	CHECK(MulticastGrp[1]==88);
+	OtherGrp=MulticastGrp[1]=0;
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1217,6 +1229,7 @@ int main(int argc,char** argv)
 	RUN(TestRelayToHostPlayers);
 	RUN(TestReversedBot);
 	RUN(TestNameAfterHostMigration);
+	RUN(TestGroupsKeptAtStart);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
