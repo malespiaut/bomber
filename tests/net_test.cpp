@@ -409,6 +409,94 @@ static void TestBadOptions(void)
 	CHECK(Bombers[1].Team==NUM_TEAMS);
 }
 
+//A computer joins the session with a new player
+static void PlayerJoins(DPID dpid,const char* szName,void* lpData,DWORD dwDataSize)
+{
+	DPMSG_CREATEPLAYERORGROUP Msg;
+	memset(&Msg,0,sizeof(Msg));
+	Msg.dwType=DPSYS_CREATEPLAYERORGROUP;
+	Msg.dwPlayerType=DPPLAYERTYPE_PLAYER;
+	Msg.dpId=dpid;
+	Msg.lpData=lpData;
+	Msg.dwDataSize=dwDataSize;
+	Msg.dpnName.lpszShortNameA=(char*)szName;
+	ReceiveSystem(&Msg,sizeof(Msg));
+}
+
+static void TestJoiningPlayer(void)
+{
+	std::string LongName(100,'n');
+	struct RemotePlayerData RD;
+	memset(&RD,0,sizeof(RD));
+	RD.Me=2;
+	IsHost=TRUE;
+
+	PlayerJoins(500,"no data",NULL,0);
+	PlayerJoins(501,"short data",&RD,sizeof(RD)-1);
+	CHECK(NumPlayers==2);
+	CHECK((DP.Destroyed.size()==2)&&(DP.Destroyed[1]==501));
+
+	Bombers[2].SndExplose=77;
+	PlayerJoins(502,LongName.c_str(),&RD,sizeof(RD));
+	CHECK(NumPlayers==3);
+	CHECK(strlen(Bombers[2].Nom)==BMAX_NAME-1);
+	CHECK(Bombers[2].SndExplose==77);
+	PlayerJoins(503,NULL,&RD,sizeof(RD));
+	CHECK(NumPlayers==4);
+	CHECK(strlen(Bombers[3].Nom)==0);
+
+	DP.Destroyed.clear();
+	PlayerJoins(504,"fifth",&RD,sizeof(RD));
+	CHECK(NumPlayers==4);
+	CHECK((DP.Destroyed.size()==1)&&(DP.Destroyed[0]==504));
+}
+
+static void AddRemote(DPID dpid,const char* szName,int Me)
+{
+	struct RemotePlayerData RD;
+	memset(&RD,0,sizeof(RD));
+	RD.Me=Me;
+	RD.Frag=7;
+	FakePlayer pl={dpid,0,szName,std::string((char*)&RD,sizeof(RD))};
+	DP.Players.push_back(pl);
+}
+
+static void TestPlayersOfJoinedSession(void)
+{
+	DPSESSIONDESC2 Desc;
+	memset(&Desc,0,sizeof(Desc));
+	Desc.dwUser4=2;
+	std::string LongName(100,'n');
+
+	Join(0,0);
+	AddRemote(500,LongName.c_str(),1);
+	AddRemote(501,NULL,0);
+	Bombers[1].SndExplose=77;
+	CHECK(LoadRemotePlayers(&Desc)==NULL);
+	CHECK((BCtrl[1].dpid==500)&&(BCtrl[0].dpid==501)&&(Bombers[0].Frag==7));
+	CHECK((strlen(Bombers[1].Nom)==BMAX_NAME-1)&&(Bombers[1].SndExplose==77));
+
+	//Number 2 is the first of this computer's own players
+	Join(0,0);
+	AddRemote(500,"a",0);
+	AddRemote(501,"b",2);
+	CHECK(LoadRemotePlayers(&Desc)!=NULL);
+	DP.Players.pop_back();
+	AddRemote(501,"b",1000);
+	CHECK(LoadRemotePlayers(&Desc)!=NULL);
+	DP.Players.pop_back();
+	AddRemote(501,"b",-1);
+	CHECK(LoadRemotePlayers(&Desc)!=NULL);
+	DP.Players[1].Data="x";
+	CHECK(LoadRemotePlayers(&Desc)!=NULL);
+
+	Join(0,0);
+	for(int p=0;p<100;p++)
+		AddRemote(500+p,"a",0);
+	Desc.dwUser4=100;
+	CHECK(LoadRemotePlayers(&Desc)!=NULL);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -433,6 +521,8 @@ int main(int argc,char** argv)
 	RUN(TestGoodMessages);
 	RUN(TestNoRoomForBomb);
 	RUN(TestBadOptions);
+	RUN(TestJoiningPlayer);
+	RUN(TestPlayersOfJoinedSession);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

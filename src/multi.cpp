@@ -442,6 +442,7 @@ void GereSysMsg()
 		v=DPIDtoIDX(dpSetData->dpId);
 		if(v==-1) {OutFile(LSZ_DP_CANTFINDPL);break;}
 		if(IsLocalPlayer(v)) break;
+		if((dpSetData->lpData==NULL)||(dpSetData->dwDataSize<sizeof(struct RemotePlayerData))) break;
 		RD=(struct RemotePlayerData*)dpSetData->lpData;
 		Bombers[v].Frag=RD->Frag;
 		Bombers[v].AK=RD->AK;
@@ -456,6 +457,13 @@ void GereSysMsg()
 
 		if(dpCreate->dwPlayerType!=DPPLAYERTYPE_PLAYER) break;
 		if((dpCreate->dwFlags&DPPLAYER_LOCAL)!=0) break;
+		if((dpCreate->dwFlags&DPPLAYER_SPECTATOR)==0)
+			if((NumPlayers>=MAX_PLAYERS)||(dpCreate->lpData==NULL)||(dpCreate->dwDataSize<sizeof(struct RemotePlayerData)))
+			{
+				if(IsHost)
+					lpDP->DestroyPlayer(dpCreate->dpId);
+				break;
+			}
 		Synchro.bActive=0;
 		Synchro.TckBias=0;
 		if(OtherGrp!=0)
@@ -491,7 +499,7 @@ void GereSysMsg()
 			if(Bombers[NumPlayers].Team!=VOID_TEAM)
 				Settings.GO.TEAMPLAY=TRUE;
 
-			strcpy(Bombers[NumPlayers].Nom,dpCreate->dpnName.lpszShortNameA);
+			SetBomberName(NumPlayers,dpCreate->dpnName.lpszShortNameA);
 			sprintf(tcb,LSZ_DP_NEWPLAYERd,NumPlayers);
 			OutFile(tcb);
 

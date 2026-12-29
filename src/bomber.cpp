@@ -1338,12 +1338,49 @@ void InitFileSystem()
 return;
 }
 
+//Fills the slots of the players already in the session. Returns the text of the error, NULL if none
+const char* LoadRemotePlayers(const DPSESSIONDESC2* pDesc)
+{
+	int r=0;
+	if(lpDP->EnumPlayers(0,EnumPlayersCallback,&r,DPENUMPLAYERS_REMOTE)!=DP_OK) 
+		return LSZ_DP_CANTENUMPLAYERS;
+	if((DWORD)r!=pDesc->dwUser4) 
+		return LSZ_DP_BADPLNB;
+
+	char tcb[BMAX_PATH];
+	sprintf(tcb,LSZ_DP_ldPLAYERldSPECT,pDesc->dwCurrentPlayers,pDesc->dwCurrentPlayers-pDesc->dwUser4);
+	OutFile(tcb);
+	for(int s=0;s<r;s++)
+	{
+		DWORD T=sizeof(struct RemotePlayerData);
+		if(lpDP->GetPlayerData(DPlayer[s].dpid,&RemoteData[s],&T,0)!=DP_OK) 
+			return LSZ_DP_CANTRETPLINFO;
+		//Higher numbers belong to this computer's own players
+		if((T!=sizeof(struct RemotePlayerData))||(RemoteData[s].Me<0)||(RemoteData[s].Me>=r))
+			return LSZ_DP_BADPLNB;
+		DPlayer[s].Num=RemoteData[s].Me;
+		BCtrl[DPlayer[s].Num].Connected=B_PLAYING;
+		BCtrl[DPlayer[s].Num].Control=CTRL_NET;
+		Bombers[DPlayer[s].Num].Etat=B_PLAYING;
+		Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
+		Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
+		Bombers[DPlayer[s].Num].Team=ValidTeam(RemoteData[s].Team);
+		if(Bombers[DPlayer[s].Num].Team!=VOID_TEAM)
+			Settings.GO.TEAMPLAY=TRUE;
+		BCtrl[DPlayer[s].Num].dpid=DPlayer[s].dpid;
+		BCtrl[DPlayer[s].Num].cl_id=RemoteData[s].cl_id;
+		SetBomberName(DPlayer[s].Num,DPlayer[s].dpName.lpszShortNameA);
+		SAFE_DELETE_ARRAY(DPlayer[s].dpName.lpszShortNameA);
+	}
+	return NULL;
+}
+
 int InitClientSession()
 {
 	DPSESSIONDESC2 sessionDesc;
 	DPNAME dpName;
 	int hr;
-	int r,s;
+	int r;
 	int NumLocalPlayers;
 	int Me;
 
@@ -1439,7 +1476,7 @@ int InitClientSession()
 			if(Settings.IsIA[r-Me])
 			{
 				Bombers[r].CmdCtrl+=4;
-				strcat(Bombers[r].Nom,LSZ_DP_IA);
+				strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 			}
 		}
 
@@ -1476,45 +1513,11 @@ int InitClientSession()
 		}
 	}
 
-	r=0;
-	if(lpDP->EnumPlayers(0,EnumPlayersCallback,&r,DPENUMPLAYERS_REMOTE)!=DP_OK) 
+	const char* szError=LoadRemotePlayers(&sessionDesc);
+	if(szError!=NULL)
 	{
-		WarningMsg(LSZ_DP_CANTENUMPLAYERS,LSZ_DP_INIT);
+		WarningMsg(szError,LSZ_DP_INIT);
 		return 0;
-	}
-	if((DWORD)r!=sessionDesc.dwUser4) 
-	{
-		WarningMsg(LSZ_DP_BADPLNB,LSZ_DP_INIT);
-		return 0;
-	}
-
-	char tcb[BMAX_PATH];
-	sprintf(tcb,LSZ_DP_ldPLAYERldSPECT,sessionDesc.dwCurrentPlayers,sessionDesc.dwCurrentPlayers-sessionDesc.dwUser4);
-	OutFile(tcb);
-	for(s=0;s<r;s++)
-	{
-		DWORD T=sizeof(struct RemotePlayerData);
-		if(lpDP->GetPlayerData(DPlayer[s].dpid,&RemoteData[s],&T,0)!=DP_OK) 
-		{
-			WarningMsg(LSZ_DP_CANTRETPLINFO,LSZ_DP_INIT);
-			return 0;
-		}
-		DPlayer[s].Num=RemoteData[s].Me;
-		BCtrl[DPlayer[s].Num].Connected=B_PLAYING;
-		BCtrl[DPlayer[s].Num].Control=CTRL_NET;
-		Bombers[DPlayer[s].Num].Etat=B_PLAYING;
-		Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
-		Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
-		Bombers[DPlayer[s].Num].Team=ValidTeam(RemoteData[s].Team);
-		if(Bombers[DPlayer[s].Num].Team!=VOID_TEAM)
-			Settings.GO.TEAMPLAY=TRUE;
-		BCtrl[DPlayer[s].Num].dpid=DPlayer[s].dpid;
-		BCtrl[DPlayer[s].Num].cl_id=RemoteData[s].cl_id;
-		if(DPlayer[s].dpName.lpszShortNameA)
-		{
-			strcpy(Bombers[DPlayer[s].Num].Nom,DPlayer[s].dpName.lpszShortNameA);
-			SAFE_DELETE_ARRAY(DPlayer[s].dpName.lpszShortNameA);
-		}
 	}
 	UpdateOtherGroup();
 
@@ -1570,7 +1573,7 @@ int InitHostSession()
 		if(Settings.IsIA[r])
 		{
 			Bombers[r].CmdCtrl+=4;
-			strcat(Bombers[r].Nom,LSZ_DP_IA);
+			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 		}
 
 		memset(&dpName,0,sizeof(DPNAME));
@@ -1639,7 +1642,7 @@ int InitMulticastSession(void)
 		if(Settings.IsIA[r])
 		{
 			Bombers[r].CmdCtrl+=4;
-			strcat(Bombers[r].Nom,LSZ_DP_IA);
+			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 		}
 
 		memset(&dpName,0,sizeof(DPNAME));
@@ -1719,7 +1722,7 @@ int InitLocalSession()
 		if(Settings.IsIA[r])
 		{
 			Bombers[r].CmdCtrl+=4;
-			strcat(Bombers[r].Nom,LSZ_DP_IA);
+			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 		}
 	}
 return 1;
@@ -1749,7 +1752,7 @@ return 1;
 #ifndef DX3
 int InitLobbySession(DPLCONNECTION* conn)
 {
-	int hr,r,s,Me;
+	int hr,r,Me;
 	int NumLocalPlayers;
 	DPSESSIONDESC2 sessionDesc;
 
@@ -1811,7 +1814,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 				BCtrl[r].cl_id=cl_id;
 				Bombers[r].Etat=B_PLAYING;
 
-				strcpy(Bombers[r].Nom,conn->lpPlayerName->lpszShortNameA);
+				SetBomberName(r,conn->lpPlayerName?conn->lpPlayerName->lpszShortNameA:NULL);
 				RemoteData[r].Me=r;
 				RemoteData[r].Frag=0;
 				RemoteData[r].AK=0;
@@ -1898,7 +1901,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 				Bombers[r].Color=r;
 				Bombers[r].Team=VOID_TEAM;
 
-				strcpy(Bombers[r].Nom,conn->lpPlayerName->lpszShortNameA);
+				SetBomberName(r,conn->lpPlayerName?conn->lpPlayerName->lpszShortNameA:NULL);
 			}
 
 			for(r=Me;r<Me+NumLocalPlayers;r++)
@@ -1930,45 +1933,11 @@ int InitLobbySession(DPLCONNECTION* conn)
 			}
 		}
 
-		r=0;
-		if(lpDP->EnumPlayers(0,EnumPlayersCallback,&r,DPENUMPLAYERS_REMOTE)!=DP_OK) 
+		const char* szError=LoadRemotePlayers(&sessionDesc);
+		if(szError!=NULL)
 		{
-			WarningMsg(LSZ_DP_CANTENUMPLAYERS,LSZ_DP_INIT);
+			WarningMsg(szError,LSZ_DP_INIT);
 			return 0;
-		}
-		if((DWORD)r!=sessionDesc.dwUser4) 
-		{
-			WarningMsg(LSZ_DP_BADPLNB,LSZ_DP_INIT);
-			return 0;
-		}
-
-		char tcb[BMAX_PATH];
-		sprintf(tcb,LSZ_DP_ldPLAYERldSPECT,sessionDesc.dwCurrentPlayers,sessionDesc.dwCurrentPlayers-sessionDesc.dwUser4);
-		OutFile(tcb);
-		for(s=0;s<r;s++)
-		{
-			DWORD T=sizeof(struct RemotePlayerData);
-			if(lpDP->GetPlayerData(DPlayer[s].dpid,&RemoteData[s],&T,0)!=DP_OK) 
-			{
-				WarningMsg(LSZ_DP_CANTRETPLINFO,LSZ_DP_INIT);
-				return 0;
-			}
-			DPlayer[s].Num=RemoteData[s].Me;
-			BCtrl[DPlayer[s].Num].Connected=B_PLAYING;
-			BCtrl[DPlayer[s].Num].Control=CTRL_NET;
-			Bombers[DPlayer[s].Num].Etat=B_PLAYING;
-			Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
-			Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
-			Bombers[DPlayer[s].Num].Team=ValidTeam(RemoteData[s].Team);
-			if(Bombers[DPlayer[s].Num].Team!=VOID_TEAM)
-				Settings.GO.TEAMPLAY=TRUE;
-			BCtrl[DPlayer[s].Num].dpid=DPlayer[s].dpid;
-			BCtrl[DPlayer[s].Num].cl_id=RemoteData[s].cl_id;
-			if(DPlayer[s].dpName.lpszShortNameA)
-			{
-				strcpy(Bombers[DPlayer[s].Num].Nom,DPlayer[s].dpName.lpszShortNameA);
-				SAFE_DELETE_ARRAY(DPlayer[s].dpName.lpszShortNameA);
-			}
 		}
 	}
 
@@ -4069,6 +4038,13 @@ void InitBomber(int Num)
 	strcpy(Bombers[Num].Nom,Settings.Nom[Num]);
 	Bombers[Num].CmdCtrl=Num;
 	memset(&BCtrl[Num],0,sizeof(ControlBomber));
+	return;
+}
+
+//szName may come from the network
+void SetBomberName(int Num,const char* szName)
+{
+	FormatText(Bombers[Num].Nom,BMAX_NAME,"%s",szName?szName:"");
 	return;
 }
 
@@ -8274,6 +8250,8 @@ BOOL FAR PASCAL EnumPlayersCallback(DPID dpId,DWORD dwPlayerType,
 		return TRUE;
 	if((dwFlags&DPENUMPLAYERS_SPECTATOR)!=0)
 		return TRUE;
+	if(*(int*)lpContext>=MAX_PLAYERS)
+		return FALSE;
 	DPlayer[*(int*)lpContext].dpid=dpId;
 	DPlayer[*(int*)lpContext].dpName=*lpName;
 	if(lpName->lpszShortNameA)
