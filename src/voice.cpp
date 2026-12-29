@@ -169,7 +169,7 @@ void SendCapturedBlock(void)
 	NumSends++;
 	if(TickCount()-LastBaudTick>=2000)
 	{
-		OutFileEx2("Débit %ld en %ld envois",SendedBytes/2,NumSends/2);
+		OutFileEx2("D\351bit %ld en %ld envois",SendedBytes/2,NumSends/2);
 		NumSends=SendedBytes=0;
 		LastBaudTick=TickCount();
 	}

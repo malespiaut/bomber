@@ -312,7 +312,7 @@ void GereSysMsg()
 
 			int plnum=((struct RemotePlayerData*)(dpCreate->lpData))->Me;
 			if(plnum!=NumPlayers)
-				OutFileEx2("Numéro de joueur %ld au lieu de %ld !",NumPlayers,plnum);
+				OutFileEx2("Num\351ro de joueur %ld au lieu de %ld !",NumPlayers,plnum);
 
 			BCtrl[NumPlayers].Control=CTRL_NET;
 			BCtrl[NumPlayers].Connected=B_PLAYING;
@@ -432,7 +432,7 @@ void GereSysMsg()
 				/*
 				if(sessionDesc.dwUser4!=np)
 				{
-					OutFile("Pas le même nombre de joueurs entre dwUser4 et GetRealNumPlayers");
+					OutFile("Pas le mÃªme nombre de joueurs entre dwUser4 et GetRealNumPlayers");
 					sessionDesc.dwUser4=np;
 				}
 				*/
@@ -901,7 +901,7 @@ void FlushSysMessageQueue(void)
 	DPID idTo,idFrom;
 	DWORD sze;
 	int To;
-	char M; //inutilisé
+	char M; //inutilisÃ©
 	while(TRUE)
 	{
 		idFrom=DPID_SYSMSG;
@@ -1011,7 +1011,7 @@ int	ReceiveGameMessage(int To,int From)
 	}
 
 //	if(!bSpectator&&!bDedicated&&(To==-1))
-//		OutFile("Joueur cible non trouvé en local");
+//		OutFile("Joueur cible non trouvÃ© en local");
 
 	if((bDedicated&&(idTo!=SpectatorID))||((MulticastID!=0)&&IsHost&&(idTo!=MulticastID)))
 		return -1;
@@ -1686,7 +1686,7 @@ void UpdateOtherGroup(void)
 	OneOtherPlayer=FALSE;
 	for(int iuog=0;iuog<MAX_PLAYERS;iuog++)
 		cl_ids[iuog]=0;
-	OutFile("Début OtherGroup");
+	OutFile("D\351but OtherGroup");
 
 	//Enum juste pour les spectateurs
 	if(lpDP->EnumPlayers(0,EnumOtherPlayersCallback,&OtherGrp,DPENUMPLAYERS_REMOTE)!=DP_OK)

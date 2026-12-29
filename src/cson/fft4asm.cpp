@@ -5,7 +5,7 @@
 
 #include "whatfft.h"
 #ifndef UseFFT4ASM
-#error UseFFT4ASM non défini
+#error UseFFT4ASM non dÃ©fini
 #endif
 
 #pragma warning( disable : 4514 )//unreferenced inline

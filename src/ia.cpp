@@ -145,8 +145,8 @@ DWORD BotLatency;
 BYTE InteretBonus[NUM_BONUS+1]=
 	{
 			0,	//aucun bonus
-			0,	//inutilisé
-			0,	//inutilisé
+			0,	//inutilisÃ©
+			0,	//inutilisÃ©
 			30,	//blast
 			30,	//+1 bomb
 			45,	//mega bomb
@@ -157,7 +157,7 @@ BYTE InteretBonus[NUM_BONUS+1]=
 			45,	//ret
 			30,	//nucl
 			30,	//allexpl
-			0,	//inutilisé
+			0,	//inutilisÃ©
 			25,	//teleport
 			0,	//mine
 			35	//reverse

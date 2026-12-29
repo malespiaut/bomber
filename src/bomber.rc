@@ -18,7 +18,7 @@
 #if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_FRA)
 #ifdef _WIN32
 LANGUAGE LANG_FRENCH, SUBLANG_FRENCH
-#pragma code_page(1252)
+#pragma code_page(65001)
 #endif //_WIN32
 
 #ifdef APSTUDIO_INVOKED
@@ -80,7 +80,7 @@ BEGIN
             VALUE "FileDescription", "Bomber\0"
             VALUE "FileVersion", "1, 0, 2, 7\0"
             VALUE "InternalName", "Bomber\0"
-            VALUE "LegalCopyright", "Copyright® 1998-2000 par F.Petitgrand\0"
+            VALUE "LegalCopyright", "CopyrightÂ® 1998-2000 par F.Petitgrand\0"
             VALUE "LegalTrademarks", " \0"
             VALUE "OriginalFilename", "Bomber.exe\0"
             VALUE "PrivateBuild", " \0"
@@ -123,7 +123,7 @@ BEGIN
             VALUE "FileDescription", "Bomber\0"
             VALUE "FileVersion", "1, 0, 2, 7\0"
             VALUE "InternalName", "Bomber\0"
-            VALUE "LegalCopyright", "Copyright® 1998-2000 by F.Petitgrand\0"
+            VALUE "LegalCopyright", "CopyrightÂ® 1998-2000 by F.Petitgrand\0"
             VALUE "LegalTrademarks", " \0"
             VALUE "OriginalFilename", "Bomber.exe\0"
             VALUE "PrivateBuild", " \0"
@@ -170,7 +170,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,14,103,50,14
     PUSHBUTTON      "Quitter",IDCANCEL,71,103,50,14
     PUSHBUTTON      "Options",IDB_OPTIONS,14,83,50,14
-    CONTROL         "Créer une partie",IDC_RADIO1,"Button",
+    CONTROL         "CrÃ©er une partie",IDC_RADIO1,"Button",
                     BS_AUTORADIOBUTTON | BS_PUSHLIKE,32,40,69,14
     CONTROL         "Joindre une partie",IDC_RADIO2,"Button",
                     BS_AUTORADIOBUTTON | BS_PUSHLIKE,32,61,69,14
@@ -217,7 +217,7 @@ BEGIN
     PUSHBUTTON      "Annuler",IDCANCEL,119,72,50,14
     LISTBOX         IDC_SPCOMBO,7,5,163,54,WS_VSCROLL | WS_TABSTOP
     RTEXT           "Serveur:",IDC_STATIC,10,60,30,10
-    CONTROL         "Dédié",IDC_RDEDICATED,"Button",BS_AUTORADIOBUTTON | 
+    CONTROL         "DÃ©diÃ©",IDC_RDEDICATED,"Button",BS_AUTORADIOBUTTON | 
                     WS_GROUP,45,60,30,10
     CONTROL         "Multicast",IDC_RMULTICAST,"Button",BS_AUTORADIOBUTTON,
                     80,60,40,10
@@ -241,7 +241,7 @@ BEGIN
     PUSHBUTTON      "Annuler",IDCANCEL,175,85,50,14
     LISTBOX         IDC_SESSIONLIST,7,7,218,58,LBS_NOINTEGRALHEIGHT | 
                     WS_VSCROLL | WS_TABSTOP
-    DEFPUSHBUTTON   "Rafraîchir",IDB_REFRESH,90,85,50,14
+    DEFPUSHBUTTON   "RafraÃ®chir",IDB_REFRESH,90,85,50,14
     CONTROL         "Joindre en tant que spectateur",IDC_SPECTATOR,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,10,70,165,10
 END
@@ -318,7 +318,7 @@ BEGIN
                     BS_AUTOCHECKBOX | WS_TABSTOP,5,5,135,10
     CONTROL         "Utiliser le protocole DirectPlay",IDC_DPPROTO,"Button",
                     BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,50,135,10
-    CONTROL         "Mode de débogage (En Fenêtre)",IDC_DBGMODE,"Button",
+    CONTROL         "Mode de dÃ©bogage (En FenÃªtre)",IDC_DBGMODE,"Button",
                     BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,275,35,145,8
     COMBOBOX        IDC_DEPTH,275,65,149,54,CBS_DROPDOWNLIST | WS_VSCROLL | 
                     WS_TABSTOP
@@ -329,15 +329,15 @@ BEGIN
                     BS_AUTORADIOBUTTON,285,105,100,8
     CONTROL         "Triple Buffer",IDC_TBUFFER,"Button",BS_AUTOCHECKBOX | 
                     WS_TABSTOP,275,20,146,10
-    CONTROL         "Buffers sons dupliqués",IDC_DUPSBUFF,"Button",
+    CONTROL         "Buffers sons dupliquÃ©s",IDC_DUPSBUFF,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,275,141,90,10
-    CONTROL         "Sprites en Mémoire Vidéo (si possible)",IDC_SPRVIDEO,
+    CONTROL         "Sprites en MÃ©moire VidÃ©o (si possible)",IDC_SPRVIDEO,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,275,50,146,10
     PUSHBUTTON      "Messages ...",IDB_TXTMSG,10,155,50,15
-    CONTROL         "Enumération asynchrone des sessions",IDC_ASYNCENUM,
+    CONTROL         "EnumÃ©ration asynchrone des sessions",IDC_ASYNCENUM,
                     "Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,
                     20,135,10
-    CONTROL         "Enumérer toutes les",IDC_ENUMEVERY,"Button",
+    CONTROL         "EnumÃ©rer toutes les",IDC_ENUMEVERY,"Button",
                     BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,35,80,8
     EDITTEXT        IDC_TEVERY,85,30,20,12,ES_NUMBER
     LTEXT           "ms",IDC_STATIC,115,35,14,10
@@ -346,10 +346,10 @@ BEGIN
     CONTROL         "Synchronisation avec le balayage vertical",IDC_VSYNC,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,275,5,146,10
     PUSHBUTTON      "Reset",IDB_RESET,70,175,50,15
-    PUSHBUTTON      "Contrôles ...",IDB_CONTROLS,70,155,50,15
+    PUSHBUTTON      "ContrÃ´les ...",IDB_CONTROLS,70,155,50,15
     PUSHBUTTON      "Skins ...",IDB_SKINS,10,176,50,15
     LTEXT           "Volume",IDC_STATIC,275,170,35,10
-    LTEXT           "Luminosité",IDC_BRIGHTLBL,275,185,35,10
+    LTEXT           "LuminositÃ©",IDC_BRIGHTLBL,275,185,35,10
     LTEXT           "Contraste",IDC_CONTRASTLBL,275,201,35,10
     CONTROL         "Slider1",IDC_VOLSLIDER,"msctls_trackbar32",TBS_BOTH | 
                     TBS_NOTICKS | WS_TABSTOP,315,170,90,10
@@ -357,41 +357,41 @@ BEGIN
                     TBS_NOTICKS | WS_TABSTOP,315,185,90,10
     CONTROL         "Slider3",IDC_CONTRASTSLIDER,"msctls_trackbar32",
                     TBS_BOTH | TBS_NOTICKS | WS_TABSTOP,315,201,90,10
-    PUSHBUTTON      "Configurations personalisées ...",IDB_CFGMGR,10,115,110,
+    PUSHBUTTON      "Configurations personalisÃ©es ...",IDB_CFGMGR,10,115,110,
                     15
-    CONTROL         "Son Haute Qualité",IDC_HISOUND,"Button",BS_AUTOCHECKBOX | 
+    CONTROL         "Son Haute QualitÃ©",IDC_HISOUND,"Button",BS_AUTOCHECKBOX | 
                     WS_TABSTOP,275,154,75,10
     LTEXT           "Type de connexion :",IDC_STATIC,5,80,110,10
     COMBOBOX        IDC_NET_TOUT,5,95,125,70,CBS_DROPDOWNLIST | WS_VSCROLL | 
                     WS_TABSTOP
-    PUSHBUTTON      "Règles ...",IDB_GAMEOPT,10,135,50,15
-    GROUPBOX        "Téléchargement autorisé",IDC_STATIC,145,5,110,50
+    PUSHBUTTON      "RÃ¨gles ...",IDB_GAMEOPT,10,135,50,15
+    GROUPBOX        "TÃ©lÃ©chargement autorisÃ©",IDC_STATIC,145,5,110,50
     CONTROL         "En tant que serveur",IDC_TELSVR,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,155,20,90,10
     CONTROL         "En tant que client",IDC_TELCLNT,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,155,35,90,10
     CONTROL         "Charger la skin du serveur",IDC_LOADSKIN,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,145,60,100,10
-    LTEXT           "Taille en octets des blocs envoyés lors du transfert de fichier",
+    LTEXT           "Taille en octets des blocs envoyÃ©s lors du transfert de fichier",
                     IDC_STATIC,151,74,75,25
     EDITTEXT        IDC_FILE_BLOCK_SIZE,231,80,30,15,ES_AUTOHSCROLL | 
                     ES_NUMBER
-    CONTROL         "Afficher le ping régulièrement",IDC_SHOWPING,"Button",
+    CONTROL         "Afficher le ping rÃ©guliÃ¨rement",IDC_SHOWPING,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,145,110,110,10
     CONTROL         "Autoriser les joueurs spectateurs",IDC_ALLOWSPECTATORS,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,145,125,115,10
-    CONTROL         "Migration de l'hôte si déconnexion",IDC_MIGRATEHOST,
+    CONTROL         "Migration de l'hÃ´te si dÃ©connexion",IDC_MIGRATEHOST,
                     "Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,
                     65,135,10
     PUSHBUTTON      "Cartes ...",IDB_MAPSELECT,70,135,50,15
-    LTEXT           "Changer aléatoirement de carte",IDC_STATIC,145,140,100,
+    LTEXT           "Changer alÃ©atoirement de carte",IDC_STATIC,145,140,100,
                     10
     LTEXT           "toutes les",IDC_STATIC,145,150,30,10
     EDITTEXT        IDC_MAPDELAY,181,150,15,10,ES_AUTOHSCROLL | ES_NUMBER
     LTEXT           "parties",IDC_STATIC,201,150,50,10
-    CONTROL         "Bombes de la couleur de l'équipe",IDC_BOMBTCOLOR,"Button",
+    CONTROL         "Bombes de la couleur de l'Ã©quipe",IDC_BOMBTCOLOR,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,145,165,120,10
-    CONTROL         "Joueurs de la couleur de l'équipe",IDC_PLAYERTCOLOR,
+    CONTROL         "Joueurs de la couleur de l'Ã©quipe",IDC_PLAYERTCOLOR,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,145,180,119,10
     PUSHBUTTON      "Visitez le site Web !",IDB_WEBSITE,161,195,90,15
     CONTROL         """Voice Over Data""",IDC_VOICE,"Button",BS_AUTOCHECKBOX | 
@@ -440,13 +440,13 @@ IDD_CONTROLS DIALOG DISCARDABLE  0, 0, 267, 117
 #endif
 STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
     WS_CAPTION | WS_SYSMENU
-CAPTION "Configuration des contrôles"
+CAPTION "Configuration des contrÃ´les"
 FONT 8, "MS Sans Serif"
 BEGIN
     DEFPUSHBUTTON   "OK",IDOK,55,95,45,15
     PUSHBUTTON      "Annuler",IDCANCEL,165,95,45,15
     PUSHBUTTON      "Reset",IDB_RESETCTRL,110,95,45,15
-    GROUPBOX        "Contrôles",IDC_STATIC,5,5,55,75
+    GROUPBOX        "ContrÃ´les",IDC_STATIC,5,5,55,75
     CONTROL         "Joueur 1",IDC_CTRL1,"Button",BS_AUTORADIOBUTTON,10,20,
                     45,10
     CONTROL         "Joueur 2",IDC_CTRL2,"Button",BS_AUTORADIOBUTTON,10,35,
@@ -483,7 +483,7 @@ STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE |
 CAPTION "Mode Multijoueurs"
 FONT 8, "MS Sans Serif"
 BEGIN
-    CTEXT           "Veuillez patienter SVP car la partie que vous voulez rejoindre est en cours de réinitialisation ...",
+    CTEXT           "Veuillez patienter SVP car la partie que vous voulez rejoindre est en cours de rÃ©initialisation ...",
                     IDC_STATIC,7,7,172,17
 END
 #endif
@@ -496,7 +496,7 @@ IDD_PRESSKEY DIALOG DISCARDABLE  0, 0, 147, 31
 #endif
 STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
     WS_CAPTION
-CAPTION "Configuration des contrôles"
+CAPTION "Configuration des contrÃ´les"
 FONT 8, "MS Sans Serif"
 BEGIN
     CTEXT           "Appuyez sur une touche ...",IDC_STATIC,0,0,145,30,
@@ -512,7 +512,7 @@ IDD_SKINS DIALOG DISCARDABLE  0, 0, 101, 145
 #endif
 STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
     WS_CAPTION | WS_SYSMENU
-CAPTION "Sélection de la Skin"
+CAPTION "SÃ©lection de la Skin"
 FONT 8, "MS Sans Serif"
 BEGIN
     DEFPUSHBUTTON   "OK",IDOK,5,125,40,14
@@ -565,34 +565,34 @@ IDD_GAMEOPT DIALOG DISCARDABLE  0, 0, 402, 196
 #endif
 STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
     WS_CAPTION
-CAPTION "Rèles de jeu"
+CAPTION "RÃ¨les de jeu"
 FONT 8, "MS Sans Serif"
 BEGIN
     DEFPUSHBUTTON   "OK",IDOK,105,175,50,14
     PUSHBUTTON      "Annuler",IDCANCEL,225,175,50,14
     RTEXT           "Pas de bonus",IDC_STATIC,10,20,60,10
     EDITTEXT        IDC_BONUS0,75,20,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Portée +1",IDC_STATIC,10,36,60,10
+    RTEXT           "PortÃ©e +1",IDC_STATIC,10,36,60,10
     EDITTEXT        IDC_BONUS3,75,36,25,10,ES_AUTOHSCROLL | ES_NUMBER
     RTEXT           "+1 Bombe",IDC_STATIC,10,50,60,10
     EDITTEXT        IDC_BONUS4,75,50,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Méga-Bombe",IDC_STATIC,10,65,60,10
+    RTEXT           "MÃ©ga-Bombe",IDC_STATIC,10,65,60,10
     EDITTEXT        IDC_BONUS5,75,65,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Mèches courtes",IDC_STATIC,10,81,60,10
+    RTEXT           "MÃ¨ches courtes",IDC_STATIC,10,81,60,10
     EDITTEXT        IDC_BONUS6,75,81,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Mèches normales",IDC_STATIC,10,95,60,10
+    RTEXT           "MÃ¨ches normales",IDC_STATIC,10,95,60,10
     EDITTEXT        IDC_BONUS7,75,95,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Mèches longues",IDC_STATIC,10,111,60,10
+    RTEXT           "MÃ¨ches longues",IDC_STATIC,10,111,60,10
     EDITTEXT        IDC_BONUS8,75,111,25,10,ES_AUTOHSCROLL | ES_NUMBER
     RTEXT           "Fausses bombes",IDC_STATIC,10,126,60,10
     EDITTEXT        IDC_BONUS9,75,126,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Détonateur",IDC_STATIC,10,140,60,10
+    RTEXT           "DÃ©tonateur",IDC_STATIC,10,140,60,10
     EDITTEXT        IDC_BONUS10,75,140,25,10,ES_AUTOHSCROLL | ES_NUMBER
     RTEXT           "Bombe atomique",IDC_STATIC,10,156,60,10
     EDITTEXT        IDC_BONUS11,75,156,25,10,ES_AUTOHSCROLL | ES_NUMBER
     RTEXT           "Tout exploser",IDC_STATIC,110,20,60,10
     EDITTEXT        IDC_BONUS12,175,20,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Téléportation",IDC_STATIC,110,36,60,10
+    RTEXT           "TÃ©lÃ©portation",IDC_STATIC,110,36,60,10
     EDITTEXT        IDC_BONUS14,175,36,25,10,ES_AUTOHSCROLL | ES_NUMBER
     RTEXT           "+1 Mine",IDC_STATIC,110,50,60,10
     EDITTEXT        IDC_BONUS15,175,50,25,10,ES_AUTOHSCROLL | ES_NUMBER
@@ -616,25 +616,25 @@ BEGIN
     EDITTEXT        IDC_AKPNT,275,95,25,15,ES_AUTOHSCROLL | ES_NUMBER
     CONTROL         "",IDC_RETNUCL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,110,
                     127,8,8
-    CTEXT           "Supprimer le détonateur en mode Sudden Death",
+    CTEXT           "Supprimer le dÃ©tonateur en mode Sudden Death",
                     IDC_STATIC,120,120,80,20
     CONTROL         "",IDC_DISPRETNUCL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,
                     110,102,8,8
-    CTEXT           "Pas de bonus détonateur en mode Sudden Death",
+    CTEXT           "Pas de bonus dÃ©tonateur en mode Sudden Death",
                     IDC_STATIC,120,95,80,20
-    RTEXT           "Durée d'inversion des touches",IDC_STATIC,210,121,60,20
+    RTEXT           "DurÃ©e d'inversion des touches",IDC_STATIC,210,121,60,20
     EDITTEXT        IDC_REV_TOUT,275,121,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Durée des mèches longues/courtes",IDC_STATIC,210,145,60,
+    RTEXT           "DurÃ©e des mÃ¨ches longues/courtes",IDC_STATIC,210,145,60,
                     20
     EDITTEXT        IDC_MCH_TOUT,275,145,25,15,ES_AUTOHSCROLL | ES_NUMBER
     CONTROL         "",IDC_CANREV,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,110,
                     152,8,8
-    CTEXT           "Mèches normales annulant l'inversion des touches",
+    CTEXT           "MÃ¨ches normales annulant l'inversion des touches",
                     IDC_STATIC,120,145,85,20
-    CTEXT           "Répartition des bonus",IDC_STATIC,10,5,190,10
-    CTEXT           "Options générales",IDC_STATIC,215,5,180,10
-    CTEXT           "Règles du jeu",IDC_STATIC,110,80,90,10
-    RTEXT           "Durée avant Sudden Death",IDC_STATIC,305,95,60,20
+    CTEXT           "RÃ©partition des bonus",IDC_STATIC,10,5,190,10
+    CTEXT           "Options gÃ©nÃ©rales",IDC_STATIC,215,5,180,10
+    CTEXT           "RÃ¨gles du jeu",IDC_STATIC,110,80,90,10
+    RTEXT           "DurÃ©e avant Sudden Death",IDC_STATIC,305,95,60,20
     EDITTEXT        IDC_SDDEATH_TOUT,371,95,25,15,ES_AUTOHSCROLL | ES_NUMBER
     LTEXT           "Niveau des joueurs IA :",IDC_STATIC,320,120,75,8
     COMBOBOX        IDC_BOTLEVEL,320,130,75,55,CBS_DROPDOWNLIST | WS_VSCROLL | 
@@ -672,7 +672,7 @@ IDD_MAPS DIALOGEX 0, 0, 102, 197
 #endif
 STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
     WS_CAPTION | WS_SYSMENU
-CAPTION "Sélection de la Carte"
+CAPTION "SÃ©lection de la Carte"
 FONT 8, "MS Sans Serif", 0, 0, 0x1
 BEGIN
     DEFPUSHBUTTON   "OK",IDOK,5,176,40,14
@@ -1044,7 +1044,7 @@ BEGIN
     EDITTEXT        IDC_BONUS3,75,36,25,10,ES_AUTOHSCROLL | ES_NUMBER
     RTEXT           "+1 Bomb",IDC_STATIC,10,50,60,10
     EDITTEXT        IDC_BONUS4,75,50,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Méga-Bomb",IDC_STATIC,10,65,60,10
+    RTEXT           "MÃ©ga-Bomb",IDC_STATIC,10,65,60,10
     EDITTEXT        IDC_BONUS5,75,65,25,10,ES_AUTOHSCROLL | ES_NUMBER
     RTEXT           "Short tails",IDC_STATIC,10,81,60,10
     EDITTEXT        IDC_BONUS6,75,81,25,10,ES_AUTOHSCROLL | ES_NUMBER

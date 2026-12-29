@@ -601,9 +601,9 @@ ReBcl:
 			fld float ptr [eax]		//re
 			fld float ptr [eax+4]	//im re
 			fld st(1)				//re im re
-			fmul st,st(2)			//re² im re
-			fld st(1)				//im re² im re
-			fmul st,st(2)			//im² re² im re
+			fmul st,st(2)			//reÂ² im re
+			fld st(1)				//im reÂ² im re
+			fmul st,st(2)			//imÂ² reÂ² im re
 			fadd
 			fsqrt					//m im re //2.0n 1 1/dpi
 			
@@ -699,7 +699,7 @@ NonNul:
 				mov cl,BYTE ptr BPA
 			mov edx,WPOS
 				shl eax,cl
-			mov CLONG,ebx //verrouillé de courte date
+			mov CLONG,ebx //verrouillÃ© de courte date
 			mov cl,dl
 			add eax,ebx
 			and cl,7

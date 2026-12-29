@@ -1450,7 +1450,7 @@ int InitClientSession()
 		{
 			BCtrl[r].Control=CTRL_KB;
 			BCtrl[r].cl_id=cl_id;
-			Bombers[r].CmdCtrl=r-Me; /***************** Numéro des contrôles en MULTI !!!!! ***************/
+			Bombers[r].CmdCtrl=r-Me; /***************** NumÃ©ro des contrÃ´les en MULTI !!!!! ***************/
 			Bombers[r].Etat=B_PLAYING;
 			Bombers[r].Color=r;
 			Bombers[r].Team=Bombers[r-Me].Team;
@@ -1913,7 +1913,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 			{
 				BCtrl[r].Control=CTRL_KB;
 				BCtrl[r].cl_id=cl_id;
-				Bombers[r].CmdCtrl=r-Me; /***************** Numéro des contrôles en MULTI !!!!! ***************/
+				Bombers[r].CmdCtrl=r-Me; /***************** NumÃ©ro des contrÃ´les en MULTI !!!!! ***************/
 				Bombers[r].Etat=B_PLAYING;
 				Bombers[r].Color=r;
 				Bombers[r].Team=VOID_TEAM;
@@ -2191,7 +2191,7 @@ int InitGameSession(void)
 #endif
 	}
 	else
-		i=2; //Mode démo
+		i=2; //Mode dÃ©mo
 
 	if(i!=2)
 	{
@@ -6624,7 +6624,7 @@ BOOL FAR PASCAL EnumSessionsCallback(
 	//13 pour " (.........)\0"
 	char* szEnumSName=new char[13+strlen(lpSessionDesc->lpszSessionNameA)];
 
-	if(lpSessionDesc->dwUser3&BS_DEDICATED) //Dédié
+	if(lpSessionDesc->dwUser3&BS_DEDICATED) //DÃ©diÃ©
 		sprintf(szEnumSName,LSZ_DP_sDED,lpSessionDesc->lpszSessionNameA);
 	else
 	if(lpSessionDesc->dwUser3&BS_MULTICAST) //Multicast
@@ -8793,7 +8793,7 @@ void SendMail(void)
 
 	hMAPIDLL=LoadLibrary("MAPI32.DLL");
 	if(hMAPIDLL==0) 
-		ErrorMsg("MAPI n'est pas correctement installé","SendMail");
+		ErrorMsg("MAPI n'est pas correctement installÃ©","SendMail");
 
 	lpfnMAPISendMail=(LPMAPISENDMAIL)GetProcAddress(hMAPIDLL,"MAPISendMail");
 
@@ -8813,8 +8813,8 @@ void SetDefaultGameOptions(struct GameOptions* GO)
 BYTE BonusRepart[NUM_BONUS+1]=
 	{
 			150,	//aucun bonus
-			0,	//inutilisé
-			0,	//inutilisé
+			0,	//inutilisÃ©
+			0,	//inutilisÃ©
 			50,	//blast
 			45,	//+1 bomb
 			14,	//mega bomb
@@ -8825,7 +8825,7 @@ BYTE BonusRepart[NUM_BONUS+1]=
 			25,	//ret
 			8,	//nucl
 			15,	//allexpl
-			0,	//inutilisé
+			0,	//inutilisÃ©
 			10,	//teleport
 			20,	//mine
 			15	//reverse

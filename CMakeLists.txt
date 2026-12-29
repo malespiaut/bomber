@@ -58,7 +58,6 @@ target_compile_options(bomber PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:
 	-fwrapv
 	-fno-sanitize=undefined
 	-Wno-date-time
-	-Wno-invalid-source-encoding
 >)
 
 target_link_libraries(bomber PRIVATE
