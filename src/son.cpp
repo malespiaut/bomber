@@ -4,7 +4,6 @@
 #include "son.h"
 #include "loadfile.h"
 #include "bomber.h"
-#include "voicestack.h"
 //#include <mmreg.h>
 
 extern	HWND	hWndWin;
@@ -31,7 +30,7 @@ static HMMIO OpenWave(char* FileName)
 	return mmioOpen(szFile,NULL,MMIO_READ|MMIO_ALLOCBUF);
 }
 
-//Voices need 16 bits, one or two channels and at least 11025 Hz: a skin's sound can have less
+//16 bits, one or two channels and at least 11025 Hz: a skin's sound can have less
 void ChoosePrimaryFormat(WAVEFORMATEX* pFormat,BOOL bHighQuality)
 {
 	if(!bHighQuality||(pFormat->wBitsPerSample!=16)||(pFormat->nSamplesPerSec<11025)||(pFormat->nChannels>2))
@@ -96,20 +95,6 @@ void InitSon(char* FileName,int lVolume,BOOL bHighQuality)
 	if(Volume<-10000) Volume=-10000;
 	if(Volume>0) Volume=0;
 	return;
-}
-
-WAVEFORMATEX* GetPrimaryFormat(void)
-{
-	if(lpDSPrimary)
-	{
-		WAVEFORMATEX* pwfxFormat;
-		pwfxFormat=new WAVEFORMATEX;
-		pwfxFormat->cbSize=sizeof(WAVEFORMATEX);
-		lpDSPrimary->GetFormat(pwfxFormat,pwfxFormat->cbSize,NULL);
-		return pwfxFormat;
-	}
-	else
-		return NULL;
 }
 
 void CreateWaveBuffer(int Num,char* FileName)
@@ -223,8 +208,6 @@ void CreateSBuffer(int Num,DWORD Size,WAVEFORMATEX* lpwfxFormat)
 
 void FinSon(void)
 {
-	//They use lpDS and the format of the primary buffer
-	DestroyAllVoiceStacks();
 	for (int a=0;a<N_BUFF;a++)
 		SAFE_RELEASE(lpDSBuffer[a])
 

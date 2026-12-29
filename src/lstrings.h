@@ -183,11 +183,6 @@
 #define LSZ_DS_CANTCREATEBS "Impossible de cr\351er un buffer secondaire"
 #define LSZ_DS_CANTLOCK "Lock du buffer son \351chou\351"
 #define LSZ_DS_NOTENOUGHBUFF "Pas assez de buffers sons"
-//Voice.cpp
-#define LSZ_DSC_FAILED "CoCreateInstance(IDirectSoundCapture) a \351chou\351"
-#define LSZ_DSC_INIT "Initialisation DirectSoundCapture"
-#define LSZ_DSC_CANTINIT "Echec de l'initialisation de l'interface DirectSoundCapture"
-#define LSZ_DSC_CANTCREATEDSCB "Impossible de cr\351er le buffer d'enregistrement"
 
 #elif defined LANG_EN
 
@@ -372,10 +367,5 @@
 #define LSZ_DS_CANTCREATEBS "Unable to create a secondary buffer"
 #define LSZ_DS_CANTLOCK "Sound buffer lock failed"
 #define LSZ_DS_NOTENOUGHBUFF "Not enough sound buffers"
-//Voice.cpp
-#define LSZ_DSC_FAILED "CoCreateInstance(IDirectSoundCapture) failed"
-#define LSZ_DSC_INIT "DirectSoundCapture initialization"
-#define LSZ_DSC_CANTINIT "DirectSoundCapture interface initialization failure"
-#define LSZ_DSC_CANTCREATEDSCB "Unable to create the recording buffer"
 #endif
 #endif

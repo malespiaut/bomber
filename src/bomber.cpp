@@ -14,8 +14,6 @@
 #include "ibomber.h"
 #include "multi.h"
 #include "son.h"
-#include "voice.h"
-#include "voicestack.h"
 #include "debug.h"
 #include "ddutil.h"
 #include "getdxver.h"
@@ -285,7 +283,6 @@ DWORD LastLobbyCheck;
 GUID PlayerGUID;
 BOOL bSendLobbyMessages;
 #endif
-extern DWORD FtDSize,FtCSize;
 
 int APIENTRY WinMain(HINSTANCE hInstance,
 					 HINSTANCE hPrevInstance,
@@ -373,13 +370,6 @@ int MainGame(void)
 		Temporize();
 		LoadSprites();
 		Temporize();
-		if(Settings.VOICE&&Settings.ENABLESON&&bConnected&&!bDedicated)
-		{
-			InitVoiceCapture();
-			Temporize();
-			StartVoiceCapture();
-			Temporize();
-		}
 	}
 
 	InitTimers();
@@ -642,9 +632,6 @@ void GameLoop()
 	GereGeneral();
 	GereStats();
 	GereMulti();
-
-	GereVoiceCapture();
-	GereVoiceStacks();
 
 	if(!bDedicated)
 	{
@@ -1142,8 +1129,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	wsDP=new WSDPlay();
 
 	InitIA();
-	Temporize();
-	FT_Start((long*)&FtCSize,(long*)&FtDSize);
 	Temporize();
 	bLobby=FALSE;
 
@@ -3655,15 +3640,6 @@ void CleanUp(BOOL shwScores)
 	remove("req");
 	remove("ans");
 	DisableConsole();
-	OutFile("DestroyAllVoiceStacks...");
-	DestroyAllVoiceStacks();
-	Temporize();
-	OutFile("StopVoiceCapture...");
-	StopVoiceCapture();
-	Temporize();
-	OutFile("FinVoiceCapture...");
-	FinVoiceCapture();
-	Temporize();
 	OutFile("FinSon...");
 	FinSon();
 	Temporize();
@@ -3749,7 +3725,6 @@ void FinalShutdown(void)
 {
 //	SetSysColors(NumSysColors,SysID,oldSysColors);
 //	CleanUp(0);
-	FT_Free();
 #ifndef DX3
 	SAFE_RELEASE(lpDPL);
 #endif
@@ -5381,9 +5356,6 @@ DWORD GetBomberColor(BYTE Coloridx)
 
 void ResetAll(void)
 {
-	StopVoiceCapture();
-	DestroyAllVoiceStacks();
-
 	olddelta=0;
 	lGTC=0;
 	bReset=0;
@@ -5425,8 +5397,6 @@ void ResetAll(void)
 #ifdef _DEBUG
 	DebugStart();
 #endif
-	if(Settings.VOICE&&Settings.ENABLESON&&bConnected&&!bDedicated)
-		StartVoiceCapture();
  	return;
 }
 
@@ -5550,7 +5520,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		CheckDlgButton(hDlg,IDC_MIGRATEHOST,pSettings->MIGRATEHOST? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_BOMBTCOLOR,pSettings->BOMBTCOLOR? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_PLAYERTCOLOR,pSettings->PLAYERTCOLOR? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_VOICE,pSettings->VOICE? BST_CHECKED:BST_UNCHECKED);
 
 		CheckRadioButton(hDlg,IDC_RADIO1,IDC_RADIO2,pSettings->USEFLIP? IDC_RADIO1:IDC_RADIO2);
 
@@ -5716,7 +5685,6 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 	pSettings->MIGRATEHOST=(IsDlgButtonChecked(hDlg,IDC_MIGRATEHOST)==BST_CHECKED);
 	pSettings->BOMBTCOLOR=(IsDlgButtonChecked(hDlg,IDC_BOMBTCOLOR)==BST_CHECKED);
 	pSettings->PLAYERTCOLOR=(IsDlgButtonChecked(hDlg,IDC_PLAYERTCOLOR)==BST_CHECKED);
-	pSettings->VOICE=(IsDlgButtonChecked(hDlg,IDC_VOICE)==BST_CHECKED);
 
 	GetWindowText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),Buff,6);
 	pSettings->FILE_BLOCK_SIZE=atodw(Buff);
@@ -5867,7 +5835,6 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				EnableWindow(GetDlgItem(hDlg,IDC_DUPSBUFF),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),SettingsL.ENABLESON);
-				EnableWindow(GetDlgItem(hDlg,IDC_VOICE),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),!SettingsL.DBGMODE);
 				EnableWindow(GetDlgItem(hDlg,IDC_CONTRASTSLIDER),!SettingsL.DBGMODE);
 			break;
@@ -9047,7 +9014,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	pSettings->SAVESCORES=TRUE;
 	pSettings->BOMBTCOLOR=TRUE;
 	pSettings->PLAYERTCOLOR=FALSE;
-	pSettings->VOICE=FALSE;
 	pSettings->SERVER_TYPE=ST_NORMAL;
 	strcpy(pSettings->szConfigName,LSZ_DEFAULT);
 	pSettings->szSelMap[0]='\0';
@@ -9101,7 +9067,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	pSettings->SAVESCORES=TRUE;
 	pSettings->BOMBTCOLOR=TRUE;
 	pSettings->PLAYERTCOLOR=FALSE;
-	pSettings->VOICE=FALSE;
 	pSettings->DEDICATED=ST_NORMAL;
 	strcpy(pSettings->szConfigName,LSZ_DEFAULT);
 	pSettings->szSelMap[0]='\0';

@@ -23,21 +23,11 @@ add_library(bomber_objects OBJECT
 	src/multi.cpp
 	src/skins.cpp
 	src/son.cpp
-	src/voice.cpp
-	src/voicestack.cpp
 	src/wsdplay.cpp
-	src/cson/cson.cpp
-	src/cson/fourierfloat.cpp
-	third_party/fft4asm/fft4asm.cpp
 	third_party/miniz/miniz.c
 )
 
-# fft4asm.cpp includes whatfft.h, the codec's choice of FFT, from src/cson.
-target_include_directories(bomber_objects PUBLIC
-	src/cson
-	third_party/fft4asm
-	third_party/miniz
-)
+target_include_directories(bomber_objects PUBLIC third_party/miniz)
 
 target_compile_definitions(bomber_objects PUBLIC LANG_FR WIN32 _WINDOWS
 	MINIZ_NO_ARCHIVE_APIS
@@ -46,11 +36,9 @@ target_compile_definitions(bomber_objects PUBLIC LANG_FR WIN32 _WINDOWS
 	MINIZ_NO_ZLIB_COMPATIBLE_NAMES
 )
 
-# The code was written for VC6: MSVC inline assembly, pointer aliasing and
-# wrapping integers. Zig debug builds enable UBSan, which would abort the game.
+# The code was written for VC6: pointer aliasing and wrapping integers. Zig
+# debug builds enable UBSan, which would abort the game.
 target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
-	-fms-extensions
-	-fasm-blocks
 	-fno-strict-aliasing
 	-fwrapv
 	-fno-sanitize=undefined

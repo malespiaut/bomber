@@ -394,8 +394,6 @@ BEGIN
     CONTROL         "Joueurs de la couleur de l'équipe",IDC_PLAYERTCOLOR,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,145,180,119,10
     PUSHBUTTON      "Visitez le site Web !",IDB_WEBSITE,161,195,90,15
-    CONTROL         """Voice Over Data""",IDC_VOICE,"Button",BS_AUTOCHECKBOX | 
-                    WS_TABSTOP,315,125,80,10
 END
 #endif
 
@@ -901,8 +899,6 @@ BEGIN
     CONTROL         "Players of the team color",IDC_PLAYERTCOLOR,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,145,180,93,10
     PUSHBUTTON      "Visit the Web site !",IDB_WEBSITE,161,195,90,15
-    CONTROL         """Voice Over Data""",IDC_VOICE,"Button",BS_AUTOCHECKBOX | 
-                    WS_TABSTOP,315,125,80,10
 END
 #endif
 
