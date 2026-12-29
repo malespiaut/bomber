@@ -1116,6 +1116,23 @@ static void TestUpdatedSkin(void)
 	RemoveSounds();
 }
 
+static void TestRelayToHostPlayers(void)
+{
+	Join(2,2);
+	HostMulticast();
+	for(int p=0;p<2;p++)
+	{
+		DP.Push(BCtrl[2].dpid,MulticastID,Relayed(BCtrl[p].dpid,Bytes(3,MSG_BN_TELEPORT,4+p,5)));
+		ReceiveGameMessage(-1,-1);
+		CHECK(Bombers[p].X==(4+p)*32+16);
+	}
+	CHECK(DP.Sent.empty()); //The relay does not write to itself
+
+	DP.Push(BCtrl[2].dpid,MulticastID,Relayed(BCtrl[3].dpid,Bytes(3,MSG_BN_TELEPORT,4,5)));
+	ReceiveGameMessage(-1,-1);
+	CHECK((DP.Sent.size()==1)&&(DP.Sent[0].idTo==BCtrl[3].dpid));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1165,6 +1182,7 @@ int main(int argc,char** argv)
 	RUN(TestLongSkinNames);
 	RUN(TestBeepOption);
 	RUN(TestUpdatedSkin);
+	RUN(TestRelayToHostPlayers);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

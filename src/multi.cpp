@@ -1289,7 +1289,8 @@ int	ReceiveGameMessage(int To,int From)
 		return MSG_INVALID;
 
 	if(IsHost)
-		if((M==MSG_DOMULTICAST)&&(((*(DPID*)&Buffer[5])==DPID_ALLPLAYERS)||(*(DPID*)&Buffer[5]==MulticastID)))
+		if((M==MSG_DOMULTICAST)&&(((*(DPID*)&Buffer[5])==DPID_ALLPLAYERS)||(*(DPID*)&Buffer[5]==MulticastID)
+			||IsLocalPlayer(allDPIDtoIDX(*(DPID*)&Buffer[5]))))
 		{
 			DPID MidTo;
 			DWORD dwSze;
@@ -1298,10 +1299,18 @@ int	ReceiveGameMessage(int To,int From)
 			if(MidTo==DPID_ALLPLAYERS)
 				if((Num>=0)&&(MulticastGrp[Num]!=0))
 					MidTo=MulticastGrp[Num];
-			*(DPID*)&Buffer[5]=idFrom;
-			dwSze=*(int*)&Buffer[1];
-			Buffer[4]=MSG_MULTICASTMSG;
-			SendID(MulticastID,MidTo,&Buffer[4],1+sizeof(DPID)+dwSze);
+
+			//A message for one of the players here is handled below
+			const int LocalTo=allDPIDtoIDX(MidTo);
+			if(IsLocalPlayer(LocalTo))
+				To=LocalTo;
+			else if(MidTo!=MulticastID)
+			{
+				*(DPID*)&Buffer[5]=idFrom;
+				dwSze=*(int*)&Buffer[1];
+				Buffer[4]=MSG_MULTICASTMSG;
+				SendID(MulticastID,MidTo,&Buffer[4],1+sizeof(DPID)+dwSze);
+			}
 			Buffer+=5+sizeof(DPID);
 			BufLen-=5+sizeof(DPID);
 			M=Buffer[0];
