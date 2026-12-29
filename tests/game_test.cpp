@@ -3,8 +3,8 @@
 #include "bomber.h"
 #include "clock.h"
 #include "core/random.h"
+#include "core/scorefile.h"
 #include "debug.h"
-#include "crypte.h"
 #include "loadfile.h"
 #include "maps.h"
 #include "font.h"
@@ -862,7 +862,7 @@ static void TestScoresAfterDemo(void)
 	bDemoMode=FALSE;
 	FillScores();
 	ShowScores();
-	CHECK(GetFileLength(szScoreFile)==4+MAX_SCORES*sizeof(struct EncRegScore));
+	CHECK(GetFileLength(szScoreFile)==4+MAX_SCORES*sizeof(struct ScoreRecord));
 	remove(szScoreFile);
 }
 
@@ -895,9 +895,9 @@ static void TestScoreFileBytes(void)
 
 	const std::string Expected=ReadWholeFile("..\\scores.dat");
 	const std::string Written=ReadWholeFile(szScoreFile);
-	CHECK((Expected.size()==4+4*48)&&(Written.size()==Expected.size()));
+	CHECK((Expected.size()==4+4*sizeof(struct ScoreRecord))&&(Written.size()==Expected.size()));
 	CHECK(Written.substr(0,4)==Expected.substr(0,4));
-	for(size_t c=4;c<Written.size();c+=48) //The last 3 bytes of a score mean nothing
+	for(size_t c=4;c<Written.size();c+=sizeof(struct ScoreRecord)) //The last 3 bytes of a score mean nothing
 		CHECK(Written.substr(c,45)==Expected.substr(c,45));
 	remove(szScoreFile);
 }

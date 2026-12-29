@@ -11,6 +11,7 @@ include(CTest)
 # The rules of the game, without Windows. Builds on every system.
 add_library(bomber_core STATIC
 	src/core/random.cpp
+	src/core/scorefile.cpp
 )
 target_include_directories(bomber_core PUBLIC src)
 target_compile_options(bomber_core
@@ -43,7 +44,6 @@ add_library(bomber_objects OBJECT
 	src/bomber.cpp
 	src/clock.cpp
 	src/configs.cpp
-	src/crypte.cpp
 	src/ddutil.cpp
 	src/debug.cpp
 	src/font.cpp

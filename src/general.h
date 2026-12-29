@@ -158,20 +158,6 @@ struct BomberScore
 	DWORD Parties;
 };
 
-struct RegScore
-{
-	char Nom[BMAX_NAME];
-	DWORD Frag;
-	DWORD AK;
-	DWORD Parties;
-};
-
-struct EncRegScore
-{
-	struct RegScore RS;
-	BYTE cksum;
-};
-
 struct DPlayPlayer
 {
 	DPID dpid;
