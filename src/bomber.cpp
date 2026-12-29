@@ -5731,6 +5731,15 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 return;
 }
 
+//After Cancel. The file may have been deleted since
+static void RestoreCurConfig(const char* szOldConfig)
+{
+	char FileName[MAX_PATH];
+	FormatText(FileName,MAX_PATH,"%s%s.cfg",szConfigDir,szOldConfig);
+	strcpy(szCurConfig,DoesFileExist(FileName)?szOldConfig:"");
+	return;
+}
+
 BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	struct SETTINGS SettingsL;
@@ -5759,9 +5768,14 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_CFGMGR))
 		{
 			GetOptionsDialog(hDlg,&Settings);
+			Settings.GO=TmpGO;
 			Settings.C=TmpC;
+			Settings.TM=TmpTM;
 			SaveConfigFile(szCurConfig,&Settings);
-			DialogBox(0,(LPCSTR)IDD_CONFIGS,hDlg,(DLGPROC)DlgProcConfigs);
+			char szOldConfig[BMAX_PATH];
+			strcpy(szOldConfig,szCurConfig);
+			if(!DialogBox(0,(LPCSTR)IDD_CONFIGS,hDlg,(DLGPROC)DlgProcConfigs))
+				RestoreCurConfig(szOldConfig);
 			SendMessage(hDlg,WM_INITDIALOG,0,0);
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			break;
@@ -6242,9 +6256,14 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_OPTIONS))
 		{
 			struct SETTINGS SAVSettings;
+			char szOldConfig[BMAX_PATH];
 			SAVSettings=Settings;
+			strcpy(szOldConfig,szCurConfig);
 			if(0!=DialogBox(0,(LPCSTR)IDD_OPTIONS,hDlg,(DLGPROC)DlgProcOptions))
+			{
 				Settings=SAVSettings;
+				RestoreCurConfig(szOldConfig);
+			}
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			SetTimer(hDlg,1,DEMO_TOUT,NULL);
 			break;

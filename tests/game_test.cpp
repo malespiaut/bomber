@@ -32,6 +32,8 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern struct GameOptions TmpGO;
+extern struct TextMessages TmpTM;
 extern int i;
 extern int DEFAULT_FONT,DEFAULT_SCORE_FONT;
 extern char szCurMap[BMAX_PATH];
@@ -356,6 +358,7 @@ static void TestLongNames(void)
 
 typedef void (*DialogStep)(HWND);
 static DialogStep pNextStep;
+static UINT_PTR idStepTimer;
 
 //Acts as the user, once the dialog waits for him
 static VOID CALLBACK UseDialog(HWND,UINT,UINT_PTR idTimer,DWORD)
@@ -367,13 +370,19 @@ static VOID CALLBACK UseDialog(HWND,UINT,UINT_PTR idTimer,DWORD)
 	pNextStep(hDlg);
 }
 
+static void NextStep(DialogStep Step,int Delay)
+{
+	pNextStep=Step;
+	idStepTimer=SetTimer(NULL,0,Delay,UseDialog);
+}
+
 //Opens a dialog of the game, and lets Step use it
 static int RunDialog(int IdDialog,DLGPROC pDlgProc,DialogStep Step)
 {
 	bRefuseWindows=FALSE;
-	pNextStep=Step;
-	SetTimer(NULL,0,20,UseDialog);
+	NextStep(Step,20);
 	int Result=DialogBox(0,MAKEINTRESOURCE(IdDialog),NULL,pDlgProc);
+	KillTimer(NULL,idStepTimer);
 	bRefuseWindows=TRUE;
 	return Result;
 }
@@ -989,6 +998,64 @@ static void TestSoundsInLoop(void)
 		remove(Files[f]);
 }
 
+static void Cancel(HWND hDlg)
+{
+	Click(hDlg,IDCANCEL);
+}
+
+static void CreateThenCancel(HWND hDlg)
+{
+	CreateNewConfigFile("other");
+	strcpy(szCurConfig,"other"); //As the dialog for the name does
+	Click(hDlg,IDCANCEL);
+}
+
+static void OpenManager(HWND hDlg)
+{
+	TmpGO.NBMINE=5; //As the rules dialog does
+	strcpy(TmpTM.F1TxtMsg,"new");
+	NextStep(CreateThenCancel,20);
+	Click(hDlg,IDB_CFGMGR);
+	CHECK((TmpGO.NBMINE==5)&&(strcmp(TmpTM.F1TxtMsg,"new")==0));
+	CHECK(strcmp(szCurConfig,"mine")==0);
+	Click(hDlg,IDCANCEL);
+}
+
+static void ChooseThenCancelOptions(HWND hDlg)
+{
+	NextStep(SelectSecondConfig,20);
+	Click(hDlg,IDB_CFGMGR);
+	CHECK(strcmp(szCurConfig,"mine")!=0);
+	Click(hDlg,IDCANCEL);
+}
+
+static void OpenOptions(HWND hDlg)
+{
+	NextStep(ChooseThenCancelOptions,20);
+	Click(hDlg,IDB_OPTIONS);
+	Click(hDlg,IDCANCEL);
+}
+
+static void TestCancelledOptions(void)
+{
+	strcpy(szCurConfig,"mine");
+	SaveConfigFile("mine",&Settings);
+	RunDialog(IDD_OPTIONS,(DLGPROC)DlgProcOptions,OpenManager);
+
+	_chdir(szConfigDir);
+	remove("other.cfg");
+	CreateNewConfigFile("a");
+	RunDialog(IDD_START,(DLGPROC)DlgProcStart,OpenOptions);
+	CHECK(strcmp(szCurConfig,"mine")==0);
+
+	_chdir(szConfigDir);
+	remove("a.cfg");
+	remove("mine.cfg");
+	_chdir(szWorkingDirectory);
+	remove("Bomber.");
+	remove("Bomber.dat");
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1038,6 +1105,7 @@ int main(int argc,char** argv)
 	RUN(TestMapFiles);
 	RUN(TestFonts);
 	RUN(TestSoundsInLoop);
+	RUN(TestCancelledOptions);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
