@@ -118,6 +118,15 @@ static BOOL IsRelayMsg(void)
 	return (BufLen>HeaderSize)&&(*(DWORD*)&Buffer[1]==BufLen-HeaderSize);
 }
 
+//All of this computer's messages will go through this player
+static BOOL IsRelayAllowed(DPID dpId)
+{
+	DPSESSIONDESC2 sessionDesc;
+	if(MulticastID!=0)
+		return dpId==MulticastID;
+	return (ReadSessionDesc(&sessionDesc)==DP_OK)&&((sessionDesc.dwUser3&(BS_MULTICAST|BS_DEDICATED))!=0);
+}
+
 //The other messages are sent often, a lost one is soon replaced
 static BOOL NeedsGuarantee(char Msg)
 {
@@ -1259,7 +1268,8 @@ int	ReceiveGameMessage(int To,int From)
 	M=Buffer[0];
 	if(M==MSG_MULTICASTMSG)
 	{
-		if(BufLen<=1+sizeof(DPID))
+		//Otherwise any player could speak for another
+		if((BufLen<=1+sizeof(DPID))||(MulticastID==0)||(idFrom!=MulticastID))
 			return MSG_INVALID;
 		TRAITERCV(return -1;)
 		Num=allDPIDtoIDX(*(DPID*)&Buffer[1]);
@@ -1334,6 +1344,7 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_MULTICASTID:
 		TRAITERCV(break;)
 		if(IsHost) break;
+		if(!IsRelayAllowed(*(DPID*)&Buffer[1])) break;
 		MulticastID=*(DPID*)&Buffer[1];
 		OutFile("MulticastID recv");
 		UpdateOtherGroup();

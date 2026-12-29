@@ -1007,6 +1007,30 @@ static void TestPlayerLeavesDuringTransfer(void)
 	CHECK(_rmdir("Skins\\s")==0);
 }
 
+static void TestFakeRelay(void)
+{
+	Join(1,2);
+	//Player 1 pretends to pass on a chat from player 2
+	std::string Forged=std::string(1,MSG_MULTICASTMSG)+Int(BCtrl[2].dpid)+Text(MSG_CHAT,"","hello");
+	std::string Offer=std::string(1,MSG_MULTICASTID)+Int(BCtrl[1].dpid);
+	Receive(Forged);
+	CHECK(!txtMsg[0].Valide);
+	Receive(Offer);
+	CHECK(MulticastID==0);
+
+	DP.Desc.dwUser3=BS_PLAYING|BS_MULTICAST;
+	Receive(Offer);
+	CHECK(MulticastID==BCtrl[1].dpid);
+	Receive(Forged);
+	CHECK(txtMsg[0].Valide);
+
+	DP.Push(BCtrl[2].dpid,BCtrl[0].dpid,std::string(1,MSG_MULTICASTID)+Int(BCtrl[2].dpid));
+	ReceiveGameMessage(-1,-1);
+	CHECK(MulticastID==BCtrl[1].dpid);
+	Receive(Offer); //Sent again each time someone joins
+	CHECK(MulticastID==BCtrl[1].dpid);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1052,6 +1076,7 @@ int main(int argc,char** argv)
 	RUN(TestInactivePlayerInReset);
 	RUN(TestPlayerLeavesDuringReset);
 	RUN(TestPlayerLeavesDuringTransfer);
+	RUN(TestFakeRelay);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

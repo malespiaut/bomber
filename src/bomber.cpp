@@ -1371,7 +1371,7 @@ void RestoreOwnSettings(void)
 }
 
 //The session name is not kept
-static HRESULT ReadSessionDesc(DPSESSIONDESC2* pDesc)
+HRESULT ReadSessionDesc(DPSESSIONDESC2* pDesc)
 {
 	DWORD dwSize=0;
 	lpDP->GetSessionDesc(0,&dwSize);

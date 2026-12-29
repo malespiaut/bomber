@@ -74,6 +74,7 @@ int InitLocalSession(void);
 void SaveOwnSettings(void);
 void RestoreOwnSettings(void);
 BOOL HasRoom(DWORD,int);
+HRESULT ReadSessionDesc(DPSESSIONDESC2*);
 const char* LoadRemotePlayers(const DPSESSIONDESC2*);
 int InitClientSession(void);
 int InitHostSession(void);
