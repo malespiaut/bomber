@@ -2,7 +2,6 @@
 #include "bomber.h"
 #include "debug.h"
 #include "son.h"
-#include "loadfile.h"
 #include "check.h"
 #include <direct.h>
 #include <mmreg.h>
@@ -219,12 +218,9 @@ static void TestSkinSounds(void)
 	WriteWave("sound_test.tmp\\skin\\bonus.wav",WAVE_FORMAT_PCM,16,40);
 	WriteWave("sound_test.tmp\\bonus.wav",WAVE_FORMAT_PCM,16,80);
 	WriteWave("sound_test.tmp\\teleport.wav",WAVE_FORMAT_PCM,16,60);
-	char szDir[MAX_PATH];
-	_getcwd(szDir,MAX_PATH);
-	const std::string Root=std::string(szDir)+"\\sound_test.tmp";
-	InitFileLoader(Root.c_str(),(Root+"\\skin").c_str());
+	Folders.Data="sound_test.tmp/";
+	Folders.Skin="sound_test.tmp/skin/";
 
-	CHECK(LoadFile("bonus.wav")&&LoadFile("teleport.wav"));
 	char szBonus[]="bonus.wav",szTeleport[]="teleport.wav",szMissing[]="missing.wav";
 	CreateWaveBuffer(0,szBonus);
 	CHECK(Secondary.Data.size()==40);
@@ -232,7 +228,7 @@ static void TestSkinSounds(void)
 	CHECK(Secondary.Data.size()==60);
 	CHECK(!LoadWave(szMissing,NULL,NULL,NULL));
 
-	_chdir(szDir);
+	Folders=GameFolders();
 	remove("sound_test.tmp\\skin\\bonus.wav");
 	remove("sound_test.tmp\\bonus.wav");
 	remove("sound_test.tmp\\teleport.wav");

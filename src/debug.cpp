@@ -6,13 +6,10 @@
 
 extern	HWND	hWndWin;
 extern	HWND	hWndCon;
-char*	szDebug="debug.txt";
 extern	DWORD	TimerRef;
 extern	struct	SETTINGS	Settings;
-extern	char	szWorkingDirectory[MAX_PATH];
 const DWORD	MAX_CONSOLE_TEXT=30000;
 BOOL	bOut;
-char	szCDir[MAX_PATH];
 extern	BOOL	bConsole;
 
 char* strtoupper(char* String)
@@ -29,13 +26,15 @@ char* strtoupper(char* String)
 
 	return String;
 }
+static std::string DebugPath(void)
+{
+	return Folders.Saves+"debug.txt";
+}
+
 void EndOutFile(void)
 {
-	_getcwd(szCDir,MAX_PATH);
-	_chdir(szWorkingDirectory);
 	if(!bOut)
-		remove(szDebug);
-	_chdir(szCDir);
+		remove(DebugPath().c_str());
 	return;
 }
 
@@ -82,9 +81,7 @@ void _cdecl OutFileEx2(const char *String,...)
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
 	}
 
-	_getcwd(szCDir,MAX_PATH);
-	_chdir(szWorkingDirectory);
-	Fichier=fopen(szDebug,"a+");
+	Fichier=fopen(DebugPath().c_str(),"a+");
 	if(Fichier!=NULL)
 	{
 		fprintf(Fichier,"%ld : ",TickCount()-TimerRef);
@@ -93,7 +90,6 @@ void _cdecl OutFileEx2(const char *String,...)
 		fclose(Fichier);
 	}
 	bOut=TRUE;
-	_chdir(szCDir);
 	return;
 }
 
@@ -123,16 +119,13 @@ void OutFileInt(int Valeur)
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
 	}
 
-	_getcwd(szCDir,MAX_PATH);
-	_chdir(szWorkingDirectory);
-	Fichier=fopen(szDebug,"a+");
+	Fichier=fopen(DebugPath().c_str(),"a+");
 	if(Fichier!=NULL)
 	{
 		fprintf(Fichier,"%ld : %ld\n",TickCount()-TimerRef,Valeur);
 		fclose(Fichier);
 	}
 	bOut=TRUE;
-	_chdir(szCDir);
 	return;
 }
 
@@ -161,16 +154,13 @@ void OutFile(const char *String)
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
 	}
 
-	_getcwd(szCDir,MAX_PATH);
-	_chdir(szWorkingDirectory);
-	Fichier=fopen(szDebug,"a+");
+	Fichier=fopen(DebugPath().c_str(),"a+");
 	if(Fichier!=NULL)
 	{
 		fprintf(Fichier,"%ld : %s\n",TickCount()-TimerRef,String);
 		fclose(Fichier);
 	}
 	bOut=TRUE;
-	_chdir(szCDir);
 	return;
 }
 
@@ -198,31 +188,25 @@ void OutFileLF(void)
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
 	}
 
-	_getcwd(szCDir,MAX_PATH);
-	_chdir(szWorkingDirectory);
-	Fichier=fopen(szDebug,"a+");
+	Fichier=fopen(DebugPath().c_str(),"a+");
 	if(Fichier!=NULL)
 	{
 		fprintf(Fichier,"\n");
 		fclose(Fichier);
 	}
 	bOut=TRUE;
-	_chdir(szCDir);
 	return;
 }
 
 void ClearOutFile(void)
 {
 	FILE	*Fichier;
-	_getcwd(szCDir,MAX_PATH);
-	_chdir(szWorkingDirectory);
-	Fichier=fopen(szDebug,"w");
+	Fichier=fopen(DebugPath().c_str(),"w");
 	if(Fichier!=NULL)
 	{
 		fclose(Fichier);
 	}
 	bOut=0;
-	_chdir(szCDir);
 	return;
 }
 

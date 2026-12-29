@@ -1,5 +1,6 @@
 #ifndef _BOMBER_H_
 #define _BOMBER_H_
+#include "platform/files.h"
 
 #define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
 
@@ -12,6 +13,7 @@ extern int (&NumBlasts)[MAX_PLAYERS];
 extern struct Bomber (&Bombers)[MAX_PLAYERS];
 extern int& NumPlayers;
 extern struct Random& Dice;
+extern struct GameFolders Folders;
 
 enum class ConfigState
 {
@@ -91,6 +93,7 @@ int InitClientSession(void);
 int InitHostSession(void);
 int InitMulticastSession(void);
 int InitDedicatedSession(void);
+void InitFolders(const std::string&,const std::string&);
 void InitFileSystem(void);
 BOOL TestColorControl(void);
 void SaveConfigFile(const char*,const struct SETTINGS*);
@@ -128,7 +131,7 @@ void GereMulti(void);
 void SetPause(void);
 void ResetPause(void);
 void ShowScores(void);
-int GetFileLength(const char*);
+int GetFileLength(const std::string&);
 void GereLastFirst(void);
 int GetMaxNameLength(void);
 void AllocScoreSurface(void);

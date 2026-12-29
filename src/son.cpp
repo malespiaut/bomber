@@ -2,7 +2,6 @@
 #include "debug.h"
 #include "ison.h"
 #include "son.h"
-#include "loadfile.h"
 #include "bomber.h"
 //#include <mmreg.h>
 
@@ -20,13 +19,19 @@ DSBUFFERDESC	dsdesc;
 int				Volume;
 BOOL			bQuality;
 
-//mmioOpen searches the program's folder first, where a default file would hide the skin's
-static HMMIO OpenWave(char* FileName)
+//In memory: mmioOpen gives a meaning to some characters of a path, and limits its length.
+//Close it before the next one
+static HMMIO OpenWave(const char* szName)
 {
-	char szFile[BMAX_PATH];
-	LoadFile(FileName); //Goes to the skin, or to the program's folder if it lacks this file
-	sprintf(szFile,".\\%s",FileName);
-	return mmioOpen(szFile,NULL,MMIO_READ|MMIO_ALLOCBUF);
+	static std::string Wave;
+	if(!LoadFileData(FindSkinFile(Folders,szName),Wave)||Wave.empty())
+		return NULL;
+	MMIOINFO Info;
+	memset(&Info,0,sizeof(Info));
+	Info.fccIOProc=FOURCC_MEM;
+	Info.pchBuffer=&Wave[0];
+	Info.cchBuffer=Wave.size();
+	return mmioOpen(NULL,&Info,MMIO_READ);
 }
 
 //16 bits, one or two channels and at least 11025 Hz: a skin's sound can have less

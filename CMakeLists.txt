@@ -61,7 +61,6 @@ add_library(bomber_objects OBJECT
 	src/font.cpp
 	src/getdxver.cpp
 	src/ia.cpp
-	src/loadfile.cpp
 	src/maps.cpp
 	src/multi.cpp
 	src/skins.cpp
