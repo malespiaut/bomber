@@ -141,6 +141,48 @@ static void TestFinalScores(void)
 	hInst=hOldInst;
 }
 
+//Only for Wine or Windows: presses a real key
+static void HoldReturn(BOOL bHold)
+{
+	keybd_event(VK_RETURN,0x1c,bHold?0:KEYEVENTF_KEYUP,0);
+	CHECK(((GetAsyncKeyState(VK_RETURN)&0x8000)!=0)==(bHold!=0));
+}
+
+static void TestReturnHeld(void)
+{
+	HoldReturn(TRUE);
+	Bombers[0].NbBomb=2;
+	MoveTo(0,1,1);
+	PoseBomb(0,BB_STD);
+	MoveTo(0,2,1);
+	PoseBomb(0,BB_STD);
+	CHECK((Bombs[0][0].X==1)&&(Bombs[0][1].X==2)&&(NumBombs[0]==2));
+
+	//These bonuses are for another player
+	MoveTo(0,5,5);
+	for(int t=0;t<50;t++)
+	{
+		Blocs[5][5].TypeBonus=t%2?BN_LNG:BN_REVERSE;
+		DeplaceBomber(0,0,0);
+	}
+	CHECK((Bombers[0].BType==BB_STD)&&(Bombers[0].Reverse==1));
+	CHECK((Bombers[1].BType==BB_LNG)&&(Bombers[1].Reverse==-1));
+	HoldReturn(FALSE);
+}
+
+static void TestTooManyBombs(void)
+{
+	static struct Bomb Before[MAX_PLAYERS][TOT_BOMB];
+	for(int b=0;b<TOT_BOMB;b++)
+		Bombs[0][b].Etat=B_PLAYING;
+	memcpy(Before,Bombs,sizeof(Bombs));
+	Bombers[0].NbBomb=1;
+	MoveTo(0,1,1);
+	PoseBomb(0,BB_STD);
+	CHECK(memcmp(Before,Bombs,sizeof(Bombs))==0);
+	CHECK((Bombers[0].NbBomb==1)&&!Blocs[1][1].Bloque);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -160,6 +202,8 @@ int main(int argc,char** argv)
 	RUN(TestFullScores);
 	RUN(TestScorePanel);
 	RUN(TestFinalScores);
+	RUN(TestReturnHeld);
+	RUN(TestTooManyBombs);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

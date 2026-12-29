@@ -4421,7 +4421,7 @@ void DeplaceBomber(int Num,float a,float b)
 		case BN_TELEPORT:
 			do
 				p=rand()%NumPlayers;
-			While(Bombers[p].Sens==B_MORT);
+			while(Bombers[p].Sens==B_MORT);
 
 			BYTE px,py;
 			do
@@ -4429,7 +4429,7 @@ void DeplaceBomber(int Num,float a,float b)
 				px=randInt(0,19);
 				py=randInt(0,14);
 			}
-			While(EstBloque(px,py)!=0);
+			while(EstBloque(px,py)!=0);
 
 			if(!bConnected)
 			{
@@ -4484,13 +4484,13 @@ void DeplaceBomber(int Num,float a,float b)
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
 			Bombers[p].BType=BB_LNG;
@@ -4517,13 +4517,13 @@ void DeplaceBomber(int Num,float a,float b)
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
 			Bombers[p].BType=BB_CRT;
@@ -4550,13 +4550,13 @@ void DeplaceBomber(int Num,float a,float b)
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
 			Bombers[p].Reverse=-1;
@@ -4721,8 +4721,10 @@ void PoseBomb(int Num,int Mode)
 	if(Blocs[(int)lrintf(Bombers[Num].X)/32][(int)lrintf(Bombers[Num].Y)/32].Bloque) return;;
 	if ((Bombers[Num].NbBomb==0)&&(Mode!=BB_MINE)&&(Mode!=BB_RIG)) return;
 	i=0;
-	While((Bombs[Num][i].Etat==B_PLAYING)&&(i<TOT_BOMB))
+	while((i<TOT_BOMB)&&(Bombs[Num][i].Etat==B_PLAYING))
 		i++;
+	if(i==TOT_BOMB)
+		return;
 
 	if(((Mode&BB_MINE)==0)&&((Mode&BB_RIG)==0)) 
 		Bombers[Num].NbBomb--;
