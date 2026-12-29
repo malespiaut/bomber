@@ -3,6 +3,7 @@
 #include "ison.h"
 #include "son.h"
 #include "bomber.h"
+#include "voicestack.h"
 //#include <mmreg.h>
 
 extern	HWND	hWndWin;
@@ -220,6 +221,8 @@ void CreateSBuffer(int Num,DWORD Size,WAVEFORMATEX* lpwfxFormat)
 
 void FinSon(void)
 {
+	//They use lpDS and the format of the primary buffer
+	DestroyAllVoiceStacks();
 	for (int a=0;a<N_BUFF;a++)
 		SAFE_RELEASE(lpDSBuffer[a])
 
