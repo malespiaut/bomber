@@ -57,7 +57,6 @@ extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
-extern DWORD PerfFreq;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern BOOL bScoreRedraw;
 extern int XperScore,YperScore;
@@ -461,7 +460,6 @@ static void TestLongConfigName(void)
 static void TestDedicatedVSync(void)
 {
 	bDedicated=Settings.VSYNC=TRUE;
-	PerfFreq=10000000;
 	GereDT(TRUE);
 	GereDT(FALSE);
 	CHECK(dt>0);

@@ -15,6 +15,7 @@
 #include "ddutil.h"
 #include "getdxver.h"
 #include "aleat.h"
+#include "clock.h"
 #include "skins.h"
 #include "maps.h"
 #include "configs.h"
@@ -201,7 +202,6 @@ RECT	updBuff;
 int		i,j,k,l,m;
 BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
-DWORD	PerfFreq;
 int		VORM,VORM1;
 extern BOOL bSkinReceived;
 BOOL	bReset,bMustReset,bReseted;
@@ -931,7 +931,7 @@ void GereDT(BOOL bJustCalc)
 		}
 	}
 
-	dt=float(fTickCount()-LastGTC)/float(PerfFreq);
+	dt=float(fTickCount()-LastGTC)/float(ReadClock().Freq);
 	LastGTC=fTickCount();
 	
 	if(!bJustCalc)
@@ -1095,10 +1095,8 @@ BOOL InitStartup(const char* lpCmdLine)
 	FormatText(szCmdLine,sizeof(szCmdLine),"%s",lpCmdLine);
 	strtoupper(szCmdLine);
 
-	LARGE_INTEGER lgi;
-	if(QueryPerformanceFrequency(&lgi)==0) 
+	if(ReadClock().Freq==0)
 		ErrorMsg(LSZ_REQU586,LSZ_NORDTSC);
-	PerfFreq=lgi.LowPart;
 	
 	if(strstr(szCmdLine,"-HEL"))
 	{
@@ -8139,20 +8137,13 @@ DWORD CounterToMs(LONGLONG Count,LONGLONG Freq)
 
 DWORD TickCount(void)
 {
-
-	LARGE_INTEGER lgi1,lgi2;
-	QueryPerformanceFrequency(&lgi1);
-	QueryPerformanceCounter(&lgi2);
-	return CounterToMs(lgi2.QuadPart,lgi1.QuadPart)-StartTick;
-
-//	return GetTickCount()-StartTick;
+	const struct ClockTime Time=ReadClock();
+	return CounterToMs(Time.Count,Time.Freq)-StartTick;
 }
 
 DWORD fTickCount(void)
 {
-	LARGE_INTEGER lgi;
-	QueryPerformanceCounter(&lgi);
-	return lgi.u.LowPart;
+	return (DWORD)ReadClock().Count;
 }
 
 BOOL FAR PASCAL EnumPlayersCallback(DPID dpId,DWORD dwPlayerType,
