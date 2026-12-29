@@ -763,6 +763,28 @@ static void TestFileCRC(void)
 	CHECK(CRC("")!=0); //0 means "no file"
 }
 
+//A Sudden Death wall falls on the player
+static void Crush(int Num)
+{
+	DP.Sent.clear();
+	SuddenAdd((int)Bombers[Num].X/32,(int)Bombers[Num].Y/32,TRUE);
+	CHECK(Bombers[Num].Sens==B_MORT);
+}
+
+static void TestCrushedPlayer(void)
+{
+	Crush(0);
+	CHECK((DP.CountSent(MSG_GETAK)==1)&&(DP.CountSent(MSG_SNDFORME)==1));
+	//The computer of this player tells the others
+	Crush(1);
+	CHECK(DP.Sent.empty());
+
+	Join(0,2);
+	RunDedicated();
+	Crush(0);
+	CHECK(DP.Sent.empty());
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -799,6 +821,7 @@ int main(int argc,char** argv)
 	RUN(TestDedicatedCountdown);
 	RUN(TestTypedChat);
 	RUN(TestFileCRC);
+	RUN(TestCrushedPlayer);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

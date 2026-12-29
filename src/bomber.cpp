@@ -801,14 +801,19 @@ void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
 		if((xSudden==(DWORD)lrintf(Bombers[pl].X)/32)&&(ySudden==(DWORD)lrintf(Bombers[pl].Y)/32))
 		{
 			Bombers[pl].AK++;
-			SendGameMessage(pl,-1,MSG_GETAK,0,0,0,0);
 			sprintf(Buff,LSZ_sSUICIDE,Bombers[pl].Nom);
 			AddMessage(Buff,2500,GetBomberColor(pl));
+			//Every computer runs this. Only the player's own one tells the others
 			if(IsLocalPlayer(pl))
+			{
+				SendGameMessage(pl,-1,MSG_GETAK,0,0,0,0);
+				if(snd)
+					SendGameMessage(pl,-1,MSG_SNDFORME,Bombers[pl].SndAK,0,0,0);
 				UpdateRemoteData(pl);
+			}
 			Bombers[pl].Sens=B_MORT;
 			if(snd)
-				PLAYSON(pl,(Bombers[pl].X-320)/320.0,Bombers[pl].SndAK,0)
+				PlaySon((Bombers[pl].X-320)/320.0,Bombers[pl].SndAK,0);
 			bScoreRedraw=TRUE;
 		}
 	}
