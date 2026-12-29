@@ -9137,8 +9137,6 @@ DWORD FileCRC(FILE* Fich)
 
 DWORD MemoryCRC(BYTE* lpCRC,DWORD dwSize)
 {
-	DWORD CRCValue=dwSize;
-	for(DWORD ip=0;ip<dwSize;ip++)
-		CRCValue^=((DWORD)lpCRC[i])<<(i%4);
+	DWORD CRCValue=mz_crc32(MZ_CRC32_INIT,lpCRC,dwSize);
 	return CRCValue!=0 ? CRCValue:1;
 }

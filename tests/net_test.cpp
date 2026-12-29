@@ -21,6 +21,7 @@ extern char szWorkingDirectory[BMAX_PATH];
 extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH];
 extern BOOL bConsole;
 extern char ChatText[BMAX_PATH];
+extern int i;
 extern DWORD GameStartTime;
 extern BOOL Gar; //DirectPlay can guarantee delivery
 
@@ -737,6 +738,31 @@ static void TestTypedChat(void)
 	CHECK(txtMsg[1].Valide&&(strlen(txtMsg[1].Text)==BMAX_PATH-1));
 }
 
+static DWORD CRC(const std::string& Data)
+{
+	WriteAll("crc.bmp",Data);
+	FILE* F=fopen("crc.bmp","rb");
+	DWORD Value=FileCRC(F);
+	fclose(F);
+	remove("crc.bmp");
+	return Value;
+}
+
+static void TestFileCRC(void)
+{
+	std::string Data(501,'a');
+	Data[0]='b';
+	DWORD Value=CRC(Data);
+
+	//Two computers must agree, whatever the game did before
+	i=7;
+	CHECK(CRC(Data)==Value);
+	i=0;
+	Data[400]='c';
+	CHECK(CRC(Data)!=Value);
+	CHECK(CRC("")!=0); //0 means "no file"
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -772,6 +798,7 @@ int main(int argc,char** argv)
 	RUN(TestRelayGuarantee);
 	RUN(TestDedicatedCountdown);
 	RUN(TestTypedChat);
+	RUN(TestFileCRC);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
