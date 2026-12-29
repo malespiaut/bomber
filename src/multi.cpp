@@ -24,11 +24,10 @@ extern	struct	SndGlobals		Sons;
 extern	struct	SETTINGS		Settings;
 extern	BOOL	IsHost;
 extern	int NumPlayers;
-extern	char*	szTitle;
 extern	char	szWorkingDirectory[MAX_PATH];
 extern	DPID	SpectatorID;
 extern	DPID	MulticastID;
-extern	BOOL	bConnected,bReset,bSpectator,bMustReset;
+extern	BOOL	bConnected,bSpectator,bMustReset;
 extern	BOOL	bResetReady[MAX_PLAYERS];
 extern	BOOL	bScoreRedraw;
 extern	BOOL	bShowPing;
@@ -60,7 +59,7 @@ DWORD	FILE_BLOCK_SIZE;
 char szRcvFile[BMAX_PATH];
 char* Buffer;
 char DPBuffer[DP_BUFSIZE];
-BOOL Gar,gTimeOut,gPrio,gAsync,nTimeOut,nPrio,nAsync;
+BOOL Gar,gPrio,gAsync,nTimeOut,nPrio,nAsync;
 BOOL bGarNeeded;
 DWORD dwTimeOut,dwPriority;
 int t1,t2;
@@ -375,13 +374,11 @@ void InitMulti(void)
 	lpDP->GetCaps(&nongar,0);
 	lpDP->GetCaps(&gar,DPGETCAPS_GUARANTEED);
 
-	Gar=gTimeOut=gPrio=gAsync=0;
+	Gar=gPrio=gAsync=0;
 	nTimeOut=nPrio=nAsync=0;
 
 	if(gar.dwFlags&(DPCAPS_GUARANTEEDSUPPORTED|DPCAPS_GUARANTEEDOPTIMIZED))
 		Gar=TRUE;
-	if(gar.dwFlags&DPCAPS_SENDTIMEOUTSUPPORTED)
-		gTimeOut=TRUE;
 	if(gar.dwFlags&DPCAPS_SENDPRIORITYSUPPORTED)
 		gPrio=TRUE;
 	if(gar.dwFlags&DPCAPS_ASYNCSUPPORTED)

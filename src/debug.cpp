@@ -13,7 +13,6 @@ extern	char	szWorkingDirectory[MAX_PATH];
 const DWORD	MAX_CONSOLE_TEXT=30000;
 BOOL	bOut;
 char	szCDir[MAX_PATH];
-extern LPDIRECTDRAW4	 		lpDD;
 extern	BOOL	bConsole;
 
 char* strtoupper(char* String)

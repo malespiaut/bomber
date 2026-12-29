@@ -10,7 +10,6 @@ extern	int		NumBlasts[MAX_PLAYERS];
 extern	struct	Bomb	Bombs[MAX_PLAYERS][TOT_BOMB];
 extern	int		NumBombs[MAX_PLAYERS];
 extern	struct	Bloc	Blocs[20][15];
-extern	struct	ControlBomber	BCtrl[MAX_PLAYERS];
 extern	struct	SETTINGS	Settings;
 extern	int NumPlayers;
 extern BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
@@ -117,7 +116,6 @@ void ControleIA(int n)
 {
 	int i,j,k,l;
 	int NrT=Bombers[n].CmdCtrl;
-	BOOL bDoHigh=FALSE;
 
 	int XB=int(lrintf(Bombers[n].X))/32;
 	int YB=int(lrintf(Bombers[n].Y))/32;
@@ -399,7 +397,6 @@ void GenereCase(int n)
 {
 	BOOL bn_allexpl_present=0;
 	int i,j,k;
-	int NrT=Bombers[n].CmdCtrl;
 
 	int XB=int(lrintf(Bombers[n].X))/32;
 	int YB=int(lrintf(Bombers[n].Y))/32;
@@ -1164,7 +1161,6 @@ void FaitExploser(int nb,int NrT)
 	F2lck[NrT]=TRUE;
 	DWORD T=TickCount();
 	int	P=-1;
-	int scr=0;
 	for(int cnt=0;cnt<NumBombs[nb];cnt++)
 		if((Bombs[nb][cnt].Etat==B_PLAYING)&&(Bombs[nb][cnt].NSpr==BB_RETSPR)&&(Bombs[nb][cnt].LastGTC<T))
 		{

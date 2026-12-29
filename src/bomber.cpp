@@ -141,7 +141,6 @@ DWORD		F1GTC[4],F3GTC[4];
 
 int		LastXDir[2*MAX_PLAYERS],LastYDir[2*MAX_PLAYERS]; //For each set of keys. Bots come after
 
-int		MaxNameLength;
 int		XperScore,YperScore;
 BOOL	switchDemo,bDemoMode;
 DWORD	LastDemo;
@@ -330,7 +329,6 @@ int MainGame(void)
 	ResetGame();
 	UpdateAll();
 	szLastFirst[0]='\0';
-	MaxNameLength=0;
 
 	SetWindowText(hWndWin,szTitle);
 
@@ -2652,7 +2650,6 @@ void AllocScoreSurface(void)
 		return;
 	int ml=GetMaxNameLength();
 
-	MaxNameLength=ml;
 	ml=ml>12?ml:12;
 	if(lpDDSScore!=0)
 		lpDDSScore->Release();
