@@ -1608,7 +1608,6 @@ int	ReceiveGameMessage(int To,int From)
 		break;
 
 	case	MSG_BN_TELEPORT:
-		TRAITERCV(break;)
 		o1=Buffer[1];
 		o2=Buffer[2];
 		Bombers[To].X=float(o1*32+16);

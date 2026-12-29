@@ -785,6 +785,14 @@ static void TestCrushedPlayer(void)
 	CHECK(DP.Sent.empty());
 }
 
+static void TestTeleportSecondPlayer(void)
+{
+	Join(2,1);
+	DP.Push(BCtrl[2].dpid,BCtrl[1].dpid,Bytes(3,MSG_BN_TELEPORT,4,5));
+	ReceiveGameMessage(1,-1);
+	CHECK((Bombers[1].X==4*32+16)&&(Bombers[1].Y==5*32+16));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -822,6 +830,7 @@ int main(int argc,char** argv)
 	RUN(TestTypedChat);
 	RUN(TestFileCRC);
 	RUN(TestCrushedPlayer);
+	RUN(TestTeleportSecondPlayer);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
