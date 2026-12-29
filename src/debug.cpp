@@ -10,6 +10,7 @@ char*	szDebug="debug.txt";
 extern	DWORD	TimerRef;
 extern	struct	SETTINGS	Settings;
 extern	char	szWorkingDirectory[MAX_PATH];
+const DWORD	MAX_CONSOLE_TEXT=30000;
 BOOL	bOut;
 char	szCDir[MAX_PATH];
 #ifndef DX3
@@ -57,6 +58,8 @@ void OutFileEx(const char *String,int Valeur)
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen(b);
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);
@@ -119,6 +122,8 @@ void _cdecl OutFileEx2(const char *String,...)
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen(b);
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);
@@ -165,6 +170,8 @@ void OutFileInt(int Valeur)
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen(b);
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);
@@ -206,6 +213,8 @@ void OutFile(const char *String)
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen(String)+strlen("\r\n");
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);
@@ -249,6 +258,8 @@ void OutFileLF(void)
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen("\r\n");
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);

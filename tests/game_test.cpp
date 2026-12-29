@@ -1234,6 +1234,26 @@ static void TestLongLogText(void)
 	CHECK(Log.size()<BMAX_PATH+20);
 }
 
+static void TestConsoleSize(void)
+{
+	bRefuseWindows=FALSE;
+	hWndCon=CreateWindow("STATIC","",0,0,0,100,100,NULL,NULL,NULL,NULL);
+	HWND hOut=CreateWindow("EDIT","",WS_CHILD|ES_MULTILINE,0,0,100,100,hWndCon,(HMENU)IDC_CONOUT,NULL,NULL);
+	bConsole=TRUE;
+	SetWindowText(hOut,std::string(29950,'x').c_str());
+	OutFile(std::string(100,'l').c_str());
+	CHECK(GetWindowTextLength(hOut)>30000);
+	OutFileEx2("%s","last");
+	bConsole=FALSE;
+	CHECK(GetWindowTextLength(hOut)<100);
+	std::string Text(GetWindowTextLength(hOut)+1,'\0');
+	GetWindowText(hOut,&Text[0],Text.size());
+	CHECK(Text.find("last")!=std::string::npos);
+	DestroyWindow(hWndCon);
+	hWndCon=NULL;
+	remove("debug.txt");
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1292,6 +1312,7 @@ int main(int argc,char** argv)
 	RUN(TestCancelConfigName);
 	RUN(TestLogNotWritable);
 	RUN(TestLongLogText);
+	RUN(TestConsoleSize);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
