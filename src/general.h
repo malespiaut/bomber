@@ -12,11 +12,7 @@
 #define min(a,b) (((a)<(b))?(a):(b))
 #define max(a,b) (((a)>(b))?(a):(b))
 
-const int BMAX_NAME=32;
-const int BMAX_PATH=128;
-
 const int MAX_VIDMODES=8;
-const int MAX_PLAYERS=4;
 const int MAX_SESSION_PLAYERS=0;
 const int MAX_SCORES=8;
 
@@ -27,11 +23,6 @@ const int MAX_SKINS=64;
 const int TOT_TXTMSG=16;
 const int TOT_BOMB=96;
 const int TOT_BLAST=256;
-const int NUM_BONUS=17;
-
-const int ST_DEDICATED=0;
-const int ST_MULTICAST=1;
-const int ST_NORMAL=2;
 
 const int BS_PLAYING=1<<1;
 const int BS_MULTICAST=1<<2;
@@ -134,6 +125,7 @@ const int BS_DEDICATED=1<<3;
 #include <fcntl.h>
 #include <direct.h>
 
+#include "core/settings.h"
 #include "resource.h"
 #include "lstrings.h"
 
@@ -269,106 +261,6 @@ struct ControlBomber
 	BYTE Connected;
 	DPID	dpid;
 	DWORD	cl_id;
-};
-
-struct GameOptions
-{
-	BYTE BonusRepart[NUM_BONUS+1];
-	BYTE StartPos[2*MAX_PLAYERS];
-	BYTE NBBOMB;
-	BYTE NBBLAST;
-	BYTE BLOC_COND;
-	BYTE SIMULBOMB;
-	BYTE NBMINE;
-	BYTE MORTPNT;
-	BYTE AKPNT;
-	BOOL RETNUCL;
-	BOOL DISPRETNUCL;
-	BOOL CANREV;
-	DWORD REV_TOUT;
-	DWORD MCH_TOUT;
-	DWORD SDDEATH_TOUT;
-	DWORD BOTLEVEL;
-	BOOL TEAMPLAY;
-	BYTE TEAM1;
-	BYTE TEAM2;
-	BYTE TEAM3;
-	BYTE TEAM4;
-};
-
-struct Controls
-{
-	BYTE Key_UP[4];
-	BYTE Key_DOWN[4];
-	BYTE Key_LEFT[4];
-	BYTE Key_RIGHT[4];
-	BYTE Key_FIRE1[4];
-	BYTE Key_FIRE2[4];
-	BYTE Key_FIRE3[4];
-	BYTE DIKey_UP[4];
-	BYTE DIKey_DOWN[4];
-	BYTE DIKey_LEFT[4];
-	BYTE DIKey_RIGHT[4];
-	BYTE DIKey_FIRE1[4];
-	BYTE DIKey_FIRE2[4];
-	BYTE DIKey_FIRE3[4];
-};
-
-struct TextMessages
-{
-	char F1TxtMsg[BMAX_PATH];
-	char F2TxtMsg[BMAX_PATH];
-	char F3TxtMsg[BMAX_PATH];
-	char F4TxtMsg[BMAX_PATH];
-	char F5TxtMsg[BMAX_PATH];
-	char F6TxtMsg[BMAX_PATH];
-	char F7TxtMsg[BMAX_PATH];
-	char F8TxtMsg[BMAX_PATH];
-};
-
-struct SETTINGS
-{
-	char szConfigName[BMAX_PATH];
-	char Nom[MAX_PLAYERS][BMAX_NAME];
-	BOOL IsIA[MAX_PLAYERS];
-	char szSelSkin[BMAX_PATH];
-	char szSelMap[BMAX_PATH];
-	BOOL ALLOWSPECTATORS;
-	BOOL DBGMODE;
-	BOOL USEDPPROTO;
-	BOOL MIGRATEHOST;
-	BOOL USEDINPUT;
-	BOOL USEFLIP;
-	BOOL USETBUFFER;
-	BOOL DEBUG;
-	BOOL DUPSBUFF;
-	BOOL SPRVIDEO;
-	BOOL ASYNCENUM;
-	BOOL ENUMEVERY;
-	int Depth;
-	DWORD TEVERY;
-	DWORD NET_TOUT;
-	BOOL ENABLESON;
-	BOOL HISOUND;
-	BOOL VSYNC;
-	BOOL SHOWPING;
-	BOOL TELSVR;
-	BOOL TELCLNT;
-	BOOL LOADSKIN;
-	BOOL SAVESCORES;
-	BOOL BOMBTCOLOR;
-	BOOL PLAYERTCOLOR;
-	BOOL VOICE; //No longer used, but keeps the layout of the settings files
-	DWORD SERVER_TYPE;
-	DWORD FILE_BLOCK_SIZE;
-	DWORD MAPDELAY;
-	int Volume;
-	int Brightness;
-	int Contrast;
-	struct TextMessages TM;
-	struct Controls	C;
-	struct GameOptions GO;
-	BYTE cksum;
 };
 
 struct RemotePlayerData
