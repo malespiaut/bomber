@@ -5463,11 +5463,7 @@ BOOL CALLBACK DlgProcTxtMsg(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 {
 		char szdt[BMAX_PATH];
-		strcpy(szdt,LSZ_OPTMENU);
-		if(strlen(szCurConfig)!=0)
-			strcat(szdt,szCurConfig);
-		else
-			strcat(szdt,LSZ_DEFAULT);
+		FormatText(szdt,BMAX_PATH,"%s%s",LSZ_OPTMENU,szCurConfig[0]!='\0'?szCurConfig:LSZ_DEFAULT);
 		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_DEPTH,CB_DELETESTRING,0,0));
 		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_DELETESTRING,0,0));
 
@@ -7384,6 +7380,7 @@ BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_INITDIALOG:
 		hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
 		SetWindowText(hWndCtrl,LSZ_NEWCONFIG);
+		SendMessage(hWndCtrl,EM_SETLIMITTEXT,BMAX_PATH-1-strlen(".cfg"),0);
 		SetFocus(hWndCtrl);
 		return(FALSE);
 		break;
@@ -7393,7 +7390,7 @@ BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			case IDOK:
 			hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
-			if(GetWindowText(hWndCtrl,szCurConfig,BMAX_PATH)!=0)
+			if(GetWindowText(hWndCtrl,szCurConfig,BMAX_PATH-strlen(".cfg"))!=0)
 				EndDialog(hDlg,CreateNewConfigFile(szCurConfig));
 			else
 				EndDialog(hDlg,0);

@@ -8,6 +8,8 @@
 #include "configs.h"
 #include "check.h"
 #include "fakeddraw.h"
+#include "ibomber.h"
+#include "resource.h"
 #include <dinput.h>
 #include <string>
 
@@ -25,7 +27,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
-extern char Buff[BMAX_PATH];
+extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern BOOL bScoreRedraw;
 extern int XperScore,YperScore;
 extern char szWorkingDirectory[MAX_PATH];
@@ -62,8 +64,10 @@ static LRESULT CALLBACK RefuseWindows(int Code,WPARAM wParam,LPARAM lParam)
 static void Setup(void)
 {
 	_chdir(szTestDir);
+	bRefuseWindows=TRUE;
 	SetDefaultOptions(&Settings);
 	Settings.ENABLESON=FALSE;
+	szCurConfig[0]='\0';
 	bConnected=bDedicated=bDemoMode=bPause=FALSE;
 	lpDD=NULL;
 	lpDDSPrimary=lpDDSBack=lpDDSBuffer=lpDDSprites=lpDDSScore=NULL;
@@ -327,6 +331,67 @@ static void TestLongNames(void)
 	CHECK((NbMaps==0)&&(NbSkins==0)&&(NbConfigs==0));
 }
 
+typedef void (*DialogStep)(HWND);
+static DialogStep pNextStep;
+
+//Acts as the user, once the dialog waits for him
+static VOID CALLBACK UseDialog(HWND,UINT,UINT_PTR idTimer,DWORD)
+{
+	HWND hDlg=FindWindow("#32770",NULL);
+	if((hDlg==NULL)||!IsWindowVisible(hDlg))
+		return;
+	KillTimer(NULL,idTimer);
+	pNextStep(hDlg);
+}
+
+//Opens a dialog of the game, and lets Step use it
+static int RunDialog(int IdDialog,DLGPROC pDlgProc,DialogStep Step)
+{
+	bRefuseWindows=FALSE;
+	pNextStep=Step;
+	SetTimer(NULL,0,20,UseDialog);
+	int Result=DialogBox(0,MAKEINTRESOURCE(IdDialog),NULL,pDlgProc);
+	bRefuseWindows=TRUE;
+	return Result;
+}
+
+static void Click(HWND hDlg,int IdButton)
+{
+	SendMessage(hDlg,WM_COMMAND,IdButton,(LPARAM)GetDlgItem(hDlg,IdButton));
+}
+
+static char szTitleText[2*BMAX_PATH];
+
+static void ReadTitle(HWND hDlg)
+{
+	GetWindowText(hDlg,szTitleText,sizeof(szTitleText));
+	Click(hDlg,IDCANCEL);
+}
+
+static void TypeLongName(HWND hDlg)
+{
+	HWND hEdit=GetDlgItem(hDlg,IDC_CFGNAME);
+	SetWindowText(hEdit,"");
+	for(int c=0;c<2*BMAX_PATH;c++)
+		SendMessage(hEdit,WM_CHAR,'n',0);
+	Click(hDlg,IDOK);
+}
+
+static void TestLongConfigName(void)
+{
+	memset(szCurConfig,'c',BMAX_PATH-5);
+	szCurConfig[BMAX_PATH-5]='\0';
+	RunDialog(IDD_OPTIONS,(DLGPROC)DlgProcOptions,ReadTitle);
+	CHECK(strlen(szTitleText)==BMAX_PATH-1);
+
+	CHECK(RunDialog(IDD_CFGNAME,(DLGPROC)DlgProcCfgName,TypeLongName)==TRUE);
+	CHECK(strlen(szCurConfig)==BMAX_PATH-5);
+	EnumAll();
+	CHECK(NbConfigs==1);
+	SetCurrentDirectory(szConfigDir);
+	CHECK(remove((std::string(szCurConfig)+".cfg").c_str())==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -346,6 +411,7 @@ int main(int argc,char** argv)
 	RUN(TestMapWithoutFile);
 	RUN(TestLongFolder);
 	RUN(TestLongNames);
+	RUN(TestLongConfigName);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
