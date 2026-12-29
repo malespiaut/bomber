@@ -1150,6 +1150,21 @@ static void TestReversedBot(void)
 	CHECK((Time>1000)&&(Time<=2000));
 }
 
+static void TestNameAfterHostMigration(void)
+{
+	DP.SessionName="Chez Paul";
+	PushHostMigration();
+	ReceiveGameMessage(-1,-1);
+	CHECK(IsHost&&(DP.SessionName=="Chez Paul"));
+
+	std::string Long(500,'n');
+	IsHost=FALSE;
+	DP.SessionName=Long;
+	PushHostMigration();
+	ReceiveGameMessage(-1,-1);
+	CHECK(DP.SessionName==Long.substr(0,BMAX_NAME-1));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1201,6 +1216,7 @@ int main(int argc,char** argv)
 	RUN(TestUpdatedSkin);
 	RUN(TestRelayToHostPlayers);
 	RUN(TestReversedBot);
+	RUN(TestNameAfterHostMigration);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

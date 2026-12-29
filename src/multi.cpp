@@ -417,6 +417,21 @@ void InitMulti(void)
 	dwTimeOut=nongar.dwTimeout;
 	return;
 }
+//A client does not know the name that the previous host gave to the session
+static void KeepSessionName(void)
+{
+	DWORD dwSize=0;
+	lpDP->GetSessionDesc(0,&dwSize);
+	DWORD* sDesc=new DWORD[dwSize/4+1];
+	const char* lpName=NULL;
+	if(lpDP->GetSessionDesc(sDesc,&dwSize)==DP_OK)
+		lpName=((DPSESSIONDESC2*)sDesc)->lpszSessionNameA;
+	if(lpName!=NULL)
+		FormatText(szSessionName,BMAX_NAME,"%s",lpName);
+	delete[] sDesc;
+	return;
+}
+
 void UpdateSessionDesc(void)
 {
 	if(lpDP==NULL)
@@ -507,6 +522,7 @@ void GereSysMsg()
 		else
 		{
 			IsHost=TRUE;
+			KeepSessionName();
 			UpdateSessionDesc();
 			AddMessage(LSZ_DP_NEWHOST,2500,RGB(0,0,240));
 			OutFile(LSZ_DP_NEWHOST);
