@@ -1142,6 +1142,46 @@ static void TestLogoFreed(void)
 	CHECK((GetObjectType(hBmpLogo)==0)&&(GetObjectType(hDCLogo)==0));
 }
 
+static void DoubleClick(HWND hDlg,int IdList)
+{
+	HWND hList=GetDlgItem(hDlg,IdList);
+	const LPARAM SecondLine=MAKELPARAM(10,SendMessage(hList,LB_GETITEMHEIGHT,0,0)*3/2);
+	PostMessage(hList,WM_LBUTTONDOWN,MK_LBUTTON,SecondLine);
+	PostMessage(hList,WM_LBUTTONUP,0,SecondLine);
+	PostMessage(hList,WM_LBUTTONDBLCLK,MK_LBUTTON,SecondLine);
+	PostMessage(hList,WM_LBUTTONUP,0,SecondLine);
+	NextStep(GiveUp,2000);
+}
+
+static void DoubleClickSkin(HWND hDlg)
+{
+	DoubleClick(hDlg,IDC_SKINLIST);
+}
+
+static void DoubleClickConfig(HWND hDlg)
+{
+	DoubleClick(hDlg,IDC_CFGLIST);
+}
+
+static void TestDoubleClick(void)
+{
+	_mkdir("Skins\\s");
+	CreateNewConfigFile("a");
+	EnumAll();
+	RunDialog(IDD_SKINS,(DLGPROC)DlgProcSkins,DoubleClickSkin);
+	CHECK(strcmp(Settings.szSelSkin,"s")==0);
+	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,DoubleClickConfig);
+	CHECK(strcmp(szCurConfig,"a")==0);
+
+	_chdir(szConfigDir);
+	remove("a.cfg");
+	_chdir(szTestDir);
+	_rmdir("Skins\\s");
+	EnumAll();
+	Settings.szSelSkin[0]='\0';
+	InitFileSystem();
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1196,6 +1236,7 @@ int main(int argc,char** argv)
 	RUN(TestLostSession);
 	RUN(TestMouseIsNoKey);
 	RUN(TestLogoFreed);
+	RUN(TestDoubleClick);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
