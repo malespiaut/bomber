@@ -4,7 +4,6 @@ int NumCaisses(void);
 BOOL CulDeSac(int XB,int YB,int dx,int dy,int BlastBomb);
 void AppuieTouches(int n,int DirX,int DirY,int XB,int YB,int NrT);
 void BougeAleat(int n,int XB,int YB,int NrT);
-BOOL ADistance(int XBr,int YBr,int X,int Y,int DistMax);
 BOOL InteretEgaux(int XB,int YB);
 void DirAleat(int XB,int YB,int* pdx,int* pdy);
 BOOL EstSol(int XB,int YB);

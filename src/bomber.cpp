@@ -927,7 +927,6 @@ void GereDT(BOOL bJustCalc)
 		if(FCount>=FRAME_TIME)
 		{
 			TCount=TickCount()-TCount;
-			//OutFileEx("Fps : ",(int)(1000/(TCount/(float)FCount)));
 			OutFileEx2("Fps: %ld",(int)lrintf(1000/(TCount/(float)FCount)));
 			TCount=TickCount();
 			FCount=0;
@@ -2193,14 +2192,6 @@ void EnableConsole(void)
 	sprintf(Buff,LSZ_DED_TITLE,szSessionName);
 	SetWindowText(hWndCon,Buff);
 	bConsole=TRUE;
-	/*
-	AllocConsole();
-	Sleep(100);
-	SetConsoleCtrlHandler(CtrlHandler,TRUE);
-	Sleep(100);
-	sprintf(Buff,LSZ_DED_TITLE,szSessionName);
-	SetConsoleTitle(Buff);
-	*/
 	return;
 }
 
@@ -2208,24 +2199,9 @@ void DisableConsole(void)
 {
 	if(!bConsole)
 		return;
-	/*
-	SetConsoleCtrlHandler(CtrlHandler,FALSE);
-	FreeConsole();
-	*/
 	DestroyWindow(hWndCon);
 	bConsole=FALSE;
 	return;
-}
-
-BOOL WINAPI CtrlHandler(DWORD mode)
-{
-	bQuit=TRUE;
-	PostQuitMessage(0);
-	OutFile(LSZ_DED_STOPPING);
-	CleanUp(0);
-	FinalShutdown();
-	exit(EXIT_SUCCESS);
-	return 0;
 }
 
 void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)

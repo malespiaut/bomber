@@ -2096,8 +2096,6 @@ int FlushReceiveQueue()
 				while((mc>0)&&(hr==DP_OK))
 				{
 					RM=ReceiveGameMessage(ct,-1);
-//					OutFileEx("Flushing ",mc);
-//					OutFileEx("		avec ",RM);
 					if(IsCriticalMessage(RM))
 						return RM;
 					hr=lpDP->GetMessageCount(BCtrl[ct].dpid,&mc);
@@ -2111,8 +2109,6 @@ int FlushReceiveQueue()
 		do
 		{
 			RM=ReceiveGameMessage(-1,-1);
-//			if((RM!=-1)&&(RM!=MSG_SYSDPLAY))
-//				OutFileEx("Flushing ",RM);
 		}
 		While((RM!=MSG_SYSDPLAY)&&(RM!=-1)&&!IsCriticalMessage(RM));
 	}

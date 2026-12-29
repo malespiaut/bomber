@@ -1363,7 +1363,6 @@ static void TestLogNotWritable(void)
 	ClearOutFile();
 	OutFile("a");
 	OutFileInt(1);
-	OutFileEx("a",1);
 	OutFileEx2("%s","a");
 	OutFileLF();
 	CHECK(_rmdir("debug.txt")==0);

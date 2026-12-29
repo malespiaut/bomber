@@ -265,17 +265,6 @@ void PlaySon(double Pan,int Num,BOOL Looping)
 	return;
 }
 
-void StopSon(int Num)
-{
-	if(!Settings.ENABLESON||bDedicated)
-		return;
-	if((Num<0)||(Num>=N_BUFF))
-		return;
-	if (lpDSBuffer[Num]==0) return;
-	lpDSBuffer[Num]->Stop();
-	return;
-}
-
 BOOL LoadWave(char* szFileName,WAVEFORMATEX* lpwfxFormat,LPVOID lpBuff,LPDWORD lpdwSize)
 { 
     HMMIO       hmmio;              // file handle for open file 

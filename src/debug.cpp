@@ -40,54 +40,6 @@ void EndOutFile(void)
 	return;
 }
 
-void OutFileEx(const char *String,int Valeur)
-{
-	FILE	*Fichier;
-	if(!Settings.DEBUG&&!bConsole)
-		return;
-
-	if(bConsole)
-	{
-		char b[BMAX_PATH];
-		FormatText(b,BMAX_PATH,"%s %ld\10\10",String,Valeur);
-		DWORD txtsze=0;
-		char* ConText=NULL;
-		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
-		txtsze++;
-		if(txtsze>MAX_CONSOLE_TEXT)
-			txtsze=1; //Drops the old text
-		DWORD len=strlen(b);
-		ConText=new char[txtsze+len];
-		memset(ConText,0,txtsze+len);
-		GetWindowText(GetDlgItem(hWndCon,IDC_CONOUT),ConText,txtsze);
-		strcat(ConText,b);
-		SetWindowText(GetDlgItem(hWndCon,IDC_CONOUT),ConText);
-		SAFE_DELETE_ARRAY(ConText);
-		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SETSEL,txtsze+len,txtsze+len);
-		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
-
-		/*
-		StringToOem(b);
-		DWORD len=strlen(b);
-		HANDLE hConOut=GetStdHandle(STD_OUTPUT_HANDLE);
-		WriteConsole(hConOut,b,len,&len,0);
-		WriteConsole(hConOut,"\n",1,&len,0);
-		*/
-	}
-
-	_getcwd(szCDir,MAX_PATH);
-	_chdir(szWorkingDirectory);
-	Fichier=fopen(szDebug,"a+");
-	if(Fichier!=NULL)
-	{
-		fprintf(Fichier,"%ld : %s%ld\n",GetTickCount()-TimerRef,String,Valeur);
-		fclose(Fichier);
-	}
-	bOut=TRUE;
-	_chdir(szCDir);
-	return;
-}
-
 //sprintf that cuts the text to fit in Size bytes, NUL included
 void _cdecl FormatText(char* Dest,int Size,const char* Format,...)
 {
@@ -129,13 +81,6 @@ void _cdecl OutFileEx2(const char *String,...)
 		SAFE_DELETE_ARRAY(ConText);
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SETSEL,txtsze+len,txtsze+len);
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
-		/*
-		StringToOem(b);
-		DWORD len=strlen(b);
-		HANDLE hConOut=GetStdHandle(STD_OUTPUT_HANDLE);
-		WriteConsole(hConOut,b,len,&len,0);
-		WriteConsole(hConOut,"\n",1,&len,0);
-		*/
 	}
 
 	_getcwd(szCDir,MAX_PATH);
@@ -177,12 +122,6 @@ void OutFileInt(int Valeur)
 		SAFE_DELETE_ARRAY(ConText);
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SETSEL,txtsze+len,txtsze+len);
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
-/*
-		StringToOem(b);
-		DWORD len=strlen(b);
-		HANDLE hConOut=GetStdHandle(STD_OUTPUT_HANDLE);
-		WriteConsole(hConOut,b,len,&len,0);
-*/
 	}
 
 	_getcwd(szCDir,MAX_PATH);
@@ -221,13 +160,6 @@ void OutFile(const char *String)
 		SAFE_DELETE_ARRAY(ConText);
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SETSEL,txtsze+len,txtsze+len);
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
-		/*
-		StringToOem(b);
-		DWORD len=strlen(b);
-		HANDLE hConOut=GetStdHandle(STD_OUTPUT_HANDLE);
-		WriteConsole(hConOut,b,len,&len,0);
-		WriteConsole(hConOut,"\n",1,&len,0);
-		*/
 	}
 
 	_getcwd(szCDir,MAX_PATH);
@@ -319,17 +251,4 @@ void WarningMsg(LPCSTR Prompt,LPCSTR Title)
 	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);
 	return;
-}
-
-char* StringToOem(char* s)
-{
-	CharToOem(s,s);
-	return s;
-	/*
-	DWORD l=strlen(s);
-	for(DWORD cc=0;cc<l;cc++)
-		if(!isdigit(s[cc]))
-			CharToOemBuff(s+cc,s+cc,1);
-	return s;
-	*/
 }

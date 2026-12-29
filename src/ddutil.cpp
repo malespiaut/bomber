@@ -2,36 +2,6 @@
 #include <ddraw.h>
 #include "ddutil.h"
 
-extern "C" IDirectDrawSurface7*
-DDLoadBitmap(IDirectDraw7* pdd, LPCSTR szBitmap, int dx, int dy)
-{
-    HBITMAP                 hbm;
-    BITMAP                  bm;
-    DDSURFACEDESC2          ddsd;
-    IDirectDrawSurface7    *pdds;
-
-    hbm = (HBITMAP) LoadImage(GetModuleHandle(NULL), szBitmap, IMAGE_BITMAP, dx,
-                              dy, LR_CREATEDIBSECTION);
-    if (hbm == NULL)
-        hbm = (HBITMAP) LoadImage(NULL, szBitmap, IMAGE_BITMAP, dx, dy,
-                                  LR_LOADFROMFILE | LR_CREATEDIBSECTION);
-    if (hbm == NULL)
-        return NULL;
-    GetObject(hbm, sizeof(bm), &bm);
-
-    memset(&ddsd,0,sizeof(ddsd));
-    ddsd.dwSize = sizeof(ddsd);
-    ddsd.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH;
-    ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN;
-    ddsd.dwWidth = bm.bmWidth;
-    ddsd.dwHeight = bm.bmHeight;
-    if (pdd->CreateSurface(&ddsd, &pdds, NULL) != DD_OK)
-        return NULL;
-    DDCopyBitmap(pdds, hbm, 0, 0, 0, 0);
-    DeleteObject(hbm);
-    return pdds;
-}
-
 HRESULT
 DDReLoadBitmap(IDirectDrawSurface7* pdds, LPCSTR szBitmap)
 {
