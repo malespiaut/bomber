@@ -12,6 +12,7 @@
 #include "configs.h"
 #include "check.h"
 #include "fakeddraw.h"
+#include "fakedplay.h"
 #include "ddutil.h"
 #include "ibomber.h"
 #include "resource.h"
@@ -32,6 +33,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern LPDIRECTPLAY4A lpDP;
 extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
 extern int i;
@@ -1056,6 +1058,22 @@ static void TestCancelledOptions(void)
 	remove("Bomber.dat");
 }
 
+static void JoinNothing(HWND hDlg)
+{
+	Click(hDlg,IDOK);
+	CHECK(KillTimer(hDlg,1)); //The timer still exists
+	Click(hDlg,IDCANCEL);
+}
+
+static void TestNoSessionChosen(void)
+{
+	static FakeDPlay DPlay;
+	lpDP=&DPlay;
+	Settings.ENUMEVERY=TRUE;
+	CHECK(RunDialog(IDD_SESSIONS,(DLGPROC)DlgProcSessions,JoinNothing)==-1);
+	lpDP=NULL;
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1106,6 +1124,7 @@ int main(int argc,char** argv)
 	RUN(TestFonts);
 	RUN(TestSoundsInLoop);
 	RUN(TestCancelledOptions);
+	RUN(TestNoSessionChosen);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

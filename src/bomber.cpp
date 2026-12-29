@@ -6945,17 +6945,17 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		switch(wParam)
 		{
 			case IDOK:
-				KillTimer(hDlg,1);
-				if(Settings.ASYNCENUM)
-					lpDP->EnumSessions(&sessionDesc, 0, EnumSessionsCallback,
-						0, DPENUMSESSIONS_ALL|DPENUMSESSIONS_STOPASYNC);
-
 				iIndex=SendDlgItemMessage(hDlg,IDC_SESSIONLIST,LB_GETCURSEL,0,0);
 				if(iIndex==LB_ERR)
 					break;
 				lpguidSessionInstance=(LPGUID)SendDlgItemMessage(hDlg,IDC_SESSIONLIST,LB_GETITEMDATA,iIndex,0);
 				if (int(lpguidSessionInstance)==LB_ERR)
 					break;
+
+				KillTimer(hDlg,1);
+				if(Settings.ASYNCENUM)
+					lpDP->EnumSessions(&sessionDesc, 0, EnumSessionsCallback,
+						0, DPENUMSESSIONS_ALL|DPENUMSESSIONS_STOPASYNC);
 
 				bSpectator=(IsDlgButtonChecked(hDlg,IDC_SPECTATOR)==BST_CHECKED);
 				memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
