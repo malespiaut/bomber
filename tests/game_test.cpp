@@ -601,6 +601,15 @@ static void TestScoresNotWritable(void)
 	CHECK(_rmdir(szScoreFile)==0);
 }
 
+static void TestRandomMapWithoutMaps(void)
+{
+	EnumAll();
+	CHECK(NbMaps==0);
+	Settings.MAPDELAY=1;
+	ResetAll();
+	CHECK(Blocs[1][1].Type==MUR); //Of the default map
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -632,6 +641,7 @@ int main(int argc,char** argv)
 	RUN(TestScoresAfterDemo);
 	RUN(TestDamagedScores);
 	RUN(TestScoresNotWritable);
+	RUN(TestRandomMapWithoutMaps);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

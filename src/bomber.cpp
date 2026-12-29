@@ -5379,7 +5379,7 @@ void ResetAll(void)
 	//GameStartTime=TickCount();
 	bScoreRedraw=TRUE;
 	dwPlays++;
-	if((Settings.MAPDELAY!=0)&&(IsHost||!bConnected))
+	if((Settings.MAPDELAY!=0)&&(NbMaps>0)&&(IsHost||!bConnected))
 	{
 		if(dwPlays>=Settings.MAPDELAY)
 		{
