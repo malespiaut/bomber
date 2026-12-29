@@ -827,6 +827,46 @@ static void TestTeleportSecondPlayer(void)
 	}
 }
 
+//Types of the messages, in order
+static std::string SentTypes(void)
+{
+	std::string Types;
+	for(size_t s=0;s<DP.Sent.size();s++)
+		Types+=DP.Sent[s].Data[0];
+	DP.Sent.clear();
+	return Types;
+}
+
+static std::string TakenBonus(BYTE Bonus)
+{
+	Bombers[0].X=Bombers[0].Y=5*32+16;
+	Blocs[5][5].Bonus=Bonus;
+	DP.Sent.clear();
+	DeplaceBomber(0,0,0);
+	CHECK(DP.Sent.back().Data==Bytes(3,MSG_ERASEBONUS,5,5));
+	return SentTypes();
+}
+
+static void TestMessagesOfRules(void)
+{
+	CHECK(TakenBonus(BONUS_LONGER_BLAST)==Bytes(2,MSG_SNDFORME,MSG_ERASEBONUS));
+	CHECK(TakenBonus(BONUS_LONG_FUSE)==Bytes(3,MSG_BN_LNG,MSG_SNDFORME,MSG_ERASEBONUS));
+	CHECK(TakenBonus(BONUS_SHORT_FUSE)==Bytes(3,MSG_BN_CRT,MSG_SNDFORME,MSG_ERASEBONUS));
+	CHECK(TakenBonus(BONUS_REVERSED_KEYS)==Bytes(3,MSG_BN_REVERSE,MSG_SNDFORME,MSG_ERASEBONUS));
+	CHECK(TakenBonus(BONUS_BLOW_UP_ALL)==Bytes(3,MSG_BN_ALLEXPL,MSG_SNDFORME,MSG_ERASEBONUS));
+	CHECK(TakenBonus(BONUS_NUCLEAR)==Bytes(3,MSG_BN_NUCL,MSG_SNDFORME,MSG_ERASEBONUS));
+
+	//The other player moves on his own computer
+	Bombers[1].X=Bombers[1].Y=16;
+	int NbSent=0;
+	for(int t=0;t<50;t++)
+		NbSent+=TakenBonus(BONUS_TELEPORT)==Bytes(3,MSG_BN_TELEPORT,MSG_SNDFORME,MSG_ERASEBONUS);
+	CHECK((NbSent>0)&&(NbSent<50)&&(Bombers[1].X==16)&&(Bombers[1].Y==16));
+
+	PoseBomb(0,BOMB_REMOTE);
+	CHECK(SentTypes()==Bytes(1,MSG_NEWBOMB));
+}
+
 static void ReceiveNuclear(int MaxBombs)
 {
 	Settings.GO.SIMULBOMB=MaxBombs;
@@ -1314,6 +1354,7 @@ int main(int argc,char** argv)
 	RUN(TestTypedChat);
 	RUN(TestFileCRC);
 	RUN(TestTeleportSecondPlayer);
+	RUN(TestMessagesOfRules);
 	RUN(TestNuclearOptions);
 	RUN(TestOwnSettings);
 	RUN(TestHostCrashesDuringReset);
