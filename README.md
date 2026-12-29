@@ -70,6 +70,7 @@ The game lists them by folder name.
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
 | `tests/` | Test programs, run by `ctest` |
+| `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
 | `cmake/` | Zig toolchain file |
 
 ## Original release
