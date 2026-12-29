@@ -8678,7 +8678,8 @@ void ShowScores(void)
 
 		int t=GetFileLength(szScoreFile);
 		F=fopen(szScoreFile,"a+b");
-		fclose(F);
+		if(F!=0)
+			fclose(F);
 		F=fopen(szScoreFile,"r+b");
 		if(F!=0)
 		{

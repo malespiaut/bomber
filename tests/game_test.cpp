@@ -592,6 +592,15 @@ static void TestDamagedScores(void)
 	CHECK(remove(szScoreFile)==0); //Fails when the file is still open
 }
 
+static void TestScoresNotWritable(void)
+{
+	remove(szScoreFile);
+	_mkdir(szScoreFile); //No file can have this name
+	FillScores();
+	ShowScores();
+	CHECK(_rmdir(szScoreFile)==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -622,6 +631,7 @@ int main(int argc,char** argv)
 	RUN(TestLastDirection);
 	RUN(TestScoresAfterDemo);
 	RUN(TestDamagedScores);
+	RUN(TestScoresNotWritable);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
