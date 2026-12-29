@@ -74,7 +74,7 @@ const char szAppName[]="Bomber";
 const char szTitle[]="Bomber";
 char szSessionName[BMAX_NAME]="Session";
 
-char szWorkingDirectory[BMAX_PATH];
+char szWorkingDirectory[MAX_PATH];
 struct SETTINGS Settings;
 struct GameOptions	TmpGO,TmpGO1;
 struct TextMessages	TmpTM,TmpTM1;
@@ -259,14 +259,14 @@ char	szCmdLine[BMAX_PATH];
 
 char	SkinDir[MAX_SKINS][BMAX_PATH];
 int		NbSkins;
-char	szSkinsDir[BMAX_PATH];
+char	szSkinsDir[MAX_PATH];
 
 char	MapDir[MAX_MAPS][BMAX_PATH];
 int		NbMaps;
-char	szMapsDir[BMAX_PATH];
+char	szMapsDir[MAX_PATH];
 
 char	ConfigName[MAX_CONFIGS][BMAX_PATH];
-char	szConfigDir[BMAX_PATH];
+char	szConfigDir[MAX_PATH];
 int		NbConfigs;
 char	szCurConfig[BMAX_PATH];
 
@@ -1046,9 +1046,9 @@ void GereDT(BOOL bJustCalc)
 
 void InitVersionInfo(void)
 {
-	char nf[BMAX_PATH];
+	char nf[MAX_PATH];
 	DWORD h,s;
-	GetModuleFileName(GetModuleHandle(0),nf,BMAX_PATH);
+	GetModuleFileName(GetModuleHandle(0),nf,MAX_PATH);
 	s=GetFileVersionInfoSize(nf,&h);
 	if(s!=0)
 	{
@@ -1104,9 +1104,9 @@ BOOL InitStartup(const char* lpCmdLine)
 	InitVersionInfo();
 	Temporize();
 #ifdef _DEBUG
-	_getcwd(szWorkingDirectory,BMAX_PATH);
+	_getcwd(szWorkingDirectory,MAX_PATH);
 #else
-	GetModuleFileName(GetModuleHandle(0),szWorkingDirectory,BMAX_PATH);
+	GetModuleFileName(GetModuleHandle(0),szWorkingDirectory,MAX_PATH);
 	for(i=strlen(szWorkingDirectory)-1;i>=0;i--)
 		if(szWorkingDirectory[i]=='\\')
 			{szWorkingDirectory[i+1]=0;break;}
@@ -1336,10 +1336,8 @@ void InitFileSystem()
 	}
 	else
 	{
-		char szD[BMAX_PATH];
-		strcpy(szD,szWorkingDirectory);
-		strcat(szD,"Skins\\");
-		strcat(szD,Settings.szSelSkin);
+		char szD[MAX_PATH];
+		FormatText(szD,MAX_PATH,"%sSkins\\%s",szWorkingDirectory,Settings.szSelSkin);
 		InitFileLoader(szWorkingDirectory,szD);
 	}
 
@@ -2331,7 +2329,7 @@ void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 {
 	struct SETTINGS sSettings;
 	FILE* F;
-	char FileName[BMAX_PATH];
+	char FileName[MAX_PATH];
 	_chdir(szConfigDir);
 	sSettings=*pSettings;
 	sSettings.cksum=127;
@@ -2377,7 +2375,7 @@ void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 
 BOOL CreateNewConfigFile(const char* szFN)
 {
-	char FileName[BMAX_PATH];
+	char FileName[MAX_PATH];
 	struct SETTINGS stmp;
 	_chdir(szConfigDir);
 	SetDefaultOptions(&stmp);
@@ -2399,7 +2397,7 @@ BOOL CreateNewConfigFile(const char* szFN)
 BOOL LoadConfigFile(const char* szCfg,struct SETTINGS* pSettings)
 {
 	FILE* F;
-	char FileName[BMAX_PATH];
+	char FileName[MAX_PATH];
 	_chdir(szConfigDir);
 	strcpy(FileName,szCfg);
 	if(strlen(FileName)!=0)

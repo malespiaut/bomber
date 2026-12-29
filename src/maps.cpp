@@ -4,7 +4,7 @@
 HANDLE hFindMap=0;
 char Map[MAX_MAPS][BMAX_PATH];
 int MapCount;
-char szMapDir[BMAX_PATH];
+char szMapDir[MAX_PATH];
 
 void GetMapName(int c,char* szMapName)
 {
@@ -54,7 +54,7 @@ static BOOL IsMapDir(const WIN32_FIND_DATA* pwfd)
 BOOL FindFirstMap(const char* szDir,char* szFirstMapDir)
 {
 	WIN32_FIND_DATA wfd;
-	char szSearchDir[BMAX_PATH];
+	char szSearchDir[MAX_PATH+8]; //Room for the pattern
 
 	strcpy(szSearchDir,szDir);
 	if(szSearchDir[strlen(szSearchDir)-1]!='\\')

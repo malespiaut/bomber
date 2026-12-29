@@ -36,7 +36,7 @@ extern	struct	SETTINGS		Settings;
 extern	BOOL	IsHost;
 extern	int NumPlayers;
 extern	char*	szTitle;
-extern	char	szWorkingDirectory[BMAX_PATH];
+extern	char	szWorkingDirectory[MAX_PATH];
 extern	DPID	SpectatorID;
 extern	DPID	MulticastID;
 extern	BOOL	bConnected,bReset,bSpectator,bMustReset;
@@ -1197,13 +1197,13 @@ int	ReceiveGameMessage(int To,int From)
 	DPID	idFrom,idTo;
 	int		Num;
 	struct	BlocUpdate*	lpBlUpd;
-	char	szDir[BMAX_PATH];
+	char	szDir[MAX_PATH];
 	DWORD	dwF;
 	int hr;
 
 	if(!bConnected) return -1;
 	if(lpDP==NULL) return -1;
-	_getcwd(szDir,BMAX_PATH);
+	_getcwd(szDir,MAX_PATH);
 
 	if(To!=-1)
 		idTo=BCtrl[To].dpid;

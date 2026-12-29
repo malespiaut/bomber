@@ -19,19 +19,33 @@ extern int NumBombs[MAX_PLAYERS],NumBlasts[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern struct BomberScore Score[MAX_SCORES];
 extern BOOL bConnected,bDedicated,bDemoMode,bPause;
-extern int NumPlayers;
+extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
 extern BOOL bScoreRedraw;
 extern int XperScore,YperScore;
-extern char szWorkingDirectory[BMAX_PATH];
-extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH],szConfigDir[BMAX_PATH];
+extern char szWorkingDirectory[MAX_PATH];
+extern char szSkinsDir[MAX_PATH],szMapsDir[MAX_PATH],szConfigDir[MAX_PATH];
 extern LPDIRECTDRAW7 lpDD;
 extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSBuffer,lpDDSprites,lpDDSScore;
 
-static char szTestDir[BMAX_PATH];
+static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
+
+//The folders of a game installed in szDir
+static void SetFolders(const char* szDir)
+{
+	_chdir(szDir);
+	_mkdir("Skins");
+	_mkdir("Maps");
+	_mkdir("Configs");
+	sprintf(szWorkingDirectory,"%s\\",szDir);
+	sprintf(szSkinsDir,"%s\\Skins\\",szDir);
+	sprintf(szMapsDir,"%s\\Maps\\",szDir);
+	sprintf(szConfigDir,"%s\\Configs\\",szDir);
+	InitFileLoader(szWorkingDirectory,szWorkingDirectory);
+}
 
 //Message boxes fail at once instead of waiting for the user
 static LRESULT CALLBACK RefuseWindows(int Code,WPARAM wParam,LPARAM lParam)
@@ -241,21 +255,50 @@ static void TestMapWithoutFile(void)
 	CHECK(EnumMaps(szMapsDir)==0);
 }
 
+static void TestLongFolder(void)
+{
+	const std::string Folder=std::string(szTestDir)+"\\"+std::string(200-strlen(szTestDir),'l');
+	_mkdir(Folder.c_str());
+	SetFolders(Folder.c_str());
+	MakeMap("m","");
+	_mkdir("Skins\\s");
+	WriteFile("Skins\\s\\a.wav","");
+	WriteFile("Configs\\c.cfg","");
+
+	EnumAll();
+	CHECK((NbSkins==1)&&(NbMaps==1)&&(NbConfigs==1));
+	strcpy(Settings.szSelSkin,"s");
+	InitFileSystem();
+	CHECK(strcmp(Settings.szSelSkin,"s")==0);
+	CHECK(LoadFile("a.wav"));
+
+	Settings.MAPDELAY=42;
+	SaveConfigFile("",&Settings);
+	Settings.MAPDELAY=0;
+	CHECK(LoadConfigFile("",&Settings)&&(Settings.MAPDELAY==42));
+
+	_chdir(Folder.c_str());
+	RemoveMap("m");
+	remove("Skins\\s\\a.wav");
+	_rmdir("Skins\\s");
+	remove("Configs\\c.cfg");
+	remove("Bomber.");
+	remove("Bomber.dat");
+	_rmdir("Skins");
+	_rmdir("Maps");
+	_rmdir("Configs");
+	SetFolders(szTestDir);
+	CHECK(_rmdir(Folder.c_str())==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
 	SetWindowsHookEx(WH_CBT,RefuseWindows,NULL,GetCurrentThreadId());
 	_mkdir("game_test.tmp");
 	_chdir("game_test.tmp");
-	_mkdir("Skins");
-	_mkdir("Maps");
-	_mkdir("Configs");
-	_getcwd(szTestDir,BMAX_PATH);
-	sprintf(szWorkingDirectory,"%s\\",szTestDir);
-	sprintf(szSkinsDir,"%s\\Skins\\",szTestDir);
-	sprintf(szMapsDir,"%s\\Maps\\",szTestDir);
-	sprintf(szConfigDir,"%s\\Configs\\",szTestDir);
-	InitFileLoader(szWorkingDirectory,szWorkingDirectory);
+	_getcwd(szTestDir,MAX_PATH);
+	SetFolders(szTestDir);
 
 	RUN(TestFullScores);
 	RUN(TestScorePanel);
@@ -265,6 +308,7 @@ int main(int argc,char** argv)
 	RUN(TestNoBonusWeight);
 	RUN(TestClock);
 	RUN(TestMapWithoutFile);
+	RUN(TestLongFolder);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

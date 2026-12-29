@@ -1,8 +1,8 @@
 #include "general.h"
 #include "loadfile.h"
 
-char szPath[BMAX_PATH];
-char szDefaultPath[BMAX_PATH];
+char szPath[MAX_PATH];
+char szDefaultPath[MAX_PATH];
 
 void InitFileLoader(const char* szDefDir,const char* szDir)
 {

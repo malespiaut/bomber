@@ -20,8 +20,8 @@ extern BOOL bConnected,bSpectator,bDedicated,IsHost;
 extern DPID MulticastGrp[MAX_PLAYERS];
 extern DPID SpectatorID,MulticastID,OtherGrp;
 extern int NumPlayers;
-extern char szWorkingDirectory[BMAX_PATH];
-extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH];
+extern char szWorkingDirectory[MAX_PATH];
+extern char szSkinsDir[MAX_PATH],szMapsDir[MAX_PATH];
 extern BOOL bConsole;
 extern char ChatText[BMAX_PATH];
 extern struct SndGlobals Sons;
@@ -36,7 +36,7 @@ const DPID SPECTATOR_DPID=200;
 const DPID UNKNOWN_DPID=999;
 
 static FakeDPlay DP;
-static char szTestDir[BMAX_PATH];
+static char szTestDir[MAX_PATH];
 
 //Players 0..NbLocals-1 are on this computer, the others are remote
 static void Join(int NbLocals,int NbRemotes)
@@ -1207,7 +1207,7 @@ int main(int argc,char** argv)
 	_mkdir("Skins");
 	_mkdir("Maps");
 	_mkdir("Configs");
-	_getcwd(szTestDir,BMAX_PATH);
+	_getcwd(szTestDir,MAX_PATH);
 	sprintf(szWorkingDirectory,"%s\\",szTestDir);
 	sprintf(szSkinsDir,"%s\\Skins\\",szTestDir);
 	sprintf(szMapsDir,"%s\\Maps\\",szTestDir);

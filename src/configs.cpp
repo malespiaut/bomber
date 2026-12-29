@@ -42,7 +42,7 @@ BOOL FindFirstConfig(const char* szConfigPath,char* szFirstConfig)
 {
 	WIN32_FIND_DATA wfd;
 	BOOL rt=TRUE;
-	char szSearchDir[BMAX_PATH];
+	char szSearchDir[MAX_PATH+8]; //Room for the pattern
 
 	strcpy(szSearchDir,szConfigPath);
 	if(szSearchDir[strlen(szSearchDir)-1]!='\\')

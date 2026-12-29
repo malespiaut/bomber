@@ -9,9 +9,9 @@ extern	HWND	hWndCon;
 char*	szDebug="debug.txt";
 extern	DWORD	TimerRef;
 extern	struct	SETTINGS	Settings;
-extern	char	szWorkingDirectory[BMAX_PATH];
+extern	char	szWorkingDirectory[MAX_PATH];
 BOOL	bOut;
-char	szCDir[BMAX_PATH];
+char	szCDir[MAX_PATH];
 #ifndef DX3
 extern LPDIRECTDRAW4	 		lpDD;
 #else
@@ -35,7 +35,7 @@ char* strtoupper(char* String)
 }
 void EndOutFile(void)
 {
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	if(!bOut)
 		remove(szDebug);
@@ -76,7 +76,7 @@ void OutFileEx(const char *String,int Valeur)
 		*/
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
 	fprintf(Fichier,"%ld : %s%ld\n",GetTickCount()-TimerRef,String,Valeur);
@@ -134,7 +134,7 @@ void _cdecl OutFileEx2(const char *String,...)
 		*/
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
 	fprintf(Fichier,"%ld : ",GetTickCount()-TimerRef);
@@ -176,7 +176,7 @@ void OutFileInt(int Valeur)
 */
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
 	fprintf(Fichier,"%ld : %ld\n",GetTickCount()-TimerRef,Valeur);
@@ -216,7 +216,7 @@ void OutFile(const char *String)
 		*/
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
 	fprintf(Fichier,"%ld : %s\n",GetTickCount()-TimerRef,String);
@@ -248,7 +248,7 @@ void OutFileLF(void)
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
 	fprintf(Fichier,"\n");
@@ -261,7 +261,7 @@ void OutFileLF(void)
 void ClearOutFile(void)
 {
 	FILE	*Fichier;
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"w");
 	fclose(Fichier);

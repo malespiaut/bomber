@@ -3,7 +3,7 @@
 HANDLE hFind=0;
 char Skin[MAX_SKINS][BMAX_PATH];
 int SkinCount;
-char szSkinDir[BMAX_PATH];
+char szSkinDir[MAX_PATH];
 
 void GetSkinName(int c,char* szSkinName)
 {
@@ -44,7 +44,7 @@ BOOL FindFirstSkin(const char* szDir,char* szFirstSkinDir)
 {
 	WIN32_FIND_DATA wfd;
 	BOOL rt=TRUE;
-	char szSearchDir[BMAX_PATH];
+	char szSearchDir[MAX_PATH+8]; //Room for the pattern
 
 	strcpy(szSearchDir,szDir);
 	if(szSearchDir[strlen(szSearchDir)-1]!='\\')
