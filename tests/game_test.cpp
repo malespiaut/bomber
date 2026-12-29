@@ -27,6 +27,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern DWORD PerfFreq;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern BOOL bScoreRedraw;
 extern int XperScore,YperScore;
@@ -392,6 +393,15 @@ static void TestLongConfigName(void)
 	CHECK(remove((std::string(szCurConfig)+".cfg").c_str())==0);
 }
 
+static void TestDedicatedVSync(void)
+{
+	bDedicated=Settings.VSYNC=TRUE;
+	PerfFreq=10000000;
+	GereDT(TRUE);
+	GereDT(FALSE);
+	CHECK(dt>0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -412,6 +422,7 @@ int main(int argc,char** argv)
 	RUN(TestLongFolder);
 	RUN(TestLongNames);
 	RUN(TestLongConfigName);
+	RUN(TestDedicatedVSync);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

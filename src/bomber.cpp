@@ -1027,7 +1027,7 @@ void GereDT(BOOL bJustCalc)
 	LastGTC=fTickCount();
 	
 	if(!bJustCalc)
-		if((dt<1.0/RefreshRate)&&Settings.VSYNC)
+		if(!bDedicated&&(dt<1.0/RefreshRate)&&Settings.VSYNC)
 //		{
 //			BOOL status;
 			//while((lpDD->GetVerticalBlankStatus(&status)==DD_OK)&&!status);
