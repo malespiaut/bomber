@@ -54,6 +54,7 @@ extern DWORD LastTickAleat[];
 extern struct IACase Case[20][15];
 extern BOOL F2lck[];
 extern const char* szScoreFile;
+extern DWORD LastIAMove;
 extern int LastXDir[],LastYDir[];
 extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
@@ -277,6 +278,49 @@ static void TestRandAsWindows(void)
 			NbWrong+=(Rand()!=rand());
 		CHECK(NbWrong==0);
 	}
+}
+
+//One minute between four bots. Returns what happened in each frame
+static std::vector<DWORD> PlayMatch(unsigned int Seed)
+{
+	const int FRAME=20;
+	std::vector<DWORD> Trace;
+	NowMs=5000;
+	SeedRand(Seed);
+	bDedicated=TRUE; //Reads no keyboard
+	memset(Bombers,0,sizeof(Bombers));
+	LastIAMove=0; //Left by the last match
+	NumPlayers=MAX_PLAYERS;
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		InitBomber(p);
+		Bombers[p].CmdCtrl=p+4;
+		Bombers[p].Etat=B_PLAYING;
+		BCtrl[p].Control=CTRL_KB;
+	}
+	Settings.GO.BOTLEVEL=2; //They hesitate, by chance
+	InitTimers();
+	ResetAll();
+	for(int f=0;f<60000/FRAME;f++)
+	{
+		NowMs+=FRAME;
+		GameLoop();
+		Trace.push_back(MemoryCRC((BYTE*)Bombers,sizeof(Bombers))^MemoryCRC((BYTE*)Blocs,sizeof(Blocs)));
+	}
+	return Trace;
+}
+
+static void TestSameMatchTwice(void)
+{
+	struct ClockTime (*const RealClock)(void)=ReadClock;
+	ReadClock=ReadTestClock;
+	RefreshRate=100;
+	const std::vector<DWORD> First=PlayMatch(7);
+	CHECK(Bombers[0].Parties>1); //The bots fight, and new boards are part of it
+	CHECK(PlayMatch(7)==First);
+	CHECK(PlayMatch(8)!=First);
+	ReadClock=RealClock;
+	ResetGame();
 }
 
 //The board of the first match, for a game started at that time
@@ -1510,6 +1554,7 @@ int main(int argc,char** argv)
 	RUN(TestNoBonusWeight);
 	RUN(TestClock);
 	RUN(TestRandAsWindows);
+	RUN(TestSameMatchTwice);
 	RUN(TestBoardsDiffer);
 	RUN(TestMapWithoutFile);
 	RUN(TestLongFolder);
