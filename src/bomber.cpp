@@ -5817,7 +5817,7 @@ BOOL CALLBACK DlgProcPressKey(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 
 BOOL CALLBACK DlgProcControls(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-	static nCtrl=0;
+	static int nCtrl=0;
 	DWORD rc;
 	switch (msg)
 	{
