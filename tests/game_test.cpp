@@ -585,6 +585,13 @@ static void TestScoresAfterDemo(void)
 	remove(szScoreFile);
 }
 
+static void TestDamagedScores(void)
+{
+	WriteFile(szScoreFile,"not scores");
+	MsgBoxScores();
+	CHECK(remove(szScoreFile)==0); //Fails when the file is still open
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -614,6 +621,7 @@ int main(int argc,char** argv)
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);
 	RUN(TestScoresAfterDemo);
+	RUN(TestDamagedScores);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

@@ -8733,7 +8733,10 @@ BYTE	dwS[4];
 	if(F==0) goto Fail;
 	fread(dwS,4,1,F);
 	if(memcmp(dwS,dwSign,4)!=0)
+	{
+		fclose(F);
 		goto Fail1;
+	}
 	iidx=0;
 	while((fread(&eiScore,sizeof(struct EncRegScore),1,F)==1)&&(iidx<AFF_SCORE))
 	{
