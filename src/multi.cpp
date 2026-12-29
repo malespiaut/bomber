@@ -12,13 +12,11 @@
 extern	LPDIRECTPLAY4A	lpDP;
 
 extern	HWND	hWndWin;
-extern	struct	Bomber	Bombers[MAX_PLAYERS];
 
 extern	struct	ControlBomber	BCtrl[MAX_PLAYERS];
 extern	struct	SndGlobals		Sons;
 extern	struct	SETTINGS		Settings;
 extern	BOOL	IsHost;
-extern	int NumPlayers;
 extern	char	szWorkingDirectory[MAX_PATH];
 extern	DPID	SpectatorID;
 extern	DPID	MulticastID;
@@ -247,7 +245,7 @@ static BOOL IsValidMsg(int Num,int To)
 		Sens=lpBUpd->EtatSens&0xf;
 		return bPlayer&&(BufLen>=1+sizeof(struct BomberUpdate))
 			&&(lpBUpd->X<640)&&(lpBUpd->Y<480)&&((lpBUpd->EtatSens>>4)==B_PLAYING)
-			&&(Sens>=B_GAUCHE)&&(Sens<=B_MORT)&&((lpBUpd->Spritedxdy>>4)<=4);
+			&&(Sens>=LOOK_LEFT)&&(Sens<=LOOK_DEAD)&&((lpBUpd->Spritedxdy>>4)<=4);
 	}
 	return TRUE;
 }
@@ -567,7 +565,7 @@ void GereSysMsg()
 			for(int ipla1=0;ipla1<MAX_BLASTS;ipla1++)
 				Blasts[NumPlayers][ipla1].InUse=FALSE;
 
-			Bombers[NumPlayers].Etat=B_PLAYING;
+			Bombers[NumPlayers].InGame=TRUE;
 			Bombers[NumPlayers].StartTime=TickCount();
 			Bombers[NumPlayers].Team=ValidTeam(((struct RemotePlayerData*)(dpCreate->lpData))->Team);
 			BCtrl[NumPlayers].cl_id=((struct RemotePlayerData*)(dpCreate->lpData))->cl_id;
@@ -652,7 +650,7 @@ void GereSysMsg()
 			MulticastGrp[MAX_PLAYERS-1]=0;
 			bResetReady[MAX_PLAYERS-1]=TRUE;
 			BCtrl[MAX_PLAYERS-1].Connected=B_DISABLED;
-			Bombers[MAX_PLAYERS-1].Etat=B_DISABLED;
+			Bombers[MAX_PLAYERS-1].InGame=FALSE;
 
 			Settings.GO.TEAMPLAY=FALSE;
 			for(int pltidx=0;pltidx<NumPlayers;pltidx++)
@@ -1034,7 +1032,7 @@ void	SendGameMessage(int MeNum,int Num,int Msg,int p1,int p2,int p3,int p4)
 		lpBUpd=(struct	BomberUpdate*)&Buffer[1];
 		lpBUpd->X=(WORD)lrintf(Bombers[p1].X);
 		lpBUpd->Y=(WORD)lrintf(Bombers[p1].Y);
-		lpBUpd->EtatSens=(Bombers[p1].Etat<<4)|Bombers[p1].Sens;
+		lpBUpd->EtatSens=(Bombers[p1].InGame<<4)|Bombers[p1].Look;
 		if(p2>0)
 			p2=1;
 			else
@@ -1643,35 +1641,35 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_BN_CRT:
 		o1=Buffer[1];
 		memcpy(&Int,&Buffer[2],4);
-		Bombers[To].BType=BOMB_SHORT;
+		Bombers[To].FuseType=BOMB_SHORT;
 	if(Synchro.bActive&&o1)
-		Bombers[To].TpsGTC=Int+Synchro.TckBias;
+		Bombers[To].FuseAt=Int+Synchro.TckBias;
 	else
-		Bombers[To].TpsGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
+		Bombers[To].FuseAt=TickCount()-(Num>=0?dwLatency[Num]:0);
 		OutFile("BN_CRT recv");
 		break;
 
 	case	MSG_BN_LNG:
 		o1=Buffer[1];
 		memcpy(&Int,&Buffer[2],4);
-		Bombers[To].BType=BOMB_LONG;
+		Bombers[To].FuseType=BOMB_LONG;
 	if(Synchro.bActive&&o1)
-		Bombers[To].TpsGTC=Int+Synchro.TckBias;
+		Bombers[To].FuseAt=Int+Synchro.TckBias;
 	else
-		Bombers[To].TpsGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
+		Bombers[To].FuseAt=TickCount()-(Num>=0?dwLatency[Num]:0);
 		OutFile("BN_LNG recv");
 		break;
 
 	case	MSG_BN_REVERSE:
 		o1=Buffer[1];
 		memcpy(&Int,&Buffer[2],4);
-		Bombers[To].Reverse=-1;
+		Bombers[To].Steering=-1;
 	if(Synchro.bActive&&o1)
-		Bombers[To].RevGTC=Int+Synchro.TckBias;
+		Bombers[To].ReversedAt=Int+Synchro.TckBias;
 	else
-		Bombers[To].RevGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
-		if(Bombers[To].CmdCtrl>=4) //Shorter for a bot, as in DeplaceBomber
-			Bombers[To].RevGTC=BOT_REVTIME+TickCount()-Settings.GO.REV_TOUT;
+		Bombers[To].ReversedAt=TickCount()-(Num>=0?dwLatency[Num]:0);
+		if(Bombers[To].Keys>=4) //Shorter for a bot, as in DeplaceBomber
+			Bombers[To].ReversedAt=BOT_REVTIME+TickCount()-Settings.GO.REV_TOUT;
 		OutFile("BN_REV recv");
 		break;
 
@@ -1749,8 +1747,8 @@ int	ReceiveGameMessage(int To,int From)
 		lpBUpd=(struct	BomberUpdate*)&Buffer[1];
 		Bombers[Num].X=lpBUpd->X;
 		Bombers[Num].Y=lpBUpd->Y;
-		Bombers[Num].Etat=lpBUpd->EtatSens>>4;
-		Bombers[Num].Sens=lpBUpd->EtatSens&0xf;
+		Bombers[Num].InGame=lpBUpd->EtatSens>>4;
+		Bombers[Num].Look=lpBUpd->EtatSens&0xf;
 		Bombers[Num].Sprite=lpBUpd->Spritedxdy>>4;
 		b1=(lpBUpd->Spritedxdy>>2)&3;
 		if(b1==1)

@@ -10,10 +10,9 @@
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
-extern struct Bomber Bombers[MAX_PLAYERS];
 extern BYTE Keyboard[256];
 extern float dt;
-extern int XperScore,YperScore,AffScoreX,NumPlayers;
+extern int XperScore,YperScore,AffScoreX;
 extern char szWorkingDirectory[MAX_PATH];
 extern LPDIRECTDRAW7 lpDD;
 extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSScore;
@@ -97,7 +96,7 @@ static void DrawPlayer(int X,int Y,int Color,int Direction,int Step)
 	Bombers[0].X=float(X*CELL_SIZE+CELL_SIZE/2);
 	Bombers[0].Y=float(Y*CELL_SIZE+CELL_SIZE/2);
 	Bombers[0].Color=Color;
-	Bombers[0].Sens=Direction;
+	Bombers[0].Look=Direction;
 	Bombers[0].Sprite=Step;
 	BltBomber(0);
 }
@@ -129,13 +128,13 @@ struct Picture DrawAllSprites(void)
 	for(int f=0;f<NB_BURNS;f++)
 		DrawBlast(NB_BLASTS+f,BLAST_ROW,TILE_CRATE,f);
 
-	const int DIRECTIONS[]={B_GAUCHE,B_DROITE,B_HAUT,B_BAS};
+	const int DIRECTIONS[]={LOOK_LEFT,LOOK_RIGHT,LOOK_UP,LOOK_DOWN};
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
 		for(int d=0;d<4;d++)
 			for(int s=0;s<NB_STEPS;s++)
 				DrawPlayer(d*NB_STEPS+s,PLAYER_ROW+p,p,DIRECTIONS[d],s);
-		DrawPlayer(p,LAST_ROW,p,B_MORT,0);
+		DrawPlayer(p,LAST_ROW,p,LOOK_DEAD,0);
 	}
 
 	Settings.GO.TEAMPLAY=Settings.BOMBTCOLOR=Settings.PLAYERTCOLOR=TRUE;
@@ -143,7 +142,7 @@ struct Picture DrawAllSprites(void)
 	{
 		Bombers[0].Team=t;
 		DrawBomb(MAX_PLAYERS+2*(t-RED_TEAM),LAST_ROW,PICTURE_NORMAL);
-		DrawPlayer(MAX_PLAYERS+2*(t-RED_TEAM)+1,LAST_ROW,0,B_BAS,0);
+		DrawPlayer(MAX_PLAYERS+2*(t-RED_TEAM)+1,LAST_ROW,0,LOOK_DOWN,0);
 	}
 	return Take(lpDDSBack,WHOLE_SCREEN.right,(LAST_ROW+1)*CELL_SIZE);
 }

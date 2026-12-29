@@ -175,55 +175,6 @@ struct	BlocUpdate
 	BYTE	TypeBType;
 };//Taille : 1
 
-struct	Bomber
-{
-	float	X;
-	float	Y;
-
-	BYTE	Etat;
-	BYTE	SimulBomb;
-	BYTE	NbBomb;
-	BYTE	Sprite;
-
-	BYTE	Sens;
-	BYTE	Blast;
-	BYTE	NbMine;
-	BYTE	NbRet;
-
-	DWORD	RevGTC;
-	DWORD	TpsGTC;
-	DWORD	LastGTC1;
-
-	WORD	Frag;
-	WORD	AK;
-	DWORD	Parties;
-
-	BYTE	CmdCtrl;
-	BYTE	Team;
-
-	BYTE	BType;
-	BYTE	RetOpt;
-	BYTE	RigOpt;
-	char	Reverse;
-	char	Nom[BMAX_NAME];
-
-	BYTE	SndExplose;
-	BYTE	SndBonus;
-	BYTE	SndVache;
-	BYTE	SndMort;
-	BYTE	SndAK;
-	BYTE	SndTeleport;
-
-	short	dx;
-	short	dy;
-	BYTE	Color;
-	DWORD	NetGTC;
-	DWORD	StartTime;
-
-	int		oldSensX;
-	int		oldSensY;
-};//Taille : 48
-
 struct ControlBomber
 {
 	BYTE	Control;

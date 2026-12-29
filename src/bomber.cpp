@@ -160,14 +160,14 @@ struct Bomb (&Bombs)[MAX_PLAYERS][MAX_BOMBS]=TheGame.Bombs;
 int (&NumBombs)[MAX_PLAYERS]=TheGame.NumBombs;
 
 struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]=TheGame.Tiles;
-struct	Bomber			Bombers[MAX_PLAYERS];
+struct Bomber (&Bombers)[MAX_PLAYERS]=TheGame.Bombers;
 struct	ControlBomber	BCtrl[MAX_PLAYERS];
 struct	BomberScore		Score[MAX_SCORES];
 struct	RemotePlayerData	RemoteData[MAX_PLAYERS];
 struct	DPlayPlayer		DPlayer[MAX_PLAYERS];
 DPID	SpectatorID,MulticastID;
 extern DPID MulticastGrp[MAX_PLAYERS],OtherGrp;
-int NumPlayers;
+int& NumPlayers=TheGame.NumPlayers;
 
 RECT	Window;
 DWORD	RefreshRate;
@@ -711,7 +711,7 @@ void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
 {
 	for(int pl=0;pl<NumPlayers;pl++)
 	{
-		if((Bombers[pl].Etat!=B_PLAYING)||(Bombers[pl].Sens==B_MORT))
+		if((!Bombers[pl].InGame)||(Bombers[pl].Look==LOOK_DEAD))
 			continue;
 		//Every computer runs this. Only the player's own one tells the others
 		if(!IsLocalPlayer(pl))
@@ -725,7 +725,7 @@ void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
 			if(snd)
 				SendGameMessage(pl,-1,MSG_SNDFORME,Bombers[pl].SndAK,0,0,0);
 			UpdateRemoteData(pl);
-			Bombers[pl].Sens=B_MORT;
+			Bombers[pl].Look=LOOK_DEAD;
 			if(snd)
 				PlaySon((Bombers[pl].X-320)/320.0,Bombers[pl].SndAK,0);
 			bScoreRedraw=TRUE;
@@ -1341,7 +1341,7 @@ const char* LoadRemotePlayers(const DPSESSIONDESC2* pDesc)
 		DPlayer[s].Num=RemoteData[s].Me;
 		BCtrl[DPlayer[s].Num].Connected=B_PLAYING;
 		BCtrl[DPlayer[s].Num].Control=CTRL_NET;
-		Bombers[DPlayer[s].Num].Etat=B_PLAYING;
+		Bombers[DPlayer[s].Num].InGame=TRUE;
 		Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
 		Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
 		Bombers[DPlayer[s].Num].Team=ValidTeam(RemoteData[s].Team);
@@ -1456,15 +1456,15 @@ int InitClientSession()
 		{
 			BCtrl[r].Control=CTRL_KB;
 			BCtrl[r].cl_id=cl_id;
-			Bombers[r].CmdCtrl=r-Me; /***************** Numéro des contrôles en MULTI !!!!! ***************/
-			Bombers[r].Etat=B_PLAYING;
+			Bombers[r].Keys=r-Me; /***************** Numéro des contrôles en MULTI !!!!! ***************/
+			Bombers[r].InGame=TRUE;
 			Bombers[r].Color=r;
 			Bombers[r].Team=Bombers[r-Me].Team;
 
 			strcpy(Bombers[r].Nom,Bombers[r-Me].Nom);
 			if(Settings.IsIA[r-Me])
 			{
-				Bombers[r].CmdCtrl+=4;
+				Bombers[r].Keys+=4;
 				strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 			}
 		}
@@ -1558,10 +1558,10 @@ int InitHostSession()
 	{
 		BCtrl[r].Control=CTRL_KB;
 		BCtrl[r].cl_id=cl_id;
-		Bombers[r].Etat=B_PLAYING;
+		Bombers[r].InGame=TRUE;
 		if(Settings.IsIA[r])
 		{
-			Bombers[r].CmdCtrl+=4;
+			Bombers[r].Keys+=4;
 			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 		}
 
@@ -1627,10 +1627,10 @@ int InitMulticastSession(void)
 	{
 		BCtrl[r].Control=CTRL_KB;
 		BCtrl[r].cl_id=cl_id;
-		Bombers[r].Etat=B_PLAYING;
+		Bombers[r].InGame=TRUE;
 		if(Settings.IsIA[r])
 		{
-			Bombers[r].CmdCtrl+=4;
+			Bombers[r].Keys+=4;
 			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 		}
 
@@ -1707,10 +1707,10 @@ int InitLocalSession()
 	for(r=0;r<NumPlayers;r++)
 	{
 		BCtrl[r].Control=CTRL_KB;
-		Bombers[r].Etat=B_PLAYING;
+		Bombers[r].InGame=TRUE;
 		if(Settings.IsIA[r])
 		{
-			Bombers[r].CmdCtrl+=4;
+			Bombers[r].Keys+=4;
 			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 		}
 	}
@@ -1724,8 +1724,8 @@ int InitDemoSession()
 	for(r=0;r<NumPlayers;r++)
 	{
 		BCtrl[r].Control=CTRL_KB;
-		Bombers[r].Etat=B_PLAYING;
-		Bombers[r].CmdCtrl=r+4;
+		Bombers[r].InGame=TRUE;
+		Bombers[r].Keys=r+4;
 	}
 
 	strcpy(Bombers[0].Nom,LSZ_DP_IANAME1);
@@ -1800,7 +1800,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 			{
 				BCtrl[r].Control=CTRL_KB;
 				BCtrl[r].cl_id=cl_id;
-				Bombers[r].Etat=B_PLAYING;
+				Bombers[r].InGame=TRUE;
 
 				SetBomberName(r,conn->lpPlayerName?conn->lpPlayerName->lpszShortNameA:NULL);
 				RemoteData[r].Me=r;
@@ -1893,8 +1893,8 @@ int InitLobbySession(DPLCONNECTION* conn)
 			{
 				BCtrl[r].Control=CTRL_KB;
 				BCtrl[r].cl_id=cl_id;
-				Bombers[r].CmdCtrl=r-Me; /***************** Numéro des contrôles en MULTI !!!!! ***************/
-				Bombers[r].Etat=B_PLAYING;
+				Bombers[r].Keys=r-Me; /***************** Numéro des contrôles en MULTI !!!!! ***************/
+				Bombers[r].InGame=TRUE;
 				Bombers[r].Color=r;
 				Bombers[r].Team=VOID_TEAM;
 
@@ -2767,7 +2767,7 @@ int GetTeamPop(BYTE team)
 		return 0;
 	int pop=0;
 	for(int vi=0;vi<NumPlayers;vi++)
-		if((Bombers[vi].Etat==B_PLAYING)&&(Bombers[vi].Team==team))
+		if(Bombers[vi].InGame&&(Bombers[vi].Team==team))
 			pop++;
 	return pop;
 }
@@ -2778,7 +2778,7 @@ int TPOINTS(BYTE team)
 	if(team==VOID_TEAM)
 		return 0;
 	for(int bc=0;bc<NumPlayers;bc++)
-		if((Bombers[bc].Etat==B_PLAYING)&&(Bombers[bc].Team==team))
+		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
 			pnt+=BPOINTS(bc);
 	return pnt;
 }
@@ -2789,7 +2789,7 @@ int TFRAGS(BYTE team)
 	if(team==VOID_TEAM)
 		return 0;
 	for(int bc=0;bc<NumPlayers;bc++)
-		if((Bombers[bc].Etat==B_PLAYING)&&(Bombers[bc].Team==team))
+		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
 			pnt+=Bombers[bc].Frag;
 	return pnt;
 }
@@ -2800,7 +2800,7 @@ int TAK(BYTE team)
 	if(team==VOID_TEAM)
 		return 0;
 	for(int bc=0;bc<NumPlayers;bc++)
-		if((Bombers[bc].Etat==B_PLAYING)&&(Bombers[bc].Team==team))
+		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
 			pnt+=Bombers[bc].AK;
 	return pnt;
 }
@@ -2811,7 +2811,7 @@ int TPARTIES(BYTE team)
 	if(team==VOID_TEAM)
 		return 0;
 	for(int bc=0;bc<NumPlayers;bc++)
-		if((Bombers[bc].Etat==B_PLAYING)&&(Bombers[bc].Team==team))
+		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
 			p=max(p,Bombers[bc].Parties);
 	return p;
 }
@@ -3588,7 +3588,7 @@ void GetKeys(int Num)
 		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_LEFT[Num],Settings.C.Key_LEFT[Num]));
 		if(i&&(LEFTlck[Num]==0))
 		{
-			LastXDir[Num]=-V*Bombers[Num].Reverse;
+			LastXDir[Num]=-V*Bombers[Num].Steering;
 			LastYDir[Num]=0;
 		}
 		if(i)
@@ -3598,7 +3598,7 @@ void GetKeys(int Num)
 		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_RIGHT[Num],Settings.C.Key_RIGHT[Num]));
 		if(i&&(RIGHTlck[Num]==0))
 		{
-			LastXDir[Num]=V*Bombers[Num].Reverse;
+			LastXDir[Num]=V*Bombers[Num].Steering;
 			LastYDir[Num]=0;
 		}
 		if(i)
@@ -3608,7 +3608,7 @@ void GetKeys(int Num)
 		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_UP[Num],Settings.C.Key_UP[Num]));
 		if(i&&(UPlck[Num]==0))
 		{
-			LastYDir[Num]=-V*Bombers[Num].Reverse;
+			LastYDir[Num]=-V*Bombers[Num].Steering;
 			LastXDir[Num]=0;
 		}
 		if(i)
@@ -3618,7 +3618,7 @@ void GetKeys(int Num)
 		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_DOWN[Num],Settings.C.Key_DOWN[Num]));
 		if(i&&(DOWNlck[Num]==0))
 		{
-			LastYDir[Num]=V*Bombers[Num].Reverse;
+			LastYDir[Num]=V*Bombers[Num].Steering;
 			LastXDir[Num]=0;
 		}
 		if(i)
@@ -3717,17 +3717,17 @@ void InitBomber(int Num)
 {
 	Bombers[Num].X=float(Settings.GO.StartPos[Num*2]*32+16);
 	Bombers[Num].Y=float(Settings.GO.StartPos[Num*2+1]*32+16);
-	Bombers[Num].Sens=B_DROITE;
+	Bombers[Num].Look=LOOK_RIGHT;
 	Bombers[Num].LastGTC1=TickCount();
 	Bombers[Num].Sprite=0;
-	Bombers[Num].SimulBomb=Settings.GO.NBBOMB;
-	Bombers[Num].NbBomb=Bombers[Num].SimulBomb;
-	Bombers[Num].Blast=Settings.GO.NBBLAST;
-	Bombers[Num].BType=BOMB_NORMAL;
-	Bombers[Num].Reverse=1;
-	Bombers[Num].RetOpt=0;
-	Bombers[Num].RigOpt=0;
-	Bombers[Num].NbMine=Settings.GO.NBMINE;
+	Bombers[Num].MaxBombs=Settings.GO.NBBOMB;
+	Bombers[Num].BombsLeft=Bombers[Num].MaxBombs;
+	Bombers[Num].Reach=Settings.GO.NBBLAST;
+	Bombers[Num].FuseType=BOMB_NORMAL;
+	Bombers[Num].Steering=1;
+	Bombers[Num].HasRemote=0;
+	Bombers[Num].HasFakes=0;
+	Bombers[Num].MinesLeft=Settings.GO.NBMINE;
 	Bombers[Num].Color=Num;
 	Bombers[Num].NetGTC=TickCount();
 	Bombers[Num].Frag=0;
@@ -3737,7 +3737,7 @@ void InitBomber(int Num)
 	Bombers[Num].oldSensX=0;
 	Bombers[Num].oldSensY=0;
 	strcpy(Bombers[Num].Nom,Settings.Nom[Num]);
-	Bombers[Num].CmdCtrl=Num;
+	Bombers[Num].Keys=Num;
 	memset(&BCtrl[Num],0,sizeof(ControlBomber));
 	return;
 }
@@ -3753,17 +3753,17 @@ void ResetBomber(int Num)
 {
 	Bombers[Num].X=float(Settings.GO.StartPos[Num*2]*32+16);
 	Bombers[Num].Y=float(Settings.GO.StartPos[Num*2+1]*32+16);
-	Bombers[Num].Sens=B_DROITE;
+	Bombers[Num].Look=LOOK_RIGHT;
 	Bombers[Num].LastGTC1=TickCount();
 	Bombers[Num].Sprite=0;
-	Bombers[Num].SimulBomb=Settings.GO.NBBOMB;
-	Bombers[Num].NbBomb=Bombers[Num].SimulBomb;
-	Bombers[Num].Blast=Settings.GO.NBBLAST;
-	Bombers[Num].BType=BOMB_NORMAL;
-	Bombers[Num].Reverse=1;
-	Bombers[Num].RetOpt=0;
-	Bombers[Num].RigOpt=0;
-	Bombers[Num].NbMine=Settings.GO.NBMINE;
+	Bombers[Num].MaxBombs=Settings.GO.NBBOMB;
+	Bombers[Num].BombsLeft=Bombers[Num].MaxBombs;
+	Bombers[Num].Reach=Settings.GO.NBBLAST;
+	Bombers[Num].FuseType=BOMB_NORMAL;
+	Bombers[Num].Steering=1;
+	Bombers[Num].HasRemote=0;
+	Bombers[Num].HasFakes=0;
+	Bombers[Num].MinesLeft=Settings.GO.NBMINE;
 	Bombers[Num].NetGTC=TickCount();
 	Bombers[Num].Parties++;
 	Bombers[Num].oldSensX=0;
@@ -3773,14 +3773,14 @@ void ResetBomber(int Num)
 void ExtrapoleBomber(int Num,float a,float b)
 {
 	float Ecart;
-	if (Bombers[Num].Etat!=B_PLAYING) return;
-	if(Bombers[Num].Sens==B_MORT) return;
+	if (!Bombers[Num].InGame) return;
+	if(Bombers[Num].Look==LOOK_DEAD) return;
 
 	i=(int)lrintf(Bombers[Num].X)/32;
 	j=(int)lrintf(Bombers[Num].Y)/32;
 
 	if(a>0)
-		if(Bombers[Num].Sens==B_DROITE) 
+		if(Bombers[Num].Look==LOOK_RIGHT) 
 		{
 			if(TickCount()-Bombers[Num].LastGTC1>=MV_TOUT) 
 			{
@@ -3789,11 +3789,11 @@ void ExtrapoleBomber(int Num,float a,float b)
 			}
 		}
 		else {
-			Bombers[Num].Sens=B_DROITE;
+			Bombers[Num].Look=LOOK_RIGHT;
 			Bombers[Num].Sprite=0;
 		}
 	else if (a<0) 
-		if(Bombers[Num].Sens==B_GAUCHE) 
+		if(Bombers[Num].Look==LOOK_LEFT) 
 		{
 			if(TickCount()-Bombers[Num].LastGTC1>=MV_TOUT) 
 			{
@@ -3802,11 +3802,11 @@ void ExtrapoleBomber(int Num,float a,float b)
 			}
 		}
 		else {
-			Bombers[Num].Sens=B_GAUCHE;
+			Bombers[Num].Look=LOOK_LEFT;
 			Bombers[Num].Sprite=0;
 		}
 	else if (b>0)
-		if(Bombers[Num].Sens==B_BAS) 
+		if(Bombers[Num].Look==LOOK_DOWN) 
 		{
 			if(TickCount()-Bombers[Num].LastGTC1>=MV_TOUT) 
 			{
@@ -3815,11 +3815,11 @@ void ExtrapoleBomber(int Num,float a,float b)
 			}
 		}
 		else {
-			Bombers[Num].Sens=B_BAS;
+			Bombers[Num].Look=LOOK_DOWN;
 			Bombers[Num].Sprite=0;
 		}
 	else if (b<0)
-		if(Bombers[Num].Sens==B_HAUT) 
+		if(Bombers[Num].Look==LOOK_UP) 
 		{
 			if(TickCount()-Bombers[Num].LastGTC1>=MV_TOUT) 
 			{
@@ -3828,7 +3828,7 @@ void ExtrapoleBomber(int Num,float a,float b)
 			}
 		}
 		else {
-			Bombers[Num].Sens=B_HAUT;
+			Bombers[Num].Look=LOOK_UP;
 			Bombers[Num].Sprite=0;
 		}
 
@@ -3901,11 +3901,11 @@ void NuclearEffect(void)
 	bUpdateAllScreen=GetUpdateCount();
 	for(int p=0;p<NumPlayers;p++)
 	{
-		Bombers[p].NbBomb+=Settings.GO.SIMULBOMB-Bombers[p].SimulBomb;
-		Bombers[p].SimulBomb=Settings.GO.SIMULBOMB;
-		Bombers[p].Blast=20;
+		Bombers[p].BombsLeft+=Settings.GO.SIMULBOMB-Bombers[p].MaxBombs;
+		Bombers[p].MaxBombs=Settings.GO.SIMULBOMB;
+		Bombers[p].Reach=20;
 		if(Settings.GO.RETNUCL)
-			Bombers[p].RetOpt=0;
+			Bombers[p].HasRemote=0;
 	}
 	return;
 }
@@ -3914,23 +3914,23 @@ void DeplaceBomber(int Num,float a,float b)
 {
 	int x,y,p;
 	float Ecart;
-	if (Bombers[Num].Etat!=B_PLAYING) return;
-	if(Bombers[Num].Sens==B_MORT) return;
+	if (!Bombers[Num].InGame) return;
+	if(Bombers[Num].Look==LOOK_DEAD) return;
 
 	i=(int)lrintf(Bombers[Num].X)/32;
 	j=(int)lrintf(Bombers[Num].Y)/32;
 
 	if((a!=0)&&(b!=0))
 	{
-		if(LastXDir[Bombers[Num].CmdCtrl]&&!IsBlocked(TheGame,i+(int)_copysign(1.,a),j))
+		if(LastXDir[Bombers[Num].Keys]&&!IsBlocked(TheGame,i+(int)_copysign(1.,a),j))
 			b=0;
 		else
-		if(LastYDir[Bombers[Num].CmdCtrl]&&!IsBlocked(TheGame,i,j+(int)_copysign(1.,b)))
+		if(LastYDir[Bombers[Num].Keys]&&!IsBlocked(TheGame,i,j+(int)_copysign(1.,b)))
 			a=0;
 	}
 
 	if(a>0)
-		if(Bombers[Num].Sens==B_DROITE) 
+		if(Bombers[Num].Look==LOOK_RIGHT) 
 		{
 			if(TickCount()-Bombers[Num].LastGTC1>=MV_TOUT) 
 			{
@@ -3939,11 +3939,11 @@ void DeplaceBomber(int Num,float a,float b)
 			}
 		}
 		else {
-			Bombers[Num].Sens=B_DROITE;
+			Bombers[Num].Look=LOOK_RIGHT;
 			Bombers[Num].Sprite=0;
 		}
 	else if (a<0) 
-		if(Bombers[Num].Sens==B_GAUCHE) 
+		if(Bombers[Num].Look==LOOK_LEFT) 
 		{
 			if(TickCount()-Bombers[Num].LastGTC1>=MV_TOUT) 
 			{
@@ -3952,11 +3952,11 @@ void DeplaceBomber(int Num,float a,float b)
 			}
 		}
 		else {
-			Bombers[Num].Sens=B_GAUCHE;
+			Bombers[Num].Look=LOOK_LEFT;
 			Bombers[Num].Sprite=0;
 		}
 	else if (b>0)
-		if(Bombers[Num].Sens==B_BAS) 
+		if(Bombers[Num].Look==LOOK_DOWN) 
 		{
 			if(TickCount()-Bombers[Num].LastGTC1>=MV_TOUT) 
 			{
@@ -3965,11 +3965,11 @@ void DeplaceBomber(int Num,float a,float b)
 			}
 		}
 		else {
-			Bombers[Num].Sens=B_BAS;
+			Bombers[Num].Look=LOOK_DOWN;
 			Bombers[Num].Sprite=0;
 		}
 	else if (b<0)
-		if(Bombers[Num].Sens==B_HAUT) 
+		if(Bombers[Num].Look==LOOK_UP) 
 		{
 			if(TickCount()-Bombers[Num].LastGTC1>=MV_TOUT) 
 			{
@@ -3978,7 +3978,7 @@ void DeplaceBomber(int Num,float a,float b)
 			}
 		}
 		else {
-			Bombers[Num].Sens=B_HAUT;
+			Bombers[Num].Look=LOOK_UP;
 			Bombers[Num].Sprite=0;
 		}
 
@@ -4040,7 +4040,7 @@ void DeplaceBomber(int Num,float a,float b)
 		case BN_TELEPORT:
 			do
 				p=NextRandom(Dice)%NumPlayers;
-			while(Bombers[p].Sens==B_MORT);
+			while(Bombers[p].Look==LOOK_DEAD);
 
 			BYTE px,py;
 			do
@@ -4069,19 +4069,19 @@ void DeplaceBomber(int Num,float a,float b)
 			break;
 
 		case BN_RIG:
-			Bombers[Num].RigOpt=1;
+			Bombers[Num].HasFakes=1;
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndBonus,0)
 			break;
 
 		case BN_RET:
-			Bombers[Num].RetOpt=1;
+			Bombers[Num].HasRemote=1;
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndBonus,0)
 			break;
 
 		case BN_STD:
-			Bombers[Num].BType=BOMB_NORMAL;
+			Bombers[Num].FuseType=BOMB_NORMAL;
 			if(Settings.GO.CANREV)
-				Bombers[Num].Reverse=1;
+				Bombers[Num].Steering=1;
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndBonus,0)
 			break;
 
@@ -4089,12 +4089,12 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				for(t=u=0;t<NumPlayers;t++)
-					if((t!=Num)&&(Bombers[t].Sens!=B_MORT)) u=1;
+					if((t!=Num)&&(Bombers[t].Look!=LOOK_DEAD)) u=1;
 			}
 			else
 			{
 				for(t=u=0;t<NumPlayers;t++)
-					if((t!=Num)&&(Bombers[t].Sens!=B_MORT)&&!MemeTeam(Num,t)) u=1;
+					if((t!=Num)&&(Bombers[t].Look!=LOOK_DEAD)&&!MemeTeam(Num,t)) u=1;
 			}
 
 			if(u==0) break;
@@ -4103,17 +4103,17 @@ void DeplaceBomber(int Num,float a,float b)
 			{
 				do
 					p=NextRandom(Dice)%NumPlayers;
-				while((p==Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||(Bombers[p].Look==LOOK_DEAD));
 			}
 			else
 			{
 				do
 					p=NextRandom(Dice)%NumPlayers;
-				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Look==LOOK_DEAD));
 			}
 
-			Bombers[p].BType=BOMB_LONG;
-			Bombers[p].TpsGTC=TickCount();
+			Bombers[p].FuseType=BOMB_LONG;
+			Bombers[p].FuseAt=TickCount();
 			SendGameMessage(Num,p,MSG_BN_LNG,TickCount(),0,0,0);
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndVache,0)
 			break;
@@ -4122,12 +4122,12 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				for(t=u=0;t<NumPlayers;t++)
-					if((t!=Num)&&(Bombers[t].Sens!=B_MORT)) u=1;
+					if((t!=Num)&&(Bombers[t].Look!=LOOK_DEAD)) u=1;
 			}
 			else
 			{
 				for(t=u=0;t<NumPlayers;t++)
-					if((t!=Num)&&(Bombers[t].Sens!=B_MORT)&&!MemeTeam(Num,t)) u=1;
+					if((t!=Num)&&(Bombers[t].Look!=LOOK_DEAD)&&!MemeTeam(Num,t)) u=1;
 			}
 
 			if(u==0) break;
@@ -4136,17 +4136,17 @@ void DeplaceBomber(int Num,float a,float b)
 			{
 				do
 					p=NextRandom(Dice)%NumPlayers;
-				while((p==Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||(Bombers[p].Look==LOOK_DEAD));
 			}
 			else
 			{
 				do
 					p=NextRandom(Dice)%NumPlayers;
-				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Look==LOOK_DEAD));
 			}
 
-			Bombers[p].BType=BOMB_SHORT;
-			Bombers[p].TpsGTC=TickCount();
+			Bombers[p].FuseType=BOMB_SHORT;
+			Bombers[p].FuseAt=TickCount();
 			SendGameMessage(Num,p,MSG_BN_CRT,TickCount(),0,0,0);
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndVache,0)
 			break;
@@ -4155,12 +4155,12 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				for(t=u=0;t<NumPlayers;t++)
-					if((t!=Num)&&(Bombers[t].Sens!=B_MORT)) u=1;
+					if((t!=Num)&&(Bombers[t].Look!=LOOK_DEAD)) u=1;
 			}
 			else
 			{
 				for(t=u=0;t<NumPlayers;t++)
-					if((t!=Num)&&(Bombers[t].Sens!=B_MORT)&&!MemeTeam(Num,t)) u=1;
+					if((t!=Num)&&(Bombers[t].Look!=LOOK_DEAD)&&!MemeTeam(Num,t)) u=1;
 			}
 
 			if(u==0) break;
@@ -4169,20 +4169,20 @@ void DeplaceBomber(int Num,float a,float b)
 			{
 				do
 					p=NextRandom(Dice)%NumPlayers;
-				while((p==Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||(Bombers[p].Look==LOOK_DEAD));
 			}
 			else
 			{
 				do
 					p=NextRandom(Dice)%NumPlayers;
-				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Look==LOOK_DEAD));
 			}
 
-			Bombers[p].Reverse=-1;
-			if(Bombers[p].CmdCtrl<4)
-				Bombers[p].RevGTC=TickCount();
+			Bombers[p].Steering=-1;
+			if(Bombers[p].Keys<4)
+				Bombers[p].ReversedAt=TickCount();
 			else
-				Bombers[p].RevGTC=BOT_REVTIME+TickCount()-Settings.GO.REV_TOUT;
+				Bombers[p].ReversedAt=BOT_REVTIME+TickCount()-Settings.GO.REV_TOUT;
 			SendGameMessage(Num,p,MSG_BN_REVERSE,TickCount(),0,0,0);
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndVache,0)
 			break;
@@ -4198,23 +4198,23 @@ void DeplaceBomber(int Num,float a,float b)
 			break;
 
 		case BN_SIMUL:
-			if(Bombers[Num].SimulBomb<Settings.GO.SIMULBOMB)
+			if(Bombers[Num].MaxBombs<Settings.GO.SIMULBOMB)
 			{
-				Bombers[Num].SimulBomb++;	
-				Bombers[Num].NbBomb++;	
+				Bombers[Num].MaxBombs++;	
+				Bombers[Num].BombsLeft++;	
 			}
 		PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndBonus,0)
 		break;
 
 		case BN_MINE:
-		if(Bombers[Num].NbMine<Settings.GO.SIMULBOMB)
-			Bombers[Num].NbMine++;
+		if(Bombers[Num].MinesLeft<Settings.GO.SIMULBOMB)
+			Bombers[Num].MinesLeft++;
 		PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndBonus,0)
 		break;
 
 		case BN_BLAST:
-			if(Bombers[Num].Blast<20)
-				Bombers[Num].Blast++;
+			if(Bombers[Num].Reach<20)
+				Bombers[Num].Reach++;
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndBonus,0)
 			break;
 
@@ -4225,7 +4225,7 @@ void DeplaceBomber(int Num,float a,float b)
 			break;
 
 		case BN_RAD:
-			Bombers[Num].Blast=20;
+			Bombers[Num].Reach=20;
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndBonus,0)
 			break;
 
@@ -4250,7 +4250,7 @@ void BltBomber(int Num)
 {
 	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
 		return;
-	if (Bombers[Num].Etat!=B_PLAYING) return;
+	if (!Bombers[Num].InGame) return;
 
 	int col=int(lrintf(Bombers[Num].X+16))/32;
 	int row=int(lrintf(Bombers[Num].Y+16))/32;
@@ -4260,9 +4260,9 @@ void BltBomber(int Num)
 				bUpdateCase[c][r]=GetUpdateCount();
 
 	i=Bombers[Num].Sprite;
-	switch (Bombers[Num].Sens)
+	switch (Bombers[Num].Look)
 	{
-	case B_DROITE:
+	case LOOK_RIGHT:
 		rect.left=i*32+B_DROITEX;
 		rect.right=i*32+B_DROITEX+32;
 		rect.top=B_DROITEY+64*Bombers[Num].Color;
@@ -4271,7 +4271,7 @@ void BltBomber(int Num)
 		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 		break;
 
-	case B_GAUCHE:
+	case LOOK_LEFT:
 		rect.left=i*32+B_GAUCHEX;
 		rect.right=i*32+B_GAUCHEX+32;
 		rect.top=B_GAUCHEY+64*Bombers[Num].Color;;
@@ -4279,7 +4279,7 @@ void BltBomber(int Num)
 		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 		break;
 
-	case B_HAUT:
+	case LOOK_UP:
 		rect.left=i*32+B_HAUTX;
 		rect.right=i*32+B_HAUTX+32;
 		rect.top=B_HAUTY+64*Bombers[Num].Color;;
@@ -4287,7 +4287,7 @@ void BltBomber(int Num)
 		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 		break;
 
-	case B_BAS:
+	case LOOK_DOWN:
 		rect.left=i*32+B_BASX;
 		rect.right=i*32+B_BASX+32;
 		rect.top=B_BASY+64*Bombers[Num].Color;;
@@ -4295,7 +4295,7 @@ void BltBomber(int Num)
 		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 		break;
 
-	case B_MORT:
+	case LOOK_DEAD:
 		rect.left=5*32+B_HAUTX;
 		rect.right=5*32+B_HAUTX+32;
 		rect.top=B_HAUTY+64*Bombers[Num].Color;;
@@ -4332,7 +4332,7 @@ void UpdateScreen(RECT upds)
 void PoseBomb(int Num,int Mode)
 {
 	if(Blocs[(int)lrintf(Bombers[Num].X)/32][(int)lrintf(Bombers[Num].Y)/32].Blocked) return;;
-	if ((Bombers[Num].NbBomb==0)&&(Mode!=BOMB_MINE)&&(Mode!=BOMB_FAKE)) return;
+	if ((Bombers[Num].BombsLeft==0)&&(Mode!=BOMB_MINE)&&(Mode!=BOMB_FAKE)) return;
 	i=0;
 	while((i<MAX_BOMBS)&&(Bombs[Num][i].InUse))
 		i++;
@@ -4340,7 +4340,7 @@ void PoseBomb(int Num,int Mode)
 		return;
 
 	if(((Mode&BOMB_MINE)==0)&&((Mode&BOMB_FAKE)==0)) 
-		Bombers[Num].NbBomb--;
+		Bombers[Num].BombsLeft--;
 	Bombs[Num][i].X=(int)lrintf(Bombers[Num].X)/32;
 	Bombs[Num][i].MustExplode=0;
 	Bombs[Num][i].Y=(int)lrintf(Bombers[Num].Y)/32;
@@ -4349,7 +4349,7 @@ void PoseBomb(int Num,int Mode)
 	Bombs[Num][i].PictureMs=500; //ms entre chaque sprite
 	Bombs[Num][i].LitAt=TickCount();
 	Bombs[Num][i].InUse=TRUE;
-	Bombs[Num][i].Reach=Bombers[Num].Blast;
+	Bombs[Num][i].Reach=Bombers[Num].Reach;
 
 	if (Mode&BOMB_NORMAL)
 		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_NORMAL;
@@ -4361,7 +4361,7 @@ void PoseBomb(int Num,int Mode)
 		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_REMOTE;
 	else if (Mode&BOMB_MINE)
 	{
-		Bombers[Num].NbMine--;
+		Bombers[Num].MinesLeft--;
 		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_MINE;
 		Bombs[Num][i].TriggerReach=4;
 		Bombs[Num][i].Reach=20;
@@ -4380,7 +4380,7 @@ void PoseBomb(int Num,int Mode)
 void GereBombs(void)
 {
 	for (i=0;i<NumPlayers;i++)
-		if(Bombers[i].Etat==B_PLAYING)
+		if(Bombers[i].InGame)
 			for(j=0;j<NumBombs[i];j++)
 				if(Bombs[i][j].InUse)
 				{
@@ -4444,7 +4444,7 @@ void ExploseBomb(int a,int b)
  	Blocs[Bombs[a][b].X][Bombs[a][b].Y].Blocked&=~BLOCKED_BY_BOMB;
 	Bombs[a][b].InUse=FALSE;
 	if((Bombs[a][b].Reach!=0)&&(Bombs[a][b].FirstPicture<PICTURE_MINE)) 
-		Bombers[a].NbBomb++;
+		Bombers[a].BombsLeft++;
 
 	NewBlast(a,Bombs[a][b].X,Bombs[a][b].Y,TRUE);
 	for(l=Bombs[a][b].X-1;l>=Bombs[a][b].X-Bombs[a][b].Reach;l--)
@@ -4617,7 +4617,7 @@ void NewBlast(int Num,int a,int b,BOOL bBombBlast)
 void GereBlasts(void)
 {
 	for(i=0;i<NumPlayers;i++)
-		if(Bombers[i].Etat==B_PLAYING)
+		if(Bombers[i].InGame)
 			for(j=0;j<NumBlasts[i];j++)
 				if(Blasts[i][j].InUse)
 				{
@@ -4710,12 +4710,12 @@ void GereBombers(void)
 	RealGere=0;
 	for(n=0;n<NumPlayers;n++)
 	{
-		if(Bombers[n].Etat!=B_PLAYING) 
+		if(!Bombers[n].InGame) 
 			continue;
 		switch(BCtrl[n].Control)
 		{
 		case CTRL_KB:
-		if(Bombers[n].Sens!=B_MORT)
+		if(Bombers[n].Look!=LOOK_DEAD)
 		{
 			memset(HitPlayer,0,MAX_PLAYERS*sizeof(BOOL));
 			NumHitPlayers=0;
@@ -4771,7 +4771,7 @@ void GereBombers(void)
 						AddMessage(Buff,2500,GetBomberColor(jo));
 					}
 				Bombers[n].NetGTC-=NetSendTime;
-				Bombers[n].Sens=B_MORT;
+				Bombers[n].Look=LOOK_DEAD;
 				PLAYSON(n,(Bombers[n].X-320)/320.0,Bombers[n].SndMort,0)
 				bScoreRedraw=TRUE;
 				Bombers[n].NetGTC=TickCount();
@@ -4784,7 +4784,7 @@ void GereBombers(void)
 				AddMessage(Buff,2500,GetBomberColor(n));
 				if(IsLocalPlayer(n))
 					UpdateRemoteData(n);
-				Bombers[n].Sens=B_MORT;
+				Bombers[n].Look=LOOK_DEAD;
 				PLAYSON(n,(Bombers[n].X-320)/320.0,Bombers[n].SndAK,0)
 				bScoreRedraw=TRUE;
 				Bombers[n].NetGTC=TickCount();
@@ -4792,7 +4792,7 @@ void GereBombers(void)
 
 		}
 
-		if(Bombers[n].Sens==B_MORT) 
+		if(Bombers[n].Look==LOOK_DEAD) 
 		{
 				if(TickCount()-Bombers[n].NetGTC>=NetSendTime)
 				{
@@ -4802,24 +4802,24 @@ void GereBombers(void)
 			break;
 		}
 
-		if(Bombers[n].CmdCtrl<4)
-			GetKeys(Bombers[n].CmdCtrl);
+		if(Bombers[n].Keys<4)
+			GetKeys(Bombers[n].Keys);
 		else
 			ControleIA(n);
 
 		RealGere++;
-		if((Bombers[n].Reverse==-1)&&(TickCount()-Bombers[n].RevGTC>=Settings.GO.REV_TOUT)) Bombers[n].Reverse=1;
-		if((Bombers[n].BType!=BOMB_NORMAL)&&(TickCount()-Bombers[n].TpsGTC>=Settings.GO.MCH_TOUT)) Bombers[n].BType=BOMB_NORMAL;
+		if((Bombers[n].Steering==-1)&&(TickCount()-Bombers[n].ReversedAt>=Settings.GO.REV_TOUT)) Bombers[n].Steering=1;
+		if((Bombers[n].FuseType!=BOMB_NORMAL)&&(TickCount()-Bombers[n].FuseAt>=Settings.GO.MCH_TOUT)) Bombers[n].FuseType=BOMB_NORMAL;
 
-		if(F1lck[Bombers[n].CmdCtrl]) 
+		if(F1lck[Bombers[n].Keys]) 
 		{
 
-			if (Bombers[n].RetOpt==0)
-				PoseBomb(n,Bombers[n].BType);
+			if (Bombers[n].HasRemote==0)
+				PoseBomb(n,Bombers[n].FuseType);
 			else
 				PoseBomb(n,BOMB_REMOTE);
 		}
-		else if(F2lck[Bombers[n].CmdCtrl])
+		else if(F2lck[Bombers[n].Keys])
 		{
 			T=TickCount();
 			P=-1;
@@ -4836,11 +4836,11 @@ void GereBombers(void)
 				ExploseBomb(n,P);
 			}
 			else
-		   if(Bombers[n].NbMine>0)
+		   if(Bombers[n].MinesLeft>0)
 			   PoseBomb(n,BOMB_MINE);
 		}
-		else if(F3lck[Bombers[n].CmdCtrl])
-			if(Bombers[n].RigOpt==1) 
+		else if(F3lck[Bombers[n].Keys])
+			if(Bombers[n].HasFakes==1) 
 				PoseBomb(n,BOMB_FAKE);
 
 /*
@@ -4851,14 +4851,14 @@ void GereBombers(void)
 		UpdateBuffer(updBuff);
 */
 		i=j=0;
-		if(UPlck[Bombers[n].CmdCtrl]) 
-			j=-V*Bombers[n].Reverse;
+		if(UPlck[Bombers[n].Keys]) 
+			j=-V*Bombers[n].Steering;
 		else
-		if(DOWNlck[Bombers[n].CmdCtrl]) j=V*Bombers[n].Reverse;
+		if(DOWNlck[Bombers[n].Keys]) j=V*Bombers[n].Steering;
 
-		if(LEFTlck[Bombers[n].CmdCtrl]) i=-V*Bombers[n].Reverse;
+		if(LEFTlck[Bombers[n].Keys]) i=-V*Bombers[n].Steering;
 		else
-		if(RIGHTlck[Bombers[n].CmdCtrl]) i=V*Bombers[n].Reverse;
+		if(RIGHTlck[Bombers[n].Keys]) i=V*Bombers[n].Steering;
 
 		float mvx,mvy;
 		mvx=(float)i;
@@ -4881,7 +4881,7 @@ void GereBombers(void)
 		break;
 
 		case	CTRL_NET:
-			if(BCtrl[n].Connected&&(Bombers[n].Sens!=B_MORT))
+			if(BCtrl[n].Connected&&(Bombers[n].Look!=LOOK_DEAD))
 			{
 				ExtrapoleBomber(n,Bombers[n].dx,Bombers[n].dy);
 				RealGere++;
@@ -4890,7 +4890,7 @@ void GereBombers(void)
 
 		break;
 		}
-		if(Bombers[n].Etat==B_PLAYING)
+		if(Bombers[n].InGame)
 			BltBomber(n);
 	}
 
@@ -4919,7 +4919,7 @@ int RemainingTeams(void)
 	int ct=0;
 	memset(t,0,(NUM_TEAMS+1)*sizeof(BOOL));
 	for(int bc=0;bc<NumPlayers;bc++)
-		if((Bombers[bc].Etat==B_PLAYING)&&(Bombers[bc].Sens!=B_MORT))
+		if(Bombers[bc].InGame&&(Bombers[bc].Look!=LOOK_DEAD))
 		{
 			if((Bombers[bc].Team==VOID_TEAM)&&t[VOID_TEAM])
 				ct++;
@@ -4938,7 +4938,7 @@ int GetNbEntities(void)
 	int ct=0;
 	memset(t,0,(NUM_TEAMS+1)*sizeof(BOOL));
 	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].Etat==B_PLAYING)
+		if(Bombers[bc].InGame)
 		{
 			if((Bombers[bc].Team==VOID_TEAM)&&t[VOID_TEAM])
 				ct++;

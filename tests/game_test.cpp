@@ -24,12 +24,11 @@
 #include <string>
 
 extern struct SETTINGS Settings;
-extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern struct BomberScore Score[MAX_SCORES];
 extern BOOL bConnected,bDedicated,bDemoMode,bPause;
-extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
+extern int NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
@@ -118,7 +117,7 @@ static void Setup(void)
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
 		InitBomber(p);
-		Bombers[p].Etat=B_PLAYING;
+		Bombers[p].InGame=TRUE;
 		Bombers[p].Team=VOID_TEAM;
 		BCtrl[p].Control=CTRL_KB;
 	}
@@ -203,7 +202,7 @@ static void HoldReturn(BOOL bHold)
 static void TestReturnHeld(void)
 {
 	HoldReturn(TRUE);
-	Bombers[0].NbBomb=2;
+	Bombers[0].BombsLeft=2;
 	MoveTo(0,1,1);
 	PoseBomb(0,BOMB_NORMAL);
 	MoveTo(0,2,1);
@@ -217,8 +216,8 @@ static void TestReturnHeld(void)
 		Blocs[5][5].Bonus=t%2?BN_LNG:BN_REVERSE;
 		DeplaceBomber(0,0,0);
 	}
-	CHECK((Bombers[0].BType==BOMB_NORMAL)&&(Bombers[0].Reverse==1));
-	CHECK((Bombers[1].BType==BOMB_LONG)&&(Bombers[1].Reverse==-1));
+	CHECK((Bombers[0].FuseType==BOMB_NORMAL)&&(Bombers[0].Steering==1));
+	CHECK((Bombers[1].FuseType==BOMB_LONG)&&(Bombers[1].Steering==-1));
 	HoldReturn(FALSE);
 }
 
@@ -228,11 +227,11 @@ static void TestTooManyBombs(void)
 	for(int b=0;b<MAX_BOMBS;b++)
 		Bombs[0][b].InUse=TRUE;
 	memcpy(Before,Bombs,sizeof(Bombs));
-	Bombers[0].NbBomb=1;
+	Bombers[0].BombsLeft=1;
 	MoveTo(0,1,1);
 	PoseBomb(0,BOMB_NORMAL);
 	CHECK(memcmp(Before,Bombs,sizeof(Bombs))==0);
-	CHECK((Bombers[0].NbBomb==1)&&!Blocs[1][1].Blocked);
+	CHECK((Bombers[0].BombsLeft==1)&&!Blocs[1][1].Blocked);
 }
 
 static void TestNoBonusWeight(void)
@@ -292,8 +291,8 @@ static std::vector<DWORD> PlayMatch(unsigned int Seed)
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
 		InitBomber(p);
-		Bombers[p].CmdCtrl=p+4;
-		Bombers[p].Etat=B_PLAYING;
+		Bombers[p].Keys=p+4;
+		Bombers[p].InGame=TRUE;
 		BCtrl[p].Control=CTRL_KB;
 	}
 	Settings.GO.BOTLEVEL=2; //They hesitate, by chance
@@ -836,7 +835,7 @@ static void TestResetInPause(void)
 static void TestLastDirection(void)
 {
 	MoveTo(1,5,5);
-	Bombers[1].CmdCtrl=0;
+	Bombers[1].Keys=0;
 	LastXDir[0]=V;
 	LastYDir[0]=0;
 	LastXDir[1]=0;
@@ -1008,7 +1007,7 @@ static void TestBotTargets(void)
 {
 	MoveTo(0,15,12);
 	MoveTo(1,5,5);
-	Bombers[0].Blast=3;
+	Bombers[0].Reach=3;
 	Blocs[4][5].Type=TILE_WALL;
 	for(int Team=0;Team<2;Team++)
 	{

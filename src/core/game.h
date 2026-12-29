@@ -2,6 +2,7 @@
 #define _CORE_GAME_H_
 #include "core/board.h"
 #include "core/bomb.h"
+#include "core/player.h"
 #include "core/random.h"
 
 //All that the rules know and change
@@ -14,6 +15,9 @@ struct Game
 	int NumBombs[MAX_PLAYERS];
 	struct Blast Blasts[MAX_PLAYERS][MAX_BLASTS];
 	int NumBlasts[MAX_PLAYERS];
+
+	struct Bomber Bombers[MAX_PLAYERS];
+	int NumPlayers;
 
 	struct Random Dice;
 };

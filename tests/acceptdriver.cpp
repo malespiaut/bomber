@@ -11,9 +11,7 @@
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
-extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
-extern int NumPlayers;
 extern DWORD RefreshRate,NetSendTime;
 extern LPDIRECTINPUTDEVICE lpDIDevice;
 extern char szCurMap[BMAX_PATH];
@@ -169,10 +167,10 @@ void StartMatch(const struct Match& M)
 	for(int p=0;p<NumPlayers;p++)
 	{
 		InitBomber(p);
-		Bombers[p].Etat=B_PLAYING;
+		Bombers[p].InGame=TRUE;
 		BCtrl[p].Control=CTRL_KB;
 		if(M.BotLevel)
-			Bombers[p].CmdCtrl=p+4; //After the keys of the four players
+			Bombers[p].Keys=p+4; //After the keys of the four players
 	}
 	for(const auto& [Num,T]: M.Teams)
 		GetBomber(Num).Team=TeamNumber(T);
@@ -188,7 +186,7 @@ void SetKey(int NumPlayer,Key K,KeyState State)
 {
 	const struct Controls& C=Settings.C;
 	const BYTE* const KEYS[]={C.DIKey_UP,C.DIKey_DOWN,C.DIKey_LEFT,C.DIKey_RIGHT,C.DIKey_FIRE1,C.DIKey_FIRE2,C.DIKey_FIRE3};
-	FakeKeys.Keys[KEYS[(int)K][GetBomber(NumPlayer).CmdCtrl]]=State==KeyState::Held?0x80:0;
+	FakeKeys.Keys[KEYS[(int)K][GetBomber(NumPlayer).Keys]]=State==KeyState::Held?0x80:0;
 }
 
 void RunFrame(int Ms)
@@ -203,7 +201,7 @@ struct Player GetPlayer(int NumPlayer)
 	struct Player P;
 	P.Column=(B.X+CELL_SIZE/2)/CELL_SIZE;
 	P.Row=(B.Y+CELL_SIZE/2)/CELL_SIZE;
-	P.IsAlive=B.Sens!=B_MORT;
+	P.IsAlive=B.Look!=LOOK_DEAD;
 	P.Kills=B.Frag;
 	P.Suicides=B.AK;
 	P.Points=BPOINTS(NumPlayer-1);
@@ -264,19 +262,19 @@ static std::string ExactText(float Value)
 static std::string DescribeLook(const struct Bomber& B)
 {
 	const char* const DIRECTIONS[]={"?","left","right","up","down"};
-	if(B.Sens==B_MORT)
+	if(B.Look==LOOK_DEAD)
 		return "dead";
-	return DIRECTIONS[B.Sens]+std::string(" ")+std::to_string(B.Sprite);
+	return DIRECTIONS[B.Look]+std::string(" ")+std::to_string(B.Sprite);
 }
 
 static std::string DescribeKit(const struct Bomber& B)
 {
-	std::string Kit="bombs "+std::to_string(B.NbBomb)+"/"+std::to_string(B.SimulBomb);
-	Kit+=" reach "+std::to_string(B.Blast)+" mines "+std::to_string(B.NbMine);
-	Kit+=B.BType==BOMB_LONG?" long":B.BType==BOMB_SHORT?" short":"";
-	Kit+=B.RetOpt?" remote":"";
-	Kit+=B.RigOpt?" fake":"";
-	Kit+=B.Reverse==-1?" reversed":"";
+	std::string Kit="bombs "+std::to_string(B.BombsLeft)+"/"+std::to_string(B.MaxBombs);
+	Kit+=" reach "+std::to_string(B.Reach)+" mines "+std::to_string(B.MinesLeft);
+	Kit+=B.FuseType==BOMB_LONG?" long":B.FuseType==BOMB_SHORT?" short":"";
+	Kit+=B.HasRemote?" remote":"";
+	Kit+=B.HasFakes?" fake":"";
+	Kit+=B.Steering==-1?" reversed":"";
 	return Kit;
 }
 

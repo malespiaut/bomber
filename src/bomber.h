@@ -9,6 +9,8 @@ extern struct Bomb (&Bombs)[MAX_PLAYERS][MAX_BOMBS];
 extern int (&NumBombs)[MAX_PLAYERS];
 extern struct Blast (&Blasts)[MAX_PLAYERS][MAX_BLASTS];
 extern int (&NumBlasts)[MAX_PLAYERS];
+extern struct Bomber (&Bombers)[MAX_PLAYERS];
+extern int& NumPlayers;
 extern struct Random& Dice;
 
 int InitLobbySession(DPLCONNECTION*);
@@ -169,12 +171,6 @@ BOOL CALLBACK DlgProcWaitSession(HWND,UINT,WPARAM,LPARAM);
 BOOL CALLBACK DlgProcWaitSPlaying(HWND,UINT,WPARAM,LPARAM);
 
 const int BOT_REVTIME=2000;
-const BYTE NUM_TEAMS=2;
-
-const BYTE VOID_TEAM=0;
-const BYTE RED_TEAM=1;
-const BYTE BLUE_TEAM=2;
-
 const int B_GAUCHEX=320;
 const int B_DROITEX=0;
 const int B_HAUTX=0;
@@ -250,11 +246,6 @@ const int BB_BOMBY=32;
 const int B_DISABLED=0;
 const int B_PLAYING=1;
 
-const int B_GAUCHE=1;
-const int B_DROITE=2;
-const int B_HAUT=3;
-const int B_BAS=4;
-const int B_MORT=5;
 
 const int Y_SCORE_BIAS=4;
 

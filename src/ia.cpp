@@ -4,9 +4,7 @@
 #include "iia.h"
 #include "debug.h"
 
-extern	struct	Bomber	Bombers[MAX_PLAYERS];
 extern	struct	SETTINGS	Settings;
-extern	int NumPlayers;
 extern BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
 extern BOOL		LEFTlck[2*MAX_PLAYERS],RIGHTlck[2*MAX_PLAYERS];
 extern BOOL		F1lck[2*MAX_PLAYERS],F2lck[2*MAX_PLAYERS];
@@ -110,7 +108,7 @@ void ResetIA(void)
 void ControleIA(int n)
 {
 	int i,j,k,l;
-	int NrT=Bombers[n].CmdCtrl;
+	int NrT=Bombers[n].Keys;
 
 	int XB=int(lrintf(Bombers[n].X))/32;
 	int YB=int(lrintf(Bombers[n].Y))/32;
@@ -148,9 +146,9 @@ void ControleIA(int n)
 	{
 		if(!Blocs[XB][YB].Blocked)
 		{
-			if(Bombers[n].NbBomb>0)
+			if(Bombers[n].BombsLeft>0)
 				F1lck[NrT]=TRUE;
-			else if(Bombers[n].RigOpt)
+			else if(Bombers[n].HasFakes)
 				F3lck[NrT]=TRUE;
 			else
 				F2lck[NrT]=TRUE;
@@ -399,11 +397,11 @@ void GenereCase(int n)
 
 	for(i=0;i<NumPlayers;i++)
 	{
-		if((i==n)||(Bombers[i].Etat!=B_PLAYING)||(Bombers[i].Sens==B_MORT)) continue;
+		if((i==n)||(!Bombers[i].InGame)||(Bombers[i].Look==LOOK_DEAD)) continue;
 		if(Settings.GO.TEAMPLAY&&MemeTeam(n,i)) continue;
 		const int x=(int)lrintf(Bombers[i].X)/32;
 		const int y=(int)lrintf(Bombers[i].Y)/32;
-		for(k=x;k<=x+Bombers[n].Blast;k++)
+		for(k=x;k<=x+Bombers[n].Reach;k++)
 		{
 			if(IsBlocked(TheGame,k,y))
 				break;
@@ -411,7 +409,7 @@ void GenereCase(int n)
 			Case[k][y].PoseBombe=1;
 		}
 
-		for(k=x-1;k>=x-Bombers[n].Blast;k--)
+		for(k=x-1;k>=x-Bombers[n].Reach;k--)
 		{
 			if(IsBlocked(TheGame,k,y))
 				break;
@@ -419,7 +417,7 @@ void GenereCase(int n)
 			Case[k][y].PoseBombe=1;
 		}
 
-		for(k=y;k<=y+Bombers[n].Blast;k++)
+		for(k=y;k<=y+Bombers[n].Reach;k++)
 		{
 			if(IsBlocked(TheGame,x,k))
 				break;
@@ -427,7 +425,7 @@ void GenereCase(int n)
 			Case[x][k].PoseBombe=1;
 		}
 
-		for(k=y-1;k>=y-Bombers[n].Blast;k--)
+		for(k=y-1;k>=y-Bombers[n].Reach;k--)
 		{
 			if(IsBlocked(TheGame,x,k))
 				break;
@@ -450,7 +448,7 @@ void GenereCase(int n)
 				//Case[i][j].Interet=0;
 				break;
 			case TILE_CRATE:
-				GenereCaisse(i,j,Bombers[n].Blast);
+				GenereCaisse(i,j,Bombers[n].Reach);
 				break;
 				
 			case TILE_FLOOR:
@@ -696,7 +694,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 			}
 			else
 			{
-				if(Bombers[a].Sens!=B_MORT)
+				if(Bombers[a].Look!=LOOK_DEAD)
 				{
 					if(a!=n)
 						m=DNG_HIGH;
@@ -824,7 +822,7 @@ BOOL PeutFaireExploser(int nb)
 
 	for(int bidx=0;bidx<NumPlayers;bidx++)
 	{
-		if((Bombers[bidx].Sens==B_MORT)||(Bombers[bidx].Etat!=B_PLAYING))
+		if((Bombers[bidx].Look==LOOK_DEAD)||(!Bombers[bidx].InGame))
 			continue;
 		for(int x=0;x<20;x++)
 			for(int y=0;y<15;y++)
@@ -875,7 +873,7 @@ BOOL PeutToutFaireExploser(int nb)
 
 	for(int bidx=0;bidx<NumPlayers;bidx++)
 	{
-		if((Bombers[bidx].Sens==B_MORT)||(Bombers[bidx].Etat!=B_PLAYING))
+		if((Bombers[bidx].Look==LOOK_DEAD)||(!Bombers[bidx].InGame))
 			continue;
 		for(int x=0;x<20;x++)
 			for(int y=0;y<15;y++)
@@ -1103,19 +1101,19 @@ BOOL IsBonusPresent(int bonusID)
 */
 BOOL PeutPoserBombe(int n,int XB,int YB,int dx,int dy)
 {
-	if((Case[XB][YB].PoseBombe==0)||(Bombers[n].NbBomb<=0))
+	if((Case[XB][YB].PoseBombe==0)||(Bombers[n].BombsLeft<=0))
 		return FALSE;
 	if((dx!=0)||(dy!=0))
 	{
-		if(CulDeSac(XB,YB,dx,dy,Bombers[n].Blast))
+		if(CulDeSac(XB,YB,dx,dy,Bombers[n].Reach))
 			return FALSE;
 	}
 	else
 	{
-		if(CulDeSac(XB,YB,-1,0,Bombers[n].Blast))
-			if(CulDeSac(XB,YB,1,0,Bombers[n].Blast))
-				if(CulDeSac(XB,YB,0,-1,Bombers[n].Blast))
-					if(CulDeSac(XB,YB,0,1,Bombers[n].Blast))
+		if(CulDeSac(XB,YB,-1,0,Bombers[n].Reach))
+			if(CulDeSac(XB,YB,1,0,Bombers[n].Reach))
+				if(CulDeSac(XB,YB,0,-1,Bombers[n].Reach))
+					if(CulDeSac(XB,YB,0,1,Bombers[n].Reach))
 						return FALSE;
 	}
 	return TRUE;

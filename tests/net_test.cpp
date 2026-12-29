@@ -9,14 +9,12 @@
 
 extern LPDIRECTPLAY4A lpDP;
 extern struct SETTINGS Settings;
-extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern BOOL bReset;
 extern BOOL bConnected,bSpectator,bDedicated,IsHost;
 extern DPID MulticastGrp[MAX_PLAYERS];
 extern DPID SpectatorID,MulticastID,OtherGrp;
-extern int NumPlayers;
 extern char szWorkingDirectory[MAX_PATH];
 extern char szSkinsDir[MAX_PATH],szMapsDir[MAX_PATH];
 extern BOOL bConsole;
@@ -44,7 +42,7 @@ static void Join(int NbLocals,int NbRemotes)
 	for(int p=0;p<NumPlayers;p++)
 	{
 		InitBomber(p);
-		Bombers[p].Etat=B_PLAYING;
+		Bombers[p].InGame=TRUE;
 		BCtrl[p].dpid=FIRST_DPID+p;
 		BCtrl[p].cl_id=p;
 		BCtrl[p].Connected=B_PLAYING;
@@ -310,12 +308,12 @@ static void TestBadNumbers(void)
 	CHECK(IsIgnored(Peer,NewBomb(0,20,1,500)));
 	CHECK(IsIgnored(Peer,NewBomb(0,1,15,500)));
 	CHECK(IsIgnored(Peer,NewBomb(0,1,1,0)));
-	CHECK(IsIgnored(Peer,Update(640,100,B_PLAYING,B_BAS,0)));
-	CHECK(IsIgnored(Peer,Update(100,480,B_PLAYING,B_BAS,0)));
-	CHECK(IsIgnored(Peer,Update(100,100,B_DISABLED,B_BAS,0)));
+	CHECK(IsIgnored(Peer,Update(640,100,B_PLAYING,LOOK_DOWN,0)));
+	CHECK(IsIgnored(Peer,Update(100,480,B_PLAYING,LOOK_DOWN,0)));
+	CHECK(IsIgnored(Peer,Update(100,100,B_DISABLED,LOOK_DOWN,0)));
 	CHECK(IsIgnored(Peer,Update(100,100,B_PLAYING,0,0)));
 	CHECK(IsIgnored(Peer,Update(100,100,B_PLAYING,6,0)));
-	CHECK(IsIgnored(Peer,Update(100,100,B_PLAYING,B_BAS,5)));
+	CHECK(IsIgnored(Peer,Update(100,100,B_PLAYING,LOOK_DOWN,5)));
 
 	//The effects of these bonuses only go to a player of this computer
 	DP.Push(Peer,Peer,Bytes(2,MSG_BN_CRT)+Int(0));
@@ -332,7 +330,7 @@ static void TestShortMessages(void)
 	CHECK(IsIgnored(BCtrl[1].dpid,std::string(1,MSG_GAMEOPTIONS)));
 	CHECK(IsIgnored(BCtrl[1].dpid,std::string(1,MSG_ALLBLOCS)));
 	CHECK(IsIgnored(BCtrl[1].dpid,NewBomb(0,1,1,500).substr(0,10)));
-	CHECK(IsIgnored(BCtrl[1].dpid,Update(100,100,B_PLAYING,B_BAS,0).substr(0,6)));
+	CHECK(IsIgnored(BCtrl[1].dpid,Update(100,100,B_PLAYING,LOOK_DOWN,0).substr(0,6)));
 }
 
 //From a player who still has voice chat, whatever size it announces
@@ -357,7 +355,7 @@ static void TestUnknownSender(void)
 {
 	CHECK(IsIgnored(UNKNOWN_DPID,Text(MSG_CHAT,"","hello")));
 	CHECK(IsIgnored(UNKNOWN_DPID,NewBomb(0,1,1,500)));
-	CHECK(IsIgnored(UNKNOWN_DPID,Update(100,100,B_PLAYING,B_BAS,0)));
+	CHECK(IsIgnored(UNKNOWN_DPID,Update(100,100,B_PLAYING,LOOK_DOWN,0)));
 	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(2,MSG_GETFRAG,0)));
 	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_GETAK)));
 	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_SNDFORME)+Int(0)));
@@ -387,14 +385,14 @@ static void TestGoodMessages(void)
 	Receive(Bytes(4,MSG_EXPBOMB,1,19,14));
 	CHECK(!Bombs[1][3].InUse);
 
-	Receive(Update(624,464,B_PLAYING,B_MORT,4));
+	Receive(Update(624,464,B_PLAYING,LOOK_DEAD,4));
 	CHECK((Bombers[1].X==624)&&(Bombers[1].Y==464));
-	CHECK((Bombers[1].Sens==B_MORT)&&(Bombers[1].Sprite==4));
+	CHECK((Bombers[1].Look==LOOK_DEAD)&&(Bombers[1].Sprite==4));
 
 	Receive(Bytes(3,MSG_BN_TELEPORT,19,14));
 	CHECK((Bombers[0].X==19*32+16)&&(Bombers[0].Y==14*32+16));
 	Receive(Bytes(2,MSG_BN_CRT)+Int(0));
-	CHECK(Bombers[0].BType==BOMB_SHORT);
+	CHECK(Bombers[0].FuseType==BOMB_SHORT);
 	Receive(Bytes(4,MSG_BLOC,19,14,TILE_WALL));
 	CHECK(Blocs[19][14].Type==TILE_WALL);
 	Receive(Bytes(2,MSG_GETFRAG,0));
@@ -712,7 +710,7 @@ static void TestRelayGuarantee(void)
 {
 	HostMulticast();
 	Gar=TRUE;
-	Receive(Relayed(DPID_ALLPLAYERS,Update(100,100,B_PLAYING,B_BAS,0)));
+	Receive(Relayed(DPID_ALLPLAYERS,Update(100,100,B_PLAYING,LOOK_DOWN,0)));
 	CHECK((DP.Sent.back().dwFlags&DPSEND_GUARANTEED)==0);
 	Receive(Relayed(DPID_ALLPLAYERS,NewBomb(0,1,1,500)));
 	CHECK(DP.Sent.back().dwFlags&DPSEND_GUARANTEED);
@@ -796,7 +794,7 @@ static void Crush(int Num)
 static void TestCrushedPlayer(void)
 {
 	Crush(0);
-	CHECK(Bombers[0].Sens==B_MORT);
+	CHECK(Bombers[0].Look==LOOK_DEAD);
 	CHECK((DP.CountSent(MSG_GETAK)==1)&&(DP.CountSent(MSG_SNDFORME)==1));
 
 	//The computer of this player tells the others
@@ -831,14 +829,14 @@ static void TestTeleportSecondPlayer(void)
 static void ReceiveNuclear(int MaxBombs)
 {
 	Settings.GO.SIMULBOMB=MaxBombs;
-	Bombers[0].SimulBomb=3;
-	Bombers[0].NbBomb=1; //Two are on the map
-	Bombers[0].RetOpt=1;
+	Bombers[0].MaxBombs=3;
+	Bombers[0].BombsLeft=1; //Two are on the map
+	Bombers[0].HasRemote=1;
 	Blocs[1][1].Type=TILE_CRATE;
 	Blocs[2][2].Bonus=BN_RET;
 	Receive(Bytes(1,MSG_BN_NUCL));
-	CHECK((Bombers[0].SimulBomb==MaxBombs)&&(Bombers[0].NbBomb==MaxBombs-2));
-	CHECK(Bombers[0].Blast==20);
+	CHECK((Bombers[0].MaxBombs==MaxBombs)&&(Bombers[0].BombsLeft==MaxBombs-2));
+	CHECK(Bombers[0].Reach==20);
 	CHECK(Blocs[1][1].Type==TILE_FLOOR);
 }
 
@@ -847,13 +845,13 @@ static void TestNuclearOptions(void)
 	Settings.GO.RETNUCL=FALSE;
 	Settings.GO.DISPRETNUCL=TRUE;
 	ReceiveNuclear(5);
-	CHECK(Bombers[0].RetOpt==1);
+	CHECK(Bombers[0].HasRemote==1);
 	CHECK(Blocs[2][2].Bonus==0);
 
 	Settings.GO.RETNUCL=TRUE;
 	Settings.GO.DISPRETNUCL=FALSE;
 	ReceiveNuclear(20);
-	CHECK(Bombers[0].RetOpt==0);
+	CHECK(Bombers[0].HasRemote==0);
 	CHECK(Blocs[2][2].Bonus==BN_RET);
 }
 
@@ -948,7 +946,7 @@ static void TestInactivePlayerInReset(void)
 {
 	//Etat comes from the network, a player can still be connected without playing
 	IsHost=TRUE;
-	Bombers[1].Etat=B_DISABLED;
+	Bombers[1].InGame=FALSE;
 	PushRemote(1,MSG_RESETREPLY);
 	DP.OnSend=AnswerReset;
 	ResetMulti();
@@ -1169,15 +1167,15 @@ static void TestRelayToHostPlayers(void)
 static int ReversedTime(void)
 {
 	Receive(Bytes(2,MSG_BN_REVERSE,0)+Int(0));
-	return (int)(Bombers[0].RevGTC+Settings.GO.REV_TOUT-TickCount());
+	return (int)(Bombers[0].ReversedAt+Settings.GO.REV_TOUT-TickCount());
 }
 
 static void TestReversedBot(void)
 {
 	Settings.GO.REV_TOUT=15000;
-	Bombers[0].CmdCtrl=0;
+	Bombers[0].Keys=0;
 	CHECK(ReversedTime()>14000);
-	Bombers[0].CmdCtrl=4; //Played by the computer
+	Bombers[0].Keys=4; //Played by the computer
 	int Time=ReversedTime();
 	CHECK((Time>1000)&&(Time<=2000));
 }
