@@ -10,7 +10,6 @@ extern	int		NumBlasts[MAX_PLAYERS];
 extern	struct	Bomb	Bombs[MAX_PLAYERS][TOT_BOMB];
 extern	int		NumBombs[MAX_PLAYERS];
 extern	struct	Bloc	Blocs[20][15];
-extern	struct	ControlBomber	BCtrl[MAX_PLAYERS];
 extern	struct	SETTINGS	Settings;
 extern	int NumPlayers;
 extern BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
@@ -117,7 +116,6 @@ void ControleIA(int n)
 {
 	int i,j,k,l;
 	int NrT=Bombers[n].CmdCtrl;
-	BOOL bDoHigh=FALSE;
 
 	int XB=int(lrintf(Bombers[n].X))/32;
 	int YB=int(lrintf(Bombers[n].Y))/32;
@@ -399,7 +397,6 @@ void GenereCase(int n)
 {
 	BOOL bn_allexpl_present=0;
 	int i,j,k;
-	int NrT=Bombers[n].CmdCtrl;
 
 	int XB=int(lrintf(Bombers[n].X))/32;
 	int YB=int(lrintf(Bombers[n].Y))/32;
@@ -914,72 +911,6 @@ BOOL PeutToutFaireExploser(int nb)
 	return (scr>0)||((scr==0)&&!ak);
 }
 
-BOOL ADistance(int XBr,int YBr,int X,int Y,int DistMax)
-{
-	int XB,YB;
-	XB=XBr/32;
-	YB=YBr/32;
-	if((XB!=X)&&(YB!=Y))
-		return FALSE;
-	if((XB==X)&&(YB==Y))
-		return TRUE;
-	if(YB==Y)
-	{
-		if(XB>X)
-		{
-			for(int px=X+1;px<XB;px++)
-				if(Case[px][YB].Bloque)
-					return FALSE;
-			if(XB-X==1+DistMax)
-				if(Dist(XBr,YBr,16+(XB-1)*32,16+YB*32)<HIT_DIST)
-					return TRUE;
-		}
-		else
-		if(XB<X)
-		{
-			for(int px=X-1;px>XB;px--)
-				if(Case[px][YB].Bloque)
-					return FALSE;
-
-			if(X-XB==1+DistMax)
-				if(Dist(XBr,YBr,16+(XB+1)*32,16+YB*32)<HIT_DIST)
-					return TRUE;
-		}
-
-		if(abs(XB-X)>DistMax)
-			return FALSE;
-		return TRUE;
-	}
-	else
-	if(XB==X)
-	{
-		if(YB>Y)
-		{
-			for(int py=Y+1;py<YB;py++)
-				if(Case[XB][py].Bloque)
-					return FALSE;
-			if(YB-Y==1+DistMax)
-				if(Dist(XBr,YBr,16+XB*32,16+(YB-1)*32)<HIT_DIST)
-					return TRUE;
-		}
-		else
-		if(YB<Y)
-		{
-			for(int py=Y-1;py>YB;py--)
-				if(Case[XB][py].Bloque)
-					return FALSE;
-			if(Y-YB==1+DistMax)
-				if(Dist(XBr,YBr,16+XB*32,16+(YB+1)*32)<HIT_DIST)
-					return TRUE;
-		}
-		if(abs(YB-Y)>DistMax)
-			return FALSE;
-		return TRUE;
-	}
-
-	return TRUE;
-}
-
 BOOL EstSol(int XB,int YB)
 {
 	if((XB<0)||(XB>19)) return FALSE;
@@ -1230,7 +1161,6 @@ void FaitExploser(int nb,int NrT)
 	F2lck[NrT]=TRUE;
 	DWORD T=TickCount();
 	int	P=-1;
-	int scr=0;
 	for(int cnt=0;cnt<NumBombs[nb];cnt++)
 		if((Bombs[nb][cnt].Etat==B_PLAYING)&&(Bombs[nb][cnt].NSpr==BB_RETSPR)&&(Bombs[nb][cnt].LastGTC<T))
 		{

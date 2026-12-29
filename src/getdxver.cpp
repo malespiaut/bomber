@@ -76,7 +76,7 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
     {
         (*pdwDXPlatform) = VER_PLATFORM_WIN32_NT;
 
-        // NT is easy... NT 4.0 is DX2, 4.0 SP3 is DX3, 5.0 is DX5
+        // NT is easy... NT 4.0 is DirectX 2, 4.0 SP3 is DirectX 3, 5.0 is DirectX 5
         // and no DX on earlier versions.
         if( osVer.dwMajorVersion < 4 )
         {
@@ -86,14 +86,14 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
 
         if( osVer.dwMajorVersion == 4 )
         {
-            // NT4 up to SP2 is DX2, and SP3 onwards is DX3, so we are at least DX2
+            // NT4 up to SP2 is DirectX 2, and SP3 onwards is DirectX 3, so we are at least DirectX 2
             (*pdwDXVersion) = 0x200;
 
             // We're not supposed to be able to tell which SP we're on, so check for dinput
             DIHinst = LoadLibrary( "DINPUT.DLL" );
             if( DIHinst == 0 )
             {
-                // No DInput... must be DX2 on NT 4 pre-SP3
+                // No DInput... must be DirectX 2 on NT 4 pre-SP3
                 OutputDebugString( "Couldn't LoadLibrary DInput\r\n" );
                 return;
             }
@@ -104,17 +104,17 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
 
             if( DirectInputCreate == 0 )
             {
-                // No DInput... must be pre-SP3 DX2
+                // No DInput... must be pre-SP3 DirectX 2
                 OutputDebugString( "Couldn't GetProcAddress DInputCreate\r\n" );
                 return;
             }
 
-            // It must be NT4, DX2
-            (*pdwDXVersion) = 0x300;  // DX3 on NT4 SP3 or higher
+            // It must be NT4, DirectX 2
+            (*pdwDXVersion) = 0x300;  // DirectX 3 on NT4 SP3 or higher
             return;
         }
-        // Else it's NT5 or higher, and it's DX5a or higher: Drop through to
-        // Win9x tests for a test of DDraw (DX6 or higher)
+        // Else it's NT5 or higher, and it's DirectX 5a or higher: Drop through to
+        // Win9x tests for a test of DDraw (DirectX 6 or higher)
     }
     else
     {
@@ -154,21 +154,21 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
         return;
     }
 
-    // So DirectDraw exists.  We are at least DX1.
+    // So DirectDraw exists.  We are at least DirectX 1.
     (*pdwDXVersion) = 0x100;
 
     // Let's see if IID_IDirectDraw2 exists.
     hr = pDDraw->QueryInterface( IID_IDirectDraw2, (VOID**)&pDDraw2 );
     if( FAILED(hr) )
     {
-        // No IDirectDraw2 exists... must be DX1
+        // No IDirectDraw2 exists... must be DirectX 1
         pDDraw->Release();
         FreeLibrary( DDHinst );
         OutputDebugString( "Couldn't QI DDraw2\r\n" );
         return;
     }
 
-    // IDirectDraw2 exists. We must be at least DX2
+    // IDirectDraw2 exists. We must be at least DirectX 2
     pDDraw2->Release();
     (*pdwDXVersion) = 0x200;
 
@@ -177,11 +177,11 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
     // DirectX 3.0 Checks
     ///////////////////////////////////////////////////////////////////////////
 
-    // DirectInput was added for DX3
+    // DirectInput was added for DirectX 3
     DIHinst = LoadLibrary( "DINPUT.DLL" );
     if( DIHinst == 0 )
     {
-        // No DInput... must not be DX3
+        // No DInput... must not be DirectX 3
         OutputDebugString( "Couldn't LoadLibrary DInput\r\n" );
         pDDraw->Release();
         FreeLibrary( DDHinst );
@@ -192,7 +192,7 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
                                                         "DirectInputCreateA" );
     if( DirectInputCreate == 0 )
     {
-        // No DInput... must be DX2
+        // No DInput... must be DirectX 2
         FreeLibrary( DIHinst );
         FreeLibrary( DDHinst );
         pDDraw->Release();
@@ -200,7 +200,7 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
         return;
     }
 
-    // DirectInputCreate exists. We are at least DX3
+    // DirectInputCreate exists. We are at least DirectX 3
     (*pdwDXVersion) = 0x300;
     FreeLibrary( DIHinst );
 
@@ -211,7 +211,7 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
     // DirectX 5.0 Checks
     ///////////////////////////////////////////////////////////////////////////
 
-    // We can tell if DX5 is present by checking for the existence of
+    // We can tell if DirectX 5 is present by checking for the existence of
     // IDirectDrawSurface3. First, we need a surface to QI off of.
     DDSURFACEDESC ddsd;
     ZeroMemory( &ddsd, sizeof(ddsd) );
@@ -250,7 +250,7 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
         return;
     }
 
-    // QI for IDirectDrawSurface3 succeeded. We must be at least DX5
+    // QI for IDirectDrawSurface3 succeeded. We must be at least DirectX 5
     (*pdwDXVersion) = 0x500;
 
 
@@ -267,7 +267,7 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
         return;
     }
 
-    // IDirectDrawSurface4 was create successfully. We must be at least DX6
+    // IDirectDrawSurface4 was create successfully. We must be at least DirectX 6
     (*pdwDXVersion) = 0x600;
     pSurf->Release();
     pDDraw->Release();
@@ -277,7 +277,7 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
     // DirectX 6.1 Checks
     ///////////////////////////////////////////////////////////////////////////
 
-    // Check for DMusic, which was introduced with DX6.1
+    // Check for DMusic, which was introduced with DirectX 6.1
     LPDIRECTMUSIC pDMusic = NULL;
     CoInitialize( NULL );
     hr = CoCreateInstance( CLSID_DirectMusic, NULL, CLSCTX_INPROC_SERVER,
@@ -289,7 +289,7 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
         return;
     }
 
-    // DirectMusic was created successfully. We must be at least DX6.1
+    // DirectMusic was created successfully. We must be at least DirectX 6.1
     (*pdwDXVersion) = 0x601;
     pDMusic->Release();
     CoUninitialize();
@@ -316,7 +316,7 @@ VOID GetDXVersion( DWORD* pdwDXVersion, DWORD* pdwDXPlatform )
         return;
     }
 
-    // DDraw7 was created successfully. We must be at least DX7.0
+    // DDraw7 was created successfully. We must be at least DirectX 7.0
     (*pdwDXVersion) = 0x700;
     pDD7->Release();
 

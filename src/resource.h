@@ -39,7 +39,6 @@
 #define IDD_CONSOLE                     121
 #define IDI_ICON_MARBLE                 122
 #define IDI_ICON_BOMBER                 123
-#define IDC_SCORES                      1001
 #define IDC_TWO                         1002
 #define IDC_THREE                       1003
 #define IDC_FOUR                        1004
@@ -49,7 +48,6 @@
 #define IDC_RADIO2                      1008
 #define IDC_SESSIONLIST                 1009
 #define IDC_NET_TOUT                    1010
-#define IDC_NICKNAME                    1011
 #define IDC_NOM1                        1012
 #define IDC_NOM2                        1013
 #define IDC_SESSIONNAME                 1014
@@ -98,10 +96,8 @@
 #define IDC_VOLSLIDER                   1057
 #define IDC_BRIGHTSLIDER                1058
 #define IDC_CONTRASTSLIDER              1059
-#define IDC_SCROLLBAR1                  1060
 #define IDC_BRIGHTLBL                   1061
 #define IDC_CONTRASTLBL                 1062
-#define IDC_LOGIN                       1063
 #define IDC_CFGLIST                     1064
 #define IDC_CFGNAME                     1065
 #define IDC_BONUS0                      1066
@@ -139,10 +135,8 @@
 #define IDC_SPECTATOR                   1098
 #define IDC_ALLOWSPECTATORS             1099
 #define IDC_ONELOCAL                    1100
-#define IDC_GROUPMSG                    1101
 #define IDC_TWOLOCAL                    1102
 #define IDC_THREELOCAL                  1103
-#define IDC_FOURLOCAL                   1104
 #define IDC_IA1                         1105
 #define IDC_IA2                         1106
 #define IDC_IA3                         1107
@@ -158,7 +152,6 @@
 #define IDC_BOMBTCOLOR                  1117
 #define IDC_PLAYERTCOLOR                1118
 #define IDC_MAPPREVIEW                  1119
-#define IDC_DEDICATED                   1120
 #define IDC_RDEDICATED                  1121
 #define IDC_RMULTICAST                  1122
 #define IDC_RNORMAL                     1123

@@ -14,7 +14,6 @@ LPDIRECTSOUND		lpDS;
 LPDIRECTSOUNDBUFFER	lpDSPrimary;
 LPDIRECTSOUNDBUFFER	lpDSBuffer[N_BUFF];
 
-DWORD			SizeBuffer[N_BUFF];
 double			PanBuffer[N_BUFF];
 DWORD			MoyPan[N_BUFF];
 DSBUFFERDESC	dsdesc;
@@ -197,7 +196,6 @@ void CreateSBuffer(int Num,DWORD Size,WAVEFORMATEX* lpwfxFormat)
 	else
 		dsdesc.dwFlags=DSBCAPS_STATIC|DSBCAPS_GLOBALFOCUS|DSBCAPS_CTRLVOLUME;
 	dsdesc.dwBufferBytes=Size;
-	SizeBuffer[Num]=Size;
 	dsdesc.lpwfxFormat=lpwfxFormat;
 	lpDS->CreateSoundBuffer(&dsdesc,&lpDSBuffer[Num],0);
 	if(lpDSBuffer[Num]!=0)
@@ -227,7 +225,6 @@ int DupliqueSon(int NumSrc,int NumDest)
 	if(lpDS==0)
 		return -1;
 	lpDS->DuplicateSoundBuffer(lpDSBuffer[NumSrc],&lpDSBuffer[NumDest]);
-	SizeBuffer[NumDest]=SizeBuffer[NumSrc];
 	return NumDest;
 }
 
@@ -259,20 +256,9 @@ void PlaySon(double Pan,int Num,BOOL Looping)
 
 	Pan=Pan*Pan*Pan;
 
-	int hr=lpDSBuffer[Num]->SetPan(int(lrint(DSBPAN_RIGHT*0.5*Pan)));
+	lpDSBuffer[Num]->SetPan(int(lrint(DSBPAN_RIGHT*0.5*Pan)));
 
 	lpDSBuffer[Num]->Play(0,0,Looping?DSBPLAY_LOOPING:0);
-	return;
-}
-
-void StopSon(int Num)
-{
-	if(!Settings.ENABLESON||bDedicated)
-		return;
-	if((Num<0)||(Num>=N_BUFF))
-		return;
-	if (lpDSBuffer[Num]==0) return;
-	lpDSBuffer[Num]->Stop();
 	return;
 }
 

@@ -7,14 +7,6 @@
 #undef IDIRECTPLAY2_OR_GREATER
 #define IDIRECTPLAY2_OR_GREATER
 
-#undef DX7
-#undef DX5
-#undef DX3
-#define DX7
-
-#undef WSDP
-//#define WSDP
-
 #undef min
 #undef max
 #define min(a,b) (((a)<(b))?(a):(b))
@@ -129,17 +121,10 @@ const int BS_DEDICATED=1<<3;
 #undef DIRECTINPUT_VERSION
 #undef DIRECTSOUND_VERSION
 #undef DIRECTDRAW_VERSION
-#ifndef DX3
 #define DIRECTINPUT_VERSION 0x0500
 #define DIRECTSOUND_VERSION 0x0500
 #define DIRECTDRAW_VERSION 0x0500
-#else
-#define DIRECTINPUT_VERSION 0x0300
-#define DIRECTSOUND_VERSION 0x0300
-#define DIRECTDRAW_VERSION 0x0300
-#endif
 
-#include <winsock2.h>
 #include <windows.h>
 #include <cstdio>
 #include <cmath>
@@ -412,17 +397,6 @@ struct RemotePlayerData
 struct SndGlobals
 {
 	int SndBeep;
-};
-
-struct PipeUpdate
-{
-	DWORD dwSize;
-	char szSessionName[BMAX_NAME];
-	DWORD NumPlayers;
-	char Nom[MAX_PLAYERS][BMAX_NAME];
-	DWORD Frag[MAX_PLAYERS];
-	DWORD AK[MAX_PLAYERS];
-	DWORD Score[MAX_PLAYERS];
 };
 
 #endif

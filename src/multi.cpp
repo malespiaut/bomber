@@ -4,22 +4,12 @@
 #include "multi.h"
 #include "debug.h"
 #include "son.h"
-#include "wsdplay.h"
 
 #include "miniz.h"
 
 #define	TRAITERCV(op) {if((idTo!=MulticastID)&&(!bDedicated||(idTo!=SpectatorID))&&(To!=FindLocalPlayer())) {M=-1;op}}
 
-#ifdef WSDP
-extern class WSDPlay* wsDP;
-#define lpDP wsDP
-#else
-#ifndef DX3
 extern	LPDIRECTPLAY4A	lpDP;
-#else
-extern	LPDIRECTPLAY3A	lpDP;
-#endif
-#endif
 
 extern	HWND	hWndWin;
 extern	struct	Blast	Blasts[MAX_PLAYERS][TOT_BLAST];
@@ -34,11 +24,10 @@ extern	struct	SndGlobals		Sons;
 extern	struct	SETTINGS		Settings;
 extern	BOOL	IsHost;
 extern	int NumPlayers;
-extern	char*	szTitle;
 extern	char	szWorkingDirectory[MAX_PATH];
 extern	DPID	SpectatorID;
 extern	DPID	MulticastID;
-extern	BOOL	bConnected,bReset,bSpectator,bMustReset;
+extern	BOOL	bConnected,bSpectator,bMustReset;
 extern	BOOL	bResetReady[MAX_PLAYERS];
 extern	BOOL	bScoreRedraw;
 extern	BOOL	bShowPing;
@@ -49,7 +38,6 @@ extern	BOOL	bSudden;
 extern	DWORD	xSudden;
 extern	char	szSessionName[BMAX_NAME];
 extern	DWORD	LastNPCheck;
-extern	DWORD	NetSendTime;
 extern	DWORD	cl_id;
 
 DWORD cl_ids[MAX_PLAYERS];
@@ -57,7 +45,6 @@ DWORD cl_ids[MAX_PLAYERS];
 DPID MulticastGrp[MAX_PLAYERS];
 DPID OtherGrp;
 BOOL OneOtherPlayer;
-DWORD NbSends,Overruns;
 
 struct
 {
@@ -72,7 +59,7 @@ DWORD	FILE_BLOCK_SIZE;
 char szRcvFile[BMAX_PATH];
 char* Buffer;
 char DPBuffer[DP_BUFSIZE];
-BOOL Gar,gTimeOut,gPrio,gAsync,nTimeOut,nPrio,nAsync;
+BOOL Gar,gPrio,gAsync,nTimeOut,nPrio,nAsync;
 BOOL bGarNeeded;
 DWORD dwTimeOut,dwPriority;
 int t1,t2;
@@ -383,18 +370,15 @@ void InitMulti(void)
 	if(lpDP==0) return;
 	if(!bConnected) return;
 
-	NbSends=Overruns=0;
 	nongar.dwSize=gar.dwSize=sizeof(DPCAPS);
 	lpDP->GetCaps(&nongar,0);
 	lpDP->GetCaps(&gar,DPGETCAPS_GUARANTEED);
 
-	Gar=gTimeOut=gPrio=gAsync=0;
+	Gar=gPrio=gAsync=0;
 	nTimeOut=nPrio=nAsync=0;
 
 	if(gar.dwFlags&(DPCAPS_GUARANTEEDSUPPORTED|DPCAPS_GUARANTEEDOPTIMIZED))
 		Gar=TRUE;
-	if(gar.dwFlags&DPCAPS_SENDTIMEOUTSUPPORTED)
-		gTimeOut=TRUE;
 	if(gar.dwFlags&DPCAPS_SENDPRIORITYSUPPORTED)
 		gPrio=TRUE;
 	if(gar.dwFlags&DPCAPS_ASYNCSUPPORTED)
@@ -1986,22 +1970,13 @@ void SendID(DPID idFrom,DPID idTo,LPVOID lpData,DWORD dwSize)
 
 	if(bGarNeeded)
 	{
-#ifndef DX3
 		if(Gar)
 			hr=lpDP->SendEx(idFrom,idTo,  gAsync? DPSEND_ASYNC|DPSEND_GUARANTEED|DPSEND_NOSENDCOMPLETEMSG:DPSEND_GUARANTEED,  lpData,  dwSize,   gPrio?dwPriority:0,     0,   0,   0);
 		else
 			hr=lpDP->SendEx(idFrom,idTo,  nAsync? DPSEND_ASYNC|DPSEND_NOSENDCOMPLETEMSG:0 ,  lpData,  dwSize,   nPrio?dwPriority:0,     0,   0,   0);
-#else
-		if(Gar)
-			hr=lpDP->Send(idFrom,idTo,  DPSEND_GUARANTEED,  lpData,  dwSize);
-		else
-			hr=lpDP->Send(idFrom,idTo,  0,  lpData,  dwSize);
-#endif
 	}
 	else
 	{
-		NbSends++;
-#ifndef DX3
 		DWORD messcount,octcount;
 		messcount=octcount=0;
 		hr=lpDP->GetMessageQueue(0,0,DPMESSAGEQUEUE_SEND,&messcount,&octcount);
@@ -2009,11 +1984,6 @@ void SendID(DPID idFrom,DPID idTo,LPVOID lpData,DWORD dwSize)
 			hr=lpDP->SendEx(idFrom,idTo,  nAsync? DPSEND_ASYNC|DPSEND_NOSENDCOMPLETEMSG:0 ,  lpData,  dwSize, nPrio?dwPriority:0,  nTimeOut?dwTimeOut:0,   0,   0);
 		else
 			OutFile("No send (saturation)");
-		if(messcount>AVERAGE_SENDMSG)
-			Overruns++;
-#else
-		hr=lpDP->Send(idFrom,idTo,  0, lpData,  dwSize);
-#endif
 	}
 
 	if((hr!=DP_OK)&&(hr!=DPERR_PENDING))
@@ -2024,35 +1994,7 @@ void SendID(DPID idFrom,DPID idTo,LPVOID lpData,DWORD dwSize)
 	}
 
 	//SAFE_DELETE_ARRAY(SendBuffer);
-	if(NbSends>=32)
-	{
-		CheckNST(NbSends,Overruns);
-		NbSends=Overruns=0;
-	}
 	return;
-}
-
-void CheckNST(DWORD snd,DWORD over)
-{
-	return;
-	/*
-	float overprop=float(2*float(over)/snd-1.0);
-	OutFileEx("Sends ",snd);
-	OutFileEx("Over ",over);
-	int add_value=int(overprop*NST_MAX_BIAS);
-	if(-add_value<=int(NetSendTime))
-	{
-		NetSendTime+=add_value;
-		OutFileEx2("NetSendTime=%ld apres un inc de %ld (%ld)",NetSendTime,add_value,int(overprop*100));
-	}
-	else
-		if(NetSendTime!=0)
-		{
-			NetSendTime=0;
-			OutFile("NetSendTime=0");
-		}
-	return;
-	*/
 }
 
 void Send(int SendNum,int Num,LPVOID lpData,DWORD dwSize)
@@ -2116,9 +2058,7 @@ void UpdateRemoteData(int Num)
 	Remote.Team=Bombers[Num].Team;
 	Remote.cl_id=cl_id;
 	lpDP->SetPlayerData(BCtrl[Num].dpid,&Remote,sizeof(struct RemotePlayerData),DPSET_GUARANTEED|DPSET_REMOTE);
-#ifndef DX3
 	SendLobbyScores(Num);
-#endif
 	return;
 }
 /*
@@ -2153,8 +2093,6 @@ int FlushReceiveQueue()
 				while((mc>0)&&(hr==DP_OK))
 				{
 					RM=ReceiveGameMessage(ct,-1);
-//					OutFileEx("Flushing ",mc);
-//					OutFileEx("		avec ",RM);
 					if(IsCriticalMessage(RM))
 						return RM;
 					hr=lpDP->GetMessageCount(BCtrl[ct].dpid,&mc);
@@ -2168,8 +2106,6 @@ int FlushReceiveQueue()
 		do
 		{
 			RM=ReceiveGameMessage(-1,-1);
-//			if((RM!=-1)&&(RM!=MSG_SYSDPLAY))
-//				OutFileEx("Flushing ",RM);
 		}
 		While((RM!=MSG_SYSDPLAY)&&(RM!=-1)&&!IsCriticalMessage(RM));
 	}
@@ -2205,7 +2141,6 @@ void ChatMessage(int From,int To,char* text,BOOL bEcho)
 		}
 	}
 
-#ifndef DX3
 	DPCHAT dpc;
 	dpc.dwSize=sizeof(DPCHAT);
 	dpc.dwFlags=0;
@@ -2235,9 +2170,6 @@ void ChatMessage(int From,int To,char* text,BOOL bEcho)
 			idFrom=BCtrl[From].dpid;
 			lpDP->SendChatMessage(idFrom,idTo,0,&dpc);
 		}
-#else
-		SendGameMessage(From,To,MSG_CHAT,(int)text,0,0,0);
-#endif
 	return;
 }
 

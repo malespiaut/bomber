@@ -1,9 +1,6 @@
 //#define _WIN32_WINNT 0x400
-#undef GOA
-//#define GOA
 
 #include "general.h"
-//#include <mapi.h>
 #include <shellapi.h>
 #include <commctrl.h>
 #include <ddraw.h>
@@ -25,7 +22,6 @@
 #include "crypte.h"
 #include "ia.h"
 #include "font.h"
-#include "wsdplay.h"
 
 #include "miniz.h"
 
@@ -84,7 +80,6 @@ int LastF1,LastF2,LastF3,LastF4;
 int LastF5,LastF6,LastF7,LastF8;
 
 DWORD LastGereStats;
-class WSDPlay* wsDP;
 
 int	Depth[MAX_VIDMODES],NumModes;
 HBITMAP hBmpLogo;
@@ -146,7 +141,6 @@ DWORD		F1GTC[4],F3GTC[4];
 
 int		LastXDir[2*MAX_PLAYERS],LastYDir[2*MAX_PLAYERS]; //For each set of keys. Bots come after
 
-int		MaxNameLength;
 int		XperScore,YperScore;
 BOOL	switchDemo,bDemoMode;
 DWORD	LastDemo;
@@ -177,7 +171,6 @@ DWORD	RefreshRate;
 
 //DPID grp;
 
-#ifdef DX7
 DWORD	Buffer_pagelock_cnt;
 DWORD	Sprites_pagelock_cnt;
 
@@ -190,47 +183,9 @@ LPDIRECTDRAWSURFACE7	lpDDSBack;
 LPDIRECTDRAWSURFACE7	lpDDSBuffer;
 LPDIRECTDRAWSURFACE7	lpDDSprites;
 LPDIRECTDRAWSURFACE7	lpDDSScore;
-#ifndef WSDP
 LPDIRECTPLAY4A			lpDP;
-#endif
 LPDIRECTPLAYLOBBY3A		lpDPL;
 
-#elif defined(DX5)
-DWORD	Buffer_pagelock_cnt;
-DWORD	Sprites_pagelock_cnt;
-
-LPDIRECTDRAWCOLORCONTROL lpDDCC;
-LPDIRECTINPUT2			lpDI;
-LPDIRECTINPUTDEVICE		lpDIDevice;
-LPDIRECTDRAW4	 		lpDD;
-LPDIRECTDRAWSURFACE4	lpDDSPrimary;
-LPDIRECTDRAWSURFACE4	lpDDSBack;
-LPDIRECTDRAWSURFACE4	lpDDSBuffer;
-LPDIRECTDRAWSURFACE4	lpDDSprites;
-LPDIRECTDRAWSURFACE4	lpDDSScore;
-#ifndef WSDP
-LPDIRECTPLAY4A			lpDP;
-#endif
-LPDIRECTPLAYLOBBY3A		lpDPL;
-
-#else
-
-LPDIRECTINPUT			lpDI;
-LPDIRECTINPUTDEVICE		lpDIDevice;
-
-LPDIRECTDRAW2	 		lpDD;
-LPDIRECTDRAWSURFACE		lpDDSPrimary;
-LPDIRECTDRAWSURFACE		lpDDSBack;
-LPDIRECTDRAWSURFACE		lpDDSBuffer;
-LPDIRECTDRAWSURFACE		lpDDSprites;
-LPDIRECTDRAWSURFACE		lpDDSScore;
-#ifndef WSDP
-LPDIRECTPLAY3A			lpDP;
-#endif
-#endif
-#ifdef WSDP
-#define lpDP wsDP
-#endif
 
 int		AffScoreX;
 BOOL	bScoreRedraw;
@@ -271,18 +226,16 @@ int	bUpdateCol[20];
 int	bUpdateRow[15];
 int	bUpdateCase[20][15];
 BOOL bLobby;
-DWORD NetSendTime,LastNSTBias;
+DWORD NetSendTime;
 DWORD cl_id;
 DWORD dwPlayingSession;
 
 BOOL LastCAO;
 BOOL bConsole;
 
-#ifndef DX3
 DWORD LastLobbyCheck;
 GUID PlayerGUID;
 BOOL bSendLobbyMessages;
-#endif
 
 int APIENTRY WinMain(HINSTANCE hInstance,
 					 HINSTANCE hPrevInstance,
@@ -376,7 +329,6 @@ int MainGame(void)
 	ResetGame();
 	UpdateAll();
 	szLastFirst[0]='\0';
-	MaxNameLength=0;
 
 	SetWindowText(hWndWin,szTitle);
 
@@ -505,29 +457,6 @@ void GereUpdateScreen()
 
 void GereMulti()
 {
-#ifdef WSDP
-	wsDP->Update();
-#endif
-	/*
-	if(bConnected)
-		if(TickCount()-LastNSTBias>NSTBIAS_TOUT)
-		{
-			LastNSTBias=TickCount();
-			DWORD dec_value=(DWORD)(NST_DEC_BIAS*(NSTBIAS_TOUT/1000.0));
-			if(dec_value<NetSendTime)
-			{
-				NetSendTime-=dec_value;
-				OutFileEx("NST dec a ",NetSendTime);
-			}
-			else
-				if(NetSendTime!=0)
-				{
-					NetSendTime=0;
-					OutFile("NST dec a zero");
-				}
-		}
-	*/
-
 	if(IsHost&&bConnected)
 		if(TickCount()-LastNPCheck>NPCHECK_TOUT)
 		{
@@ -557,13 +486,10 @@ void GereMulti()
 	if ((M==MSG_RESET)||bReset)
 		ResetAll();
 
-#ifndef DX3
 	GereLobby();
-#endif
 	return;
 }
 
-#ifndef DX3
 void GereLobby(void)
 {
 	if(lpDPL==NULL)
@@ -625,7 +551,6 @@ void SendLobbyScores(DWORD Num)
 	}
 	return;
 }
-#endif
 
 void GameLoop()
 {
@@ -1000,7 +925,6 @@ void GereDT(BOOL bJustCalc)
 		if(FCount>=FRAME_TIME)
 		{
 			TCount=TickCount()-TCount;
-			//OutFileEx("Fps : ",(int)(1000/(TCount/(float)FCount)));
 			OutFileEx2("Fps: %ld",(int)lrintf(1000/(TCount/(float)FCount)));
 			TCount=TickCount();
 			FCount=0;
@@ -1126,7 +1050,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	SetSysColors(NumSysColors,SysID,SysColors);
 	*/
 	SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
-	wsDP=new WSDPlay();
 
 	InitIA();
 	Temporize();
@@ -1271,7 +1194,6 @@ BOOL InitStartup(const char* lpCmdLine)
 			return FALSE;;
 
 	Temporize();
-#ifndef DX3
 	if(strstr(szCmdLine,"-REGISTER"))
 	{
 		CoCreateInstance(CLSID_DirectPlayLobby,NULL,CLSCTX_INPROC_SERVER,IID_IDirectPlayLobby3A,(void**)&lpDPL);
@@ -1298,7 +1220,6 @@ BOOL InitStartup(const char* lpCmdLine)
 			if(lpDPL)
 				int hr=lpDPL->UnregisterApplication(0,BOMBER_GUID);
 		}
-#endif
 
 	dwLastNumPlayers=2;
 	dwLastNetNumPlayers=1;
@@ -1815,7 +1736,6 @@ int InitDemoSession()
 return 1;
 }
 
-#ifndef DX3
 int InitLobbySession(DPLCONNECTION* conn)
 {
 	int hr,r,Me;
@@ -2034,7 +1954,6 @@ int InitLobbySession(DPLCONNECTION* conn)
 	bSendLobbyMessages=FALSE;
 	return 1;
 }
-#endif
 
 int InitGameSession(void)
 {
@@ -2060,7 +1979,6 @@ int InitGameSession(void)
 		txtMsg[i].Valide=0;
 	cl_id=rand();
 
-#ifndef DX3
 	DWORD dwCSSize=0;
 	char *connSettings;
 
@@ -2090,7 +2008,6 @@ int InitGameSession(void)
 		else
 			SAFE_RELEASE(lpDPL);
 	}
-#endif
 /*
 	FILE* FC=NULL;
 	if(strstr(szCmdLine,"-DEDTCP"))
@@ -2099,7 +2016,6 @@ int InitGameSession(void)
 	if(strstr(szCmdLine,"-DEDIPX"))
 		FC=fopen("dedicated.ipx","rb");
 */
-#ifndef GOA
 	if(strstr(szCmdLine,"-DEDTCP")||strstr(szCmdLine,"-DEDIPX"))
 	{
 		/*
@@ -2111,17 +2027,8 @@ int InitGameSession(void)
 
 		if(lpDP==NULL)
 		{
-#ifdef WSDP
-			wsDP=new WSDPlay();
-#else
-#ifndef DX3
 			CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER,
 							 IID_IDirectPlay4A, (LPVOID*)&lpDP);
-#else
-			CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
-							 IID_IDirectPlay3A, (LPVOID*)&lpDP);
-#endif
-#endif
 		}
 
 		if(lpDP==NULL)
@@ -2202,25 +2109,12 @@ int InitGameSession(void)
 			OutFile(LSZ_DED_DPPROTOOFF);
 		return 1;
 	}
-#endif
 
 	if(strstr(szCmdLine,"-DEMO")==0)
 	{
-#ifndef GOA
 		i=DialogBox(0,(LPCSTR)IDD_START,NULL,(DLGPROC)DlgProcStart);
 		if(i==-1)
 			return -1;
-#else
-		struct SETTINGS SAVSettings;
-		SAVSettings=Settings;
-		i=DialogBox(0,(LPCSTR)IDD_OPTIONS,NULL,(DLGPROC)DlgProcOptions);
-		if(i)
-		{
-			Settings=SAVSettings;
-			return -1;
-		}
-		i=1;
-#endif
 	}
 	else
 		i=2; //Mode démo
@@ -2296,14 +2190,6 @@ void EnableConsole(void)
 	sprintf(Buff,LSZ_DED_TITLE,szSessionName);
 	SetWindowText(hWndCon,Buff);
 	bConsole=TRUE;
-	/*
-	AllocConsole();
-	Sleep(100);
-	SetConsoleCtrlHandler(CtrlHandler,TRUE);
-	Sleep(100);
-	sprintf(Buff,LSZ_DED_TITLE,szSessionName);
-	SetConsoleTitle(Buff);
-	*/
 	return;
 }
 
@@ -2311,24 +2197,9 @@ void DisableConsole(void)
 {
 	if(!bConsole)
 		return;
-	/*
-	SetConsoleCtrlHandler(CtrlHandler,FALSE);
-	FreeConsole();
-	*/
 	DestroyWindow(hWndCon);
 	bConsole=FALSE;
 	return;
-}
-
-BOOL WINAPI CtrlHandler(DWORD mode)
-{
-	bQuit=TRUE;
-	PostQuitMessage(0);
-	OutFile(LSZ_DED_STOPPING);
-	CleanUp(0);
-	FinalShutdown();
-	exit(EXIT_SUCCESS);
-	return 0;
 }
 
 void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
@@ -2440,13 +2311,8 @@ void InitDInput(void)
 {
 	if(Settings.USEDINPUT)
 	{
-#ifndef DX3
 		CoCreateInstance(CLSID_DirectInput,
 			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput2, (void**)&lpDI);
-#else
-		CoCreateInstance(CLSID_DirectInput,
-			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput, (void**)&lpDI);
-#endif
 		if(lpDI==0) ErrorMsg(LSZ_DI_FAILED,LSZ_DI_INIT);
 
 		if(lpDI->Initialize(hInst,DIRECTINPUT_VERSION)!=DI_OK) 
@@ -2478,7 +2344,6 @@ BOOL CALLBACK DIEnumDeviceObjectsProc(
 */
 BOOL TestColorControl()
 {
-#ifndef DX3
 	int hr;
 	DDCAPS HALCaps,HELCaps;
 	HALCaps.dwSize=HELCaps.dwSize=sizeof(DDCAPS);
@@ -2492,9 +2357,6 @@ BOOL TestColorControl()
 	else
 		return FALSE;
 	return FALSE;
-#else
-	return FALSE;
-#endif
 }
 
 void GetDisplayModes(void)
@@ -2502,13 +2364,8 @@ void GetDisplayModes(void)
 	int hr;
 
 	CreateDDObject();
-#ifndef DX3
 	DDSURFACEDESC2 ddsded;
 	ddsded.dwSize=sizeof(DDSURFACEDESC2);
-#else
-	DDSURFACEDESC ddsded;
-	ddsded.dwSize=sizeof(DDSURFACEDESC);
-#endif
 	ddsded.dwFlags=DDSD_WIDTH|DDSD_HEIGHT;
 	ddsded.dwWidth=640;
 	ddsded.dwHeight=480;
@@ -2539,13 +2396,8 @@ void SetDefaultModes(void)
 	return;
 }
 
-#ifndef DX3
 HRESULT WINAPI EnumsModesCallback(LPDDSURFACEDESC2 lpDDSurfaceDesc,
 								  LPVOID lpContext)
-#else
-HRESULT WINAPI EnumsModesCallback(LPDDSURFACEDESC lpDDSurfaceDesc,
-								  LPVOID lpContext)
-#endif
 {
 	if(NumModes<MAX_VIDMODES)
 	{
@@ -2570,16 +2422,8 @@ void CreateDDObject()
 {
 	if(lpDD!=0)
 		return;
-#ifdef DX7
 	CoCreateInstance(CLSID_DirectDraw,
 		NULL, CLSCTX_INPROC_SERVER, IID_IDirectDraw7, (void**)&lpDD);
-#elif defined DX5
-	CoCreateInstance(CLSID_DirectDraw,
-		NULL, CLSCTX_INPROC_SERVER, IID_IDirectDraw4, (void**)&lpDD);
-#else
-	CoCreateInstance(CLSID_DirectDraw,
-		NULL, CLSCTX_INPROC_SERVER, IID_IDirectDraw2, (void**)&lpDD);
-#endif
 	if(lpDD==0) ErrorMsg(LSZ_DD_FAILED,LSZ_DD_INIT);
 
 	if(strstr(szCmdLine,"-HEL"))
@@ -2601,13 +2445,8 @@ void CreateDDObject()
 
 void InitDDraw()
 {
-#ifndef DX3
 	DDSURFACEDESC2	ddsd;
 	DDSCAPS2		ddscaps;
-#else
-	DDSURFACEDESC	ddsd;
-	DDSCAPS			ddscaps;
-#endif
 	int hr;
 
 	CreateDDObject();
@@ -2752,7 +2591,6 @@ void InitDDraw()
 	}
 	DDSetColorKey(lpDDSBack,RGB(255,0,255));
 
-#ifndef DX3
 	lpDDSprites->PageLock(0);
 	lpDDSBuffer->PageLock(0);
 	Buffer_pagelock_cnt=Sprites_pagelock_cnt=1;
@@ -2774,7 +2612,6 @@ void InitDDraw()
 		else
 			OutFile(LSZ_DD_NOCC);
 	}
-#endif
 
 	AllocScoreSurface();
 	memset(&ddsd,0,sizeof(ddsd));
@@ -2813,7 +2650,6 @@ void AllocScoreSurface(void)
 		return;
 	int ml=GetMaxNameLength();
 
-	MaxNameLength=ml;
 	ml=ml>12?ml:12;
 	if(lpDDSScore!=0)
 		lpDDSScore->Release();
@@ -2821,11 +2657,7 @@ void AllocScoreSurface(void)
 
 	XperScore=X_PER_SCORE;
 	YperScore=Y_PER_SCORE;
-#ifndef DX3
 	DDSURFACEDESC2 ddsd;
-#else
-	DDSURFACEDESC ddsd;
-#endif
 	HDC hdcb;
 	TEXTMETRIC tm;
 	if(DD_OK==lpDDSBack->GetDC(&hdcb))
@@ -3405,7 +3237,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		if ((0!=HIWORD(wParam))||(WA_INACTIVE==LOWORD(wParam)))
 		{
 			//OutFile("WA_INACTIVATE");
-#ifndef DX3
 			if(lpDDSBuffer&&Buffer_pagelock_cnt)
 			{
 				lpDDSBuffer->PageUnlock(0);
@@ -3416,7 +3247,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 				lpDDSprites->PageUnlock(0);
 				Sprites_pagelock_cnt--;
 			}
-#endif
 			if(!Settings.DBGMODE)
 				SetPause();
 			bCheckRestore=0;
@@ -3460,7 +3290,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		if(bCheckRestore)
 			TryRestoreAll();
 
-#ifndef DX3
 		if(lpDDSBuffer&&(Buffer_pagelock_cnt==0))
 		{
 			lpDDSBuffer->PageLock(0);
@@ -3471,7 +3300,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			lpDDSprites->PageLock(0);
 			Sprites_pagelock_cnt++;
 		}
-#endif
 		break;
 
 
@@ -3509,7 +3337,6 @@ if(lpDDSPrimary!=0)
 	{
 		bCheckRestore=TRUE;
 		int hr;
-#ifndef DX3
 		hr=lpDD->RestoreAllSurfaces();
 		if(hr!=DD_OK)
 			if(Settings.DBGMODE)
@@ -3519,18 +3346,6 @@ if(lpDDSPrimary!=0)
 			}
 			else
 				return;
-#else
-		if(lpDDSBack!=0)
-			hr=lpDDSBack->Restore();
-		if(lpDDSPrimary!=0)
-			hr+=lpDDSPrimary->Restore();
-		if(lpDDSBuffer!=0)
-			hr+=lpDDSBuffer->Restore();
-		if(lpDDSScore!=0)
-			hr+=lpDDSScore->Restore();
-		if(lpDDSprites!=0)
-			hr+=lpDDSprites->Restore();
-#endif
 
 		if((hr!=DD_OK)&&(hr!=DDERR_IMPLICITLYCREATED))
 			if(Settings.DBGMODE)
@@ -3562,7 +3377,6 @@ void TryRestoreAll()
 
 	if(bDedicated)
 		return;
-#ifndef DX3
 	if(lpDD!=0)
 	{
 		HRESULT hr=lpDD->TestCooperativeLevel();
@@ -3588,7 +3402,6 @@ void TryRestoreAll()
 		return;
 	}
 	return;
-#endif
 	RestoreSurfaces();
 	return;
 }
@@ -3660,10 +3473,6 @@ void CleanUp(BOOL shwScores)
 if(shwScores)
 {
 	ShowScores();
-
-//  MAIL !!!!!!!!!!!!!
-/*	if(strstr(szCmdLine,"-MAIL")!=0)
-		SendMail();*/
 }
 	for(i=0;i<MAX_SCORES;i++)
 		memset(&Score[i],0,sizeof(struct BomberScore));
@@ -3698,21 +3507,17 @@ void FinDInput(void)
 
 void FinDDraw(void)
 {
-#ifndef DX3
 	if(lpDDSBuffer!=NULL)
 		lpDDSBuffer->PageUnlock(0);
 	if(lpDDSprites!=NULL)
 		lpDDSprites->PageUnlock(0);
-#endif
 	SAFE_RELEASE(lpDDSBuffer)
 	SAFE_RELEASE(lpDDSprites)
 	SAFE_RELEASE(lpDDSBack)
 	SAFE_RELEASE(lpDDSScore)
 	SAFE_RELEASE(lpDDSPrimary)
 
-#ifndef DX3
 	SAFE_RELEASE(lpDDCC)
-#endif
 
 	ReleaseDDObject();
 
@@ -3725,25 +3530,18 @@ void FinalShutdown(void)
 {
 //	SetSysColors(NumSysColors,SysID,oldSysColors);
 //	CleanUp(0);
-#ifndef DX3
 	SAFE_RELEASE(lpDPL);
-#endif
 	UninitIA();
 	OutFileEx2(LSZ_RUNFOR,TickCount()-StartTime);
 	OutFileLF();
 	EndOutFile();
 	CoUninitialize();
-//	delete wsDP;
 	return;
 }
 
 void ClearSurface(const void* vpdds,DWORD color)
 {
-#ifndef DX3
 	LPDIRECTDRAWSURFACE4 pdds=(LPDIRECTDRAWSURFACE4)vpdds;
-#else
-	LPDIRECTDRAWSURFACE2 pdds=(LPDIRECTDRAWSURFACE2)vpdds;
-#endif
 	if(pdds==NULL)
 		return;
 	DDBLTFX ddbltfx;
@@ -5555,24 +5353,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		SetWindowText(GetDlgItem(hDlg,IDC_TEVERY),_ltoa(pSettings->TEVERY,Buff,10));
 		PostMessage(GetDlgItem(hDlg,IDC_TEVERY),EM_SETLIMITTEXT,5,0);
 		EnableWindow(GetDlgItem(hDlg,IDC_TEVERY),pSettings->ENUMEVERY);
-#ifdef GOA
-		EnableWindow(GetDlgItem(hDlg,IDC_DPPROTO),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_MIGRATEHOST),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDB_GAMEOPT),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDB_MAPSELECT),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_MAPDELAY),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_ALLOWSPECTATORS),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_TELSVR),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_TELSVR),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDB_CFGMGR),FALSE);
-		SetWindowText(GetDlgItem(hDlg,IDOK),"GOA!");
-#ifdef LANG_FR
-		SetWindowText(GetDlgItem(hDlg,IDCANCEL),"Quitter");
-#else
-		SetWindowText(GetDlgItem(hDlg,IDCANCEL),"Quit");
-#endif
-#endif
 		SetWindowText(GetDlgItem(hDlg,IDC_MAPDELAY),_ltoa(pSettings->MAPDELAY,Buff,10));
 		PostMessage(GetDlgItem(hDlg,IDC_MAPDELAY),EM_SETLIMITTEXT,2,0);
 		SetFocus(hDlg);
@@ -5719,9 +5499,6 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		TmpGO=Settings.GO;
 		TmpC=Settings.C;
 		TmpTM=Settings.TM;
-#ifdef GOA
-		SettingsL.USEDPPROTO=TRUE;
-#endif
 		SetOptionsDialog(hDlg,&SettingsL);
 		return(FALSE);
 		break;
@@ -5921,13 +5698,8 @@ BOOL CALLBACK DlgProcControls(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_INITDIALOG:
 		TmpC1=TmpC;
-#ifndef DX3
 		CoCreateInstance(CLSID_DirectInput,
 			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput2, (void**)&lpDI);
-#else
-		CoCreateInstance(CLSID_DirectInput,
-			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput, (void**)&lpDI);
-#endif
 		if(lpDI==0) return TRUE;
 
 		if(lpDI->Initialize(GetModuleHandle(0),DIRECTINPUT_VERSION)!=DI_OK)
@@ -6493,10 +6265,6 @@ BOOL FAR PASCAL DirectPlayEnumConnectionsCallback(
    HWND     hWnd = (HWND) lpContext;
    LRESULT	iIndex;
    BYTE*   lpConnectionBuffer;
-#ifdef GOA
-   if(!IsEqualGUID(*lpguidSP,DPSPGUID_TCPIP))
-	   return TRUE;
-#endif
    iIndex = SendDlgItemMessage(hWnd, IDC_SPCOMBO, LB_ADDSTRING, 0, 
 	   (LPARAM) lpName->lpszShortNameA);
    if (iIndex==CB_ERR)
@@ -6549,17 +6317,8 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		}
 		if(lpDP==NULL)
 		{
-#ifdef WSDP
-			wsDP=new WSDPlay();
-#else
-#ifndef DX3
 		CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
 						 IID_IDirectPlay4A, (LPVOID*)&lpDP);
-#else
-		CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
-						 IID_IDirectPlay3A, (LPVOID*)&lpDP);
-#endif
-#endif
 		}
 
 		if(lpDP==NULL)
@@ -6579,11 +6338,7 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 */
 		lpDP->EnumConnections(&BOMBER_GUID,DirectPlayEnumConnectionsCallback, hDlg, DPCONNECTION_DIRECTPLAY);
 		SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_SETCURSEL,0,0);
-#ifdef GOA
-		SendMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
-#else
 		SetFocus(hDlg);
-#endif
 		return FALSE;
 		break;
 
@@ -8348,11 +8103,7 @@ void LoadSkin(const char* szSkin)
 
 void LoadSprites(void)
 {
-#ifndef DX3
 		DDSURFACEDESC2 ddsd;
-#else
-		DDSURFACEDESC ddsd;
-#endif
 
 	if(lpDDSprites==0) 
 		return;
@@ -8849,64 +8600,6 @@ Fail1:
 		remove(szScoreFile);
 	return;
 }
-void SendMail(void)
-{
-//	MAIL !!!!!!!!!!!!
-	/*
-	LPMAPISENDMAIL lpfnMAPISendMail = NULL;
-	HINSTANCE hMAPIDLL=0;
-	MapiMessage	MAPIMsg;
-	MapiRecipDesc Orig,Sto[2];
-
-	memset(&MAPIMsg,0,sizeof(MapiMessage));
-	memset(&Orig,0,sizeof(MapiRecipDesc));
-	memset(&Sto,0,sizeof(MapiRecipDesc));
-
-	MAPIMsg.flFlags=MAPI_RECEIPT_REQUESTED;
-	MAPIMsg.lpOriginator=&Orig;
-	MAPIMsg.nRecipCount=2;
-	MAPIMsg.lpRecips=Sto;
-
-	Orig.ulRecipClass=MAPI_ORIG;
-	Orig.lpszName="Sender";
-
-	Sto[0].ulRecipClass=MAPI_TO;
-	Sto[0].lpszAddress="SMTP:petitgrf@esiee.fr";
-	Sto[0].lpszName="petitgrf@esiee.fr";
-
-	Sto[1].ulRecipClass=MAPI_TO;
-	Sto[1].lpszAddress="SMTP:fabienpg@club-internet.fr";
-	Sto[1].lpszName="fabienpg@club-internet.fr";
-
-	MAPIMsg.lpszSubject="Scores Bomber";
-	MAPIMsg.lpszNoteText=new char[BMAX_PATH];
-	memset(MAPIMsg.lpszNoteText,0,BMAX_PATH);
-
-	for(i=0;i<MAX_SCORES;i++)
-	{
-		if(Score[i].bSet)
-		{
-			sprintf(Buff,"%s\n%ld\n%ld\n",Score[i].Nom,Score[i].Frag,Score[i].AK);
-			strcat(MAPIMsg.lpszNoteText,Buff);
-		}
-	}
-
-	hMAPIDLL=LoadLibrary("MAPI32.DLL");
-	if(hMAPIDLL==0) 
-		ErrorMsg("MAPI n'est pas correctement installé","SendMail");
-
-	lpfnMAPISendMail=(LPMAPISENDMAIL)GetProcAddress(hMAPIDLL,"MAPISendMail");
-
-	if(lpfnMAPISendMail!=0)
-		i=lpfnMAPISendMail(0,0,&MAPIMsg,MAPI_LOGON_UI|MAPI_NEW_SESSION,0);
-
-	FreeLibrary(hMAPIDLL);
-	SAFE_DELETE_ARRAY(MAPIMsg.lpszNoteText)
-	if(i!=SUCCESS_SUCCESS)
-		OutFile("Erreur lors de l'envoi des Scores");
-*/
-	return;
-}
 
 void SetDefaultGameOptions(struct GameOptions* GO)
 {
@@ -8976,7 +8669,6 @@ BYTE	StartPos[]={
 	return;
 }
 
-#ifndef DX3
 void SetDefaultOptions(struct SETTINGS* pSettings)
 {
 	memset(pSettings,0,sizeof(struct SETTINGS));
@@ -9029,64 +8721,9 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	SetDefaultTextMessages(&pSettings->TM);
 	return;
 }
-#else
-void SetDefaultOptions(struct SETTINGS* pSettings)
-{
-	memset(pSettings,0,sizeof(struct SETTINGS));
-	pSettings->DBGMODE=FALSE;
-	pSettings->USEDPPROTO=FALSE;
-	pSettings->USEDINPUT=FALSE;
-	pSettings->USEFLIP=FALSE;
-	pSettings->USETBUFFER=FALSE;
-	pSettings->DEBUG=FALSE;
-	pSettings->DUPSBUFF=TRUE;
-	pSettings->SPRVIDEO=TRUE;
-	pSettings->ASYNCENUM=FALSE;
-	pSettings->ENUMEVERY=TRUE;
-	pSettings->Depth=16;
-	pSettings->TEVERY=1000;
-	pSettings->NET_TOUT=2;
-	pSettings->ENABLESON=FALSE;
-	pSettings->HISOUND=FALSE;
-	pSettings->VSYNC=FALSE;
-	pSettings->TELSVR=TRUE;
-	pSettings->TELCLNT=TRUE;
-	pSettings->LOADSKIN=TRUE;
-	pSettings->SHOWPING=FALSE;
-	pSettings->MAPDELAY=0;
-	pSettings->FILE_BLOCK_SIZE=256;
-	pSettings->ALLOWSPECTATORS=TRUE;
-	pSettings->MIGRATEHOST=FALSE;
-	pSettings->Brightness=750;
-	pSettings->Contrast=10000;
-	pSettings->Volume=9300;
-	pSettings->IsIA[0]=FALSE;
-	pSettings->IsIA[1]=FALSE;
-	pSettings->IsIA[2]=FALSE;
-	pSettings->IsIA[3]=FALSE;
-	pSettings->SAVESCORES=TRUE;
-	pSettings->BOMBTCOLOR=TRUE;
-	pSettings->PLAYERTCOLOR=FALSE;
-	pSettings->DEDICATED=ST_NORMAL;
-	strcpy(pSettings->szConfigName,LSZ_DEFAULT);
-	pSettings->szSelMap[0]='\0';
-	pSettings->szSelSkin[0]='\0';
-
-	strcpy(pSettings->Nom[0],LSZ_NAME1);
-	strcpy(pSettings->Nom[1],LSZ_NAME2);
-	strcpy(pSettings->Nom[2],LSZ_NAME3);
-	strcpy(pSettings->Nom[3],LSZ_NAME4);
-	//strcpy(pSettings->NickName,"Surnom");
-	SetDefaultGameOptions(&pSettings->GO);
-	SetDefaultControls(&pSettings->C);
-	SetDefaultTextMessages(&pSettings->TM);
-	return;
-}
-#endif
 
 void SetDefaultControls(struct Controls* pC)
 {
-#ifndef GOA
 BYTE	Def_Key_UP[4]={'E',VK_NUMPAD8,'I',VK_UP};
 BYTE	Def_Key_DOWN[4]={'D',VK_NUMPAD5,'K',VK_DOWN};
 BYTE	Def_Key_LEFT[4]={'S',VK_NUMPAD4,'J',VK_LEFT};
@@ -9102,23 +8739,6 @@ BYTE	Def_DIKey_RIGHT[4]={DIK_F,DIK_NUMPAD6,DIK_L,DIK_RIGHT};
 BYTE	Def_DIKey_FIRE1[4]={DIK_LCONTROL,DIK_NUMPAD0,DIK_SPACE,DIK_END};
 BYTE	Def_DIKey_FIRE2[4]={DIK_LSHIFT,DIK_NUMPAD7,DIK_B,DIK_DELETE};
 BYTE	Def_DIKey_FIRE3[4]={DIK_LMENU,DIK_ADD,DIK_N,DIK_HOME};
-#else
-BYTE	Def_Key_UP[4]={VK_UP,VK_NUMPAD8,'I','E'};
-BYTE	Def_Key_DOWN[4]={VK_DOWN,VK_NUMPAD5,'K','D'};
-BYTE	Def_Key_LEFT[4]={VK_LEFT,VK_NUMPAD4,'J','S'};
-BYTE	Def_Key_RIGHT[4]={VK_RIGHT,VK_NUMPAD6,'L','F'};
-BYTE	Def_Key_FIRE1[4]={VK_CONTROL,VK_NUMPAD0,VK_SPACE,VK_END};
-BYTE	Def_Key_FIRE2[4]={VK_SHIFT,VK_NUMPAD7,'B',VK_DELETE};
-BYTE	Def_Key_FIRE3[4]={VK_MENU,VK_ADD,'N',VK_HOME};
-
-BYTE	Def_DIKey_UP[4]={DIK_UP,DIK_NUMPAD8,DIK_I,DIK_E};
-BYTE	Def_DIKey_DOWN[4]={DIK_DOWN,DIK_NUMPAD5,DIK_K,DIK_D};
-BYTE	Def_DIKey_LEFT[4]={DIK_LEFT,DIK_NUMPAD4,DIK_J,DIK_S};
-BYTE	Def_DIKey_RIGHT[4]={DIK_RIGHT,DIK_NUMPAD6,DIK_L,DIK_F};
-BYTE	Def_DIKey_FIRE1[4]={DIK_LCONTROL,DIK_NUMPAD0,DIK_SPACE,DIK_END};
-BYTE	Def_DIKey_FIRE2[4]={DIK_LSHIFT,DIK_NUMPAD7,DIK_B,DIK_DELETE};
-BYTE	Def_DIKey_FIRE3[4]={DIK_LMENU,DIK_ADD,DIK_N,DIK_HOME};
-#endif
 
 	memcpy(pC->Key_UP,Def_Key_UP,4);
 	memcpy(pC->Key_DOWN,Def_Key_DOWN,4);
@@ -9156,19 +8776,11 @@ BOOL CheckOSAndDX(void)
 		else
 			OutFile(LSZ_UNKNOWN_WIN);
 
-#ifndef DX3
 	if(DXv<0x600)
 		if(MessageBox(0,LSZ_DX6ORH,LSZ_ATTENTION,MB_YESNO)==IDYES)
 			return TRUE;
 		else
 			return FALSE;
-#else
-	if(DXv<0x300)
-		if(MessageBox(0,LSZ_DX3ORH,LSZ_ATTENTION,MB_YESNO)==IDYES)
-			return TRUE;
-		else
-			return FALSE;
-#endif
 
 	return TRUE;
 }

@@ -1,12 +1,9 @@
 #ifndef _BOMBER_H_
 #define _BOMBER_H_
-#define MAKE_VER(o1,o2,o3,o4) ((DWORD)(((o1&255)<<24)|((o2&255)<<16)|((o3&255)<<8)|(o4&255)))
 
-#ifndef DX3
 int InitLobbySession(DPLCONNECTION*);
 void GereLobby(void);
 void SendLobbyScores(DWORD);
-#endif
 DWORD FileCRC(FILE*);
 DWORD MemoryCRC(BYTE*,DWORD);
 void ConsoleExecute(const char*);
@@ -59,7 +56,6 @@ void AddMessage(const char*,DWORD,DWORD);
 void GereTextMessages(void);
 void GereAffScore(void);
 void MsgBoxScores(void);
-void SendMail(void);
 void SetDefaultOptions(struct SETTINGS*);
 void SetDefaultControls(struct Controls*);
 void SetDefaultGameOptions(struct GameOptions*);
@@ -68,7 +64,6 @@ void InitDDraw(void);
 void InitDInput(void);
 void InitDSound(void);
 BOOL CheckOSAndDX(void);
-BOOL LoadRegistry(void);
 int InitGameSession(void);
 int InitDemoSession(void);
 int InitLocalSession(void);
@@ -83,10 +78,8 @@ int InitMulticastSession(void);
 int InitDedicatedSession(void);
 void InitFileSystem(void);
 BOOL TestColorControl(void);
-void SaveSettings(const struct SETTINGS*);
 void SaveConfigFile(const char*,const struct SETTINGS*);
 BOOL LoadConfigFile(const char*,struct SETTINGS*);
-BOOL LoadCurConfigFile(struct SETTINGS*);
 BOOL CreateNewConfigFile(const char*);
 int GetTypeSol(int,int);
 void SendDir(int,const char*);
@@ -143,7 +136,6 @@ void RestoreSurfaces(void);
 void SetDefaultModes(void);
 void CreateDDObject(void);
 void ReleaseDDObject(void);
-int Equipe(int);
 int RemainingTeams(void);
 int GetNbEntities(void);
 void AfficheTeams(HWND,BYTE,BYTE,BYTE);
@@ -209,7 +201,6 @@ const int SLEEP_TIME=50;
 
 const int	HIT_DIST=24;
 const int	SDDEATH_PITCH=25;
-const int	SDDEATH_SWITCH=500;
 
 const int X_PER_SCORE=96;
 const int Y_PER_SCORE=64;
@@ -217,8 +208,6 @@ const int Y_PER_SCORE=64;
 const int CTRL_KB=1;
 const int CTRL_NET=2;
 const int MAX_DIST=10000;
-
-const int CST_SND=5;
 
 const int BN_BLAST=3;
 const int BN_SIMUL=4;
@@ -235,7 +224,6 @@ const int BN_MINE=15;
 const int BN_REVERSE=16;
 
 const int STATS_TOUT=1500;
-const int NSTBIAS_TOUT=500;
 const int LOBBY_TOUT=0;
 const int NPCHECK_TOUT=5000;
 const int DEMO_TOUT=60000;
@@ -272,9 +260,6 @@ const int BB_MINE=16;
 const int BB_MINESPR=13;
 
 const int BB_RIG=32;
-
-const int B_REALX=24;
-const int B_REALY=28;
 
 const int B_DISABLED=0;
 const int B_PLAYING=1;
