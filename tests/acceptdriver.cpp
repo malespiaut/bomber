@@ -8,6 +8,7 @@
 #include "check.h"
 #include "acceptdriver.h"
 #include <dinput.h>
+#include <charconv>
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
@@ -130,6 +131,7 @@ static void SetRules(const struct Match& M)
 	GO.NBMINE=M.NbMines;
 	GO.SDDEATH_TOUT=M.SuddenDeathMs;
 	GO.CANREV=M.NormalFuseEndsReversed;
+	GO.BOTLEVEL=M.BotLevel.value_or(GO.BOTLEVEL);
 	GO.TEAMPLAY=!M.Teams.empty();
 	const struct GameOptions Asked=GO;
 	LimitGameOptions(&GO);
@@ -173,6 +175,8 @@ void StartMatch(const struct Match& M)
 		InitBomber(p);
 		Bombers[p].Etat=B_PLAYING;
 		BCtrl[p].Control=CTRL_KB;
+		if(M.BotLevel)
+			Bombers[p].CmdCtrl=p+4; //After the keys of the four players
 	}
 	for(const auto& [Num,T]: M.Teams)
 		GetBomber(Num).Team=TeamNumber(T);
@@ -252,4 +256,86 @@ std::vector<std::string> LookAt(Cell C)
 				Things.push_back(BLAST);
 	}
 	return Things;
+}
+
+//The shortest text that gives the same float again
+static std::string ExactText(float Value)
+{
+	char Text[32];
+	return std::string(Text,std::to_chars(Text,Text+sizeof(Text),Value).ptr);
+}
+
+static std::string DescribeLook(const struct Bomber& B)
+{
+	const char* const DIRECTIONS[]={"?","left","right","up","down"};
+	if(B.Sens==B_MORT)
+		return "dead";
+	return DIRECTIONS[B.Sens]+std::string(" ")+std::to_string(B.Sprite);
+}
+
+static std::string DescribeKit(const struct Bomber& B)
+{
+	std::string Kit="bombs "+std::to_string(B.NbBomb)+"/"+std::to_string(B.SimulBomb);
+	Kit+=" reach "+std::to_string(B.Blast)+" mines "+std::to_string(B.NbMine);
+	Kit+=B.BType==BB_LNG?" long":B.BType==BB_CRT?" short":"";
+	Kit+=B.RetOpt?" remote":"";
+	Kit+=B.RigOpt?" fake":"";
+	Kit+=B.Reverse==-1?" reversed":"";
+	return Kit;
+}
+
+static void AddThing(std::string* pText,const std::string& Thing)
+{
+	*pText+=(pText->empty()?"":", ")+Thing;
+}
+
+//The bonus under a crate is told too
+static std::string DescribeBloc(const struct Bloc& B)
+{
+	std::string Text=B.Type==MUR?"wall":B.Type==CAISSE?"crate":"";
+	for(int b=0;b<NB_BONUSES;b++)
+		if(B.TypeBonus==BONUS_TYPES[b])
+			AddThing(&Text,BONUSES[b]);
+	return Text;
+}
+
+static std::string CellName(int X,int Y)
+{
+	return "cell "+std::to_string(X+1)+","+std::to_string(Y+1);
+}
+
+std::map<std::string,std::string> DescribeAll(void)
+{
+	std::map<std::string,std::string> All;
+	All["round"]=std::to_string(GetRound());
+	All["red points"]=std::to_string(GetTeamPoints(Team::Red));
+	All["blue points"]=std::to_string(GetTeamPoints(Team::Blue));
+
+	for(int x=0;x<COLUMNS;x++)
+		for(int y=0;y<ROWS;y++)
+			All[CellName(x,y)]=DescribeBloc(Blocs[x][y]);
+
+	for(int p=0;p<NumPlayers;p++)
+	{
+		const std::string Num=std::to_string(p+1);
+		const struct Player P=GetPlayer(p+1);
+		All["p"+Num+" x"]=ExactText(Bombers[p].X);
+		All["p"+Num+" y"]=ExactText(Bombers[p].Y);
+		All["p"+Num+" look"]=DescribeLook(Bombers[p]);
+		All["p"+Num+" kit"]=DescribeKit(Bombers[p]);
+		All["p"+Num+" score"]=std::to_string(P.Points)+" points, "+std::to_string(P.Kills)+" kills, "+std::to_string(P.Suicides)+" suicides";
+
+		for(const struct Bomb& B: Bombs[p])
+			if(B.Etat==B_PLAYING)
+				AddThing(&All[CellName(B.X,B.Y)],"bomb p"+Num+" "+std::to_string(B.NSpr)+" reach "+std::to_string(B.Blast));
+		for(const struct Blast& B: Blasts[p])
+			if(B.Etat==B_PLAYING)
+				AddThing(&All[CellName(B.X,B.Y)],(B.Type==CAISSE?"burning p":"blast p")+Num);
+	}
+
+	for(int x=0;x<COLUMNS;x++)
+		for(int y=0;y<ROWS;y++)
+			if(All[CellName(x,y)].empty())
+				All[CellName(x,y)]="floor";
+	return All;
 }

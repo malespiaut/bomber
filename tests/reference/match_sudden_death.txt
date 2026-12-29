@@ -1,0 +1,6579 @@
+@0
+blue points=0
+cell 1,1=floor
+cell 1,10=crate, reversed keys
+cell 1,11=crate
+cell 1,12=floor
+cell 1,13=floor
+cell 1,14=floor
+cell 1,15=floor
+cell 1,2=floor
+cell 1,3=floor
+cell 1,4=floor
+cell 1,5=floor
+cell 1,6=crate
+cell 1,7=floor
+cell 1,8=crate, fake bombs
+cell 1,9=crate
+cell 10,1=crate, longest blast
+cell 10,10=wall
+cell 10,11=crate, one more bomb
+cell 10,12=wall
+cell 10,13=crate, blow up all bombs
+cell 10,14=wall
+cell 10,15=floor
+cell 10,2=wall
+cell 10,3=crate, one more bomb
+cell 10,4=wall
+cell 10,5=crate
+cell 10,6=wall
+cell 10,7=crate
+cell 10,8=wall
+cell 10,9=floor
+cell 11,1=crate, normal fuse
+cell 11,10=wall
+cell 11,11=crate, remote bombs
+cell 11,12=wall
+cell 11,13=floor
+cell 11,14=wall
+cell 11,15=floor
+cell 11,2=wall
+cell 11,3=crate, longer blast
+cell 11,4=wall
+cell 11,5=floor
+cell 11,6=wall
+cell 11,7=floor
+cell 11,8=wall
+cell 11,9=floor
+cell 12,1=crate
+cell 12,10=crate, fake bombs
+cell 12,11=floor
+cell 12,12=floor
+cell 12,13=floor
+cell 12,14=crate, longer blast
+cell 12,15=crate
+cell 12,2=floor
+cell 12,3=floor
+cell 12,4=crate, blow up all bombs
+cell 12,5=floor
+cell 12,6=floor
+cell 12,7=floor
+cell 12,8=crate, long fuse
+cell 12,9=crate, short fuse
+cell 13,1=floor
+cell 13,10=wall
+cell 13,11=floor
+cell 13,12=wall
+cell 13,13=crate, one more bomb
+cell 13,14=wall
+cell 13,15=crate
+cell 13,2=wall
+cell 13,3=floor
+cell 13,4=wall
+cell 13,5=crate, reversed keys
+cell 13,6=wall
+cell 13,7=crate, long fuse
+cell 13,8=wall
+cell 13,9=floor
+cell 14,1=crate
+cell 14,10=floor
+cell 14,11=crate
+cell 14,12=floor
+cell 14,13=crate, longest blast
+cell 14,14=floor
+cell 14,15=floor
+cell 14,2=floor
+cell 14,3=crate, longer blast
+cell 14,4=floor
+cell 14,5=crate
+cell 14,6=crate
+cell 14,7=floor
+cell 14,8=floor
+cell 14,9=floor
+cell 15,1=floor
+cell 15,10=wall
+cell 15,11=crate, long fuse
+cell 15,12=wall
+cell 15,13=floor
+cell 15,14=wall
+cell 15,15=floor
+cell 15,2=wall
+cell 15,3=crate, longer blast
+cell 15,4=wall
+cell 15,5=crate
+cell 15,6=wall
+cell 15,7=crate, normal fuse
+cell 15,8=wall
+cell 15,9=crate
+cell 16,1=crate, one more bomb
+cell 16,10=floor
+cell 16,11=crate, one more bomb
+cell 16,12=floor
+cell 16,13=floor
+cell 16,14=crate
+cell 16,15=floor
+cell 16,2=floor
+cell 16,3=crate, fake bombs
+cell 16,4=crate, reversed keys
+cell 16,5=floor
+cell 16,6=crate
+cell 16,7=floor
+cell 16,8=floor
+cell 16,9=crate
+cell 17,1=floor
+cell 17,10=wall
+cell 17,11=floor
+cell 17,12=wall
+cell 17,13=crate, one more bomb
+cell 17,14=wall
+cell 17,15=floor
+cell 17,2=wall
+cell 17,3=crate
+cell 17,4=wall
+cell 17,5=crate, long fuse
+cell 17,6=wall
+cell 17,7=crate, long fuse
+cell 17,8=wall
+cell 17,9=floor
+cell 18,1=floor
+cell 18,10=floor
+cell 18,11=crate
+cell 18,12=floor
+cell 18,13=floor
+cell 18,14=floor
+cell 18,15=floor
+cell 18,2=floor
+cell 18,3=floor
+cell 18,4=crate, one more bomb
+cell 18,5=crate
+cell 18,6=crate, fake bombs
+cell 18,7=floor
+cell 18,8=crate, short fuse
+cell 18,9=crate, fake bombs
+cell 19,1=floor
+cell 19,10=wall
+cell 19,11=crate, remote bombs
+cell 19,12=wall
+cell 19,13=floor
+cell 19,14=wall
+cell 19,15=floor
+cell 19,2=wall
+cell 19,3=floor
+cell 19,4=wall
+cell 19,5=crate, long fuse
+cell 19,6=wall
+cell 19,7=floor
+cell 19,8=wall
+cell 19,9=floor
+cell 2,1=floor
+cell 2,10=wall
+cell 2,11=crate, longest blast
+cell 2,12=wall
+cell 2,13=floor
+cell 2,14=wall
+cell 2,15=floor
+cell 2,2=wall
+cell 2,3=floor
+cell 2,4=wall
+cell 2,5=floor
+cell 2,6=wall
+cell 2,7=floor
+cell 2,8=wall
+cell 2,9=crate
+cell 20,1=floor
+cell 20,10=floor
+cell 20,11=crate, normal fuse
+cell 20,12=floor
+cell 20,13=floor
+cell 20,14=floor
+cell 20,15=floor
+cell 20,2=floor
+cell 20,3=floor
+cell 20,4=floor
+cell 20,5=crate
+cell 20,6=floor
+cell 20,7=floor
+cell 20,8=crate
+cell 20,9=floor
+cell 3,1=floor
+cell 3,10=crate
+cell 3,11=crate, longest blast
+cell 3,12=crate
+cell 3,13=crate, teleport
+cell 3,14=floor
+cell 3,15=floor
+cell 3,2=floor
+cell 3,3=floor
+cell 3,4=floor
+cell 3,5=crate, one more bomb
+cell 3,6=crate
+cell 3,7=crate, fake bombs
+cell 3,8=crate
+cell 3,9=floor
+cell 4,1=floor
+cell 4,10=wall
+cell 4,11=crate, longer blast
+cell 4,12=wall
+cell 4,13=floor
+cell 4,14=wall
+cell 4,15=floor
+cell 4,2=wall
+cell 4,3=floor
+cell 4,4=wall
+cell 4,5=crate, longest blast
+cell 4,6=wall
+cell 4,7=floor
+cell 4,8=wall
+cell 4,9=floor
+cell 5,1=floor
+cell 5,10=floor
+cell 5,11=floor
+cell 5,12=floor
+cell 5,13=floor
+cell 5,14=crate, blow up all bombs
+cell 5,15=crate, longer blast
+cell 5,2=floor
+cell 5,3=crate
+cell 5,4=crate
+cell 5,5=crate, teleport
+cell 5,6=crate
+cell 5,7=crate, longer blast
+cell 5,8=crate, one more bomb
+cell 5,9=crate, fake bombs
+cell 6,1=floor
+cell 6,10=wall
+cell 6,11=crate
+cell 6,12=wall
+cell 6,13=crate, one more bomb
+cell 6,14=wall
+cell 6,15=crate, one more bomb
+cell 6,2=wall
+cell 6,3=floor
+cell 6,4=wall
+cell 6,5=crate
+cell 6,6=wall
+cell 6,7=floor
+cell 6,8=wall
+cell 6,9=crate, nuclear blast
+cell 7,1=crate, longer blast
+cell 7,10=floor
+cell 7,11=crate
+cell 7,12=crate, longest blast
+cell 7,13=floor
+cell 7,14=crate, fake bombs
+cell 7,15=floor
+cell 7,2=floor
+cell 7,3=floor
+cell 7,4=crate
+cell 7,5=floor
+cell 7,6=crate, one more bomb
+cell 7,7=floor
+cell 7,8=crate, remote bombs
+cell 7,9=floor
+cell 8,1=crate
+cell 8,10=wall
+cell 8,11=floor
+cell 8,12=wall
+cell 8,13=crate, normal fuse
+cell 8,14=wall
+cell 8,15=floor
+cell 8,2=wall
+cell 8,3=floor
+cell 8,4=wall
+cell 8,5=floor
+cell 8,6=wall
+cell 8,7=floor
+cell 8,8=wall
+cell 8,9=floor
+cell 9,1=crate
+cell 9,10=crate, one more bomb
+cell 9,11=crate, reversed keys
+cell 9,12=crate, fake bombs
+cell 9,13=crate, one more mine
+cell 9,14=crate, remote bombs
+cell 9,15=crate, longest blast
+cell 9,2=crate, short fuse
+cell 9,3=crate
+cell 9,4=crate, normal fuse
+cell 9,5=floor
+cell 9,6=floor
+cell 9,7=crate, longer blast
+cell 9,8=floor
+cell 9,9=floor
+p1 kit=bombs 1/1 reach 1 mines 0
+p1 look=right 0
+p1 score=0 points, 0 kills, 0 suicides
+p1 x=16
+p1 y=16
+p2 kit=bombs 1/1 reach 1 mines 0
+p2 look=right 0
+p2 score=0 points, 0 kills, 0 suicides
+p2 x=624
+p2 y=464
+p3 kit=bombs 1/1 reach 1 mines 0
+p3 look=right 0
+p3 score=0 points, 0 kills, 0 suicides
+p3 x=624
+p3 y=16
+p4 kit=bombs 1/1 reach 1 mines 0
+p4 look=right 0
+p4 score=0 points, 0 kills, 0 suicides
+p4 x=16
+p4 y=464
+red points=0
+round=1
+@380
+p3 look=down 0
+p3 y=21.76
+@400
+p3 look=down 1
+p3 y=27.52
+@420
+p3 y=33.28
+@440
+p2 look=left 0
+p2 x=618.24
+p3 y=39.039997
+@460
+p2 look=left 1
+p2 x=612.48
+p3 y=44.799995
+@480
+p2 x=606.72
+p3 look=down 2
+p3 y=50.559994
+@500
+p1 look=right 1
+p1 x=21.76
+p2 x=600.95996
+p3 y=56.319992
+@520
+p1 x=27.52
+p2 x=595.19995
+p3 y=62.07999
+@540
+p1 x=33.28
+p2 look=left 2
+p2 x=589.43994
+p3 y=67.83999
+@560
+p1 x=39.039997
+p2 x=583.67993
+p3 look=down 3
+p3 y=73.59999
+@580
+p1 look=right 2
+p1 x=44.799995
+p2 x=577.9199
+p3 y=79.35999
+p4 look=right 1
+p4 x=21.76
+@600
+p1 x=50.559994
+p2 x=572.1599
+p3 y=85.119995
+p4 x=27.52
+@620
+p1 x=56.319992
+p2 look=left 3
+p2 x=566.3999
+p3 y=90.88
+p4 x=33.28
+@640
+p1 x=62.07999
+p2 x=560.6399
+p3 look=down 4
+p3 y=96.64
+p4 x=39.039997
+@660
+p1 look=right 3
+p1 x=67.83999
+p3 y=102.4
+p4 look=right 2
+p4 x=44.799995
+@680
+p1 x=73.59999
+p3 y=108.16
+p4 x=50.559994
+@700
+p1 x=79.35999
+p4 x=56.319992
+@720
+p4 x=62.07999
+@740
+p1 look=right 4
+p1 x=85.119995
+p4 look=right 3
+p4 x=67.83999
+@760
+p1 x=90.88
+p4 x=73.59999
+@780
+p1 x=96.64
+p4 x=79.35999
+@800
+p1 x=102.4
+@820
+p1 look=right 0
+p1 x=108.16
+p4 look=right 4
+p4 x=85.119995
+@840
+p1 x=113.920006
+p4 x=90.88
+@860
+p1 x=119.68001
+p4 x=96.64
+@880
+p1 x=125.44001
+p4 x=102.4
+@900
+p1 look=right 1
+p1 x=131.20001
+p4 look=right 0
+p4 x=108.16
+@920
+p1 x=136.96
+@940
+p1 x=142.72
+@980
+p2 look=right 0
+p2 x=566.3999
+@1000
+p2 look=right 1
+p2 x=572.1599
+@1020
+p2 x=577.9199
+@1040
+p2 x=583.67993
+@1060
+p2 x=589.43994
+@1080
+p2 look=right 2
+p2 x=595.19995
+@1100
+p2 x=600.95996
+@1120
+p2 x=606.72
+@1140
+p2 x=612.48
+@1160
+p2 look=right 3
+p2 x=618.24
+@1180
+p2 x=624
+@1260
+cell 20,4=bomb p3 5 reach 1
+p3 kit=bombs 0/1 reach 1 mines 0
+@1380
+cell 4,15=bomb p4 5 reach 1
+p1 look=down 0
+p1 x=144
+p4 kit=bombs 0/1 reach 1 mines 0
+@1400
+p1 look=down 1
+p1 y=21.76
+@1420
+p1 y=27.52
+@1440
+p1 y=33.28
+@1460
+p1 y=39.039997
+@1480
+p1 look=down 2
+p1 y=44.799995
+@1520
+p2 look=up 0
+p2 y=458.24
+@1540
+p2 look=up 1
+p2 y=452.47998
+@1560
+p2 y=446.71997
+@1580
+p2 y=440.95996
+@1600
+p2 y=435.19995
+p3 look=up 0
+p3 y=102.4
+@1620
+p2 look=up 2
+p2 y=429.43994
+p3 look=up 1
+p3 y=96.64
+@1640
+p2 y=423.67993
+p3 y=90.88
+@1660
+p2 y=417.91992
+p3 y=85.119995
+@1680
+p2 y=412.1599
+p3 y=79.35999
+@1700
+p2 look=up 3
+p2 y=406.3999
+p3 look=up 2
+p3 y=73.59999
+@1720
+p2 y=400.6399
+p3 y=67.83999
+p4 look=left 0
+p4 x=102.4
+@1740
+p3 y=62.07999
+p4 look=left 1
+p4 x=96.64
+@1760
+cell 20,4=bomb p3 6 reach 1
+p2 y=394.87988
+p3 y=56.319992
+p4 x=90.88
+@1780
+p2 look=up 4
+p2 y=389.11987
+p3 look=up 3
+p3 y=50.559994
+p4 x=85.119995
+@1800
+p2 y=383.35986
+p4 x=79.35999
+@1820
+p2 y=377.59985
+@1840
+p2 y=371.83984
+@1880
+cell 4,15=bomb p4 6 reach 1
+@2100
+cell 5,2=bomb p1 5 reach 1
+p1 kit=bombs 0/1 reach 1 mines 0
+@2260
+cell 20,12=bomb p2 5 reach 1
+cell 20,4=bomb p3 7 reach 1
+p2 kit=bombs 0/1 reach 1 mines 0
+@2380
+cell 4,15=bomb p4 7 reach 1
+p4 look=up 0
+p4 x=80
+@2400
+p4 look=up 1
+p4 y=458.24
+@2420
+p1 look=up 0
+p1 y=39.039997
+p4 y=452.47998
+@2440
+p1 look=up 1
+p1 y=33.28
+p4 y=446.71997
+@2460
+p1 y=27.519999
+p4 y=440.95996
+@2480
+p1 y=21.759998
+p4 look=up 2
+p4 y=435.19995
+@2500
+p1 y=16
+@2600
+cell 5,2=bomb p1 6 reach 1
+@2760
+cell 20,12=bomb p2 6 reach 1
+cell 20,4=bomb p3 8 reach 1
+@2840
+p2 look=down 0
+p2 y=377.59985
+@2860
+p2 look=down 1
+p2 y=383.35986
+@2880
+cell 4,15=bomb p4 8 reach 1
+p2 y=389.11987
+@2900
+p1 look=right 0
+p1 x=149.76
+p2 y=394.87988
+@2920
+p1 look=right 1
+p1 x=155.51999
+p2 y=400.6399
+@2940
+p1 x=161.27998
+@2960
+p1 x=167.03998
+p2 look=down 2
+p2 y=406.3999
+@2980
+p1 x=172.79997
+p2 y=412.1599
+@3000
+p2 y=417.91992
+@3020
+p2 y=423.67993
+@3040
+p2 look=down 3
+p2 y=429.43994
+@3100
+cell 5,2=bomb p1 7 reach 1
+@3260
+cell 20,12=bomb p2 7 reach 1
+cell 20,4=bomb p3 9 reach 1
+@3380
+cell 4,15=bomb p4 9 reach 1
+@3600
+cell 5,2=bomb p1 8 reach 1
+@3760
+cell 20,12=bomb p2 8 reach 1
+cell 20,4=bomb p3 10 reach 1
+@3880
+cell 4,15=bomb p4 10 reach 1
+@4100
+cell 5,2=bomb p1 9 reach 1
+@4260
+cell 20,12=bomb p2 9 reach 1
+cell 20,4=bomb p3 11 reach 1
+@4380
+cell 4,15=bomb p4 11 reach 1
+@4600
+cell 5,2=bomb p1 10 reach 1
+@4760
+cell 20,12=bomb p2 10 reach 1
+cell 20,3=blast p3
+cell 20,4=blast p3
+cell 20,5=burning p3
+p3 kit=bombs 1/1 reach 1 mines 0
+@4880
+cell 3,15=blast p4
+cell 4,15=blast p4
+cell 5,15=longer blast, burning p4
+p4 kit=bombs 1/1 reach 1 mines 0
+@4920
+cell 20,3=floor
+cell 20,4=floor
+@4960
+cell 20,5=floor
+@5040
+cell 3,15=floor
+cell 4,15=floor
+@5080
+cell 5,15=longer blast
+@5100
+cell 5,2=bomb p1 11 reach 1
+@5260
+cell 20,12=bomb p2 11 reach 1
+@5280
+cell 3,14=bomb p4 5 reach 1
+p4 kit=bombs 0/1 reach 1 mines 0
+p4 look=down 0
+p4 y=440.95996
+@5300
+p3 look=down 0
+p3 y=56.319992
+p4 look=down 1
+p4 y=446.71997
+@5320
+p3 look=down 1
+p3 y=62.07999
+p4 y=452.47998
+@5340
+p3 y=67.83999
+p4 y=458.24
+@5360
+p3 y=73.59999
+p4 y=464
+@5380
+p3 y=79.35999
+@5420
+p3 look=down 2
+p3 y=85.119995
+@5440
+p2 look=down 4
+p2 y=435.19995
+p3 y=90.88
+@5460
+p2 y=440.95996
+p3 y=96.64
+@5480
+p2 y=446.71997
+p3 y=102.4
+@5500
+p2 y=452.47998
+p3 look=down 3
+p3 y=108.16
+@5520
+p2 look=down 0
+p2 y=458.24
+p3 y=113.920006
+@5540
+p2 y=464
+p3 y=119.68001
+@5560
+p3 y=125.44001
+@5580
+p3 look=down 4
+p3 y=131.20001
+@5600
+cell 5,1=blast p1
+cell 5,2=blast p1
+cell 5,3=burning p1
+p1 kit=bombs 1/1 reach 1 mines 0
+p3 y=136.96
+@5620
+p3 y=142.72
+@5680
+p4 look=left 0
+p4 x=74.24
+@5700
+p4 look=left 1
+p4 x=68.479996
+@5720
+p4 x=62.719997
+@5740
+p4 x=56.96
+@5760
+cell 20,11=normal fuse, burning p2
+cell 20,12=blast p2
+cell 20,13=blast p2
+cell 5,1=floor
+cell 5,2=floor
+p2 kit=bombs 1/1 reach 1 mines 0
+p4 x=51.2
+@5780
+cell 3,14=bomb p4 6 reach 1
+@5800
+cell 5,3=floor
+@5920
+cell 20,12=floor
+cell 20,13=floor
+p2 look=left 0
+p2 x=618.24
+@5940
+p2 look=left 1
+p2 x=612.48
+@5960
+cell 20,11=normal fuse
+p2 x=606.72
+@5980
+p2 x=600.95996
+@6000
+p2 x=595.19995
+@6020
+cell 6,1=bomb p1 5 reach 1
+p1 kit=bombs 0/1 reach 1 mines 0
+p1 look=left 0
+p1 x=167.03998
+p2 look=left 2
+p2 x=589.43994
+@6040
+p1 look=left 1
+p1 x=161.27998
+p2 x=583.67993
+@6060
+p1 x=155.51999
+p2 x=577.9199
+@6080
+p1 x=149.76
+p2 x=572.1599
+@6100
+p1 x=144
+p2 look=left 3
+p2 x=566.3999
+@6120
+cell 20,5=bomb p3 5 reach 1
+p2 x=560.6399
+p3 kit=bombs 0/1 reach 1 mines 0
+@6140
+p2 x=554.8799
+@6160
+p2 x=549.1199
+@6180
+p2 look=left 4
+p2 x=543.35986
+@6200
+p2 x=537.59985
+@6220
+p2 x=531.83984
+@6240
+p2 x=526.07983
+@6260
+p2 look=left 0
+p2 x=520.3198
+@6280
+cell 3,14=bomb p4 7 reach 1
+p2 x=514.5598
+@6300
+p2 x=508.7998
+@6320
+p2 x=503.0398
+@6340
+p2 look=left 1
+p2 x=497.2798
+@6440
+p1 look=down 0
+p1 y=21.76
+@6460
+p1 look=down 1
+p1 y=27.52
+@6480
+p1 y=33.28
+@6500
+p1 y=39.039997
+@6520
+cell 6,1=bomb p1 6 reach 1
+p1 y=44.799995
+@6540
+p1 look=down 2
+p1 y=50.559994
+@6560
+p1 y=56.319992
+@6580
+p1 y=62.07999
+@6600
+p1 y=67.83999
+@6620
+cell 20,5=bomb p3 6 reach 1
+p1 look=down 3
+p1 y=73.59999
+@6640
+p1 y=79.35999
+@6680
+p3 look=down 0
+p3 y=148.48
+@6700
+p3 y=154.23999
+@6720
+p3 y=159.99998
+@6740
+p3 y=165.75998
+@6760
+p3 look=down 1
+p3 y=171.51997
+@6780
+cell 16,15=bomb p2 5 reach 1
+cell 3,14=bomb p4 8 reach 1
+p2 kit=bombs 0/1 reach 1 mines 0
+p2 look=left 2
+p2 x=491.51978
+p3 y=177.27997
+@6800
+p2 x=485.75977
+p3 y=183.03996
+@6820
+p2 x=479.99976
+p3 y=188.79996
+@6840
+p2 x=474.23975
+p3 look=down 2
+p3 y=194.55995
+@6860
+p2 look=left 3
+p2 x=468.47974
+p3 y=200.31995
+@6880
+p3 y=206.07994
+@7020
+cell 6,1=bomb p1 7 reach 1
+@7120
+cell 20,5=bomb p3 7 reach 1
+@7200
+p2 look=left 4
+p2 x=462.71973
+p3 look=left 0
+p3 y=208
+@7220
+p2 x=456.95972
+p3 look=left 1
+p3 x=618.24
+@7240
+p2 x=451.1997
+p3 x=612.48
+@7260
+p2 x=445.4397
+p3 x=606.72
+@7280
+cell 16,15=bomb p2 6 reach 1
+cell 3,14=bomb p4 9 reach 1
+p2 look=left 0
+p2 x=439.6797
+p3 x=600.95996
+@7300
+p2 x=433.91968
+p3 look=left 2
+p3 x=595.19995
+@7320
+p3 x=589.43994
+@7340
+p3 x=583.67993
+@7360
+p3 x=577.9199
+@7380
+p3 look=left 3
+p3 x=572.1599
+@7400
+p3 x=566.3999
+@7420
+p3 x=560.6399
+@7520
+cell 6,1=bomb p1 8 reach 1
+@7620
+cell 20,5=bomb p3 8 reach 1
+@7660
+p2 look=up 0
+p2 x=432
+@7680
+p2 look=up 1
+p2 y=458.24
+@7700
+p2 y=452.47998
+@7720
+p2 y=446.71997
+@7740
+p2 y=440.95996
+@7760
+p2 look=up 2
+p2 y=435.19995
+@7780
+cell 16,15=bomb p2 7 reach 1
+cell 3,14=bomb p4 10 reach 1
+@7860
+p1 look=right 0
+p1 y=80
+@7880
+p1 look=right 1
+p1 x=149.76
+@7900
+p1 x=155.51999
+@7920
+p1 x=161.27998
+@7940
+p1 x=167.03998
+@7960
+p1 look=right 2
+p1 x=172.79997
+@7980
+p1 x=178.55997
+@8000
+p1 x=184.31996
+@8020
+cell 6,1=bomb p1 9 reach 1
+p1 x=190.07996
+@8040
+p1 look=right 3
+p1 x=195.83995
+@8060
+p1 x=201.59995
+@8080
+p1 x=207.35994
+@8100
+p1 x=213.11993
+@8120
+cell 20,5=bomb p3 9 reach 1
+p1 look=right 4
+p1 x=218.87993
+@8140
+p1 x=224.63992
+@8160
+p1 x=230.39992
+@8180
+p1 x=236.15991
+@8280
+cell 16,15=bomb p2 8 reach 1
+cell 3,14=bomb p4 11 reach 1
+@8520
+cell 6,1=bomb p1 10 reach 1
+@8620
+cell 20,5=bomb p3 10 reach 1
+@8780
+cell 16,15=bomb p2 9 reach 1
+cell 3,13=teleport, burning p4
+cell 3,14=blast p4
+cell 3,15=blast p4
+p4 kit=bombs 1/1 reach 1 mines 0
+@8940
+cell 3,14=floor
+cell 3,15=floor
+@8980
+cell 3,13=teleport
+@9020
+cell 6,1=bomb p1 11 reach 1
+@9120
+cell 20,5=bomb p3 11 reach 1
+@9240
+p4 look=right 0
+p4 x=56.96
+@9260
+p4 look=right 1
+p4 x=62.719997
+@9280
+cell 16,15=bomb p2 10 reach 1
+p4 x=68.479996
+@9300
+p4 x=74.24
+@9320
+p4 x=80
+@9340
+p4 look=right 2
+p4 x=85.76
+@9360
+p4 x=91.520004
+@9380
+p4 x=97.28001
+@9400
+p4 x=103.04001
+@9420
+p4 look=right 3
+p4 x=108.80001
+@9440
+p4 x=114.56001
+@9460
+p4 x=120.320015
+@9480
+p4 x=126.08002
+@9500
+cell 5,15=floor
+p4 kit=bombs 1/1 reach 2 mines 0
+p4 look=right 4
+p4 x=131.84001
+@9520
+cell 5,1=blast p1
+cell 6,1=blast p1
+cell 7,1=longer blast, burning p1
+p1 kit=bombs 1/1 reach 1 mines 0
+p4 x=137.6
+@9540
+p4 x=143.36
+@9620
+cell 19,5=long fuse, burning p3
+cell 20,4=blast p3
+cell 20,5=blast p3
+cell 20,6=blast p3
+p3 kit=bombs 1/1 reach 1 mines 0
+@9680
+cell 5,1=floor
+cell 6,1=floor
+@9700
+cell 8,3=bomb p1 5 reach 1
+p1 kit=bombs 0/1 reach 1 mines 0
+@9720
+cell 7,1=longer blast
+@9780
+cell 16,15=bomb p2 11 reach 1
+cell 20,4=floor
+cell 20,5=floor
+cell 20,6=floor
+@9820
+cell 19,5=long fuse
+@9900
+cell 5,15=bomb p4 5 reach 2
+p4 kit=bombs 0/1 reach 2 mines 0
+@10080
+cell 18,7=bomb p3 5 reach 1
+p3 kit=bombs 0/1 reach 1 mines 0
+@10140
+p1 look=left 0
+p1 x=230.39992
+@10160
+p1 look=left 1
+p1 x=224.63992
+@10180
+p1 x=218.87993
+@10200
+cell 8,3=bomb p1 6 reach 1
+p1 x=213.11993
+@10220
+p1 x=207.35994
+p4 look=left 0
+p4 x=137.6
+@10240
+p1 look=left 2
+p1 x=201.59995
+p4 look=left 1
+p4 x=131.84001
+@10260
+p1 x=195.83995
+p4 x=126.08001
+@10280
+cell 15,15=blast p2
+cell 16,14=burning p2
+cell 16,15=blast p2
+cell 17,15=blast p2
+p1 x=190.07996
+p2 kit=bombs 1/1 reach 1 mines 0
+p4 x=120.32001
+@10300
+p1 x=184.31996
+p4 x=114.560005
+@10320
+p1 look=left 3
+p1 x=178.55997
+p4 look=left 2
+p4 x=108.8
+@10340
+p4 x=103.04
+@10360
+p4 x=97.28
+@10380
+p4 x=91.52
+@10400
+cell 5,15=bomb p4 6 reach 2
+p4 look=left 3
+p4 x=85.759995
+@10420
+p4 x=79.99999
+@10440
+cell 15,15=floor
+cell 16,15=floor
+cell 17,15=floor
+@10480
+cell 16,14=floor
+@10580
+cell 18,7=bomb p3 6 reach 1
+@10660
+cell 14,14=bomb p2 5 reach 1
+p2 kit=bombs 0/1 reach 1 mines 0
+@10680
+p3 look=right 0
+p3 x=566.3999
+@10700
+cell 8,3=bomb p1 7 reach 1
+p3 look=right 1
+p3 x=572.1599
+@10720
+p3 x=577.9199
+@10740
+p3 x=583.67993
+@10760
+p3 x=589.43994
+@10780
+p3 look=right 2
+p3 x=595.19995
+@10800
+p3 x=600.95996
+@10820
+p3 x=606.72
+@10840
+p3 x=612.48
+@10860
+p3 look=right 3
+p3 x=618.24
+@10880
+p3 x=624
+@10900
+cell 5,15=bomb p4 7 reach 2
+@10980
+p4 look=up 0
+p4 y=458.24
+@11000
+p4 look=up 1
+p4 y=452.47998
+@11020
+p4 y=446.71997
+@11040
+p4 y=440.95996
+@11060
+p2 look=down 0
+p2 y=440.95996
+p4 y=435.19995
+@11080
+cell 18,7=bomb p3 7 reach 1
+p2 look=down 1
+p2 y=446.71997
+p4 look=up 2
+p4 y=429.43994
+@11100
+p2 y=452.47998
+p4 y=423.67993
+@11120
+p2 y=458.24
+p4 y=417.91992
+@11140
+cell 3,13=floor
+p2 y=464
+p4 x=336
+p4 y=464
+@11160
+cell 14,14=bomb p2 6 reach 1
+@11200
+cell 8,3=bomb p1 8 reach 1
+p3 look=up 0
+p3 y=202.24
+@11220
+p3 look=up 1
+p3 y=196.48001
+@11240
+p3 y=190.72002
+@11260
+p3 y=184.96002
+@11280
+p3 y=179.20003
+@11300
+p3 look=up 2
+p3 y=173.44003
+@11320
+p3 y=167.68004
+@11340
+p3 y=161.92004
+@11360
+p3 y=156.16005
+@11380
+p3 look=up 3
+p3 y=150.40005
+@11400
+cell 5,15=bomb p4 8 reach 2
+p3 y=144.64006
+@11580
+cell 18,7=bomb p3 8 reach 1
+@11660
+cell 14,14=bomb p2 7 reach 1
+p2 look=right 0
+p2 x=437.76
+@11680
+p2 look=right 1
+p2 x=443.52002
+@11700
+cell 8,3=bomb p1 9 reach 1
+p2 x=449.28003
+@11720
+p2 x=455.04004
+@11740
+p2 x=460.80005
+@11820
+p2 look=right 2
+p2 x=466.56006
+@11840
+p2 x=472.32007
+@11860
+p2 x=478.08008
+@11880
+p2 x=483.8401
+@11900
+cell 5,15=bomb p4 9 reach 2
+p2 look=right 3
+p2 x=489.6001
+@11920
+p2 x=495.3601
+@11960
+p3 look=left 0
+p3 y=144
+@11980
+p3 look=left 1
+p3 x=618.24
+@12000
+p2 look=right 4
+p2 x=501.12012
+p3 x=612.48
+@12020
+cell 19,5=floor
+p2 x=506.88013
+p3 x=606.72
+p4 kit=bombs 0/1 reach 2 mines 0 long
+@12040
+p2 x=512.64014
+p3 x=600.95996
+@12060
+p2 x=518.40015
+p3 look=left 2
+p3 x=595.19995
+@12080
+cell 18,7=bomb p3 9 reach 1
+p2 look=right 0
+p2 x=524.16016
+@12160
+cell 14,14=bomb p2 8 reach 1
+@12200
+cell 8,3=bomb p1 10 reach 1
+@12400
+cell 5,15=bomb p4 10 reach 2
+@12500
+p2 look=left 0
+p2 x=518.40015
+@12520
+p2 look=left 1
+p2 x=512.64014
+@12540
+p2 x=506.88013
+@12560
+p2 x=501.12012
+@12580
+cell 18,7=bomb p3 10 reach 1
+p2 x=495.3601
+@12600
+p2 look=left 2
+p2 x=489.6001
+@12620
+p2 x=483.8401
+@12640
+p2 x=478.08008
+@12660
+cell 14,14=bomb p2 9 reach 1
+p2 x=472.32007
+@12680
+p2 look=left 3
+p2 x=466.56006
+@12700
+cell 8,3=bomb p1 11 reach 1
+@12900
+cell 5,15=bomb p4 11 reach 2
+@13080
+cell 18,7=bomb p3 11 reach 1
+@13160
+cell 14,14=bomb p2 10 reach 1
+@13200
+cell 7,3=blast p1
+cell 8,3=blast p1
+cell 9,3=burning p1
+p1 kit=bombs 1/1 reach 1 mines 0
+@13360
+cell 7,3=floor
+cell 8,3=floor
+@13400
+cell 3,15=blast p4
+cell 4,15=blast p4
+cell 5,14=blow up all bombs, burning p4
+cell 5,15=blast p4
+cell 6,15=one more bomb, burning p4
+cell 9,3=floor
+p4 kit=bombs 1/1 reach 2 mines 0 long
+@13560
+cell 3,15=floor
+cell 4,15=floor
+cell 5,15=floor
+@13580
+cell 17,7=long fuse, burning p3
+cell 18,6=fake bombs, burning p3
+cell 18,7=blast p3
+cell 18,8=short fuse, burning p3
+cell 19,7=blast p3
+p3 kit=bombs 1/1 reach 1 mines 0
+@13600
+cell 5,14=blow up all bombs
+cell 6,15=one more bomb
+@13660
+cell 14,14=bomb p2 11 reach 1
+p1 look=right 0
+p1 x=184.31996
+@13680
+p1 look=right 1
+p1 x=190.07996
+@13700
+p1 x=195.83995
+@13720
+p1 x=201.59995
+@13740
+cell 18,7=floor
+cell 19,7=floor
+p1 x=207.35994
+@13780
+cell 17,7=long fuse
+cell 18,6=fake bombs
+cell 18,8=short fuse
+@14080
+cell 7,3=bomb p1 5 reach 1
+p1 kit=bombs 0/1 reach 1 mines 0
+p1 look=up 0
+p1 x=208
+@14100
+p1 look=up 1
+p1 y=74.24
+@14120
+p1 y=68.479996
+@14140
+p1 y=62.719997
+@14160
+cell 14,13=longest blast, burning p2
+cell 14,14=blast p2
+cell 14,15=blast p2
+p1 y=56.96
+p2 kit=bombs 1/1 reach 1 mines 0
+p4 look=left 0
+p4 x=330.24
+@14180
+cell 19,5=bomb p3 5 reach 1
+p1 look=up 2
+p1 y=51.2
+p3 kit=bombs 0/1 reach 1 mines 0
+p4 look=left 1
+p4 x=324.47998
+@14200
+p4 x=318.71997
+@14220
+p4 x=312.95996
+@14240
+p4 x=307.19995
+@14320
+cell 14,14=floor
+cell 14,15=floor
+@14360
+cell 14,13=longest blast
+@14520
+p3 look=right 0
+p3 x=600.95996
+@14540
+p3 look=right 1
+p3 x=606.72
+@14560
+p3 x=612.48
+@14580
+cell 7,3=bomb p1 6 reach 1
+p3 x=618.24
+@14600
+p3 x=624
+@14680
+cell 19,5=bomb p3 6 reach 1
+@14780
+p1 look=up 3
+p1 y=45.440002
+@14800
+p1 y=39.680004
+p2 look=left 4
+p2 x=460.80005
+p4 look=right 0
+p4 x=312.95996
+@14820
+p1 y=33.920006
+p2 x=455.04004
+p4 look=right 1
+p4 x=318.71997
+@14840
+cell 7,1=floor
+p1 kit=bombs 0/1 reach 2 mines 0
+p1 y=28.160006
+p2 x=449.28003
+p4 x=324.47998
+@14860
+p1 look=up 4
+p1 y=22.400005
+p2 x=443.52002
+p4 x=330.24
+@14880
+p1 y=16.640005
+p2 look=left 0
+p2 x=437.76
+p4 x=336
+@14900
+p2 x=432
+@14940
+p3 look=down 0
+p3 y=149.76
+@14960
+p3 look=down 1
+p3 y=155.51999
+@14980
+p3 y=161.27998
+@15000
+p3 y=167.03998
+@15020
+p3 y=172.79997
+@15040
+p3 look=down 2
+p3 y=178.55997
+@15060
+p3 y=184.31996
+@15080
+cell 7,3=bomb p1 7 reach 1
+p3 y=190.07996
+@15100
+p3 y=195.83995
+@15120
+p3 look=down 3
+p3 y=201.59995
+@15140
+p3 y=207.35994
+@15180
+cell 19,5=bomb p3 7 reach 1
+@15380
+cell 14,15=bomb p2 5 reach 1
+p2 kit=bombs 0/1 reach 1 mines 0
+p2 look=up 0
+p2 y=458.24
+@15400
+p2 look=up 1
+p2 y=452.47998
+@15420
+p2 y=446.71997
+@15440
+p2 y=440.95996
+@15460
+p2 y=435.19995
+@15580
+cell 7,3=bomb p1 8 reach 1
+@15680
+cell 19,5=bomb p3 8 reach 1
+@15760
+p3 look=left 0
+p3 y=208
+@15780
+p3 look=left 1
+p3 x=618.24
+@15800
+p3 x=612.48
+@15820
+p3 x=606.72
+@15840
+p3 x=600.95996
+@15860
+p3 look=left 2
+p3 x=595.19995
+@15880
+cell 14,15=bomb p2 6 reach 1
+p3 x=589.43994
+@15900
+p3 x=583.67993
+@15920
+p3 x=577.9199
+@15940
+p3 look=left 3
+p3 x=572.1599
+@15960
+p3 x=566.3999
+@15980
+p3 x=560.6399
+@16000
+p3 x=554.8799
+@16020
+p3 look=left 4
+p3 x=549.1199
+@16040
+cell 17,7=floor
+p3 x=543.35986
+@16060
+p3 x=537.59985
+@16080
+cell 7,3=bomb p1 9 reach 1
+p2 look=up 2
+p2 y=429.43994
+p3 x=531.83984
+@16100
+p2 y=423.67993
+p3 look=left 0
+p3 x=526.07983
+@16120
+p2 y=417.91992
+p3 x=520.3198
+@16140
+cell 14,13=floor
+p2 kit=bombs 0/1 reach 20 mines 0
+p2 y=412.1599
+p3 x=514.5598
+@16160
+p2 look=up 3
+p2 y=406.3999
+p3 x=508.7998
+@16180
+cell 19,5=bomb p3 9 reach 1
+p2 y=400.6399
+p3 look=left 1
+p3 x=503.0398
+@16200
+p2 y=394.87988
+p3 x=497.2798
+@16220
+p2 y=389.11987
+@16240
+p2 look=up 4
+p2 y=383.35986
+@16260
+p2 y=377.59985
+@16280
+p2 y=371.83984
+@16380
+cell 14,15=bomb p2 7 reach 1
+@16580
+cell 7,3=bomb p1 10 reach 1
+@16680
+cell 19,5=bomb p3 10 reach 1
+@16880
+cell 14,15=bomb p2 8 reach 1
+@17080
+cell 7,3=bomb p1 11 reach 1
+@17180
+cell 19,5=bomb p3 11 reach 1
+@17380
+cell 14,15=bomb p2 9 reach 1
+@17580
+cell 6,3=blast p1
+cell 7,2=blast p1
+cell 7,3=blast p1
+cell 7,4=burning p1
+cell 8,3=blast p1
+p1 kit=bombs 1/1 reach 2 mines 0
+@17680
+cell 18,5=burning p3
+cell 19,5=blast p3
+cell 20,5=blast p3
+p3 kit=bombs 1/1 reach 1 mines 0
+@17740
+cell 6,3=floor
+cell 7,2=floor
+cell 7,3=floor
+cell 8,3=floor
+@17780
+cell 7,4=floor
+@17840
+cell 19,5=floor
+cell 20,5=floor
+@17880
+cell 14,15=bomb p2 10 reach 1
+cell 18,5=floor
+@18100
+cell 7,1=bomb p1 5 reach 2
+p1 kit=bombs 0/1 reach 2 mines 0
+p1 look=down 0
+p1 y=22.400005
+@18120
+p1 look=down 1
+p1 y=28.160006
+@18140
+p1 y=33.920006
+@18160
+p1 y=39.680004
+@18180
+cell 16,7=bomb p3 5 reach 1
+p1 y=45.440002
+p3 kit=bombs 0/1 reach 1 mines 0
+@18380
+cell 14,15=bomb p2 11 reach 1
+@18520
+p1 look=down 2
+p1 y=51.2
+p2 look=down 0
+p2 y=377.59985
+p3 look=right 0
+p3 x=503.0398
+@18540
+p1 y=56.96
+p2 look=down 1
+p2 y=383.35986
+p3 look=right 1
+p3 x=508.7998
+@18560
+p1 y=62.719997
+p2 y=389.11987
+p3 x=514.5598
+@18580
+p1 y=68.479996
+p2 y=394.87988
+p3 x=520.3198
+@18600
+cell 7,1=bomb p1 6 reach 2
+p1 look=down 3
+p1 y=74.24
+p2 y=400.6399
+p3 x=526.07983
+@18620
+p1 y=80
+p3 look=right 2
+p3 x=531.83984
+@18640
+p1 y=85.76
+p3 x=537.59985
+@18660
+p1 y=91.520004
+p3 x=543.35986
+@18680
+cell 16,7=bomb p3 6 reach 1
+p1 look=down 4
+p1 y=97.28001
+p3 x=549.1199
+@18700
+p1 y=103.04001
+p3 look=right 3
+p3 x=554.8799
+@18720
+p1 y=108.80001
+p3 x=560.6399
+@18740
+p1 y=114.56001
+@18760
+p1 look=down 0
+p1 y=120.320015
+@18780
+p1 y=126.08002
+@18800
+p1 y=131.84001
+@18820
+p1 y=137.6
+@18840
+p1 look=down 1
+p1 y=143.36
+@18880
+cell 13,15=burning p2
+cell 14,14=blast p2
+cell 14,15=blast p2
+cell 15,15=blast p2
+p2 kit=bombs 1/1 reach 20 mines 0
+@18940
+cell 14,13=bomb p2 5 reach 20
+p2 kit=bombs 0/1 reach 20 mines 0
+@19040
+cell 14,14=floor
+cell 14,15=floor
+cell 15,15=floor
+@19080
+cell 13,15=floor
+@19100
+cell 7,1=bomb p1 7 reach 2
+p3 look=up 0
+p3 x=560
+@19120
+p3 look=up 1
+p3 y=202.24
+@19140
+p3 y=196.48001
+@19160
+cell 18,6=floor
+p3 kit=bombs 0/1 reach 1 mines 0 fake
+p3 y=190.72002
+@19180
+cell 16,7=bomb p3 7 reach 1
+p3 y=184.96002
+@19200
+p3 look=up 2
+p3 y=179.20003
+@19220
+p3 y=173.44003
+@19240
+p3 y=167.68004
+@19260
+p3 y=161.92004
+@19280
+p2 look=right 0
+p2 y=400
+p3 look=up 3
+p3 y=156.16005
+@19300
+p2 look=right 1
+p2 x=437.76
+p3 y=150.40005
+@19320
+p2 x=443.52002
+p3 y=144.64006
+@19340
+p2 x=449.28003
+@19360
+p2 x=455.04004
+@19380
+p2 look=right 2
+p2 x=460.80005
+@19400
+p2 x=466.56006
+p4 look=left 0
+p4 x=330.24
+@19420
+p2 x=472.32007
+p4 look=left 1
+p4 x=324.47998
+@19440
+cell 14,13=bomb p2 6 reach 20
+p2 x=478.08008
+p4 x=318.71997
+@19460
+p2 look=right 3
+p2 x=483.8401
+p4 x=312.95996
+@19480
+p2 x=489.6001
+p4 x=307.19995
+@19500
+p2 x=495.3601
+@19600
+cell 7,1=bomb p1 8 reach 2
+p1 look=right 0
+p1 y=144
+@19620
+p1 look=right 1
+p1 x=213.76
+@19640
+p1 x=219.51999
+@19660
+p1 x=225.27998
+@19680
+cell 16,7=bomb p3 8 reach 1
+p1 x=231.03998
+@19700
+p1 look=right 2
+p1 x=236.79997
+@19720
+p1 x=242.55997
+@19740
+p1 x=248.31996
+@19760
+p1 x=254.07996
+@19780
+p1 look=right 3
+p1 x=259.83997
+@19800
+p1 x=265.59998
+@19820
+p1 x=271.36
+@19880
+p2 look=up 0
+p2 x=496
+@19900
+p2 look=up 1
+p2 y=394.24
+@19920
+p2 y=388.47998
+@19940
+cell 14,13=bomb p2 7 reach 20
+p2 y=382.71997
+@19960
+p2 y=376.95996
+@19980
+p2 look=up 2
+p2 y=371.19995
+@20000
+cell 14,13=floor
+cell 16,7=floor
+cell 7,1=floor
+@20040
+cell 1,1=wall
+cell 1,10=wall
+cell 1,11=wall
+cell 1,12=wall
+cell 1,13=wall
+cell 1,14=wall
+cell 1,15=wall
+cell 1,2=wall
+cell 1,3=wall
+cell 1,4=wall
+cell 1,5=wall
+cell 1,6=wall
+cell 1,7=wall
+cell 1,8=wall
+cell 1,9=wall
+cell 20,1=wall
+cell 20,10=wall
+cell 20,11=wall
+cell 20,12=wall
+cell 20,13=wall
+cell 20,14=wall
+cell 20,15=wall
+cell 20,2=wall
+cell 20,3=wall
+cell 20,4=wall
+cell 20,5=wall
+cell 20,6=wall
+cell 20,7=wall
+cell 20,8=wall
+cell 20,9=wall
+@20080
+cell 19,1=wall
+cell 19,11=wall
+cell 19,13=wall
+cell 19,15=wall
+cell 19,3=wall
+cell 19,5=wall
+cell 19,7=wall
+cell 19,9=wall
+cell 2,1=wall
+cell 2,11=wall
+cell 2,13=wall
+cell 2,15=wall
+cell 2,3=wall
+cell 2,5=wall
+cell 2,7=wall
+cell 2,9=wall
+@20120
+cell 18,1=wall
+cell 18,10=wall
+cell 18,11=wall
+cell 18,12=wall
+cell 18,13=wall
+cell 18,14=wall
+cell 18,15=wall
+cell 18,2=wall
+cell 18,3=wall
+cell 18,4=wall
+cell 18,5=wall
+cell 18,6=wall
+cell 18,7=wall
+cell 18,8=wall
+cell 18,9=wall
+cell 3,1=wall
+cell 3,10=wall
+cell 3,11=wall
+cell 3,12=wall
+cell 3,13=wall
+cell 3,14=wall
+cell 3,15=wall
+cell 3,2=wall
+cell 3,3=wall
+cell 3,4=wall
+cell 3,5=wall
+cell 3,6=wall
+cell 3,7=wall
+cell 3,8=wall
+cell 3,9=wall
+p3 look=dead
+p3 score=-1 points, 0 kills, 1 suicides
+@20160
+cell 17,1=wall
+cell 17,11=wall
+cell 17,13=wall
+cell 17,15=wall
+cell 17,3=wall
+cell 17,5=wall
+cell 17,7=wall
+cell 17,9=wall
+cell 4,1=wall
+cell 4,11=wall
+cell 4,13=wall
+cell 4,15=wall
+cell 4,3=wall
+cell 4,5=wall
+cell 4,7=wall
+cell 4,9=wall
+@20200
+cell 16,1=wall
+cell 16,10=wall
+cell 16,11=wall
+cell 16,12=wall
+cell 16,13=wall
+cell 16,14=wall
+cell 16,15=wall
+cell 16,2=wall
+cell 16,3=wall
+cell 16,4=wall
+cell 16,5=wall
+cell 16,6=wall
+cell 16,7=wall
+cell 16,8=wall
+cell 16,9=wall
+cell 5,1=wall
+cell 5,10=wall
+cell 5,11=wall
+cell 5,12=wall
+cell 5,13=wall
+cell 5,14=wall
+cell 5,15=wall
+cell 5,2=wall
+cell 5,3=wall
+cell 5,4=wall
+cell 5,5=wall
+cell 5,6=wall
+cell 5,7=wall
+cell 5,8=wall
+cell 5,9=wall
+p2 look=dead
+p2 score=-1 points, 0 kills, 1 suicides
+@20220
+p1 look=down 0
+p1 x=272
+@20240
+cell 15,1=wall
+cell 15,11=wall
+cell 15,13=wall
+cell 15,15=wall
+cell 15,3=wall
+cell 15,5=wall
+cell 15,7=wall
+cell 15,9=wall
+cell 6,1=wall
+cell 6,11=wall
+cell 6,13=wall
+cell 6,15=wall
+cell 6,3=wall
+cell 6,5=wall
+cell 6,7=wall
+cell 6,9=wall
+p1 look=down 1
+p1 y=149.76
+@20260
+p1 y=155.51999
+@20280
+cell 14,1=wall
+cell 14,10=wall
+cell 14,11=wall
+cell 14,12=wall
+cell 14,13=wall
+cell 14,14=wall
+cell 14,15=wall
+cell 14,2=wall
+cell 14,3=wall
+cell 14,4=wall
+cell 14,5=wall
+cell 14,6=wall
+cell 14,7=wall
+cell 14,8=wall
+cell 14,9=wall
+cell 7,1=wall
+cell 7,10=wall
+cell 7,11=wall
+cell 7,12=wall
+cell 7,13=wall
+cell 7,14=wall
+cell 7,15=wall
+cell 7,2=wall
+cell 7,3=wall
+cell 7,4=wall
+cell 7,5=wall
+cell 7,6=wall
+cell 7,7=wall
+cell 7,8=wall
+cell 7,9=wall
+p1 y=161.27998
+@20300
+p1 y=167.03998
+@20320
+cell 13,1=wall
+cell 13,11=wall
+cell 13,13=wall
+cell 13,15=wall
+cell 13,3=wall
+cell 13,5=wall
+cell 13,7=wall
+cell 13,9=wall
+cell 8,1=wall
+cell 8,11=wall
+cell 8,13=wall
+cell 8,15=wall
+cell 8,3=wall
+cell 8,5=wall
+cell 8,7=wall
+cell 8,9=wall
+p1 look=down 2
+p1 y=172.79997
+@20360
+cell 12,1=wall
+cell 12,10=wall
+cell 12,11=wall
+cell 12,12=wall
+cell 12,13=wall
+cell 12,14=wall
+cell 12,15=wall
+cell 12,2=wall
+cell 12,3=wall
+cell 12,4=wall
+cell 12,5=wall
+cell 12,6=wall
+cell 12,7=wall
+cell 12,8=wall
+cell 12,9=wall
+cell 9,1=wall
+cell 9,10=wall
+cell 9,11=wall
+cell 9,12=wall
+cell 9,13=wall
+cell 9,14=wall
+cell 9,15=wall
+cell 9,2=wall
+cell 9,3=wall
+cell 9,4=wall
+cell 9,5=wall
+cell 9,6=wall
+cell 9,7=wall
+cell 9,8=wall
+cell 9,9=wall
+p1 look=dead
+p1 score=-1 points, 0 kills, 1 suicides
+@20400
+cell 10,1=wall
+cell 10,11=wall
+cell 10,13=wall
+cell 10,15=wall
+cell 10,3=wall
+cell 10,5=wall
+cell 10,7=wall
+cell 10,9=wall
+cell 11,1=wall
+cell 11,11=wall
+cell 11,13=wall
+cell 11,15=wall
+cell 11,3=wall
+cell 11,5=wall
+cell 11,7=wall
+cell 11,9=wall
+p4 look=dead
+p4 score=-1 points, 0 kills, 1 suicides
+@23380
+cell 1,1=floor
+cell 1,10=crate
+cell 1,11=crate, one more bomb
+cell 1,12=floor
+cell 1,13=floor
+cell 1,14=floor
+cell 1,15=floor
+cell 1,2=floor
+cell 1,3=floor
+cell 1,4=floor
+cell 1,5=floor
+cell 1,6=crate
+cell 1,7=floor
+cell 1,8=floor
+cell 1,9=crate
+cell 10,1=floor
+cell 10,11=crate, nuclear blast
+cell 10,13=crate
+cell 10,15=crate, one more bomb
+cell 10,3=floor
+cell 10,5=floor
+cell 10,7=floor
+cell 10,9=crate
+cell 11,1=crate, nuclear blast
+cell 11,11=crate
+cell 11,13=crate, fake bombs
+cell 11,15=floor
+cell 11,3=crate, longest blast
+cell 11,5=floor
+cell 11,7=crate, one more bomb
+cell 11,9=floor
+cell 12,1=floor
+cell 12,10=crate
+cell 12,11=crate, longer blast
+cell 12,12=floor
+cell 12,13=floor
+cell 12,14=floor
+cell 12,15=floor
+cell 12,2=crate, fake bombs
+cell 12,3=floor
+cell 12,4=floor
+cell 12,5=crate
+cell 12,6=crate, fake bombs
+cell 12,7=crate, longer blast
+cell 12,8=crate
+cell 12,9=floor
+cell 13,1=crate, remote bombs
+cell 13,11=floor
+cell 13,13=crate, one more bomb
+cell 13,15=crate, one more mine
+cell 13,3=floor
+cell 13,5=crate
+cell 13,7=crate, fake bombs
+cell 13,9=floor
+cell 14,1=crate
+cell 14,10=floor
+cell 14,11=floor
+cell 14,12=crate, reversed keys
+cell 14,13=crate, teleport
+cell 14,14=floor
+cell 14,15=floor
+cell 14,2=crate, longer blast
+cell 14,3=floor
+cell 14,4=floor
+cell 14,5=floor
+cell 14,6=crate
+cell 14,7=crate, longer blast
+cell 14,8=floor
+cell 14,9=crate
+cell 15,1=crate
+cell 15,11=floor
+cell 15,13=floor
+cell 15,15=crate, one more bomb
+cell 15,3=floor
+cell 15,5=floor
+cell 15,7=floor
+cell 15,9=crate, blow up all bombs
+cell 16,1=crate
+cell 16,10=crate, longer blast
+cell 16,11=floor
+cell 16,12=crate, teleport
+cell 16,13=floor
+cell 16,14=crate
+cell 16,15=crate
+cell 16,2=floor
+cell 16,3=crate
+cell 16,4=crate
+cell 16,5=floor
+cell 16,6=crate, longer blast
+cell 16,7=crate, long fuse
+cell 16,8=floor
+cell 16,9=floor
+cell 17,1=floor
+cell 17,11=floor
+cell 17,13=crate, one more mine
+cell 17,15=floor
+cell 17,3=crate, longer blast
+cell 17,5=crate, one more mine
+cell 17,7=floor
+cell 17,9=floor
+cell 18,1=floor
+cell 18,10=crate, teleport
+cell 18,11=floor
+cell 18,12=crate, short fuse
+cell 18,13=crate
+cell 18,14=floor
+cell 18,15=floor
+cell 18,2=floor
+cell 18,3=crate, one more bomb
+cell 18,4=crate, reversed keys
+cell 18,5=crate, fake bombs
+cell 18,6=floor
+cell 18,7=crate
+cell 18,8=crate
+cell 18,9=floor
+cell 19,1=floor
+cell 19,11=floor
+cell 19,13=floor
+cell 19,15=floor
+cell 19,3=floor
+cell 19,5=floor
+cell 19,7=floor
+cell 19,9=crate, reversed keys
+cell 2,1=floor
+cell 2,11=floor
+cell 2,13=floor
+cell 2,15=floor
+cell 2,3=floor
+cell 2,5=crate, short fuse
+cell 2,7=floor
+cell 2,9=floor
+cell 20,1=floor
+cell 20,10=crate
+cell 20,11=crate
+cell 20,12=floor
+cell 20,13=floor
+cell 20,14=floor
+cell 20,15=floor
+cell 20,2=floor
+cell 20,3=floor
+cell 20,4=floor
+cell 20,5=crate
+cell 20,6=crate, fake bombs
+cell 20,7=floor
+cell 20,8=floor
+cell 20,9=floor
+cell 3,1=floor
+cell 3,10=floor
+cell 3,11=floor
+cell 3,12=crate
+cell 3,13=crate
+cell 3,14=floor
+cell 3,15=floor
+cell 3,2=floor
+cell 3,3=floor
+cell 3,4=crate
+cell 3,5=crate
+cell 3,6=floor
+cell 3,7=crate, remote bombs
+cell 3,8=crate
+cell 3,9=crate, one more bomb
+cell 4,1=floor
+cell 4,11=floor
+cell 4,13=crate, short fuse
+cell 4,15=floor
+cell 4,3=floor
+cell 4,5=floor
+cell 4,7=crate, normal fuse
+cell 4,9=floor
+cell 5,1=floor
+cell 5,10=floor
+cell 5,11=crate, one more bomb
+cell 5,12=crate, blow up all bombs
+cell 5,13=crate
+cell 5,14=crate
+cell 5,15=crate, normal fuse
+cell 5,2=floor
+cell 5,3=crate, long fuse
+cell 5,4=floor
+cell 5,5=crate, nuclear blast
+cell 5,6=floor
+cell 5,7=floor
+cell 5,8=floor
+cell 5,9=floor
+cell 6,1=floor
+cell 6,11=floor
+cell 6,13=floor
+cell 6,15=crate, longest blast
+cell 6,3=floor
+cell 6,5=crate, one more bomb
+cell 6,7=crate
+cell 6,9=floor
+cell 7,1=floor
+cell 7,10=floor
+cell 7,11=crate
+cell 7,12=crate, one more mine
+cell 7,13=crate
+cell 7,14=crate, reversed keys
+cell 7,15=crate, one more mine
+cell 7,2=floor
+cell 7,3=crate, blow up all bombs
+cell 7,4=crate, one more bomb
+cell 7,5=floor
+cell 7,6=crate
+cell 7,7=crate, longest blast
+cell 7,8=crate, fake bombs
+cell 7,9=floor
+cell 8,1=floor
+cell 8,11=floor
+cell 8,13=floor
+cell 8,15=floor
+cell 8,3=floor
+cell 8,5=crate
+cell 8,7=crate, longest blast
+cell 8,9=crate
+cell 9,1=floor
+cell 9,10=crate, long fuse
+cell 9,11=crate
+cell 9,12=crate
+cell 9,13=floor
+cell 9,14=floor
+cell 9,15=crate
+cell 9,2=floor
+cell 9,3=crate, one more bomb
+cell 9,4=crate, long fuse
+cell 9,5=crate
+cell 9,6=floor
+cell 9,7=crate, blow up all bombs
+cell 9,8=crate, one more mine
+cell 9,9=floor
+p1 kit=bombs 1/1 reach 1 mines 0
+p1 look=right 0
+p1 x=16
+p1 y=16
+p2 kit=bombs 1/1 reach 1 mines 0
+p2 look=right 0
+p2 x=624
+p2 y=464
+p3 kit=bombs 1/1 reach 1 mines 0
+p3 look=right 0
+p3 x=624
+p3 y=16
+p4 kit=bombs 1/1 reach 1 mines 0
+p4 look=right 0
+p4 x=16
+round=2
+@23700
+p2 look=up 0
+p2 y=458.24
+@23720
+p1 look=down 0
+p1 y=21.76
+p2 look=up 1
+p2 y=452.47998
+@23740
+p1 look=down 1
+p1 y=27.52
+p2 y=446.71997
+@23760
+p1 y=33.28
+p2 y=440.95996
+@23780
+p1 y=39.039997
+p2 y=435.19995
+@23800
+p1 y=44.799995
+p2 look=up 2
+p2 y=429.43994
+@23820
+p1 look=down 2
+p1 y=50.559994
+p2 y=423.67993
+@23840
+p1 y=56.319992
+p2 y=417.91992
+p3 look=left 0
+p3 x=618.24
+@23860
+p1 y=62.07999
+p2 y=412.1599
+p3 look=left 1
+p3 x=612.48
+@23880
+p1 y=67.83999
+p2 look=up 3
+p2 y=406.3999
+p3 x=606.72
+@23900
+p1 look=down 3
+p1 y=73.59999
+p2 y=400.6399
+p3 x=600.95996
+@23920
+p1 y=79.35999
+p3 x=595.19995
+@23940
+p3 look=left 2
+p3 x=589.43994
+p4 look=up 0
+p4 y=458.24
+@23960
+p3 x=583.67993
+p4 look=up 1
+p4 y=452.47998
+@23980
+p3 x=577.9199
+p4 y=446.71997
+@24000
+p3 x=572.1599
+p4 y=440.95996
+@24020
+p3 look=left 3
+p3 x=566.3999
+p4 y=435.19995
+@24040
+p1 look=down 4
+p1 y=85.119995
+p3 x=560.6399
+p4 look=up 2
+p4 y=429.43994
+@24060
+p1 y=90.88
+p3 x=554.8799
+p4 y=423.67993
+@24080
+p1 y=96.64
+p3 x=549.1199
+p4 y=417.91992
+@24100
+p1 y=102.4
+p3 look=left 4
+p3 x=543.35986
+p4 y=412.1599
+@24120
+p1 look=down 0
+p1 y=108.16
+p2 look=up 4
+p2 y=394.87988
+p3 x=537.59985
+p4 look=up 3
+p4 y=406.3999
+@24140
+p1 y=113.920006
+p2 y=389.11987
+p3 x=531.83984
+p4 y=400.6399
+@24160
+p1 y=119.68001
+p2 y=383.35986
+p4 y=394.87988
+@24180
+p1 y=125.44001
+p2 y=377.59985
+p4 y=389.11987
+@24200
+p1 look=down 1
+p1 y=131.20001
+p2 look=up 0
+p2 y=371.83984
+p4 look=up 4
+p4 y=383.35986
+@24220
+p1 y=136.96
+p4 y=377.59985
+@24240
+p1 y=142.72
+p4 y=371.83984
+@24480
+cell 17,1=bomb p3 5 reach 1
+p3 kit=bombs 0/1 reach 1 mines 0
+@24580
+cell 1,5=bomb p1 5 reach 1
+p1 kit=bombs 0/1 reach 1 mines 0
+@24680
+cell 1,12=bomb p4 5 reach 1
+cell 20,12=bomb p2 5 reach 1
+p2 kit=bombs 0/1 reach 1 mines 0
+p4 kit=bombs 0/1 reach 1 mines 0
+@24880
+p3 look=right 0
+p3 x=537.59985
+@24900
+p3 look=right 1
+p3 x=543.35986
+@24920
+p3 x=549.1199
+@24940
+p1 look=up 0
+p1 y=136.96
+p3 x=554.8799
+@24960
+p1 look=up 1
+p1 y=131.20001
+p3 x=560.6399
+@24980
+cell 17,1=bomb p3 6 reach 1
+p1 y=125.44001
+@25000
+p1 y=119.68001
+@25020
+p1 y=113.920006
+@25040
+p1 look=up 2
+p1 y=108.16
+p4 look=down 0
+p4 y=377.59985
+@25060
+p1 y=102.4
+p2 look=down 0
+p2 y=377.59985
+p4 look=down 1
+p4 y=383.35986
+@25080
+cell 1,5=bomb p1 6 reach 1
+p1 y=96.64
+p2 look=down 1
+p2 y=383.35986
+p4 y=389.11987
+@25100
+p1 y=90.88
+p2 y=389.11987
+p4 y=394.87988
+@25120
+p1 look=up 3
+p1 y=85.119995
+p2 y=394.87988
+p4 y=400.6399
+@25140
+p1 y=79.35999
+p2 y=400.6399
+@25180
+cell 1,12=bomb p4 6 reach 1
+cell 20,12=bomb p2 6 reach 1
+@25340
+p3 look=down 0
+p3 x=560
+@25360
+p3 look=down 1
+p3 y=21.76
+@25380
+p3 y=27.52
+@25400
+p3 y=33.28
+@25420
+p3 y=39.039997
+@25440
+p3 look=down 2
+p3 y=44.799995
+@25480
+cell 17,1=bomb p3 7 reach 1
+@25580
+cell 1,5=bomb p1 7 reach 1
+@25680
+cell 1,12=bomb p4 7 reach 1
+cell 20,12=bomb p2 7 reach 1
+@25700
+p4 look=right 0
+p4 y=400
+@25720
+p1 look=right 0
+p1 y=80
+p4 look=right 1
+p4 x=21.76
+@25740
+p1 look=right 1
+p1 x=21.76
+p2 look=left 0
+p2 y=400
+p4 x=27.52
+@25760
+p1 x=27.52
+p2 look=left 1
+p2 x=618.24
+p4 x=33.28
+@25780
+p1 x=33.28
+p2 x=612.48
+p4 x=39.039997
+@25800
+p1 x=39.039997
+p2 x=606.72
+p4 look=right 2
+p4 x=44.799995
+@25820
+p1 look=right 2
+p1 x=44.799995
+p2 x=600.95996
+@25840
+p2 look=left 2
+p2 x=595.19995
+@25900
+p1 look=right 3
+p1 x=50.559994
+@25920
+p1 x=56.319992
+@25940
+p1 x=62.07999
+@25960
+p1 x=67.83999
+@25980
+cell 17,1=bomb p3 8 reach 1
+p1 look=right 4
+p1 x=73.59999
+@26000
+p1 x=79.35999
+@26020
+p1 x=85.119995
+@26040
+p1 x=90.88
+@26060
+p1 look=right 0
+p1 x=96.64
+@26080
+cell 1,5=bomb p1 8 reach 1
+p1 x=102.4
+@26100
+p1 x=108.16
+@26180
+cell 1,12=bomb p4 8 reach 1
+cell 20,12=bomb p2 8 reach 1
+@26480
+cell 17,1=bomb p3 9 reach 1
+@26580
+cell 1,5=bomb p1 9 reach 1
+@26680
+cell 1,12=bomb p4 9 reach 1
+cell 20,12=bomb p2 9 reach 1
+@26980
+cell 17,1=bomb p3 10 reach 1
+@27080
+cell 1,5=bomb p1 10 reach 1
+@27180
+cell 1,12=bomb p4 10 reach 1
+cell 20,12=bomb p2 10 reach 1
+@27480
+cell 17,1=bomb p3 11 reach 1
+@27580
+cell 1,5=bomb p1 11 reach 1
+@27680
+cell 1,12=bomb p4 11 reach 1
+cell 20,12=bomb p2 11 reach 1
+@27980
+cell 16,1=burning p3
+cell 17,1=blast p3
+cell 18,1=blast p3
+p3 kit=bombs 1/1 reach 1 mines 0
+@28080
+cell 1,4=blast p1
+cell 1,5=blast p1
+cell 1,6=burning p1
+cell 2,5=short fuse, burning p1
+p1 kit=bombs 1/1 reach 1 mines 0
+@28140
+cell 17,1=floor
+cell 18,1=floor
+@28180
+cell 1,11=one more bomb, burning p4
+cell 1,12=blast p4
+cell 1,13=blast p4
+cell 16,1=floor
+cell 20,11=burning p2
+cell 20,12=blast p2
+cell 20,13=blast p2
+p2 kit=bombs 1/1 reach 1 mines 0
+p4 kit=bombs 1/1 reach 1 mines 0
+@28240
+cell 1,4=floor
+cell 1,5=floor
+@28280
+cell 1,6=floor
+cell 2,5=short fuse
+@28340
+cell 1,12=floor
+cell 1,13=floor
+cell 18,2=bomb p3 5 reach 1
+cell 20,12=floor
+cell 20,13=floor
+p3 kit=bombs 0/1 reach 1 mines 0
+@28380
+cell 1,11=one more bomb
+cell 20,11=floor
+@28460
+cell 4,3=bomb p1 5 reach 1
+p1 kit=bombs 0/1 reach 1 mines 0
+@28580
+cell 19,13=bomb p2 5 reach 1
+p2 kit=bombs 0/1 reach 1 mines 0
+@28780
+cell 2,13=bomb p4 5 reach 1
+p4 kit=bombs 0/1 reach 1 mines 0
+p4 look=left 0
+p4 x=39.039997
+@28800
+p4 look=left 1
+p4 x=33.28
+@28820
+p4 x=27.519999
+@28840
+cell 18,2=bomb p3 6 reach 1
+p4 x=21.759998
+@28860
+p4 x=16
+@28920
+p3 look=up 0
+p3 y=39.039997
+@28940
+p3 look=up 1
+p3 y=33.28
+@28960
+cell 4,3=bomb p1 6 reach 1
+p3 y=27.519999
+@28980
+p3 y=21.759998
+@29000
+p3 y=16
+@29080
+cell 19,13=bomb p2 6 reach 1
+p1 look=left 0
+p1 x=102.4
+@29100
+p1 look=left 1
+p1 x=96.64
+@29120
+p1 x=90.88
+p2 look=right 0
+p2 x=600.95996
+@29140
+p1 x=85.119995
+p2 look=right 1
+p2 x=606.72
+@29160
+p1 x=79.35999
+p2 x=612.48
+@29180
+p2 x=618.24
+@29200
+p1 look=left 2
+p1 x=73.59999
+p2 x=624
+@29220
+p1 x=67.83999
+@29240
+p1 x=62.07999
+@29260
+p1 x=56.319992
+p4 look=up 0
+p4 y=394.24
+@29280
+cell 2,13=bomb p4 6 reach 1
+p1 look=left 3
+p1 x=50.559994
+p4 look=up 1
+p4 y=388.47998
+@29300
+p1 x=44.799995
+p4 y=382.71997
+@29320
+p1 x=39.039997
+p4 y=376.95996
+@29340
+cell 18,2=bomb p3 7 reach 1
+p1 x=33.28
+p4 y=371.19995
+@29360
+p1 look=left 4
+p1 x=27.519999
+p4 look=up 2
+p4 y=365.43994
+@29380
+p1 x=21.759998
+p4 y=359.67993
+@29400
+p1 x=16
+p4 y=353.91992
+@29420
+cell 1,11=floor
+p4 kit=bombs 1/2 reach 1 mines 0
+p4 y=348.1599
+@29440
+p4 look=up 3
+p4 y=342.3999
+@29460
+cell 4,3=bomb p1 7 reach 1
+p4 y=336.6399
+@29540
+p3 look=right 0
+p3 x=565.76
+@29560
+p3 look=right 1
+p3 x=571.52
+@29580
+cell 19,13=bomb p2 7 reach 1
+p3 x=577.28
+@29600
+p3 x=583.04004
+@29620
+p2 look=down 0
+p2 y=405.76
+p3 x=588.80005
+@29640
+p2 look=down 1
+p2 y=411.52002
+@29660
+p2 y=417.28003
+@29680
+p2 y=423.04004
+@29700
+p2 y=428.80005
+@29780
+cell 1,11=bomb p4 5 reach 1
+cell 2,13=bomb p4 7 reach 1
+p1 look=down 0
+p1 y=85.76
+p4 kit=bombs 0/2 reach 1 mines 0
+p4 look=right 0
+p4 y=336
+@29800
+p1 look=down 1
+p1 y=91.520004
+p4 look=right 1
+p4 x=21.76
+@29820
+p1 y=97.28001
+p4 x=27.52
+@29840
+cell 18,2=bomb p3 8 reach 1
+p1 y=103.04001
+p4 x=33.28
+@29860
+p1 y=108.80001
+p4 x=39.039997
+@29880
+p1 look=down 2
+p1 y=114.56001
+p4 look=right 2
+p4 x=44.799995
+@29900
+p1 y=120.320015
+@29920
+p1 y=126.08002
+@29940
+p1 y=131.84001
+@29960
+cell 4,3=bomb p1 8 reach 1
+p1 look=down 3
+p1 y=137.6
+@29980
+p1 y=143.36
+@30080
+cell 19,13=bomb p2 8 reach 1
+@30280
+cell 1,11=bomb p4 6 reach 1
+cell 2,13=bomb p4 8 reach 1
+@30320
+p4 look=right 3
+p4 x=50.559994
+@30340
+cell 18,2=bomb p3 9 reach 1
+p4 x=56.319992
+@30360
+p4 x=62.07999
+@30380
+p4 x=67.83999
+@30400
+p1 look=down 4
+p1 y=149.12
+p4 look=right 4
+p4 x=73.59999
+@30420
+p1 y=154.87999
+p4 x=79.35999
+@30440
+p1 y=160.63998
+p4 x=85.119995
+@30460
+cell 4,3=bomb p1 9 reach 1
+p1 y=166.39998
+p4 x=90.88
+@30480
+p1 look=down 0
+p1 y=172.15997
+p4 look=right 0
+p4 x=96.64
+@30500
+p1 y=177.91997
+p4 x=102.4
+@30520
+p1 y=183.67996
+p4 x=108.16
+@30540
+p1 y=189.43996
+@30560
+p1 look=down 1
+p1 y=195.19995
+@30580
+cell 19,13=bomb p2 9 reach 1
+p1 y=200.95995
+@30600
+p1 y=206.71994
+@30620
+p1 y=212.47993
+@30640
+p1 look=down 2
+p1 y=218.23993
+@30660
+p1 y=223.99992
+@30680
+p1 y=229.75992
+@30700
+p1 y=235.51991
+@30780
+cell 1,11=bomb p4 7 reach 1
+cell 2,13=bomb p4 9 reach 1
+@30840
+cell 18,2=bomb p3 10 reach 1
+@30880
+p4 look=left 0
+p4 x=102.4
+@30900
+p4 look=left 1
+p4 x=96.64
+@30920
+p4 x=90.88
+@30940
+p4 x=85.119995
+@30960
+cell 4,3=bomb p1 10 reach 1
+p4 x=79.35999
+@31080
+cell 19,13=bomb p2 10 reach 1
+@31280
+cell 1,11=bomb p4 8 reach 1
+cell 2,13=bomb p4 10 reach 1
+@31340
+cell 18,2=bomb p3 11 reach 1
+p4 look=up 0
+p4 x=80
+@31360
+p4 look=up 1
+p4 y=330.24
+@31380
+p4 y=324.47998
+@31400
+p4 y=318.71997
+@31420
+p4 y=312.95996
+@31440
+p4 look=up 2
+p4 y=307.19995
+@31460
+cell 4,3=bomb p1 11 reach 1
+@31580
+cell 19,13=bomb p2 11 reach 1
+@31780
+cell 1,11=bomb p4 9 reach 1
+cell 2,13=bomb p4 11 reach 1
+@31840
+cell 18,1=blast p3
+cell 18,2=blast p3
+cell 18,3=one more bomb, burning p3
+p3 kit=bombs 1/1 reach 1 mines 0
+@31960
+cell 3,3=blast p1
+cell 4,3=blast p1
+cell 5,3=long fuse, burning p1
+p1 kit=bombs 1/1 reach 1 mines 0
+@32000
+cell 18,1=floor
+cell 18,2=floor
+@32040
+cell 18,3=one more bomb
+@32080
+cell 18,13=burning p2
+cell 19,13=blast p2
+cell 20,13=blast p2
+p2 kit=bombs 1/1 reach 1 mines 0
+@32120
+cell 3,3=floor
+cell 4,3=floor
+@32160
+cell 5,3=long fuse
+@32240
+cell 19,13=floor
+cell 20,13=floor
+@32280
+cell 1,11=bomb p4 10 reach 1
+cell 1,13=blast p4
+cell 18,13=floor
+cell 2,13=blast p4
+cell 3,13=burning p4
+p4 kit=bombs 1/2 reach 1 mines 0
+@32380
+cell 1,8=bomb p1 5 reach 1
+p1 kit=bombs 0/1 reach 1 mines 0
+@32400
+p3 look=left 0
+p3 x=583.04004
+@32420
+p3 look=left 1
+p3 x=577.28
+@32440
+cell 1,13=floor
+cell 2,13=floor
+p3 x=571.52
+@32460
+p3 x=565.76
+@32480
+cell 3,13=floor
+p3 x=560
+@32560
+p2 look=up 0
+p2 y=423.04004
+@32580
+p2 look=up 1
+p2 y=417.28003
+@32600
+cell 3,10=bomb p4 5 reach 1
+p2 y=411.52002
+p4 kit=bombs 0/2 reach 1 mines 0
+@32620
+p2 y=405.76
+@32640
+p2 y=400
+@32660
+p2 look=up 2
+p2 y=394.24
+@32680
+p2 y=388.47998
+@32700
+p2 y=382.71997
+@32720
+p2 y=376.95996
+@32740
+p2 look=up 3
+p2 y=371.19995
+@32760
+p2 y=365.43994
+@32780
+cell 1,11=bomb p4 11 reach 1
+p2 y=359.67993
+@32800
+p1 look=up 0
+p1 y=229.75992
+p2 y=353.91992
+@32820
+p1 look=up 1
+p1 y=223.99992
+p2 look=up 4
+p2 y=348.1599
+@32840
+p1 y=218.23993
+p2 y=342.3999
+@32860
+p1 y=212.47993
+p2 y=336.6399
+@32880
+cell 1,8=bomb p1 6 reach 1
+@32920
+p3 look=down 0
+p3 y=21.76
+@32940
+p3 look=down 1
+p3 y=27.52
+@32960
+p3 y=33.28
+@32980
+p3 y=39.039997
+@33000
+p3 y=44.799995
+@33020
+p3 look=down 2
+p3 y=50.559994
+@33040
+p3 y=56.319992
+@33060
+p3 y=62.07999
+@33080
+cell 18,3=floor
+p3 kit=bombs 2/2 reach 1 mines 0
+p3 y=67.83999
+@33100
+cell 3,10=bomb p4 6 reach 1
+p3 look=down 3
+p3 y=73.59999
+p4 look=down 0
+p4 y=312.95996
+@33120
+p3 y=79.35999
+p4 look=down 1
+p4 y=318.71997
+@33140
+p4 y=324.47998
+@33160
+p4 y=330.24
+@33180
+cell 20,11=bomb p2 5 reach 1
+p2 kit=bombs 0/1 reach 1 mines 0
+p2 look=left 0
+p2 y=336
+p4 y=336
+@33200
+p2 look=left 1
+p2 x=618.24
+@33220
+p2 x=612.48
+@33240
+p2 x=606.72
+@33260
+p2 x=600.95996
+@33280
+cell 1,10=burning p4
+cell 1,11=blast p4
+cell 1,12=blast p4
+cell 2,11=blast p4
+p2 look=left 2
+p2 x=595.19995
+p4 kit=bombs 1/2 reach 1 mines 0
+@33380
+cell 1,8=bomb p1 7 reach 1
+p1 look=right 0
+p1 y=208
+@33400
+p1 look=right 1
+p1 x=21.76
+@33420
+p1 x=27.52
+@33440
+cell 1,11=floor
+cell 1,12=floor
+cell 2,11=floor
+p1 x=33.28
+@33460
+p1 x=39.039997
+@33480
+cell 1,10=floor
+p1 look=right 2
+p1 x=44.799995
+@33560
+p4 look=right 0
+p4 x=85.76
+@33580
+p4 look=right 1
+p4 x=91.520004
+@33600
+cell 3,10=bomb p4 7 reach 1
+p4 x=97.28001
+@33620
+cell 18,3=bomb p3 5 reach 1
+p2 look=left 3
+p2 x=589.43994
+p3 kit=bombs 1/2 reach 1 mines 0
+p4 x=103.04001
+@33640
+p2 x=583.67993
+p4 x=108.80001
+@33660
+p2 x=577.9199
+@33680
+cell 20,11=bomb p2 6 reach 1
+p2 x=572.1599
+@33700
+p2 look=left 4
+p2 x=566.3999
+@33720
+p2 x=560.6399
+@33800
+p2 look=left 0
+p2 x=554.8799
+@33820
+p2 x=549.1199
+@33840
+p2 x=543.35986
+@33860
+p2 x=537.59985
+@33880
+cell 1,8=bomb p1 8 reach 1
+p2 look=left 1
+p2 x=531.83984
+@33900
+p2 x=526.07983
+@33920
+p2 x=520.3198
+@33940
+p2 x=514.5598
+@33960
+p2 look=left 2
+p2 x=508.7998
+@33980
+p2 x=503.0398
+p3 look=up 0
+p3 y=73.59999
+@34000
+p2 x=497.2798
+p3 look=up 1
+p3 y=67.83999
+@34020
+p2 x=491.51978
+p3 y=62.07999
+@34040
+cell 4,11=bomb p4 5 reach 1
+p2 look=left 3
+p2 x=485.75977
+p3 y=56.319992
+p4 kit=bombs 0/2 reach 1 mines 0
+@34060
+p2 x=479.99976
+p3 y=50.559994
+@34080
+p2 x=474.23975
+p3 look=up 2
+p3 y=44.799995
+@34100
+cell 3,10=bomb p4 8 reach 1
+p2 x=468.47974
+p3 y=39.039997
+@34120
+cell 18,3=bomb p3 6 reach 1
+p2 look=left 4
+p2 x=462.71973
+p3 y=33.28
+@34140
+p2 x=456.95972
+p3 y=27.519999
+@34160
+p2 x=451.1997
+p3 look=up 3
+p3 y=21.759998
+@34180
+cell 20,11=bomb p2 7 reach 1
+p2 x=445.4397
+p3 y=16
+@34200
+p2 look=left 0
+p2 x=439.6797
+@34220
+p2 x=433.91968
+@34300
+p2 look=left 1
+p2 x=428.15967
+@34320
+p2 x=422.39966
+@34340
+p2 x=416.63965
+@34360
+p2 x=410.87964
+@34380
+cell 1,8=bomb p1 9 reach 1
+p2 look=left 2
+p2 x=405.11963
+@34400
+p2 x=399.35962
+@34540
+cell 4,11=bomb p4 6 reach 1
+@34560
+p3 look=left 0
+p3 x=554.24
+@34580
+p3 look=left 1
+p3 x=548.48
+@34600
+cell 3,10=bomb p4 9 reach 1
+p3 x=542.72
+@34620
+cell 18,3=bomb p3 7 reach 1
+p3 x=536.95996
+@34640
+p3 x=531.19995
+@34660
+p3 look=left 2
+p3 x=525.43994
+@34680
+cell 20,11=bomb p2 8 reach 1
+p3 x=519.67993
+@34700
+p3 x=513.9199
+@34720
+p3 x=508.1599
+@34740
+p3 look=left 3
+p3 x=502.3999
+@34760
+p3 x=496.6399
+@34880
+cell 1,8=bomb p1 10 reach 1
+@35040
+cell 4,11=bomb p4 7 reach 1
+@35100
+cell 3,10=bomb p4 10 reach 1
+p3 look=down 0
+p3 x=496
+@35120
+cell 18,3=bomb p3 8 reach 1
+p3 look=down 1
+p3 y=21.76
+@35140
+p3 y=27.52
+@35160
+p3 y=33.28
+@35180
+cell 20,11=bomb p2 9 reach 1
+p3 y=39.039997
+@35200
+p3 look=down 2
+p3 y=44.799995
+@35380
+cell 1,8=bomb p1 11 reach 1
+@35540
+cell 16,2=bomb p3 5 reach 1
+cell 4,11=bomb p4 8 reach 1
+p3 kit=bombs 0/2 reach 1 mines 0
+@35600
+cell 3,10=bomb p4 11 reach 1
+@35620
+cell 18,3=bomb p3 9 reach 1
+@35680
+cell 20,11=bomb p2 10 reach 1
+@35880
+cell 1,7=blast p1
+cell 1,8=blast p1
+cell 1,9=burning p1
+p1 kit=bombs 1/1 reach 1 mines 0
+p3 look=up 0
+p3 y=39.039997
+@35900
+p3 look=up 1
+p3 y=33.28
+@35920
+p3 y=27.519999
+@35940
+p3 y=21.759998
+@35960
+p3 y=16
+@36040
+cell 1,7=floor
+cell 1,8=floor
+cell 16,2=bomb p3 6 reach 1
+cell 4,11=bomb p4 9 reach 1
+@36080
+cell 1,9=floor
+@36100
+cell 3,10=blast p4
+cell 3,11=blast p4
+cell 3,9=one more bomb, burning p4
+p4 kit=bombs 1/2 reach 1 mines 0
+@36120
+cell 18,3=bomb p3 10 reach 1
+@36180
+cell 20,11=bomb p2 11 reach 1
+@36220
+cell 2,7=bomb p1 5 reach 1
+p1 kit=bombs 0/1 reach 1 mines 0
+@36260
+cell 3,10=floor
+cell 3,11=floor
+@36300
+cell 3,9=one more bomb
+@36340
+p3 look=right 0
+p3 x=501.76
+@36360
+p3 look=right 1
+p3 x=507.52002
+@36380
+p3 x=513.28
+@36400
+p3 x=519.04004
+@36420
+p3 x=524.80005
+@36540
+cell 16,2=bomb p3 7 reach 1
+cell 4,11=bomb p4 10 reach 1
+@36580
+p4 look=left 0
+p4 x=103.04001
+@36600
+p4 look=left 1
+p4 x=97.28001
+@36620
+cell 18,3=bomb p3 11 reach 1
+p4 x=91.520004
+@36640
+p4 x=85.76
+@36660
+p4 x=80
+@36680
+cell 19,11=blast p2
+cell 20,10=burning p2
+cell 20,11=blast p2
+cell 20,12=blast p2
+p2 kit=bombs 1/1 reach 1 mines 0
+@36720
+cell 2,7=bomb p1 6 reach 1
+@36760
+p1 look=left 0
+p1 x=39.039997
+@36780
+p1 look=left 1
+p1 x=33.28
+@36800
+p1 x=27.519999
+@36820
+p1 x=21.759998
+@36840
+cell 19,11=floor
+cell 20,11=floor
+cell 20,12=floor
+p1 x=16
+@36880
+cell 20,10=floor
+@36980
+cell 3,11=bomb p4 5 reach 1
+p4 kit=bombs 0/2 reach 1 mines 0
+p4 look=left 2
+p4 x=74.24
+@37000
+p4 x=68.479996
+@37020
+p4 x=62.719997
+@37040
+cell 16,2=bomb p3 8 reach 1
+cell 4,11=bomb p4 11 reach 1
+p4 x=56.96
+@37060
+p4 look=left 3
+p4 x=51.2
+@37120
+cell 17,3=longer blast, burning p3
+cell 18,2=blast p3
+cell 18,3=blast p3
+cell 18,4=reversed keys, burning p3
+cell 19,3=blast p3
+p3 kit=bombs 1/2 reach 1 mines 0
+@37220
+cell 13,11=bomb p2 5 reach 1
+cell 2,7=bomb p1 7 reach 1
+p1 look=down 0
+p1 y=213.76
+p2 kit=bombs 0/1 reach 1 mines 0
+@37240
+p1 look=down 1
+p1 y=219.51999
+@37260
+p1 y=225.27998
+@37280
+cell 18,2=floor
+cell 18,3=floor
+cell 19,3=floor
+p1 y=231.03998
+@37300
+p1 y=236.79997
+@37320
+cell 17,3=longer blast
+cell 18,4=reversed keys
+p1 look=down 2
+p1 y=242.55997
+@37340
+p1 y=248.31996
+@37360
+p1 y=254.07996
+@37380
+p1 y=259.83997
+@37400
+p1 look=down 3
+p1 y=265.59998
+@37420
+p1 y=271.36
+@37480
+cell 3,11=bomb p4 6 reach 1
+@37540
+cell 16,2=bomb p3 9 reach 1
+cell 4,11=blast p4
+cell 5,11=one more bomb, burning p4
+p4 kit=bombs 1/2 reach 1 mines 0
+@37560
+cell 3,11=bomb p4 11 reach 1
+p2 look=right 0
+p2 x=405.11963
+@37580
+cell 2,11=blast p4
+cell 3,10=blast p4
+cell 3,11=blast p4
+cell 3,12=burning p4
+p2 look=right 1
+p2 x=410.87964
+p4 kit=bombs 2/2 reach 1 mines 0
+p4 look=dead
+p4 score=-2 points, 0 kills, 2 suicides
+@37600
+p2 x=416.63965
+@37620
+p2 x=422.39966
+@37640
+p2 x=428.15967
+@37680
+p3 look=right 2
+p3 x=530.56006
+@37700
+p3 x=536.32007
+@37720
+cell 13,11=bomb p2 6 reach 1
+cell 2,7=bomb p1 8 reach 1
+p3 x=542.0801
+@37740
+cell 2,11=floor
+cell 3,10=floor
+cell 3,11=floor
+cell 4,11=floor
+cell 5,11=one more bomb
+p3 x=547.8401
+@37760
+p3 look=right 3
+p3 x=553.6001
+@37780
+cell 3,12=floor
+p3 x=559.3601
+@38040
+cell 16,2=bomb p3 10 reach 1
+p1 look=right 0
+p1 y=272
+p2 look=up 0
+p2 x=432
+@38060
+p1 look=right 1
+p1 x=21.76
+p2 look=up 1
+p2 y=330.24
+@38080
+p1 x=27.52
+p2 y=324.47998
+@38100
+p1 x=33.28
+p2 y=318.71997
+@38120
+p1 x=39.039997
+p2 y=312.95996
+@38140
+p1 look=right 2
+p1 x=44.799995
+p2 look=up 2
+p2 y=307.19995
+@38160
+p1 x=50.559994
+@38180
+p1 x=56.319992
+@38200
+p1 x=62.07999
+@38220
+cell 13,11=bomb p2 7 reach 1
+cell 2,7=bomb p1 9 reach 1
+cell 3,9=floor
+p1 kit=bombs 1/2 reach 1 mines 0
+p1 look=right 3
+p1 x=67.83999
+@38240
+p1 x=73.59999
+@38260
+p1 x=79.35999
+@38360
+p3 look=down 0
+p3 x=560
+@38380
+p3 look=down 1
+p3 y=21.76
+@38400
+p3 y=27.52
+@38420
+p3 y=33.28
+@38440
+p3 y=39.039997
+@38460
+p3 look=down 2
+p3 y=44.799995
+@38480
+p3 y=50.559994
+@38500
+p3 y=56.319992
+@38520
+p3 y=62.07999
+@38540
+cell 16,2=bomb p3 11 reach 1
+p3 look=down 3
+p3 y=67.83999
+@38560
+p3 y=73.59999
+@38580
+p3 y=79.35999
+@38600
+p3 y=85.119995
+@38620
+cell 3,9=bomb p1 5 reach 1
+p1 kit=bombs 0/2 reach 1 mines 0
+p1 look=right 4
+p1 x=85.119995
+p3 look=down 4
+p3 y=90.88
+@38640
+cell 18,4=floor
+p1 x=90.88
+p2 kit=bombs 0/1 reach 1 mines 0 reversed
+p3 y=96.64
+@38660
+p1 x=96.64
+p3 y=102.4
+@38680
+p1 x=102.4
+p3 y=108.16
+@38700
+p1 look=right 0
+p1 x=108.16
+@38720
+cell 13,11=bomb p2 8 reach 1
+cell 2,7=bomb p1 10 reach 1
+@39040
+cell 16,1=blast p3
+cell 16,2=blast p3
+cell 16,3=burning p3
+p3 kit=bombs 2/2 reach 1 mines 0
+@39060
+cell 18,4=bomb p3 5 reach 1
+p3 kit=bombs 1/2 reach 1 mines 0
+@39120
+cell 3,9=bomb p1 6 reach 1
+@39180
+p1 look=right 1
+p1 x=113.920006
+@39200
+cell 16,1=floor
+cell 16,2=floor
+p1 x=119.68001
+@39220
+cell 13,11=bomb p2 9 reach 1
+cell 2,7=bomb p1 11 reach 1
+p1 x=125.44001
+@39240
+cell 16,3=floor
+p1 x=131.20001
+@39260
+p1 look=right 2
+p1 x=136.96
+@39280
+p1 x=142.72
+@39420
+p3 look=up 0
+p3 y=102.4
+@39440
+p3 look=up 1
+p3 y=96.64
+@39460
+p3 y=90.88
+@39480
+p3 y=85.119995
+@39500
+p3 y=79.35999
+@39560
+cell 18,4=bomb p3 6 reach 1
+@39620
+cell 3,9=bomb p1 7 reach 1
+p1 look=down 0
+p1 x=144
+@39640
+p1 look=down 1
+p1 y=277.76
+@39660
+p1 y=283.52002
+@39680
+p1 y=289.28003
+@39700
+p1 y=295.04004
+@39720
+cell 1,7=blast p1
+cell 13,11=bomb p2 10 reach 1
+cell 2,7=blast p1
+cell 3,7=remote bombs, burning p1
+p1 kit=bombs 1/2 reach 1 mines 0
+p1 look=down 2
+p1 y=300.80005
+@39740
+p1 y=306.56006
+@39760
+p1 y=312.32007
+@39780
+p1 y=318.08008
+@39800
+cell 5,11=floor
+p1 kit=bombs 2/3 reach 1 mines 0
+p1 look=down 3
+p1 y=323.8401
+@39820
+p1 y=329.6001
+@39840
+p1 y=335.3601
+@39880
+cell 1,7=floor
+cell 2,7=floor
+@39920
+cell 3,7=remote bombs
+@40060
+cell 18,4=bomb p3 7 reach 1
+p3 look=left 0
+p3 y=80
+@40080
+p3 look=left 1
+p3 x=554.24
+@40100
+p3 x=548.48
+@40120
+cell 17,3=floor
+cell 3,9=bomb p1 8 reach 1
+p3 kit=bombs 1/2 reach 2 mines 0
+p3 x=542.72
+@40140
+p3 x=536.95996
+@40160
+p3 look=left 2
+p3 x=531.19995
+@40180
+p3 x=525.43994
+@40200
+p3 x=519.67993
+@40220
+cell 13,11=bomb p2 11 reach 1
+p3 x=513.9199
+@40240
+p3 look=left 3
+p3 x=508.1599
+@40260
+p3 x=502.3999
+@40280
+p3 x=496.6399
+@40300
+cell 5,11=bomb p1 5 reach 1
+p1 kit=bombs 1/3 reach 1 mines 0
+p1 look=left 0
+p1 y=336
+@40320
+p1 look=left 1
+p1 x=138.24
+@40340
+p1 x=132.48001
+@40360
+p1 x=126.72001
+@40380
+p1 x=120.96001
+@40400
+p1 look=left 2
+p1 x=115.200005
+@40560
+cell 18,4=bomb p3 8 reach 1
+@40620
+cell 3,9=bomb p1 9 reach 1
+@40640
+cell 16,3=bomb p3 5 reach 2
+p2 kit=bombs 0/1 reach 1 mines 0
+p3 kit=bombs 0/2 reach 2 mines 0
+p3 look=left 4
+p3 x=490.87988
+@40660
+p3 x=485.11987
+@40680
+p3 x=479.35986
+@40700
+p3 x=473.59985
+@40720
+cell 12,11=longer blast, burning p2
+cell 13,11=blast p2
+cell 14,11=blast p2
+p2 kit=bombs 1/1 reach 1 mines 0
+p3 look=left 0
+p3 x=467.83984
+@40740
+p1 look=left 3
+p1 x=109.44
+@40760
+p1 x=103.68
+@40780
+p1 x=97.92
+@40800
+cell 5,11=bomb p1 6 reach 1
+p1 x=92.159996
+@40820
+p1 look=left 4
+p1 x=86.399994
+@40840
+p1 x=80.63999
+@40880
+cell 13,11=floor
+cell 14,11=floor
+@40920
+cell 12,11=longer blast
+@41040
+cell 14,10=bomb p2 5 reach 1
+p2 kit=bombs 0/1 reach 1 mines 0
+@41060
+cell 18,4=bomb p3 9 reach 1
+p3 look=left 1
+p3 x=462.07983
+@41080
+p3 x=456.31982
+@41100
+p3 x=450.5598
+@41120
+cell 3,9=bomb p1 10 reach 1
+p3 x=444.7998
+@41140
+cell 16,3=bomb p3 6 reach 2
+p3 look=left 2
+p3 x=439.0398
+@41160
+p3 x=433.2798
+@41300
+cell 5,11=bomb p1 7 reach 1
+@41420
+p2 look=down 0
+p2 y=312.95996
+@41440
+p2 look=down 1
+p2 y=318.71997
+@41460
+p2 y=324.47998
+@41480
+p2 y=330.24
+@41500
+p2 y=336
+@41520
+p3 look=down 0
+p3 x=432
+@41540
+cell 14,10=bomb p2 6 reach 1
+p3 look=down 1
+p3 y=85.76
+@41560
+cell 18,4=bomb p3 10 reach 1
+p3 y=91.520004
+@41580
+p3 y=97.28001
+@41600
+p3 y=103.04001
+@41620
+cell 3,9=bomb p1 11 reach 1
+p3 look=down 2
+p3 y=108.80001
+@41640
+cell 16,3=bomb p3 7 reach 2
+p3 y=114.56001
+@41660
+p3 y=120.320015
+@41680
+p3 y=126.08002
+@41700
+p3 look=down 3
+p3 y=131.84001
+@41720
+p3 y=137.6
+@41740
+p3 y=143.36
+@41800
+cell 5,11=bomb p1 8 reach 1
+@41840
+p2 look=right 0
+p2 x=437.76
+@41860
+p2 look=right 1
+p2 x=443.52002
+@41880
+p2 x=449.28003
+@41900
+p2 x=455.04004
+@41920
+p2 x=460.80005
+@42040
+cell 14,10=bomb p2 7 reach 1
+@42060
+cell 18,4=bomb p3 11 reach 1
+@42120
+cell 2,9=blast p1
+cell 3,10=blast p1
+cell 3,8=burning p1
+cell 3,9=blast p1
+cell 4,9=blast p1
+p1 kit=bombs 2/3 reach 1 mines 0
+@42140
+cell 16,3=bomb p3 8 reach 2
+@42280
+cell 2,9=floor
+cell 3,10=floor
+cell 3,9=floor
+cell 4,9=floor
+@42300
+cell 5,11=bomb p1 9 reach 1
+@42320
+cell 3,8=floor
+@42540
+cell 14,10=bomb p2 8 reach 1
+@42560
+cell 18,3=blast p3
+cell 18,4=blast p3
+cell 18,5=fake bombs, burning p3
+p3 kit=bombs 1/2 reach 2 mines 0
+@42600
+p1 look=up 0
+p1 x=80
+@42620
+p1 look=up 1
+p1 y=330.24
+@42640
+cell 16,3=bomb p3 9 reach 2
+p1 y=324.47998
+@42660
+p1 y=318.71997
+@42680
+p1 y=312.95996
+@42700
+p1 look=up 2
+p1 y=307.19995
+@42720
+cell 18,3=floor
+cell 18,4=floor
+p1 y=301.43994
+@42740
+p1 y=295.67993
+@42760
+cell 18,5=fake bombs
+p1 y=289.91992
+@42780
+p1 look=up 3
+p1 y=284.1599
+@42800
+cell 5,11=bomb p1 10 reach 1
+p1 y=278.3999
+@42820
+p1 y=272.6399
+@42840
+p1 y=266.87988
+@42860
+p1 look=up 4
+p1 y=261.11987
+@42880
+p1 y=255.35988
+@42900
+p1 y=249.59988
+@42920
+p1 y=243.83989
+@42940
+p1 look=up 0
+p1 y=238.0799
+@42960
+p1 y=232.3199
+@42980
+p1 y=226.5599
+@43000
+cell 3,7=floor
+p1 kit=bombs 2/3 reach 1 mines 0 remote
+p1 y=220.79991
+p3 look=right 0
+p3 y=144
+@43020
+p1 look=up 1
+p1 y=215.03992
+p3 look=right 1
+p3 x=437.76
+@43040
+cell 14,10=bomb p2 9 reach 1
+p1 y=209.27992
+p3 x=443.52002
+@43060
+p3 x=449.28003
+@43080
+p3 x=455.04004
+@43100
+p3 look=right 2
+p3 x=460.80005
+@43120
+p3 x=466.56006
+@43140
+cell 16,3=bomb p3 10 reach 2
+p3 x=472.32007
+@43160
+p3 x=478.08008
+@43180
+p3 look=right 3
+p3 x=483.8401
+@43200
+p1 look=up 2
+p1 y=203.51993
+p3 x=489.6001
+@43220
+p1 y=197.75993
+p3 x=495.3601
+@43240
+p1 y=191.99994
+@43260
+p1 y=186.23994
+@43280
+p1 look=up 3
+p1 y=180.47995
+@43300
+cell 5,11=bomb p1 11 reach 1
+@43380
+cell 14,10=floor
+cell 16,3=floor
+cell 5,11=floor
+@43420
+cell 1,1=wall
+cell 1,10=wall
+cell 1,11=wall
+cell 1,12=wall
+cell 1,13=wall
+cell 1,14=wall
+cell 1,15=wall
+cell 1,2=wall
+cell 1,3=wall
+cell 1,4=wall
+cell 1,5=wall
+cell 1,6=wall
+cell 1,7=wall
+cell 1,8=wall
+cell 1,9=wall
+cell 20,1=wall
+cell 20,10=wall
+cell 20,11=wall
+cell 20,12=wall
+cell 20,13=wall
+cell 20,14=wall
+cell 20,15=wall
+cell 20,2=wall
+cell 20,3=wall
+cell 20,4=wall
+cell 20,5=wall
+cell 20,6=wall
+cell 20,7=wall
+cell 20,8=wall
+cell 20,9=wall
+@43460
+cell 19,1=wall
+cell 19,11=wall
+cell 19,13=wall
+cell 19,15=wall
+cell 19,3=wall
+cell 19,5=wall
+cell 19,7=wall
+cell 19,9=wall
+cell 2,1=wall
+cell 2,11=wall
+cell 2,13=wall
+cell 2,15=wall
+cell 2,3=wall
+cell 2,5=wall
+cell 2,7=wall
+cell 2,9=wall
+@43500
+cell 18,1=wall
+cell 18,10=wall
+cell 18,11=wall
+cell 18,12=wall
+cell 18,13=wall
+cell 18,14=wall
+cell 18,15=wall
+cell 18,2=wall
+cell 18,3=wall
+cell 18,4=wall
+cell 18,5=wall
+cell 18,6=wall
+cell 18,7=wall
+cell 18,8=wall
+cell 18,9=wall
+cell 3,1=wall
+cell 3,10=wall
+cell 3,11=wall
+cell 3,12=wall
+cell 3,13=wall
+cell 3,14=wall
+cell 3,15=wall
+cell 3,2=wall
+cell 3,3=wall
+cell 3,4=wall
+cell 3,5=wall
+cell 3,6=wall
+cell 3,7=wall
+cell 3,8=wall
+cell 3,9=wall
+p1 look=dead
+p1 score=-2 points, 0 kills, 2 suicides
+@43540
+cell 17,1=wall
+cell 17,11=wall
+cell 17,13=wall
+cell 17,15=wall
+cell 17,3=wall
+cell 17,5=wall
+cell 17,7=wall
+cell 17,9=wall
+cell 4,1=wall
+cell 4,11=wall
+cell 4,13=wall
+cell 4,15=wall
+cell 4,3=wall
+cell 4,5=wall
+cell 4,7=wall
+cell 4,9=wall
+@43580
+cell 16,1=wall
+cell 16,10=wall
+cell 16,11=wall
+cell 16,12=wall
+cell 16,13=wall
+cell 16,14=wall
+cell 16,15=wall
+cell 16,2=wall
+cell 16,3=wall
+cell 16,4=wall
+cell 16,5=wall
+cell 16,6=wall
+cell 16,7=wall
+cell 16,8=wall
+cell 16,9=wall
+cell 5,1=wall
+cell 5,10=wall
+cell 5,11=wall
+cell 5,12=wall
+cell 5,13=wall
+cell 5,14=wall
+cell 5,15=wall
+cell 5,2=wall
+cell 5,3=wall
+cell 5,4=wall
+cell 5,5=wall
+cell 5,6=wall
+cell 5,7=wall
+cell 5,8=wall
+cell 5,9=wall
+p3 look=dead
+p3 score=-2 points, 0 kills, 2 suicides
+@43620
+cell 15,1=wall
+cell 15,11=wall
+cell 15,13=wall
+cell 15,15=wall
+cell 15,3=wall
+cell 15,5=wall
+cell 15,7=wall
+cell 15,9=wall
+cell 6,1=wall
+cell 6,11=wall
+cell 6,13=wall
+cell 6,15=wall
+cell 6,3=wall
+cell 6,5=wall
+cell 6,7=wall
+cell 6,9=wall
+p2 look=dead
+p2 score=-2 points, 0 kills, 2 suicides
+@43660
+cell 14,1=wall
+cell 14,10=wall
+cell 14,11=wall
+cell 14,12=wall
+cell 14,13=wall
+cell 14,14=wall
+cell 14,15=wall
+cell 14,2=wall
+cell 14,3=wall
+cell 14,4=wall
+cell 14,5=wall
+cell 14,6=wall
+cell 14,7=wall
+cell 14,8=wall
+cell 14,9=wall
+cell 7,1=wall
+cell 7,10=wall
+cell 7,11=wall
+cell 7,12=wall
+cell 7,13=wall
+cell 7,14=wall
+cell 7,15=wall
+cell 7,2=wall
+cell 7,3=wall
+cell 7,4=wall
+cell 7,5=wall
+cell 7,6=wall
+cell 7,7=wall
+cell 7,8=wall
+cell 7,9=wall
+@43700
+cell 13,1=wall
+cell 13,11=wall
+cell 13,13=wall
+cell 13,15=wall
+cell 13,3=wall
+cell 13,5=wall
+cell 13,7=wall
+cell 13,9=wall
+cell 8,1=wall
+cell 8,11=wall
+cell 8,13=wall
+cell 8,15=wall
+cell 8,3=wall
+cell 8,5=wall
+cell 8,7=wall
+cell 8,9=wall
+@43740
+cell 12,1=wall
+cell 12,10=wall
+cell 12,11=wall
+cell 12,12=wall
+cell 12,13=wall
+cell 12,14=wall
+cell 12,15=wall
+cell 12,2=wall
+cell 12,3=wall
+cell 12,4=wall
+cell 12,5=wall
+cell 12,6=wall
+cell 12,7=wall
+cell 12,8=wall
+cell 12,9=wall
+cell 9,1=wall
+cell 9,10=wall
+cell 9,11=wall
+cell 9,12=wall
+cell 9,13=wall
+cell 9,14=wall
+cell 9,15=wall
+cell 9,2=wall
+cell 9,3=wall
+cell 9,4=wall
+cell 9,5=wall
+cell 9,6=wall
+cell 9,7=wall
+cell 9,8=wall
+cell 9,9=wall
+@43780
+cell 10,1=wall
+cell 10,11=wall
+cell 10,13=wall
+cell 10,15=wall
+cell 10,3=wall
+cell 10,5=wall
+cell 10,7=wall
+cell 10,9=wall
+cell 11,1=wall
+cell 11,11=wall
+cell 11,13=wall
+cell 11,15=wall
+cell 11,3=wall
+cell 11,5=wall
+cell 11,7=wall
+cell 11,9=wall
+@46600
+cell 1,1=floor
+cell 1,10=floor
+cell 1,11=crate
+cell 1,12=floor
+cell 1,13=floor
+cell 1,14=floor
+cell 1,15=floor
+cell 1,2=floor
+cell 1,3=floor
+cell 1,4=floor
+cell 1,5=crate, one more bomb
+cell 1,6=crate
+cell 1,7=floor
+cell 1,8=floor
+cell 1,9=crate, teleport
+cell 10,1=crate, normal fuse
+cell 10,11=crate
+cell 10,13=crate, short fuse
+cell 10,15=floor
+cell 10,3=floor
+cell 10,5=floor
+cell 10,7=floor
+cell 10,9=crate, remote bombs
+cell 11,1=crate, longer blast
+cell 11,11=floor
+cell 11,13=crate
+cell 11,15=crate
+cell 11,3=floor
+cell 11,5=crate, blow up all bombs
+cell 11,7=floor
+cell 11,9=crate
+cell 12,1=crate
+cell 12,10=floor
+cell 12,11=floor
+cell 12,12=floor
+cell 12,13=crate, remote bombs
+cell 12,14=floor
+cell 12,15=floor
+cell 12,2=crate, short fuse
+cell 12,3=crate, long fuse
+cell 12,4=floor
+cell 12,5=floor
+cell 12,6=crate, one more bomb
+cell 12,7=crate, longer blast
+cell 12,8=floor
+cell 12,9=crate, blow up all bombs
+cell 13,1=floor
+cell 13,11=crate, reversed keys
+cell 13,13=floor
+cell 13,15=crate
+cell 13,3=floor
+cell 13,5=floor
+cell 13,7=crate
+cell 13,9=crate, longest blast
+cell 14,1=floor
+cell 14,10=floor
+cell 14,11=floor
+cell 14,12=crate, remote bombs
+cell 14,13=floor
+cell 14,14=crate, longest blast
+cell 14,15=crate, one more bomb
+cell 14,2=crate, remote bombs
+cell 14,3=crate, long fuse
+cell 14,4=floor
+cell 14,5=floor
+cell 14,6=floor
+cell 14,7=crate, longer blast
+cell 14,8=floor
+cell 14,9=floor
+cell 15,1=crate, short fuse
+cell 15,11=floor
+cell 15,13=crate
+cell 15,15=floor
+cell 15,3=crate, longer blast
+cell 15,5=floor
+cell 15,7=crate, reversed keys
+cell 15,9=crate, longer blast
+cell 16,1=crate
+cell 16,10=crate
+cell 16,11=floor
+cell 16,12=crate, one more mine
+cell 16,13=floor
+cell 16,14=floor
+cell 16,15=crate, longer blast
+cell 16,2=crate, one more bomb
+cell 16,3=floor
+cell 16,4=crate, one more bomb
+cell 16,5=crate, short fuse
+cell 16,6=floor
+cell 16,7=floor
+cell 16,8=crate, short fuse
+cell 16,9=floor
+cell 17,1=floor
+cell 17,11=floor
+cell 17,13=crate, one more bomb
+cell 17,15=floor
+cell 17,3=crate
+cell 17,5=crate, long fuse
+cell 17,7=floor
+cell 17,9=floor
+cell 18,1=floor
+cell 18,10=floor
+cell 18,11=crate, short fuse
+cell 18,12=crate
+cell 18,13=floor
+cell 18,14=floor
+cell 18,15=floor
+cell 18,2=floor
+cell 18,3=floor
+cell 18,4=floor
+cell 18,5=floor
+cell 18,6=crate, longer blast
+cell 18,7=floor
+cell 18,8=crate, normal fuse
+cell 18,9=floor
+cell 19,1=floor
+cell 19,11=crate
+cell 19,13=floor
+cell 19,15=floor
+cell 19,3=floor
+cell 19,5=floor
+cell 19,7=crate
+cell 19,9=floor
+cell 2,1=floor
+cell 2,11=crate, long fuse
+cell 2,13=floor
+cell 2,15=floor
+cell 2,3=floor
+cell 2,5=crate
+cell 2,7=floor
+cell 2,9=crate, teleport
+cell 20,1=floor
+cell 20,10=floor
+cell 20,11=floor
+cell 20,12=floor
+cell 20,13=floor
+cell 20,14=floor
+cell 20,15=floor
+cell 20,2=floor
+cell 20,3=floor
+cell 20,4=floor
+cell 20,5=floor
+cell 20,6=floor
+cell 20,7=floor
+cell 20,8=floor
+cell 20,9=floor
+cell 3,1=floor
+cell 3,10=crate, longer blast
+cell 3,11=floor
+cell 3,12=floor
+cell 3,13=floor
+cell 3,14=floor
+cell 3,15=floor
+cell 3,2=floor
+cell 3,3=crate, longest blast
+cell 3,4=floor
+cell 3,5=crate
+cell 3,6=crate, long fuse
+cell 3,7=crate, reversed keys
+cell 3,8=floor
+cell 3,9=floor
+cell 4,1=floor
+cell 4,11=crate
+cell 4,13=floor
+cell 4,15=floor
+cell 4,3=crate, normal fuse
+cell 4,5=floor
+cell 4,7=floor
+cell 4,9=floor
+cell 5,1=floor
+cell 5,10=crate, long fuse
+cell 5,11=floor
+cell 5,12=floor
+cell 5,13=crate, short fuse
+cell 5,14=crate, one more bomb
+cell 5,15=crate
+cell 5,2=crate, remote bombs
+cell 5,3=floor
+cell 5,4=floor
+cell 5,5=crate
+cell 5,6=crate, longer blast
+cell 5,7=floor
+cell 5,8=floor
+cell 5,9=crate
+cell 6,1=crate, nuclear blast
+cell 6,11=crate, one more bomb
+cell 6,13=crate
+cell 6,15=floor
+cell 6,3=crate
+cell 6,5=crate
+cell 6,7=floor
+cell 6,9=floor
+cell 7,1=floor
+cell 7,10=floor
+cell 7,11=crate
+cell 7,12=crate, remote bombs
+cell 7,13=crate
+cell 7,14=floor
+cell 7,15=crate, one more mine
+cell 7,2=crate, longest blast
+cell 7,3=crate, one more bomb
+cell 7,4=floor
+cell 7,5=crate, longest blast
+cell 7,6=crate, longer blast
+cell 7,7=crate, longer blast
+cell 7,8=crate
+cell 7,9=floor
+cell 8,1=crate
+cell 8,11=crate, one more bomb
+cell 8,13=crate
+cell 8,15=floor
+cell 8,3=floor
+cell 8,5=floor
+cell 8,7=crate, teleport
+cell 8,9=crate, longer blast
+cell 9,1=crate, blow up all bombs
+cell 9,10=crate, longer blast
+cell 9,11=crate, longer blast
+cell 9,12=floor
+cell 9,13=crate, one more mine
+cell 9,14=floor
+cell 9,15=crate, longer blast
+cell 9,2=floor
+cell 9,3=crate
+cell 9,4=crate, short fuse
+cell 9,5=floor
+cell 9,6=crate, normal fuse
+cell 9,7=crate
+cell 9,8=crate
+cell 9,9=floor
+p1 kit=bombs 1/1 reach 1 mines 0
+p1 look=right 0
+p1 x=16
+p1 y=16
+p2 kit=bombs 1/1 reach 1 mines 0
+p2 look=right 0
+p2 x=624
+p2 y=464
+p3 kit=bombs 1/1 reach 1 mines 0
+p3 look=right 0
+p3 x=624
+p3 y=16
+p4 kit=bombs 1/1 reach 1 mines 0
+p4 look=right 0
+p4 x=16
+p4 y=464
+round=3
+@46960
+p4 look=right 1
+p4 x=21.76
+@46980
+p4 x=27.52
+@47000
+p4 x=33.28
+@47020
+p4 x=39.039997
+@47040
+p1 look=right 1
+p1 x=21.76
+p2 look=up 0
+p2 y=458.24
+p4 look=right 2
+p4 x=44.799995
+@47060
+p1 x=27.52
+p2 look=up 1
+p2 y=452.47998
+p4 x=50.559994
+@47080
+p1 x=33.28
+p2 y=446.71997
+p4 x=56.319992
+@47100
+p1 x=39.039997
+p2 y=440.95996
+p4 x=62.07999
+@47120
+p1 look=right 2
+p1 x=44.799995
+p2 y=435.19995
+p4 look=right 3
+p4 x=67.83999
+@47140
+p1 x=50.559994
+p2 look=up 2
+p2 y=429.43994
+p4 x=73.59999
+@47160
+p1 x=56.319992
+p2 y=423.67993
+p4 x=79.35999
+@47180
+p1 x=62.07999
+p2 y=417.91992
+p4 x=85.119995
+@47200
+p1 look=right 3
+p1 x=67.83999
+p2 y=412.1599
+p3 look=down 0
+p3 y=21.76
+p4 look=right 4
+p4 x=90.88
+@47220
+p1 x=73.59999
+p2 look=up 3
+p2 y=406.3999
+p3 look=down 1
+p3 y=27.52
+p4 x=96.64
+@47240
+p1 x=79.35999
+p2 y=400.6399
+p3 y=33.28
+p4 x=102.4
+@47260
+p3 y=39.039997
+p4 x=108.16
+@47280
+p3 y=44.799995
+@47300
+p3 look=down 2
+p3 y=50.559994
+@47320
+p1 look=right 4
+p1 x=85.119995
+p3 y=56.319992
+@47340
+p1 x=90.88
+p3 y=62.07999
+@47360
+p1 x=96.64
+p3 y=67.83999
+@47380
+p1 x=102.4
+p3 look=down 3
+p3 y=73.59999
+@47400
+p1 look=right 0
+p1 x=108.16
+p3 y=79.35999
+@47580
+p2 look=left 0
+p2 y=400
+@47600
+p2 look=left 1
+p2 x=618.24
+@47620
+p2 x=612.48
+@47640
+p2 x=606.72
+@47660
+p2 x=600.95996
+@47680
+p2 look=left 2
+p2 x=595.19995
+@47700
+p2 x=589.43994
+@47720
+p2 x=583.67993
+@47740
+p2 x=577.9199
+p3 look=left 0
+p3 y=80
+@47760
+p2 look=left 3
+p2 x=572.1599
+p3 look=left 1
+p3 x=618.24
+@47780
+p2 x=566.3999
+p3 x=612.48
+@47800
+p2 x=560.6399
+p3 x=606.72
+@47820
+p3 x=600.95996
+@47840
+cell 4,15=bomb p4 5 reach 1
+p3 look=left 2
+p3 x=595.19995
+p4 kit=bombs 0/1 reach 1 mines 0
+@47860
+p1 look=right 1
+p1 x=113.920006
+p3 x=589.43994
+@47880
+p1 x=119.68001
+p3 x=583.67993
+@47900
+p1 x=125.44001
+p3 x=577.9199
+@47920
+p1 x=131.20001
+p3 look=left 3
+p3 x=572.1599
+@47940
+p1 look=right 2
+p1 x=136.96
+p3 x=566.3999
+@47960
+p1 x=142.72
+p3 x=560.6399
+@48200
+p4 look=left 0
+p4 x=102.4
+@48220
+p4 look=left 1
+p4 x=96.64
+@48240
+p4 x=90.88
+@48260
+p4 x=85.119995
+@48280
+cell 18,13=bomb p2 5 reach 1
+p2 kit=bombs 0/1 reach 1 mines 0
+p4 x=79.35999
+@48300
+cell 18,3=bomb p3 5 reach 1
+p3 kit=bombs 0/1 reach 1 mines 0
+@48340
+cell 4,15=bomb p4 6 reach 1
+@48380
+p4 look=left 2
+p4 x=73.59999
+@48400
+p4 x=67.83999
+@48420
+p4 x=62.07999
+@48440
+p4 x=56.319992
+@48460
+p4 look=left 3
+p4 x=50.559994
+@48500
+cell 5,1=bomb p1 5 reach 1
+p1 kit=bombs 0/1 reach 1 mines 0
+@48640
+p2 look=right 0
+p2 x=566.3999
+@48660
+p2 look=right 1
+p2 x=572.1599
+p3 look=up 0
+p3 x=560
+@48680
+p2 x=577.9199
+p3 look=up 1
+p3 y=74.24
+@48700
+p2 x=583.67993
+p3 y=68.479996
+@48720
+p2 x=589.43994
+p3 y=62.719997
+@48740
+p2 look=right 2
+p2 x=595.19995
+p3 y=56.96
+@48760
+p2 x=600.95996
+p3 look=up 2
+p3 y=51.2
+@48780
+cell 18,13=bomb p2 6 reach 1
+p2 x=606.72
+p3 y=45.440002
+@48800
+cell 18,3=bomb p3 6 reach 1
+p2 x=612.48
+p3 y=39.680004
+@48820
+p2 look=right 3
+p2 x=618.24
+p3 y=33.920006
+@48840
+cell 4,15=bomb p4 7 reach 1
+p2 x=624
+p3 look=up 3
+p3 y=28.160006
+@48860
+p3 y=22.400005
+@48880
+p3 y=16.640005
+@49000
+cell 5,1=bomb p1 6 reach 1
+@49020
+p1 look=left 0
+p1 x=136.96
+@49040
+p1 look=left 1
+p1 x=131.20001
+@49060
+p1 x=125.44001
+@49080
+p1 x=119.68001
+@49100
+p1 x=113.920006
+@49120
+p1 look=left 2
+p1 x=108.16
+@49140
+p1 x=102.4
+@49160
+p1 x=96.64
+@49180
+p1 x=90.88
+@49200
+p1 look=left 3
+p1 x=85.119995
+@49220
+p1 x=79.35999
+@49280
+cell 18,13=bomb p2 7 reach 1
+@49300
+cell 18,3=bomb p3 7 reach 1
+@49340
+cell 4,15=bomb p4 8 reach 1
+@49500
+cell 5,1=bomb p1 7 reach 1
+p3 look=left 0
+p3 y=16
+@49520
+p3 look=left 1
+p3 x=554.24
+@49540
+p3 x=548.48
+@49560
+p3 x=542.72
+@49580
+p3 x=536.95996
+@49600
+p3 look=left 2
+p3 x=531.19995
+@49780
+cell 18,13=bomb p2 8 reach 1
+@49800
+cell 18,3=bomb p3 8 reach 1
+@49840
+cell 4,15=bomb p4 9 reach 1
+@50000
+cell 5,1=bomb p1 8 reach 1
+@50020
+p2 look=up 0
+p2 y=394.24
+@50040
+p2 look=up 1
+p2 y=388.47998
+@50060
+p2 y=382.71997
+@50080
+p2 y=376.95996
+@50100
+p2 y=371.19995
+@50120
+p2 look=up 2
+p2 y=365.43994
+@50140
+p2 y=359.67993
+@50160
+p2 y=353.91992
+@50180
+p2 y=348.1599
+@50200
+p2 look=up 3
+p2 y=342.3999
+@50220
+p2 y=336.6399
+@50240
+p2 y=330.87988
+@50260
+p2 y=325.11987
+@50280
+cell 18,13=bomb p2 9 reach 1
+p2 look=up 4
+p2 y=319.35986
+@50300
+cell 18,3=bomb p3 9 reach 1
+p2 y=313.59985
+@50320
+p2 y=307.83984
+@50340
+cell 4,15=bomb p4 10 reach 1
+p2 y=302.07983
+@50360
+p2 look=up 0
+p2 y=296.31982
+@50380
+p2 y=290.5598
+@50400
+p2 y=284.7998
+@50420
+p2 y=279.0398
+@50440
+p2 look=up 1
+p2 y=273.2798
+@50480
+p2 y=267.51978
+@50500
+cell 5,1=bomb p1 9 reach 1
+p2 y=261.75977
+@50520
+p2 look=up 2
+p2 y=255.99977
+@50540
+p2 y=250.23978
+@50560
+p2 y=244.47978
+@50580
+p2 y=238.71979
+@50600
+p2 look=up 3
+p2 y=232.9598
+@50620
+p2 y=227.1998
+@50640
+p2 y=221.4398
+@50660
+p2 y=215.67981
+@50680
+p2 look=up 4
+p2 y=209.91982
+@50700
+p2 y=204.15982
+@50720
+p2 y=198.39983
+@50740
+p2 y=192.63983
+@50760
+p2 look=up 0
+p2 y=186.87984
+@50780
+cell 18,13=bomb p2 10 reach 1
+p2 y=181.11984
+@50800
+cell 18,3=bomb p3 10 reach 1
+p2 y=175.35985
+@50820
+p2 y=169.59985
+@50840
+cell 4,15=bomb p4 11 reach 1
+p2 look=up 1
+p2 y=163.83986
+@50860
+p2 y=158.07986
+@50880
+p2 y=152.31987
+@50900
+p2 y=146.55988
+@50920
+p2 look=up 2
+p2 y=140.79988
+@50940
+p2 y=135.03989
+@50960
+p2 y=129.27989
+@50980
+p2 y=123.51989
+@51000
+cell 5,1=bomb p1 10 reach 1
+p2 look=up 3
+p2 y=117.75989
+@51020
+p2 y=111.999886
+@51040
+p2 y=106.23988
+@51060
+p2 y=100.47988
+@51080
+p2 look=up 4
+p2 y=94.71988
+@51100
+p2 y=88.95988
+@51120
+p2 y=83.199875
+@51140
+p2 y=77.43987
+@51160
+p2 look=up 0
+p2 y=71.67987
+@51180
+p2 y=65.91987
+@51200
+p2 y=60.15987
+@51220
+p2 y=54.39987
+@51240
+p2 look=up 1
+p2 y=48.639874
+@51260
+p2 y=42.879875
+@51280
+cell 18,13=bomb p2 11 reach 1
+p2 y=37.119877
+@51300
+cell 18,3=bomb p3 11 reach 1
+p2 y=31.359877
+@51320
+p2 look=up 2
+p2 y=25.599876
+@51340
+cell 3,15=blast p4
+cell 4,15=blast p4
+cell 5,15=burning p4
+p2 y=19.839876
+p4 kit=bombs 1/1 reach 1 mines 0
+@51500
+cell 3,15=floor
+cell 4,15=floor
+cell 5,1=bomb p1 11 reach 1
+@51540
+cell 5,15=floor
+@51720
+p2 look=left 0
+p2 y=16
+@51740
+p2 look=left 1
+p2 x=618.24
+@51760
+p2 x=612.48
+@51780
+cell 17,13=one more bomb, burning p2
+cell 18,12=burning p2
+cell 18,13=blast p2
+cell 18,14=blast p2
+cell 19,13=blast p2
+p2 kit=bombs 1/1 reach 1 mines 0
+p2 x=606.72
+@51800
+cell 17,3=burning p3
+cell 18,2=blast p3
+cell 18,3=blast p3
+cell 18,4=blast p3
+cell 19,3=blast p3
+p2 x=600.95996
+p3 kit=bombs 1/1 reach 1 mines 0
+@51820
+p2 look=left 2
+p2 x=595.19995
+p4 look=right 0
+p4 x=56.319992
+@51840
+p2 x=589.43994
+p4 look=right 1
+p4 x=62.07999
+@51860
+p2 x=583.67993
+p4 x=67.83999
+@51880
+p2 x=577.9199
+p4 x=73.59999
+@51900
+p2 look=left 3
+p2 x=572.1599
+p4 x=79.35999
+@51920
+p2 x=566.3999
+p4 look=right 2
+p4 x=85.119995
+@51940
+cell 18,13=floor
+cell 18,14=floor
+cell 19,13=floor
+p2 x=560.6399
+p4 x=90.88
+@51960
+cell 18,2=floor
+cell 18,3=floor
+cell 18,4=floor
+cell 19,3=floor
+p2 x=554.8799
+p4 x=96.64
+@51980
+cell 17,13=one more bomb
+cell 18,12=floor
+p2 look=left 4
+p2 x=549.1199
+p4 x=102.4
+@52000
+cell 17,3=floor
+cell 4,1=blast p1
+cell 5,1=blast p1
+cell 5,2=remote bombs, burning p1
+cell 6,1=nuclear blast, burning p1
+p1 kit=bombs 1/1 reach 1 mines 0
+p2 x=543.35986
+p4 look=right 3
+p4 x=108.16
+@52020
+p2 x=537.59985
+p4 x=113.920006
+@52040
+p2 x=531.83984
+p4 x=119.68001
+@52060
+p4 x=125.44001
+@52080
+p4 look=right 4
+p4 x=131.20001
+@52100
+p4 x=136.96
+@52120
+p4 x=142.72
+@52140
+cell 17,1=bomb p3 5 reach 1
+p3 kit=bombs 0/1 reach 1 mines 0
+p4 x=148.48
+@52160
+cell 4,1=floor
+cell 5,1=floor
+p4 look=right 0
+p4 x=154.23999
+@52180
+p4 x=159.99998
+@52200
+cell 5,2=remote bombs
+cell 6,1=nuclear blast
+p4 x=165.75998
+@52220
+p4 x=171.51997
+@52380
+p2 look=right 0
+p2 x=537.59985
+@52400
+p2 look=right 1
+p2 x=543.35986
+@52420
+p2 x=549.1199
+@52440
+p2 x=554.8799
+@52460
+p2 x=560.6399
+@52480
+p1 look=right 0
+p1 x=85.119995
+p2 look=right 2
+p2 x=566.3999
+@52500
+p1 look=right 1
+p1 x=90.88
+p2 x=572.1599
+@52520
+p1 x=96.64
+p2 x=577.9199
+@52540
+p1 x=102.4
+p2 x=583.67993
+p3 look=right 0
+p3 x=536.95996
+@52560
+p1 x=108.16
+p2 look=right 3
+p2 x=589.43994
+p3 look=right 1
+p3 x=542.72
+@52580
+p1 look=right 2
+p1 x=113.920006
+p3 x=548.48
+@52600
+p1 x=119.68001
+p3 x=554.24
+@52620
+p1 x=125.44001
+p3 x=560
+@52640
+cell 17,1=bomb p3 6 reach 1
+p1 x=131.20001
+p3 look=right 2
+p3 x=565.76
+@52660
+p1 look=right 3
+p1 x=136.96
+p3 x=571.52
+@52680
+p1 x=142.72
+p3 x=577.28
+@52700
+p1 x=148.48
+p3 x=583.04004
+@52720
+p1 x=154.23999
+p3 look=right 3
+p3 x=588.80005
+@52740
+cell 1,11=floor
+cell 1,5=floor
+cell 1,6=floor
+cell 1,9=floor
+cell 10,1=floor
+cell 10,11=floor
+cell 10,13=floor
+cell 10,9=floor
+cell 11,1=floor
+cell 11,13=floor
+cell 11,15=floor
+cell 11,5=floor
+cell 11,9=floor
+cell 12,1=floor
+cell 12,13=floor
+cell 12,2=floor
+cell 12,3=floor
+cell 12,6=floor
+cell 12,7=floor
+cell 12,9=floor
+cell 13,11=floor
+cell 13,15=floor
+cell 13,7=floor
+cell 13,9=floor
+cell 14,12=floor
+cell 14,14=floor
+cell 14,15=floor
+cell 14,2=floor
+cell 14,3=floor
+cell 14,7=floor
+cell 15,1=floor
+cell 15,13=floor
+cell 15,3=floor
+cell 15,7=floor
+cell 15,9=floor
+cell 16,1=floor
+cell 16,10=floor
+cell 16,12=floor
+cell 16,15=floor
+cell 16,2=floor
+cell 16,4=floor
+cell 16,5=floor
+cell 16,8=floor
+cell 17,5=floor
+cell 18,11=floor
+cell 18,6=floor
+cell 18,8=floor
+cell 19,11=floor
+cell 19,7=floor
+cell 2,11=floor
+cell 2,5=floor
+cell 2,9=floor
+cell 3,10=floor
+cell 3,3=floor
+cell 3,5=floor
+cell 3,6=floor
+cell 3,7=floor
+cell 4,11=floor
+cell 4,3=floor
+cell 5,10=floor
+cell 5,13=floor
+cell 5,14=floor
+cell 5,5=floor
+cell 5,6=floor
+cell 5,9=floor
+cell 6,1=floor
+cell 6,11=floor
+cell 6,13=floor
+cell 6,3=floor
+cell 6,5=floor
+cell 7,11=floor
+cell 7,12=floor
+cell 7,13=floor
+cell 7,15=floor
+cell 7,2=floor
+cell 7,3=floor
+cell 7,5=floor
+cell 7,6=floor
+cell 7,7=floor
+cell 7,8=floor
+cell 8,1=floor
+cell 8,11=floor
+cell 8,13=floor
+cell 8,7=floor
+cell 8,9=floor
+cell 9,1=floor
+cell 9,10=floor
+cell 9,11=floor
+cell 9,13=floor
+cell 9,15=floor
+cell 9,3=floor
+cell 9,4=floor
+cell 9,6=floor
+cell 9,7=floor
+cell 9,8=floor
+p1 kit=bombs 10/10 reach 20 mines 0
+p1 look=right 4
+p1 x=159.99998
+p2 kit=bombs 10/10 reach 20 mines 0
+p3 kit=bombs 9/10 reach 20 mines 0
+p4 kit=bombs 10/10 reach 20 mines 0
+p4 look=right 1
+p4 x=177.27997
+@52760
+p1 x=165.75998
+p4 x=183.03996
+@52780
+p1 x=171.51997
+p4 x=188.79996
+@52800
+p1 x=177.27997
+p4 x=194.55995
+@52820
+p1 look=right 0
+p1 x=183.03996
+p4 look=right 2
+p4 x=200.31995
+@52840
+p1 x=188.79996
+p4 x=206.07994
+@52860
+p1 x=194.55995
+@52880
+p1 x=200.31995
+@52900
+p1 look=right 1
+p1 x=206.07994
+@52920
+cell 19,1=bomb p2 5 reach 20
+p2 kit=bombs 9/10 reach 20 mines 0
+p2 look=right 4
+p2 x=595.19995
+p3 look=right 4
+p3 x=594.56006
+@52940
+p2 x=600.95996
+p3 x=600.32007
+@52960
+p2 x=606.72
+p3 x=606.0801
+@52980
+p2 x=612.48
+p3 x=611.8401
+@53000
+p2 look=right 0
+p2 x=618.24
+p3 look=right 0
+p3 x=617.6001
+@53020
+p2 x=624
+p3 x=623.3601
+@53140
+cell 17,1=bomb p3 7 reach 1
+@53380
+cell 20,1=bomb p3 5 reach 20
+cell 7,1=bomb p1 5 reach 20
+p1 kit=bombs 9/10 reach 20 mines 0
+p1 look=down 0
+p1 x=208
+p3 kit=bombs 8/10 reach 20 mines 0
+p3 look=down 0
+p3 x=624
+p4 look=right 3
+p4 x=211.83994
+@53400
+p1 look=down 1
+p1 y=21.76
+p3 look=down 1
+p3 y=21.76
+p4 x=217.59993
+@53420
+cell 19,1=bomb p2 6 reach 20
+p1 y=27.52
+p3 y=27.52
+p4 x=223.35992
+@53440
+p1 y=33.28
+p3 y=33.28
+p4 x=229.11992
+@53460
+p1 y=39.039997
+p3 y=39.039997
+p4 look=right 4
+p4 x=234.87991
+@53480
+p1 look=down 2
+p1 y=44.799995
+p3 look=down 2
+p3 y=44.799995
+p4 x=240.63991
+@53600
+p2 look=down 0
+p2 y=21.76
+@53620
+p2 look=down 1
+p2 y=27.52
+@53640
+cell 17,1=bomb p3 8 reach 1
+cell 20,2=bomb p3 5 reach 20
+p2 y=33.28
+p3 kit=bombs 7/10 reach 20 mines 0
+p3 look=down 3
+p3 y=50.559994
+@53660
+p2 y=39.039997
+p3 y=56.319992
+@53680
+p2 y=44.799995
+p3 y=62.07999
+@53700
+p2 look=down 2
+p2 y=50.559994
+p3 y=67.83999
+@53720
+p2 y=56.319992
+p3 look=down 4
+p3 y=73.59999
+@53740
+p2 y=62.07999
+p3 y=79.35999
+@53760
+p2 y=67.83999
+@53780
+p2 look=down 3
+p2 y=73.59999
+@53800
+p1 look=down 3
+p1 y=50.559994
+p2 y=79.35999
+@53820
+p1 y=56.319992
+@53840
+p1 y=62.07999
+@53860
+p1 y=67.83999
+@53880
+cell 20,1=bomb p3 6 reach 20
+cell 7,1=bomb p1 6 reach 20
+p1 look=down 4
+p1 y=73.59999
+@53900
+p1 y=79.35999
+@53920
+cell 19,1=bomb p2 7 reach 20
+@54100
+cell 20,3=bomb p3 5 reach 20
+p3 kit=bombs 6/10 reach 20 mines 0
+p3 look=left 0
+p3 y=80
+@54120
+p3 look=left 1
+p3 x=618.24
+@54140
+cell 17,1=bomb p3 9 reach 1
+cell 20,2=bomb p3 6 reach 20
+p3 x=612.48
+@54160
+p3 x=606.72
+@54180
+p3 x=600.95996
+@54200
+p3 look=left 2
+p3 x=595.19995
+@54220
+cell 19,3=bomb p3 5 reach 20
+p3 kit=bombs 5/10 reach 20 mines 0
+p3 x=589.43994
+@54240
+cell 7,3=bomb p1 5 reach 20
+p1 kit=bombs 8/10 reach 20 mines 0
+p1 look=down 0
+p1 y=85.119995
+p2 look=down 4
+p2 y=85.119995
+p3 x=583.67993
+@54260
+p1 y=90.88
+p2 y=90.88
+p3 x=577.9199
+@54280
+p1 y=96.64
+p2 y=96.64
+p3 look=left 3
+p3 x=572.1599
+@54300
+p1 y=102.4
+p2 y=102.4
+p3 x=566.3999
+@54320
+p1 look=down 1
+p1 y=108.16
+p2 look=down 0
+p2 y=108.16
+p3 x=560.6399
+@54340
+p2 y=113.920006
+@54360
+p2 y=119.68001
+@54380
+cell 20,1=bomb p3 7 reach 20
+cell 7,1=bomb p1 7 reach 20
+p2 y=125.44001
+p4 look=right 0
+p4 x=246.3999
+@54400
+p2 look=down 1
+p2 y=131.20001
+p4 x=252.1599
+@54420
+cell 19,1=bomb p2 8 reach 20
+p2 y=136.96
+p4 x=257.9199
+@54440
+p2 y=142.72
+p4 x=263.6799
+@54460
+p4 look=right 1
+p4 x=269.4399
+@54600
+cell 20,3=bomb p3 6 reach 20
+@54640
+cell 17,1=bomb p3 10 reach 1
+cell 20,2=bomb p3 7 reach 20
+@54660
+p1 look=down 2
+p1 y=113.920006
+@54680
+p1 y=119.68001
+@54700
+p1 y=125.44001
+@54720
+cell 19,3=bomb p3 6 reach 20
+p1 y=131.20001
+@54740
+cell 7,3=bomb p1 6 reach 20
+p1 look=down 3
+p1 y=136.96
+@54760
+p1 y=142.72
+p3 look=down 0
+p3 x=560
+@54780
+p3 look=down 1
+p3 y=85.76
+@54800
+p3 y=91.520004
+@54820
+p3 y=97.28001
+@54840
+p3 y=103.04001
+@54860
+p3 look=down 2
+p3 y=108.80001
+@54880
+cell 20,1=bomb p3 8 reach 20
+cell 7,1=bomb p1 8 reach 20
+p3 y=114.56001
+@54900
+p3 y=120.320015
+@54920
+cell 19,1=bomb p2 9 reach 20
+p3 y=126.08002
+@54940
+p3 look=down 3
+p3 y=131.84001
+@54960
+p3 y=137.6
+@54980
+p3 y=143.36
+p4 look=right 2
+p4 x=275.19992
+@55000
+cell 20,5=bomb p2 5 reach 20
+p2 kit=bombs 8/10 reach 20 mines 0
+p2 look=left 0
+p2 y=144
+p4 x=280.95993
+@55020
+p2 look=left 1
+p2 x=618.24
+p4 x=286.71994
+@55040
+p2 x=612.48
+p4 x=292.47995
+@55060
+p2 x=606.72
+p4 look=right 3
+p4 x=298.23996
+@55080
+p2 x=600.95996
+p4 x=303.99997
+@55100
+cell 20,3=bomb p3 7 reach 20
+p2 look=left 2
+p2 x=595.19995
+@55120
+cell 19,5=bomb p2 5 reach 20
+p2 kit=bombs 7/10 reach 20 mines 0
+p2 x=589.43994
+@55140
+cell 17,1=bomb p3 11 reach 1
+cell 20,2=bomb p3 8 reach 20
+p2 x=583.67993
+@55160
+p2 x=577.9199
+@55180
+cell 7,5=bomb p1 5 reach 20
+p1 kit=bombs 7/10 reach 20 mines 0
+p1 look=left 0
+p1 y=144
+p2 look=left 3
+p2 x=572.1599
+@55200
+p1 look=left 1
+p1 x=202.24
+p2 x=566.3999
+@55220
+cell 19,3=bomb p3 7 reach 20
+p1 x=196.48001
+p2 x=560.6399
+@55240
+cell 7,3=bomb p1 7 reach 20
+p1 x=190.72002
+@55260
+p1 x=184.96002
+@55280
+p1 look=left 2
+p1 x=179.20003
+@55380
+cell 20,1=bomb p3 9 reach 20
+cell 7,1=bomb p1 9 reach 20
+@55400
+p4 look=left 0
+p4 x=298.23996
+@55420
+cell 18,5=bomb p3 5 reach 20
+cell 19,1=bomb p2 10 reach 20
+p3 kit=bombs 4/10 reach 20 mines 0
+p3 look=down 4
+p3 y=149.12
+p4 look=left 1
+p4 x=292.47995
+@55440
+p3 y=154.87999
+p4 x=286.71994
+@55460
+p3 y=160.63998
+p4 x=280.95993
+@55480
+p3 y=166.39998
+p4 x=275.19992
+@55500
+cell 20,5=bomb p2 6 reach 20
+p3 look=down 0
+p3 y=172.15997
+@55540
+p4 look=left 2
+p4 x=269.4399
+@55560
+p4 x=263.6799
+@55580
+p4 x=257.9199
+@55600
+cell 20,3=bomb p3 8 reach 20
+p4 x=252.1599
+@55620
+cell 19,5=bomb p2 6 reach 20
+p1 look=left 3
+p1 x=173.44003
+p4 look=left 3
+p4 x=246.3999
+@55640
+cell 16,1=blast p3
+cell 17,1=blast p3
+cell 18,1=blast p3
+cell 20,2=bomb p3 9 reach 20
+p1 x=167.68004
+p3 kit=bombs 5/10 reach 20 mines 0
+p4 x=240.63991
+@55660
+p1 x=161.92004
+@55680
+cell 7,5=bomb p1 6 reach 20
+p1 x=156.16005
+p2 look=down 0
+p2 x=560
+@55700
+p1 look=left 4
+p1 x=150.40005
+p2 look=down 1
+p2 y=149.76
+@55720
+cell 19,3=bomb p3 8 reach 20
+p1 x=144.64006
+p2 y=155.51999
+@55740
+cell 18,6=bomb p3 5 reach 20
+cell 7,3=bomb p1 8 reach 20
+p2 y=161.27998
+p3 kit=bombs 4/10 reach 20 mines 0
+p3 look=down 1
+p3 y=177.91997
+@55760
+p2 y=167.03998
+p3 y=183.67996
+@55780
+p2 look=down 2
+p2 y=172.79997
+p3 y=189.43996
+@55800
+cell 16,1=floor
+cell 17,1=floor
+cell 18,1=floor
+p2 y=178.55997
+p3 y=195.19995
+@55820
+p2 y=184.31996
+p3 look=down 2
+p3 y=200.95995
+@55840
+p2 y=190.07996
+p3 y=206.71994
+@55860
+p2 look=down 3
+p2 y=195.83995
+@55880
+cell 20,1=bomb p3 10 reach 20
+cell 7,1=bomb p1 10 reach 20
+p2 y=201.59995
+@55900
+p2 y=207.35994
+@55920
+cell 18,5=bomb p3 6 reach 20
+cell 19,1=bomb p2 11 reach 20
+@56000
+cell 20,5=bomb p2 7 reach 20
+@56080
+p1 look=up 0
+p1 x=144
+@56100
+cell 20,3=bomb p3 9 reach 20
+p1 look=up 1
+p1 y=138.24
+p4 look=right 0
+p4 x=246.3999
+@56120
+cell 19,5=bomb p2 7 reach 20
+p1 y=132.48001
+p4 look=right 1
+p4 x=252.1599
+@56140
+cell 20,2=bomb p3 10 reach 20
+p1 y=126.72001
+p4 x=257.9199
+@56160
+p1 y=120.96001
+p4 x=263.6799
+@56180
+cell 7,5=bomb p1 7 reach 20
+p1 look=up 2
+p1 y=115.200005
+p4 x=269.4399
+@56220
+cell 18,7=bomb p2 5 reach 20
+cell 19,3=bomb p3 9 reach 20
+p2 kit=bombs 6/10 reach 20 mines 0
+p2 look=left 0
+p2 y=208
+@56240
+cell 18,6=bomb p3 6 reach 20
+cell 7,3=bomb p1 9 reach 20
+p2 look=left 1
+p2 x=554.24
+p3 look=left 0
+p3 y=208
+@56260
+p2 x=548.48
+p3 look=left 1
+p3 x=554.24
+@56280
+p2 x=542.72
+p3 x=548.48
+@56300
+p2 x=536.95996
+p3 x=542.72
+@56320
+p2 look=left 2
+p2 x=531.19995
+p3 x=536.95996
+@56340
+cell 17,7=bomb p2 5 reach 20
+p2 kit=bombs 5/10 reach 20 mines 0
+p2 x=525.43994
+p3 look=left 2
+p3 x=531.19995
+@56360
+p2 x=519.67993
+p3 x=525.43994
+@56380
+cell 20,1=bomb p3 11 reach 20
+cell 7,1=bomb p1 11 reach 20
+p2 x=513.9199
+p3 x=519.67993
+@56400
+p2 look=left 3
+p2 x=508.1599
+p3 x=513.9199
+@56420
+cell 10,1=blast p2
+cell 11,1=blast p2
+cell 12,1=blast p2
+cell 13,1=blast p2
+cell 14,1=blast p2
+cell 15,1=blast p2
+cell 16,1=blast p2
+cell 17,1=blast p2
+cell 18,1=blast p2
+cell 18,5=bomb p3 7 reach 20
+cell 19,1=blast p2
+cell 8,1=blast p2
+cell 9,1=blast p2
+p2 kit=bombs 6/10 reach 20 mines 0
+p2 x=502.3999
+p3 look=left 3
+p3 x=508.1599
+@56440
+cell 10,1=blast p2, blast p3
+cell 11,1=blast p2, blast p3
+cell 12,1=blast p2, blast p3
+cell 13,1=blast p2, blast p3
+cell 14,1=blast p2, blast p3
+cell 15,1=blast p2, blast p3
+cell 16,1=blast p2, blast p3
+cell 17,1=blast p2, blast p3
+cell 18,1=blast p2, blast p3
+cell 19,1=blast p2, blast p3
+cell 20,1=blast p3
+cell 20,2=bomb p3 11 reach 20
+cell 8,1=blast p2, blast p3
+cell 9,1=blast p2, blast p3
+p2 x=496.6399
+p3 kit=bombs 5/10 reach 20 mines 0
+p3 x=502.3999
+@56460
+cell 20,2=blast p3
+cell 20,3=bomb p3 11 reach 20
+p3 kit=bombs 6/10 reach 20 mines 0
+p3 x=496.6399
+@56480
+cell 1,1=blast p1
+cell 10,1=blast p1, blast p2, blast p3
+cell 11,1=blast p1, blast p2, blast p3
+cell 12,1=blast p1, blast p2, blast p3
+cell 13,1=blast p1, blast p2, blast p3
+cell 14,1=blast p1, blast p2, blast p3
+cell 15,1=blast p1, blast p2, blast p3
+cell 16,1=blast p1, blast p2, blast p3
+cell 17,1=blast p1, blast p2, blast p3
+cell 18,1=blast p1, blast p2, blast p3
+cell 19,1=blast p1, blast p2, blast p3
+cell 19,3=bomb p3 11 reach 20
+cell 2,1=blast p1
+cell 20,1=blast p1, blast p3
+cell 20,3=blast p3
+cell 20,4=blast p3
+cell 3,1=blast p1
+cell 4,1=blast p1
+cell 5,1=blast p1
+cell 6,1=blast p1
+cell 7,1=blast p1
+cell 7,2=blast p1
+cell 7,3=bomb p1 11 reach 20
+cell 8,1=blast p1, blast p2, blast p3
+cell 9,1=blast p1, blast p2, blast p3
+p1 kit=bombs 8/10 reach 20 mines 0
+p3 kit=bombs 7/10 reach 20 mines 0
+@56500
+cell 1,3=blast p1
+cell 10,3=blast p1
+cell 11,3=blast p1
+cell 12,3=blast p1
+cell 13,3=blast p1
+cell 14,3=blast p1
+cell 15,3=blast p1
+cell 16,3=blast p1
+cell 17,3=blast p1
+cell 18,3=blast p1
+cell 2,3=blast p1
+cell 20,5=bomb p2 11 reach 20
+cell 3,3=blast p1
+cell 4,3=blast p1
+cell 5,3=blast p1
+cell 6,3=blast p1
+cell 7,3=blast p1
+cell 7,4=blast p1
+cell 7,5=bomb p1 11 reach 20
+cell 8,3=blast p1
+cell 9,3=blast p1
+p1 kit=bombs 9/10 reach 20 mines 0
+@56520
+cell 1,3=blast p1, blast p3
+cell 1,5=blast p1
+cell 10,3=blast p1, blast p3
+cell 10,5=blast p1
+cell 11,3=blast p1, blast p3
+cell 11,5=blast p1
+cell 12,3=blast p1, blast p3
+cell 12,5=blast p1
+cell 13,3=blast p1, blast p3
+cell 13,5=blast p1
+cell 14,3=blast p1, blast p3
+cell 14,5=blast p1
+cell 15,3=blast p1, blast p3
+cell 15,5=blast p1
+cell 16,3=blast p1, blast p3
+cell 16,5=blast p1
+cell 17,3=blast p1, blast p3
+cell 17,5=blast p1
+cell 18,3=blast p1, blast p3
+cell 18,5=bomb p3 11 reach 20
+cell 19,3=blast p3
+cell 19,5=bomb p2 11 reach 20
+cell 2,3=blast p1, blast p3
+cell 2,5=blast p1
+cell 20,1=blast p1, blast p2, blast p3
+cell 20,10=blast p2
+cell 20,11=blast p2
+cell 20,12=blast p2
+cell 20,13=blast p2
+cell 20,14=blast p2
+cell 20,15=blast p2
+cell 20,2=blast p2, blast p3
+cell 20,3=blast p2, blast p3
+cell 20,4=blast p2, blast p3
+cell 20,5=blast p2
+cell 20,6=blast p2
+cell 20,7=blast p2
+cell 20,8=blast p2
+cell 20,9=blast p2
+cell 3,3=blast p1, blast p3
+cell 3,5=blast p1
+cell 4,3=blast p1, blast p3
+cell 4,5=blast p1
+cell 5,3=blast p1, blast p3
+cell 5,5=blast p1
+cell 6,3=blast p1, blast p3
+cell 6,5=blast p1
+cell 7,10=blast p1
+cell 7,11=blast p1
+cell 7,12=blast p1
+cell 7,13=blast p1
+cell 7,14=blast p1
+cell 7,15=blast p1
+cell 7,3=blast p1, blast p3
+cell 7,5=blast p1
+cell 7,6=blast p1
+cell 7,7=blast p1
+cell 7,8=blast p1
+cell 7,9=blast p1
+cell 8,3=blast p1, blast p3
+cell 8,5=blast p1
+cell 9,3=blast p1, blast p3
+cell 9,5=blast p1
+p1 kit=bombs 10/10 reach 20 mines 0
+p2 kit=bombs 7/10 reach 20 mines 0
+p3 kit=bombs 8/10 reach 20 mines 0
+@56540
+cell 19,5=blast p2
+p2 kit=bombs 8/10 reach 20 mines 0
+@56560
+cell 1,5=blast p1, blast p3
+cell 10,5=blast p1, blast p3
+cell 11,5=blast p1, blast p3
+cell 12,5=blast p1, blast p3
+cell 13,5=blast p1, blast p3
+cell 14,5=blast p1, blast p3
+cell 15,5=blast p1, blast p3
+cell 16,5=blast p1, blast p3
+cell 17,5=blast p1, blast p3
+cell 18,2=blast p3
+cell 18,4=blast p3
+cell 18,5=blast p3
+cell 19,5=blast p2, blast p3
+cell 2,5=blast p1, blast p3
+cell 20,5=blast p2, blast p3
+cell 3,5=blast p1, blast p3
+cell 4,5=blast p1, blast p3
+cell 5,5=blast p1, blast p3
+cell 6,5=blast p1, blast p3
+cell 7,5=blast p1, blast p3
+cell 8,5=blast p1, blast p3
+cell 9,5=blast p1, blast p3
+p3 kit=bombs 9/10 reach 20 mines 0
+p4 look=up 0
+p4 x=272
+@56580
+cell 10,1=blast p1, blast p3
+cell 11,1=blast p1, blast p3
+cell 12,1=blast p1, blast p3
+cell 13,1=blast p1, blast p3
+cell 14,1=blast p1, blast p3
+cell 15,1=blast p1, blast p3
+cell 16,1=blast p1, blast p3
+cell 17,1=blast p1, blast p3
+cell 18,1=blast p1, blast p3
+cell 18,6=bomb p3 11 reach 20
+cell 19,1=blast p1, blast p3
+cell 8,1=blast p1, blast p3
+cell 9,1=blast p1, blast p3
+p4 look=up 1
+p4 y=458.24
+@56600
+cell 10,1=blast p1
+cell 11,1=blast p1
+cell 12,1=blast p1
+cell 13,1=blast p1
+cell 14,1=blast p1
+cell 15,1=blast p1
+cell 16,1=blast p1
+cell 17,1=blast p1
+cell 18,6=blast p3
+cell 19,1=blast p1
+cell 8,1=blast p1
+cell 9,1=blast p1
+p3 kit=bombs 10/10 reach 20 mines 0
+p4 y=452.47998
+@56620
+cell 18,7=bomb p2 11 reach 20
+p4 y=446.71997
+@56640
+cell 1,1=floor
+cell 10,1=floor
+cell 11,1=floor
+cell 12,1=floor
+cell 13,1=floor
+cell 14,1=floor
+cell 15,1=floor
+cell 16,1=floor
+cell 17,1=floor
+cell 17,7=bomb p2 11 reach 20
+cell 18,1=blast p2, blast p3
+cell 18,10=blast p2
+cell 18,11=blast p2
+cell 18,12=blast p2
+cell 18,13=blast p2
+cell 18,14=blast p2
+cell 18,15=blast p2
+cell 18,2=blast p2, blast p3
+cell 18,3=blast p1, blast p2, blast p3
+cell 18,4=blast p2, blast p3
+cell 18,5=blast p2, blast p3
+cell 18,6=blast p2, blast p3
+cell 18,7=blast p2
+cell 18,8=blast p2
+cell 18,9=blast p2
+cell 19,1=floor
+cell 19,7=blast p2
+cell 2,1=floor
+cell 20,1=blast p2
+cell 20,2=blast p2
+cell 20,4=blast p2
+cell 3,1=floor
+cell 4,1=floor
+cell 5,1=floor
+cell 6,1=floor
+cell 8,1=floor
+cell 9,1=floor
+p2 kit=bombs 9/10 reach 20 mines 0
+p4 y=440.95996
+@56660
+cell 1,3=blast p3
+cell 1,7=blast p2
+cell 10,3=blast p3
+cell 10,7=blast p2
+cell 11,3=blast p3
+cell 11,7=blast p2
+cell 12,3=blast p3
+cell 12,7=blast p2
+cell 13,3=blast p3
+cell 13,7=blast p2
+cell 14,3=blast p3
+cell 14,7=blast p2
+cell 15,3=blast p3
+cell 15,7=blast p2
+cell 16,3=blast p3
+cell 16,7=blast p2
+cell 17,3=blast p3
+cell 17,7=blast p2
+cell 18,3=blast p2, blast p3
+cell 2,3=blast p3
+cell 2,7=blast p2
+cell 3,3=blast p3
+cell 3,7=blast p2
+cell 4,3=blast p3
+cell 4,7=blast p2
+cell 5,3=blast p3
+cell 5,7=blast p2
+cell 6,3=blast p3
+cell 6,7=blast p2
+cell 7,7=blast p1, blast p2
+cell 8,3=blast p3
+cell 8,7=blast p2
+cell 9,3=blast p3
+cell 9,7=blast p2
+p2 kit=bombs 10/10 reach 20 mines 0
+p2 look=dead
+p2 score=0 points, 1 kills, 3 suicides
+p3 look=dead
+p4 look=up 2
+p4 y=435.19995
+@56680
+cell 1,3=floor
+cell 1,5=blast p3
+cell 10,3=floor
+cell 10,5=blast p3
+cell 11,3=floor
+cell 11,5=blast p3
+cell 12,3=floor
+cell 12,5=blast p3
+cell 13,3=floor
+cell 13,5=blast p3
+cell 14,3=floor
+cell 14,5=blast p3
+cell 15,3=floor
+cell 15,5=blast p3
+cell 16,3=floor
+cell 16,5=blast p3
+cell 17,3=floor
+cell 17,5=blast p3
+cell 19,3=floor
+cell 2,3=floor
+cell 2,5=blast p3
+cell 20,1=floor
+cell 20,10=floor
+cell 20,11=floor
+cell 20,12=floor
+cell 20,13=floor
+cell 20,14=floor
+cell 20,15=floor
+cell 20,2=floor
+cell 20,3=floor
+cell 20,4=floor
+cell 20,6=floor
+cell 20,8=floor
+cell 20,9=floor
+cell 3,3=floor
+cell 3,5=blast p3
+cell 4,3=floor
+cell 4,5=blast p3
+cell 5,3=floor
+cell 5,5=blast p3
+cell 6,3=floor
+cell 6,5=blast p3
+cell 7,1=floor
+cell 7,10=floor
+cell 7,11=floor
+cell 7,12=floor
+cell 7,13=floor
+cell 7,14=floor
+cell 7,15=floor
+cell 7,2=floor
+cell 7,3=floor
+cell 7,4=floor
+cell 7,5=blast p3
+cell 7,6=floor
+cell 7,7=blast p2
+cell 7,8=floor
+cell 7,9=floor
+cell 8,3=floor
+cell 8,5=blast p3
+cell 9,3=floor
+cell 9,5=blast p3
+p4 y=429.43994
+@56700
+cell 19,5=blast p3
+cell 20,5=blast p3
+p4 y=423.67993
+@56720
+cell 1,5=floor
+cell 10,5=floor
+cell 11,5=floor
+cell 12,5=floor
+cell 13,5=floor
+cell 14,5=floor
+cell 15,5=floor
+cell 16,5=floor
+cell 17,5=floor
+cell 19,5=floor
+cell 2,5=floor
+cell 20,5=floor
+cell 3,5=floor
+cell 4,5=floor
+cell 5,5=floor
+cell 6,5=floor
+cell 7,5=floor
+cell 8,5=floor
+cell 9,5=floor
+p4 y=417.91992
+@56740
+p4 look=up 3
+p4 y=412.1599
+@56760
+cell 18,1=blast p2
+cell 18,2=blast p2
+cell 18,3=blast p2
+cell 18,4=blast p2
+cell 18,5=blast p2
+cell 18,6=blast p2
+p4 y=406.3999
+@56780
+p4 y=400.6399
+@56800
+cell 18,1=floor
+cell 18,10=floor
+cell 18,11=floor
+cell 18,12=floor
+cell 18,13=floor
+cell 18,14=floor
+cell 18,15=floor
+cell 18,2=floor
+cell 18,3=floor
+cell 18,4=floor
+cell 18,5=floor
+cell 18,6=floor
+cell 18,8=floor
+cell 18,9=floor
+@56820
+cell 1,7=floor
+cell 10,7=floor
+cell 11,7=floor
+cell 12,7=floor
+cell 13,7=floor
+cell 14,7=floor
+cell 15,7=floor
+cell 16,7=floor
+cell 17,7=floor
+cell 18,7=floor
+cell 19,7=floor
+cell 2,7=floor
+cell 20,7=floor
+cell 3,7=floor
+cell 4,7=floor
+cell 5,7=floor
+cell 6,7=floor
+cell 7,7=floor
+cell 8,7=floor
+cell 9,7=floor
+p4 look=up 4
+p4 y=394.87988
+@56840
+p4 y=389.11987
+@56860
+p4 y=383.35986
+@56880
+p4 y=377.59985
+@56900
+p4 look=up 0
+p4 y=371.83984
+@56920
+p4 y=366.07983
+@56940
+p4 y=360.31982
+@56960
+p4 y=354.5598
+@56980
+p4 look=up 1
+p4 y=348.7998
+@57000
+p4 y=343.0398
+@57020
+p1 look=up 3
+p1 y=109.44
+p4 y=337.2798
+@57040
+p1 y=103.68
+p4 y=331.51978
+@57060
+p1 y=97.92
+p4 look=up 2
+p4 y=325.75977
+@57080
+p1 y=92.159996
+p4 y=319.99976
+@57100
+p1 look=up 4
+p1 y=86.399994
+p4 y=314.23975
+@57120
+p1 y=80.63999
+p4 y=308.47974
+@57140
+p1 y=74.87999
+p4 look=up 3
+p4 y=302.71973
+@57160
+p1 y=69.11999
+p4 y=296.95972
+@57180
+cell 5,2=floor
+p1 kit=bombs 10/10 reach 20 mines 0 remote
+p1 look=up 0
+p1 y=63.35999
+p4 y=291.1997
+@57200
+p1 y=57.59999
+p4 y=285.4397
+@57220
+p1 y=51.839993
+p4 look=up 4
+p4 y=279.6797
+@57240
+p4 y=273.91968
+@57260
+p4 y=268.15967
+@57280
+p4 y=262.39966
+@57300
+p4 look=up 0
+p4 y=256.63965
+@57320
+p4 y=250.87965
+@57340
+p4 y=245.11966
+@57360
+p4 y=239.35966
+@57380
+p4 look=up 1
+p4 y=233.59967
+@57400
+p4 y=227.83968
+@57420
+p4 y=222.07968
+@57440
+p4 y=216.31969
+@57460
+p4 look=up 2
+p4 y=210.5597
+@57480
+p4 y=204.7997
+@57500
+p4 y=199.0397
+@57520
+p4 y=193.27971
+@57540
+p4 look=up 3
+p4 y=187.51971
+@57560
+p4 y=181.75972
+@57580
+p4 y=175.99973
+@57600
+p4 y=170.23973
+@57620
+p4 look=up 4
+p4 y=164.47974
+@57640
+p4 y=158.71974
+@57660
+p1 look=down 0
+p1 y=57.59999
+p4 y=152.95975
+@57680
+p1 look=down 1
+p1 y=63.35999
+p4 y=147.19975
+@57700
+p1 y=69.11999
+p4 look=up 0
+p4 y=141.43976
+@57720
+p1 y=74.87999
+p4 y=135.67976
+@57740
+p1 y=80.63999
+p4 y=129.91977
+@57760
+p1 look=down 2
+p1 y=86.399994
+p4 y=124.15977
+@57780
+p1 y=92.159996
+p4 look=up 1
+p4 y=118.399765
+@57800
+p1 y=97.92
+p4 y=112.63976
+@57820
+p1 y=103.68
+@57840
+p1 look=down 3
+p1 y=109.44
+@57860
+p1 y=115.200005
+@57880
+p1 y=120.96001
+@57900
+p1 y=126.72001
+@57920
+p1 look=down 4
+p1 y=132.48001
+@57940
+p1 y=138.24
+@57960
+p1 y=144
+@58300
+p1 look=right 0
+p1 x=149.76
+@58320
+p1 look=right 1
+p1 x=155.51999
+@58340
+p1 x=161.27998
+@58360
+p1 x=167.03998
+p4 look=down 0
+p4 y=118.399765
+@58380
+p1 x=172.79997
+p4 look=down 1
+p4 y=124.15977
+@58400
+p1 look=right 2
+p1 x=178.55997
+p4 y=129.91977
+@58420
+p1 x=184.31996
+p4 y=135.67976
+@58440
+p1 x=190.07996
+p4 y=141.43976
+@58460
+p1 x=195.83995
+@58480
+p1 look=right 3
+p1 x=201.59995
+@58500
+p1 x=207.35994
+@58780
+cell 9,5=bomb p4 5 reach 20
+p4 kit=bombs 9/10 reach 20 mines 0
+p4 look=left 0
+p4 y=144
+@58800
+p4 look=left 1
+p4 x=266.24
+@58820
+p4 x=260.47998
+@58840
+p4 x=254.71999
+@58860
+p4 x=248.95999
+@58880
+p4 look=left 2
+p4 x=243.2
+@58900
+cell 8,5=bomb p4 5 reach 20
+p4 kit=bombs 8/10 reach 20 mines 0
+p4 x=237.44
+@58920
+p4 x=231.68001
+@58940
+p4 x=225.92001
+@58960
+p4 look=left 3
+p4 x=220.16002
+@58980
+p4 x=214.40002
+@59000
+p4 x=208.64003
+@59020
+cell 7,5=bomb p1 12 reach 20
+p1 kit=bombs 9/10 reach 20 mines 0 remote
+p1 look=up 0
+p1 x=208
+@59040
+p1 look=up 1
+p1 y=138.24
+@59060
+p1 y=132.48001
+@59080
+p1 y=126.72001
+@59100
+p1 y=120.96001
+@59120
+p1 look=up 2
+p1 y=115.200005
+@59140
+cell 7,4=bomb p1 12 reach 20
+p1 kit=bombs 8/10 reach 20 mines 0 remote
+p1 y=109.44
+@59160
+p1 y=103.68
+@59180
+p1 y=97.92
+@59200
+p1 look=up 3
+p1 y=92.159996
+@59220
+p1 y=86.399994
+@59240
+p1 y=80.63999
+@59280
+cell 9,5=bomb p4 6 reach 20
+@59400
+cell 8,5=bomb p4 6 reach 20
+p4 look=down 0
+p4 x=208
+@59420
+p4 look=down 1
+p4 y=149.76
+@59440
+p4 y=155.51999
+@59460
+p4 y=161.27998
+@59480
+p4 y=167.03998
+@59500
+p4 look=down 2
+p4 y=172.79997
+@59520
+p4 y=178.55997
+@59540
+p4 y=184.31996
+@59560
+p4 y=190.07996
+@59580
+cell 1,5=blast p1
+cell 2,5=blast p1
+cell 3,5=blast p1
+cell 4,5=blast p1
+cell 5,5=blast p1
+cell 6,5=blast p1
+cell 7,10=blast p1
+cell 7,11=blast p1
+cell 7,12=blast p1
+cell 7,13=blast p1
+cell 7,14=blast p1
+cell 7,15=blast p1
+cell 7,5=blast p1
+cell 7,6=blast p1
+cell 7,7=blast p1
+cell 7,8=blast p1
+cell 7,9=blast p1
+p1 kit=bombs 9/10 reach 20 mines 0 remote
+p1 look=right 0
+p1 score=1 points, 1 kills, 2 suicides
+p1 y=80
+p4 look=dead
+@59600
+cell 7,4=bomb p1 11 reach 20
+cell 8,5=bomb p4 11 reach 20
+@59620
+cell 1,5=blast p1, blast p4
+cell 2,5=blast p1, blast p4
+cell 3,5=blast p1, blast p4
+cell 4,5=blast p1, blast p4
+cell 5,5=blast p1, blast p4
+cell 6,5=blast p1, blast p4
+cell 7,1=blast p1
+cell 7,2=blast p1
+cell 7,3=blast p1
+cell 7,4=blast p1
+cell 7,5=blast p1, blast p4
+cell 8,5=blast p4
+p1 kit=bombs 10/10 reach 20 mines 0 remote
+p1 look=dead
+p1 score=0 points, 1 kills, 3 suicides
+p4 kit=bombs 9/10 reach 20 mines 0
+@59640
+cell 9,5=bomb p4 11 reach 20
+@59660
+cell 10,5=blast p4
+cell 11,5=blast p4
+cell 12,5=blast p4
+cell 13,5=blast p4
+cell 14,5=blast p4
+cell 15,5=blast p4
+cell 16,5=blast p4
+cell 17,5=blast p4
+cell 18,5=blast p4
+cell 19,5=blast p4
+cell 20,5=blast p4
+cell 9,1=blast p4
+cell 9,10=blast p4
+cell 9,11=blast p4
+cell 9,12=blast p4
+cell 9,13=blast p4
+cell 9,14=blast p4
+cell 9,15=blast p4
+cell 9,2=blast p4
+cell 9,3=blast p4
+cell 9,4=blast p4
+cell 9,5=blast p4
+cell 9,6=blast p4
+cell 9,7=blast p4
+cell 9,8=blast p4
+cell 9,9=blast p4
+p4 kit=bombs 10/10 reach 20 mines 0
+@59740
+cell 1,5=blast p4
+cell 2,5=blast p4
+cell 3,5=blast p4
+cell 4,5=blast p4
+cell 5,5=blast p4
+cell 6,5=blast p4
+@59780
+cell 7,1=floor
+cell 7,10=floor
+cell 7,11=floor
+cell 7,12=floor
+cell 7,13=floor
+cell 7,14=floor
+cell 7,15=floor
+cell 7,2=floor
+cell 7,3=floor
+cell 7,4=floor
+cell 7,5=blast p4
+cell 7,6=floor
+cell 7,7=floor
+cell 7,8=floor
+cell 7,9=floor
+@59820
+cell 1,5=floor
+cell 10,5=floor
+cell 11,5=floor
+cell 12,5=floor
+cell 13,5=floor
+cell 14,5=floor
+cell 15,5=floor
+cell 16,5=floor
+cell 17,5=floor
+cell 18,5=floor
+cell 19,5=floor
+cell 2,5=floor
+cell 20,5=floor
+cell 3,5=floor
+cell 4,5=floor
+cell 5,5=floor
+cell 6,5=floor
+cell 7,5=floor
+cell 8,5=floor
+cell 9,1=floor
+cell 9,10=floor
+cell 9,11=floor
+cell 9,12=floor
+cell 9,13=floor
+cell 9,14=floor
+cell 9,15=floor
+cell 9,2=floor
+cell 9,3=floor
+cell 9,4=floor
+cell 9,5=floor
+cell 9,6=floor
+cell 9,7=floor
+cell 9,8=floor
+cell 9,9=floor
+end
