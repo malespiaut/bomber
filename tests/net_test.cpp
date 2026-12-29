@@ -664,6 +664,24 @@ static void TestPlayerCountAfterReset(void)
 	CHECK(DP.Desc.dwUser4==1);
 }
 
+static void TestHugeMessage(void)
+{
+	DP.Push(BCtrl[1].dpid,BCtrl[0].dpid,std::string(DP_BUFSIZE,'x'));
+	Receive(Text(MSG_CHAT,"","hello"));
+	CHECK(txtMsg[0].Valide);
+	CHECK(DP.Queue.empty());
+
+	//A system message is never lost: the player data that it carries has no size limit
+	DPMSG_DESTROYPLAYERORGROUP Msg;
+	memset(&Msg,0,sizeof(Msg));
+	Msg.dwType=DPSYS_DESTROYPLAYERORGROUP;
+	Msg.dwPlayerType=DPPLAYERTYPE_PLAYER;
+	Msg.dpId=BCtrl[1].dpid;
+	DP.Push(DPID_SYSMSG,BCtrl[0].dpid,std::string((char*)&Msg,sizeof(Msg))+std::string(DP_BUFSIZE,'x'));
+	ReceiveGameMessage(0,-1);
+	CHECK(NumPlayers==1);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -695,6 +713,7 @@ int main(int argc,char** argv)
 	RUN(TestBlockSize);
 	RUN(TestRoomInSession);
 	RUN(TestPlayerCountAfterReset);
+	RUN(TestHugeMessage);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

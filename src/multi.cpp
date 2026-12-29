@@ -1,4 +1,5 @@
 #include "general.h"
+#include <new>
 #include "bomber.h"
 #include "multi.h"
 #include "debug.h"
@@ -79,16 +80,35 @@ int t1,t2;
 BYTE b1;
 
 DWORD BufLen; //Bytes received in Buffer
+static char* lpBigMsg; //Replaces DPBuffer for a system message that is too long for it
 
 //Same result as DirectPlay's Receive. The message ends with a NUL that the sender did not write
 static HRESULT ReceiveMsg(DPID* pFrom,DPID* pTo,DWORD dwFlags)
 {
-	BufLen=DP_BUFSIZE-128-1;
-	Buffer=DPBuffer+128;
-	HRESULT hr=lpDP->Receive(pFrom,pTo,dwFlags,Buffer,&BufLen);
-	if(hr==DP_OK)
-		Buffer[BufLen]='\0';
-	return hr;
+	const DPID idFrom=*pFrom,idTo=*pTo;
+	while(TRUE)
+	{
+		SAFE_DELETE_ARRAY(lpBigMsg);
+		*pFrom=idFrom;
+		*pTo=idTo;
+		BufLen=DP_BUFSIZE-128-1;
+		Buffer=DPBuffer+128;
+		HRESULT hr=lpDP->Receive(pFrom,pTo,dwFlags,Buffer,&BufLen);
+		if(hr==DPERR_BUFFERTOOSMALL)
+		{
+			//DirectPlay keeps the message, and would return it again each time
+			lpBigMsg=new(std::nothrow) char[BufLen+1];
+			if(lpBigMsg==NULL)
+				return hr;
+			hr=lpDP->Receive(pFrom,pTo,dwFlags,lpBigMsg,&BufLen);
+			if((hr==DP_OK)&&(*pFrom!=DPID_SYSMSG))
+				continue;
+			Buffer=lpBigMsg;
+		}
+		if(hr==DP_OK)
+			Buffer[BufLen]='\0';
+		return hr;
+	}
 }
 
 //Checks MSG_DOMULTICAST: type, size of the inner message, recipient, inner message
@@ -1114,7 +1134,7 @@ void FlushSysMessageQueue(void)
 	if((!bConnected)||(lpDP==NULL))
 		return;
 	int hr;
-	DPID idTo,idFrom;
+	DPID idTo=0,idFrom;
 	int To;
 	char M; //inutilisé
 	while(TRUE)
