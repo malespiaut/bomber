@@ -6,9 +6,7 @@
 #include "voicestack.h"
 #include "wsdplay.h"
 
-#ifdef GCOMP_UCL
-#include <ucl/ucl.h>
-#endif
+#include "miniz.h"
 
 #define	TRAITERCV(op) {if((idTo!=MulticastID)&&(!bDedicated||(idTo!=SpectatorID))&&(To!=FindLocalPlayer())) {M=-1;op}}
 
@@ -918,8 +916,8 @@ void FlushSysMessageQueue(void)
 int	ReceiveGameMessage(int To,int From)
 {
 	DWORD CRCval,CRCsrcval;
-	unsigned int srcsze;
-	unsigned int dstsze;
+	mz_ulong srcsze;
+	mz_ulong dstsze;
 	BYTE* src;
 	BYTE* dst;
 
@@ -1186,17 +1184,9 @@ int	ReceiveGameMessage(int To,int From)
 			fclose(F);
 		}
 
-#ifdef GCOMP_UCL
-		x=ucl_nrv2d_decompress_safe_8(src,srcsze,dst,&dstsze,0);
-#else
-#error Pas de compresseur !!
-#endif
+		x=mz_uncompress(dst,&dstsze,src,srcsze);
 
-#ifdef GCOMP_UCL
-		if((dstsze==sze)&&(x==UCL_E_OK)&&(F!=0))
-#else
-#error Pas de compresseur !!
-#endif
+		if((dstsze==sze)&&(x==MZ_OK)&&(F!=0))
 		{
 			F=fopen(szRcvFile,"wb");
 			if(F!=0)

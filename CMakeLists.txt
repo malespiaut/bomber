@@ -37,11 +37,17 @@ add_executable(bomber WIN32
 	src/ucl/src/ucl_ptr.c
 	src/ucl/src/ucl_str.c
 	src/ucl/src/ucl_util.c
+	third_party/miniz/miniz.c
 )
 
-target_include_directories(bomber PRIVATE src/ucl/include)
+target_include_directories(bomber PRIVATE src/ucl/include third_party/miniz)
 
-target_compile_definitions(bomber PRIVATE LANG_FR WIN32 _WINDOWS)
+target_compile_definitions(bomber PRIVATE LANG_FR WIN32 _WINDOWS
+	MINIZ_NO_ARCHIVE_APIS
+	MINIZ_NO_STDIO
+	MINIZ_NO_TIME
+	MINIZ_NO_ZLIB_COMPATIBLE_NAMES
+)
 
 # The code was written for VC6: MSVC inline assembly, pointer aliasing and
 # wrapping integers. Zig debug builds enable UBSan, which would abort the game.

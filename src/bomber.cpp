@@ -29,12 +29,7 @@
 #include "font.h"
 #include "wsdplay.h"
 
-#ifdef GCOMP_UCL
-#include <ucl/ucl.h>
-#include "ucl/src/ucl_conf.h"
-#else
-#error Pas de compresseur !!
-#endif
+#include "miniz.h"
 
 #define	PLAYSON(From,Pan,Num,Loop)	{SendGameMessage(From,-1,MSG_SNDFORME,Num,0,0,0);PlaySon(Pan,Num,Loop);}
 #define SCPOINTS(a)	(Settings.GO.MORTPNT*int(Score[a].Frag)-Settings.GO.AKPNT*int(Score[a].AK))
@@ -43,9 +38,10 @@
 #define CALCPOINTS(frag,ak) (Settings.GO.MORTPNT*int(frag)-Settings.GO.AKPNT*int(ak))
 #define KEY_CODE(dik,vk) (Settings.USEDINPUT?(dik):(vk))
 
-// {653B6270-031A-11d3-A9CE-A0ED51C10FE3}
+// New GUID: file transfers use zlib instead of UCL, so 1.0.2.8 and older must not join.
+// {844BB75F-DD3F-4BCD-8B5F-4400A218C942}
 static const GUID BOMBER_GUID =
- { 0x653b6270, 0x31a, 0x11d3, { 0xa9, 0xce, 0xa0, 0xed, 0x51, 0xc1, 0xf, 0xe3 } };
+ { 0x844bb75f, 0xdd3f, 0x4bcd, { 0x8b, 0x5f, 0x44, 0x0, 0xa2, 0x18, 0xc9, 0x42 } };
 
 const BYTE dwSign[4]={'B','S','C','R'};//'B'<<24+'S'<<16+'C'<<8+'R';
 
@@ -1087,9 +1083,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	Temporize();
 	bLobby=FALSE;
 
-#ifdef GCOMP_UCL
-	ucl_init();
-#endif
 	srand(TickCount());
 	InitCommonControls();
 	Temporize();
@@ -7902,9 +7895,8 @@ void SendFile(int player,const char* szFileName)
 	BYTE* src=NULL;
 	BYTE* dst=NULL;
 	BYTE* ptr=NULL;
-	BYTE* wrkmem=NULL;
-	unsigned int srcsze;
-	unsigned int dstsze;
+	mz_ulong srcsze;
+	mz_ulong dstsze;
 	int pl;
 	DWORD cntsze;
 	char text[BMAX_PATH];
@@ -7922,25 +7914,22 @@ void SendFile(int player,const char* szFileName)
 	fseek(F,0,SEEK_END);
 	srcsze=ftell(F);
 	fseek(F,0,SEEK_SET);
-#ifdef GCOMP_UCL
 	src=new BYTE[srcsze];
-	dstsze=srcsze + (srcsze / 8) + 256 + 3;
+	dstsze=mz_compressBound(srcsze);
 	dst=new BYTE[dstsze];
-	wrkmem=0;
-#else
-#error Pas de compresseur !!
-#endif
 	fread(src,srcsze,1,F);
 	fclose(F);
 
 	sprintf(text,LSZ_COMPRESSs,szFileName);
 	ShowNow(text);
 
-#ifdef GCOMP_UCL
-	ucl_nrv2d_99_compress(src,srcsze,dst,&dstsze,0,10,NULL,NULL);
-#else
-#error Pas de compresseur !!
-#endif
+	if(mz_compress2(dst,&dstsze,src,srcsze,MZ_BEST_COMPRESSION)!=MZ_OK)
+	{
+		SAFE_DELETE_ARRAY(dst)
+		SAFE_DELETE_ARRAY(src)
+		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_FILESENT,0,0,0,0);
+		return;
+	}
 
 	sprintf(text,LSZ_SENDsTOs,szFileName,Bombers[player].Nom);
 	ShowNow(text);
@@ -7960,7 +7949,6 @@ void SendFile(int player,const char* szFileName)
 	if(BCtrl[player].Connected)
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_ENDFILE,(int)ptr,(int)(dstsze%Settings.FILE_BLOCK_SIZE),(int)dstsze,(int)srcsze);
 
-	SAFE_DELETE_ARRAY(wrkmem)
 	SAFE_DELETE_ARRAY(dst)
 	SAFE_DELETE_ARRAY(src)
 
