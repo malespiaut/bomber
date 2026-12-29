@@ -1,0 +1,13 @@
+given 2 players
+and the board has no crates
+and every player starts with 2 bombs
+and player 1 starts at column 3, row 1
+when player 1 presses the bomb key
+and 1000 ms pass
+and player 1 walks right 2 cells
+and player 1 presses the bomb key
+and player 1 walks right 4 cells
+and player 1 walks down 2 cells
+and 1800 ms pass
+then column 3, row 1 does not hold a bomb
+and column 5, row 1 holds a bomb

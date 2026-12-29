@@ -1,0 +1,10 @@
+# A blast destroys a bonus that lies on the floor
+given 2 players
+and the board has no crates
+and column 4, row 1 holds the bonus longer blast
+and player 1 starts at column 3, row 1
+when player 1 presses the bomb key
+and player 1 walks left 2 cells
+and player 1 walks down 2 cells
+and 3500 ms pass
+then column 4, row 1 holds nothing

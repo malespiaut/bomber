@@ -1,0 +1,19 @@
+# Bonus 12 of the manual. After four seconds, a mine explodes when a player
+# comes within four cells of it
+given 2 players
+and the board has no crates
+and column 2, row 1 holds the bonus one more mine
+and player 2 starts at column 12, row 1
+when player 1 walks right 2 cells
+and player 1 presses the detonator key
+and player 1 walks left 2 cells
+and player 1 walks down 2 cells
+and 5000 ms pass
+then column 3, row 1 holds a mine
+when player 2 walks left 4 cells
+then column 3, row 1 holds a mine
+when player 2 holds the left key
+and 100 ms pass
+then column 3, row 1 does not hold a mine
+and player 2 is dead
+and player 1 has 1 kill

@@ -1,0 +1,9 @@
+# The map gives the walls and the places where the players start
+given 4 players
+and map circus
+and the board has no crates
+then player 1 is at column 1, row 1
+and player 3 is at column 20, row 1
+and column 2, row 2 holds a wall
+and column 3, row 3 holds nothing
+and column 2, row 3 holds a wall

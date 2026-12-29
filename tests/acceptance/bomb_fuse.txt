@@ -1,0 +1,14 @@
+# A bomb explodes after three and a half seconds. The blast is short
+given 2 players
+and the board has no crates
+when player 1 walks right 2 cells
+and player 1 presses the bomb key
+and player 1 walks left 2 cells
+and player 1 walks down 2 cells
+and 2700 ms pass
+then column 3, row 1 holds a bomb
+when 300 ms pass
+then column 3, row 1 does not hold a bomb
+and column 3, row 1 holds a blast
+when 200 ms pass
+then column 3, row 1 holds nothing

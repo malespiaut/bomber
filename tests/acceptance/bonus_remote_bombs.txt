@@ -1,0 +1,19 @@
+# Bonus 8 of the manual: they wait for the detonator, the oldest goes first
+given 2 players
+and the board has no crates
+and every player starts with 2 bombs
+and column 2, row 1 holds the bonus remote bombs
+when player 1 walks right 2 cells
+and player 1 presses the bomb key
+and player 1 walks right 4 cells
+and player 1 presses the bomb key
+and player 1 walks right 2 cells
+and player 1 walks down 2 cells
+and 10000 ms pass
+then column 3, row 1 holds a bomb
+and column 7, row 1 holds a bomb
+when player 1 presses the detonator key
+then column 3, row 1 holds a blast
+and column 7, row 1 holds a bomb
+when player 1 presses the detonator key
+then column 7, row 1 holds a blast

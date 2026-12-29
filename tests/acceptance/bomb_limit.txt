@@ -1,0 +1,13 @@
+# A player starts with one bomb. He gets it back when it explodes
+given 2 players
+and the board has no crates
+and player 1 starts at column 3, row 1
+when player 1 presses the bomb key
+and player 1 walks left 2 cells
+and player 1 walks down 2 cells
+and player 1 presses the bomb key
+then column 3, row 1 holds a bomb
+and column 1, row 3 holds nothing
+when 3500 ms pass
+and player 1 presses the bomb key
+then column 1, row 3 holds a bomb

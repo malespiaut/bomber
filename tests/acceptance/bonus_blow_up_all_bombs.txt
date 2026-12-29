@@ -1,0 +1,11 @@
+# Bonus 10 of the manual
+given 2 players
+and the board has no crates
+and column 2, row 1 holds the bonus blow up all bombs
+when player 2 presses the bomb key
+and player 2 walks left 2 cells
+and player 2 walks up 2 cells
+then column 20, row 15 holds a bomb
+when player 1 walks right 1 cell
+then column 20, row 15 does not hold a bomb
+and column 20, row 15 holds a blast

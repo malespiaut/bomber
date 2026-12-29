@@ -1,0 +1,15 @@
+# Each player has his own keys
+given 4 players
+and the board has no crates
+then player 1 is at column 1, row 1
+and player 2 is at column 20, row 15
+and player 3 is at column 20, row 1
+and player 4 is at column 1, row 15
+when player 1 walks down 2 cells
+and player 2 walks up 2 cells
+and player 3 walks left 2 cells
+and player 4 walks right 2 cells
+then player 1 is at column 1, row 3
+and player 2 is at column 20, row 13
+and player 3 is at column 18, row 1
+and player 4 is at column 3, row 15

@@ -1,0 +1,10 @@
+# Bonus 5 of the manual
+given 2 players
+and the board has no crates
+and column 2, row 1 holds the bonus short fuse
+and column 19, row 15 holds the bonus normal fuse
+when player 1 walks right 1 cell
+and player 2 walks left 2 cells
+and player 2 presses the bomb key
+and 2000 ms pass
+then column 18, row 15 holds a bomb

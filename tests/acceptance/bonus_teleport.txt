@@ -1,0 +1,15 @@
+# Bonus 11 of the manual. It takes any living player: here, only one is left
+given 2 players
+and the board has no crates
+and column 3, row 1 holds the bonus teleport
+when player 2 presses the bomb key
+and 3600 ms pass
+then player 2 is dead
+when player 1 walks right 1 cell
+and player 1 holds the right key
+and 100 ms pass
+and player 1 releases the right key
+then column 3, row 1 holds nothing
+and player 1 is alive
+and player 1 is not at column 2, row 1
+and player 1 is not at column 3, row 1

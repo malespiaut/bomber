@@ -1,0 +1,20 @@
+# Bonus 13 of the manual: the keys of an opponent are reversed for 15 seconds
+given 2 players
+and the board has no crates
+and column 2, row 1 holds the bonus reversed keys
+and player 2 starts at column 9, row 15
+when player 1 walks right 1 cell
+and player 2 holds the left key
+and 340 ms pass
+and player 2 releases the left key
+then player 2 is at column 12, row 15
+when 14200 ms pass
+and player 2 holds the left key
+and 230 ms pass
+and player 2 releases the left key
+then player 2 is at column 14, row 15
+when 300 ms pass
+and player 2 holds the left key
+and 230 ms pass
+and player 2 releases the left key
+then player 2 is at column 12, row 15

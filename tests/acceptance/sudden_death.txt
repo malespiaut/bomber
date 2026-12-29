@@ -1,0 +1,21 @@
+# When the time is over, walls close in from both sides and kill everybody
+given 2 players
+and the board has no crates
+and sudden death after 5000 ms
+when 4900 ms pass
+then player 1 is alive
+and column 1, row 1 holds nothing
+when 150 ms pass
+then player 1 is dead
+and player 2 is dead
+and column 1, row 1 holds a wall
+and column 20, row 8 holds a wall
+and column 10, row 1 holds nothing
+when 300 ms pass
+then column 10, row 1 holds a wall
+and player 1 has 1 suicide
+and player 2 has 1 suicide
+when 3100 ms pass
+then round 2 is being played
+and player 1 is alive
+and column 1, row 1 holds nothing

@@ -1,0 +1,6 @@
+# Without this rule, a round has no time limit
+given 2 players
+and the board has no crates
+when 600000 ms pass
+then round 1 is being played
+and column 1, row 1 holds nothing

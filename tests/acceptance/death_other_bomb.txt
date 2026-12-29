@@ -1,0 +1,15 @@
+# A kill gives three points
+given 2 players
+and the board has no crates
+and player 1 starts at column 3, row 1
+and player 2 starts at column 4, row 1
+when player 1 presses the bomb key
+and player 1 walks left 2 cells
+and player 1 walks down 2 cells
+and 3500 ms pass
+then player 2 is dead
+and player 2 has no suicides
+and player 2 has 0 points
+and player 1 is alive
+and player 1 has 1 kill
+and player 1 has 3 points
