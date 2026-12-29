@@ -5,6 +5,10 @@
 
 extern struct Game TheGame;
 extern struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]; //Those of TheGame
+extern struct Bomb (&Bombs)[MAX_PLAYERS][MAX_BOMBS];
+extern int (&NumBombs)[MAX_PLAYERS];
+extern struct Blast (&Blasts)[MAX_PLAYERS][MAX_BLASTS];
+extern int (&NumBlasts)[MAX_PLAYERS];
 extern struct Random& Dice;
 
 int InitLobbySession(DPLCONNECTION*);
@@ -242,23 +246,6 @@ const int BB_BLASTY=96;
 
 const int BB_BOMBX=0;
 const int BB_BOMBY=32;
-
-const int BB_STD=1;
-const int BB_STDSPR=5;
-
-const int BB_LNG=2;
-const int BB_LNGSPR=0;
-
-const int BB_CRT=4;
-const int BB_CRTSPR=9;
-
-const int BB_RET=8;
-const int BB_RETSPR=12;
-
-const int BB_MINE=16;
-const int BB_MINESPR=13;
-
-const int BB_RIG=32;
 
 const int B_DISABLED=0;
 const int B_PLAYING=1;

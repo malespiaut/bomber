@@ -5,10 +5,6 @@
 #include "debug.h"
 
 extern	struct	Bomber	Bombers[MAX_PLAYERS];
-extern	struct	Blast	Blasts[MAX_PLAYERS][TOT_BLAST];
-extern	int		NumBlasts[MAX_PLAYERS];
-extern	struct	Bomb	Bombs[MAX_PLAYERS][TOT_BOMB];
-extern	int		NumBombs[MAX_PLAYERS];
 extern	struct	SETTINGS	Settings;
 extern	int NumPlayers;
 extern BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
@@ -475,12 +471,12 @@ void GenereCase(int n)
 
 	for(i=0;i<NumPlayers;i++)
 		for(j=0;j<NumBombs[i];j++)
-			if(Bombs[i][j].Etat==B_PLAYING)
+			if(Bombs[i][j].InUse)
 				Case[Bombs[i][j].X][Bombs[i][j].Y].Bombe=TRUE;
 
 	for(i=0;i<NumPlayers;i++)
 		for(j=0;j<NumBombs[i];j++)
-			if(Bombs[i][j].Etat==B_PLAYING)
+			if(Bombs[i][j].InUse)
 				DangerBombe(n,i,j,XB,YB,bn_allexpl_present);
 
 
@@ -488,7 +484,7 @@ void GenereCase(int n)
 	{
 		for(i=0;i<NumPlayers;i++)
 			for(j=0;j<NumBlasts[i];j++)
-				if(Blasts[i][j].Etat==B_PLAYING)
+				if(Blasts[i][j].InUse)
 				{
 					Case[Blasts[i][j].X][Blasts[i][j].Y].Interet=-32000;
 					Case[Blasts[i][j].X][Blasts[i][j].Y].Danger=DNG_MAX;
@@ -501,7 +497,7 @@ void GenereCase(int n)
 			if((i!=n)&&MemeTeam(i,n))
 				continue;
 			for(j=0;j<NumBlasts[i];j++)
-				if(Blasts[i][j].Etat==B_PLAYING)
+				if(Blasts[i][j].InUse)
 				{
 					Case[Blasts[i][j].X][Blasts[i][j].Y].Interet=-32000;
 					Case[Blasts[i][j].X][Blasts[i][j].Y].Danger=DNG_MAX;
@@ -564,7 +560,7 @@ void SimulExplosion(int a,int b)
  	Case[Bombs[a][b].X][Bombs[a][b].Y].BlastOwner=a;
  	Case[Bombs[a][b].X][Bombs[a][b].Y].Bombe=FALSE;
 
-	for(l=Bombs[a][b].X-1;l>=Bombs[a][b].X-Bombs[a][b].Blast;l--)
+	for(l=Bombs[a][b].X-1;l>=Bombs[a][b].X-Bombs[a][b].Reach;l--)
 	{
 		if((l<0)||(l>19)) break;
 		if(Case[l][Bombs[a][b].Y].Bombe)
@@ -572,7 +568,7 @@ void SimulExplosion(int a,int b)
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
 				for(k=0;k<NumBombs[m];k++)
-					if((Bombs[m][k].Etat==B_PLAYING)&&(Bombs[m][k].X==l)&&(Bombs[m][k].Y==Bombs[a][b].Y)) 
+					if(Bombs[m][k].InUse&&(Bombs[m][k].X==l)&&(Bombs[m][k].Y==Bombs[a][b].Y)) 
 					{
 						SimulExplosion(m,k);
 						br=TRUE;
@@ -588,7 +584,7 @@ void SimulExplosion(int a,int b)
 			break;
 	}
 
-	for(l=Bombs[a][b].X+1;l<=Bombs[a][b].X+Bombs[a][b].Blast;l++)
+	for(l=Bombs[a][b].X+1;l<=Bombs[a][b].X+Bombs[a][b].Reach;l++)
 	{
 		if((l<0)||(l>19)) break;
 		if(Case[l][Bombs[a][b].Y].Bombe)
@@ -596,7 +592,7 @@ void SimulExplosion(int a,int b)
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
 				for(k=0;k<NumBombs[m];k++)
-					if((Bombs[m][k].Etat==B_PLAYING)&&(Bombs[m][k].X==l)&&(Bombs[m][k].Y==Bombs[a][b].Y))
+					if(Bombs[m][k].InUse&&(Bombs[m][k].X==l)&&(Bombs[m][k].Y==Bombs[a][b].Y))
 					{
 						SimulExplosion(m,k);
 						br=TRUE;
@@ -612,7 +608,7 @@ void SimulExplosion(int a,int b)
 			break;
 	}
 
-	for(l=Bombs[a][b].Y-1;l>=Bombs[a][b].Y-Bombs[a][b].Blast;l--)
+	for(l=Bombs[a][b].Y-1;l>=Bombs[a][b].Y-Bombs[a][b].Reach;l--)
 	{
 		if((l<0)||(l>14)) break;
 		if(Case[Bombs[a][b].X][l].Bombe)
@@ -620,7 +616,7 @@ void SimulExplosion(int a,int b)
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
 				for(k=0;k<NumBombs[m];k++)
-					if((Bombs[m][k].Etat==B_PLAYING)&&(Bombs[m][k].X==Bombs[a][b].X)&&(Bombs[m][k].Y==l))
+					if(Bombs[m][k].InUse&&(Bombs[m][k].X==Bombs[a][b].X)&&(Bombs[m][k].Y==l))
 					{
 						SimulExplosion(m,k);
 						br=TRUE;
@@ -636,7 +632,7 @@ void SimulExplosion(int a,int b)
 			break;
 	}
 
-	for(l=Bombs[a][b].Y+1;l<=Bombs[a][b].Y+Bombs[a][b].Blast;l++)
+	for(l=Bombs[a][b].Y+1;l<=Bombs[a][b].Y+Bombs[a][b].Reach;l++)
 	{
 		if((l<0)||(l>14)) break;
 		if(Case[Bombs[a][b].X][l].Bombe)
@@ -644,7 +640,7 @@ void SimulExplosion(int a,int b)
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
 				for(k=0;k<NumBombs[m];k++)
-					if((Bombs[m][k].Etat==B_PLAYING)&&(Bombs[m][k].X==Bombs[a][b].X)&&(Bombs[m][k].Y==l))
+					if(Bombs[m][k].InUse&&(Bombs[m][k].X==Bombs[a][b].X)&&(Bombs[m][k].Y==l))
 					{
 						SimulExplosion(m,k);
 						br=TRUE;
@@ -669,19 +665,19 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 	if((XB==Bombs[a][b].X)&&(YB==Bombs[a][b].Y))
 	{
 		if(Bombs[a][b].X>0)
-			if(CulDeSac(Bombs[a][b].X,Bombs[a][b].Y,-1,0,Bombs[a][b].Blast))
+			if(CulDeSac(Bombs[a][b].X,Bombs[a][b].Y,-1,0,Bombs[a][b].Reach))
 				Case[Bombs[a][b].X-1][Bombs[a][b].Y].Danger=DNG_MAX;
 
 		if(Bombs[a][b].X<19)
-			if(CulDeSac(Bombs[a][b].X,Bombs[a][b].Y,1,0,Bombs[a][b].Blast))
+			if(CulDeSac(Bombs[a][b].X,Bombs[a][b].Y,1,0,Bombs[a][b].Reach))
 				Case[Bombs[a][b].X+1][Bombs[a][b].Y].Danger=DNG_MAX;
 
 		if(Bombs[a][b].Y>0)
-			if(CulDeSac(Bombs[a][b].X,Bombs[a][b].Y,0,-1,Bombs[a][b].Blast))
+			if(CulDeSac(Bombs[a][b].X,Bombs[a][b].Y,0,-1,Bombs[a][b].Reach))
 				Case[Bombs[a][b].X][Bombs[a][b].Y-1].Danger=DNG_MAX;
 
 		if(Bombs[a][b].Y<14)
-			if(CulDeSac(Bombs[a][b].X,Bombs[a][b].Y,0,1,Bombs[a][b].Blast))
+			if(CulDeSac(Bombs[a][b].X,Bombs[a][b].Y,0,1,Bombs[a][b].Reach))
 				Case[Bombs[a][b].X][Bombs[a][b].Y+1].Danger=DNG_MAX;
 	}
 
@@ -689,12 +685,12 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 		m=DNG_LOW;
 	else
 	{
-		if(Bombs[a][b].MustExpl!=0)
+		if(Bombs[a][b].MustExplode!=0)
 			m=DNG_MAX;
 		else
-			if(Bombs[a][b].NSpr<BB_RETSPR)
+			if(Bombs[a][b].Picture<PICTURE_REMOTE)
 			{
-				m=BB_RETSPR-Bombs[a][b].NSpr;
+				m=PICTURE_REMOTE-Bombs[a][b].Picture;
 				if((m==DNG_NONE)||(m>DNG_LOW+1))
 					m=DNG_MAX;
 			}
@@ -723,7 +719,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 	Case[Bombs[a][b].X][Bombs[a][b].Y].DngOwner=a;
 	Case[Bombs[a][b].X][Bombs[a][b].Y].Interet+=-IBOMBE*32;
 
-	for(k=Bombs[a][b].X+1;k<=Bombs[a][b].X+Bombs[a][b].Blast;k++)
+	for(k=Bombs[a][b].X+1;k<=Bombs[a][b].X+Bombs[a][b].Reach;k++)
 	{
 		if((k<0)||(k>19)) continue;
 		if(Case[k][Bombs[a][b].Y].Bombe)
@@ -740,7 +736,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 		Case[k][Bombs[a][b].Y].DngOwner=a;
 	}
 
-	for(k=Bombs[a][b].X-1;k>=Bombs[a][b].X-Bombs[a][b].Blast;k--)
+	for(k=Bombs[a][b].X-1;k>=Bombs[a][b].X-Bombs[a][b].Reach;k--)
 	{
 		if((k<0)||(k>19)) continue;
 		if(Case[k][Bombs[a][b].Y].Bombe)
@@ -757,7 +753,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 		Case[k][Bombs[a][b].Y].DngOwner=a;
 	}
 
-	for(k=Bombs[a][b].Y+1;k<=Bombs[a][b].Y+Bombs[a][b].Blast;k++)
+	for(k=Bombs[a][b].Y+1;k<=Bombs[a][b].Y+Bombs[a][b].Reach;k++)
 	{
 		if((k<0)||(k>14)) continue;
 		if(Case[Bombs[a][b].X][k].Bombe)
@@ -774,7 +770,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 		Case[Bombs[a][b].X][k].DngOwner=a;
 	}
 	
-	for(k=Bombs[a][b].Y-1;k>=Bombs[a][b].Y-Bombs[a][b].Blast;k--)
+	for(k=Bombs[a][b].Y-1;k>=Bombs[a][b].Y-Bombs[a][b].Reach;k--)
 	{
 		if((k<0)||(k>14)) continue;
 		if(Case[Bombs[a][b].X][k].Bombe)
@@ -797,7 +793,7 @@ BOOL FindBombe(int xc,int yc,int* pXB,int* pYB)
 {
 	for(int pl=0;pl<NumPlayers;pl++)
 		for(int bidx=0;bidx<NumBombs[pl];bidx++)
-			if(Bombs[pl][bidx].Etat==B_PLAYING)
+			if(Bombs[pl][bidx].InUse)
 				if((Bombs[pl][bidx].X==xc)&&(Bombs[pl][bidx].Y==yc))
 				{
 					*pXB=pl;
@@ -814,9 +810,9 @@ BOOL PeutFaireExploser(int nb)
 	int scr=0;
 	BOOL ak=FALSE;
 	for(int cnt=0;cnt<NumBombs[nb];cnt++)
-		if((Bombs[nb][cnt].Etat==B_PLAYING)&&(Bombs[nb][cnt].NSpr==BB_RETSPR)&&(Bombs[nb][cnt].LastGTC<T))
+		if(Bombs[nb][cnt].InUse&&(Bombs[nb][cnt].Picture==PICTURE_REMOTE)&&(Bombs[nb][cnt].LitAt<T))
 		{
-			T=Bombs[nb][cnt].LastGTC;
+			T=Bombs[nb][cnt].LitAt;
 			P=cnt;
 		}
 
@@ -874,7 +870,7 @@ BOOL PeutToutFaireExploser(int nb)
 	memcpy(lCase,Case,20*15*sizeof(IACase));
 	for(x=0;x<NumPlayers;x++)
 		for(y=0;y<NumBombs[x];y++)
-			if(Bombs[x][y].Etat==B_PLAYING) 
+			if(Bombs[x][y].InUse) 
 				SimulExplosion(x,y);
 
 	for(int bidx=0;bidx<NumPlayers;bidx++)
@@ -1161,9 +1157,9 @@ void FaitExploser(int nb,int NrT)
 	DWORD T=TickCount();
 	int	P=-1;
 	for(int cnt=0;cnt<NumBombs[nb];cnt++)
-		if((Bombs[nb][cnt].Etat==B_PLAYING)&&(Bombs[nb][cnt].NSpr==BB_RETSPR)&&(Bombs[nb][cnt].LastGTC<T))
+		if(Bombs[nb][cnt].InUse&&(Bombs[nb][cnt].Picture==PICTURE_REMOTE)&&(Bombs[nb][cnt].LitAt<T))
 		{
-			T=Bombs[nb][cnt].LastGTC;
+			T=Bombs[nb][cnt].LitAt;
 			P=cnt;
 		}
 
@@ -1173,7 +1169,7 @@ void FaitExploser(int nb,int NrT)
 	SimulExplosion(nb,P);
 	for(int pl=0;pl<NumPlayers;pl++)
 		for(int bidx=0;bidx<NumBombs[pl];bidx++)
-			if(Bombs[pl][bidx].Etat==B_PLAYING)
+			if(Bombs[pl][bidx].InUse)
 				Case[Bombs[pl][bidx].X][Bombs[pl][bidx].Y].Bombe=TRUE;
 	return;
 }

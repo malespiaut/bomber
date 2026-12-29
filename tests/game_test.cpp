@@ -26,9 +26,6 @@
 extern struct SETTINGS Settings;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
-extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
-extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
-extern int NumBombs[MAX_PLAYERS],NumBlasts[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern struct BomberScore Score[MAX_SCORES];
 extern BOOL bConnected,bDedicated,bDemoMode,bPause;
@@ -208,9 +205,9 @@ static void TestReturnHeld(void)
 	HoldReturn(TRUE);
 	Bombers[0].NbBomb=2;
 	MoveTo(0,1,1);
-	PoseBomb(0,BB_STD);
+	PoseBomb(0,BOMB_NORMAL);
 	MoveTo(0,2,1);
-	PoseBomb(0,BB_STD);
+	PoseBomb(0,BOMB_NORMAL);
 	CHECK((Bombs[0][0].X==1)&&(Bombs[0][1].X==2)&&(NumBombs[0]==2));
 
 	//These bonuses are for another player
@@ -220,20 +217,20 @@ static void TestReturnHeld(void)
 		Blocs[5][5].Bonus=t%2?BN_LNG:BN_REVERSE;
 		DeplaceBomber(0,0,0);
 	}
-	CHECK((Bombers[0].BType==BB_STD)&&(Bombers[0].Reverse==1));
-	CHECK((Bombers[1].BType==BB_LNG)&&(Bombers[1].Reverse==-1));
+	CHECK((Bombers[0].BType==BOMB_NORMAL)&&(Bombers[0].Reverse==1));
+	CHECK((Bombers[1].BType==BOMB_LONG)&&(Bombers[1].Reverse==-1));
 	HoldReturn(FALSE);
 }
 
 static void TestTooManyBombs(void)
 {
-	static struct Bomb Before[MAX_PLAYERS][TOT_BOMB];
-	for(int b=0;b<TOT_BOMB;b++)
-		Bombs[0][b].Etat=B_PLAYING;
+	static struct Bomb Before[MAX_PLAYERS][MAX_BOMBS];
+	for(int b=0;b<MAX_BOMBS;b++)
+		Bombs[0][b].InUse=TRUE;
 	memcpy(Before,Bombs,sizeof(Bombs));
 	Bombers[0].NbBomb=1;
 	MoveTo(0,1,1);
-	PoseBomb(0,BB_STD);
+	PoseBomb(0,BOMB_NORMAL);
 	CHECK(memcmp(Before,Bombs,sizeof(Bombs))==0);
 	CHECK((Bombers[0].NbBomb==1)&&!Blocs[1][1].Blocked);
 }
@@ -927,10 +924,10 @@ static void TestRandomMapWithoutMaps(void)
 
 static void LayMine(int Num,int b,int x,int y)
 {
-	Bombs[Num][b].Etat=B_PLAYING;
-	Bombs[Num][b].NSpr=BB_MINESPR+1;
-	Bombs[Num][b].BSpr=BB_MINESPR;
-	Bombs[Num][b].Sens=4;
+	Bombs[Num][b].InUse=TRUE;
+	Bombs[Num][b].Picture=PICTURE_MINE+1;
+	Bombs[Num][b].FirstPicture=PICTURE_MINE;
+	Bombs[Num][b].TriggerReach=4;
 	Bombs[Num][b].X=x;
 	Bombs[Num][b].Y=y;
 	Blocs[x][y].Blocked|=BLOCKED_BY_BOMB;
@@ -942,7 +939,7 @@ static void TestManyMines(void)
 	MoveTo(1,5,5);
 	LayMine(0,20,7,5);
 	ProcheMine(1);
-	CHECK(Bombs[0][20].Etat==B_DISABLED);
+	CHECK(!Bombs[0][20].InUse);
 }
 
 static void TestMineRange(void)
@@ -967,12 +964,12 @@ static void TestMineRange(void)
 
 static void LayBomb(int Num,int b,int x,int y,int Spr,int Blast)
 {
-	Bombs[Num][b].Etat=B_PLAYING;
-	Bombs[Num][b].BSpr=Bombs[Num][b].NSpr=Spr;
+	Bombs[Num][b].InUse=TRUE;
+	Bombs[Num][b].FirstPicture=Bombs[Num][b].Picture=Spr;
 	Bombs[Num][b].X=x;
 	Bombs[Num][b].Y=y;
-	Bombs[Num][b].Blast=Blast;
-	Bombs[Num][b].LastGTC=0;
+	Bombs[Num][b].Reach=Blast;
+	Bombs[Num][b].LitAt=0;
 	Blocs[x][y].Blocked|=BLOCKED_BY_BOMB;
 	UpdateBombCount();
 }
@@ -981,7 +978,7 @@ static void TestBombCluster(void)
 {
 	const int SIDE=7;
 	for(int b=0;b<SIDE*SIDE;b++)
-		LayBomb(0,b,5+b%SIDE,5+b/SIDE,b==0?BB_RETSPR:BB_STDSPR,3);
+		LayBomb(0,b,5+b%SIDE,5+b/SIDE,b==0?PICTURE_REMOTE:PICTURE_NORMAL,3);
 	GenereCase(0);
 	const DWORD Start=TickCount();
 	FaitExploser(0,0);
@@ -994,8 +991,8 @@ static void TestBombCluster(void)
 //The second bomb is of another player, and a wall stops it below
 static void TestBombChain(void)
 {
-	LayBomb(0,0,5,5,BB_RETSPR,2);
-	LayBomb(1,0,7,5,BB_STDSPR,1);
+	LayBomb(0,0,5,5,PICTURE_REMOTE,2);
+	LayBomb(1,0,7,5,PICTURE_NORMAL,1);
 	Blocs[7][6].Type=TILE_WALL;
 	GenereCase(0);
 	FaitExploser(0,0);
@@ -1035,7 +1032,7 @@ static void TestBotSparesItself(void)
 {
 	MoveTo(0,5,5);
 	MoveTo(1,7,5);
-	LayBomb(0,0,6,5,BB_RETSPR,2);
+	LayBomb(0,0,6,5,PICTURE_REMOTE,2);
 	Settings.GO.TEAMPLAY=TRUE;
 	Bombers[0].Team=RED_TEAM;
 	Bombers[1].Team=BLUE_TEAM;
@@ -1172,16 +1169,16 @@ static void TestSpriteBits(void)
 
 static void TestBlastRedraw(void)
 {
-	Blasts[1][0].Etat=B_PLAYING;
+	Blasts[1][0].InUse=TRUE;
 	Blasts[1][0].Type=TILE_CRATE;
 	Blasts[1][0].X=7;
 	Blasts[1][0].Y=8;
-	Blasts[1][0].TOut=1;
-	Blasts[1][0].LastGTC=TickCount()-10000;
+	Blasts[1][0].PictureMs=1;
+	Blasts[1][0].LitAt=TickCount()-10000;
 	UpdateBlastCount();
 	memset(bUpdateCase,0,sizeof(bUpdateCase));
 	GereBlasts();
-	CHECK(Blasts[1][0].Etat==B_DISABLED);
+	CHECK(!Blasts[1][0].InUse);
 	CHECK((bUpdateCase[7][8]!=0)&&(bUpdateCase[1][0]==0));
 }
 

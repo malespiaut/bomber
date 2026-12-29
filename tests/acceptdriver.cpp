@@ -13,8 +13,6 @@
 extern struct SETTINGS Settings;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
-extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
-extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
 extern int NumPlayers;
 extern DWORD RefreshRate,NetSendTime;
 extern LPDIRECTINPUTDEVICE lpDIDevice;
@@ -246,11 +244,11 @@ std::vector<std::string> LookAt(Cell C)
 
 	for(int p=0;p<NumPlayers;p++)
 	{
-		for(int b=0;b<TOT_BOMB;b++)
-			if((Bombs[p][b].Etat==B_PLAYING)&&(Bombs[p][b].X==C.first-1)&&(Bombs[p][b].Y==C.second-1))
-				Things.push_back(Bombs[p][b].BSpr==BB_MINESPR?MINE:BOMB);
-		for(int s=0;s<TOT_BLAST;s++)
-			if((Blasts[p][s].Etat==B_PLAYING)&&(Blasts[p][s].X==C.first-1)&&(Blasts[p][s].Y==C.second-1))
+		for(int b=0;b<MAX_BOMBS;b++)
+			if(Bombs[p][b].InUse&&(Bombs[p][b].X==C.first-1)&&(Bombs[p][b].Y==C.second-1))
+				Things.push_back(Bombs[p][b].FirstPicture==PICTURE_MINE?MINE:BOMB);
+		for(int s=0;s<MAX_BLASTS;s++)
+			if(Blasts[p][s].InUse&&(Blasts[p][s].X==C.first-1)&&(Blasts[p][s].Y==C.second-1))
 				Things.push_back(BLAST);
 	}
 	return Things;
@@ -275,7 +273,7 @@ static std::string DescribeKit(const struct Bomber& B)
 {
 	std::string Kit="bombs "+std::to_string(B.NbBomb)+"/"+std::to_string(B.SimulBomb);
 	Kit+=" reach "+std::to_string(B.Blast)+" mines "+std::to_string(B.NbMine);
-	Kit+=B.BType==BB_LNG?" long":B.BType==BB_CRT?" short":"";
+	Kit+=B.BType==BOMB_LONG?" long":B.BType==BOMB_SHORT?" short":"";
 	Kit+=B.RetOpt?" remote":"";
 	Kit+=B.RigOpt?" fake":"";
 	Kit+=B.Reverse==-1?" reversed":"";
@@ -324,10 +322,10 @@ std::map<std::string,std::string> DescribeAll(void)
 		All["p"+Num+" score"]=std::to_string(P.Points)+" points, "+std::to_string(P.Kills)+" kills, "+std::to_string(P.Suicides)+" suicides";
 
 		for(const struct Bomb& B: Bombs[p])
-			if(B.Etat==B_PLAYING)
-				AddThing(&All[CellName(B.X,B.Y)],"bomb p"+Num+" "+std::to_string(B.NSpr)+" reach "+std::to_string(B.Blast));
+			if(B.InUse)
+				AddThing(&All[CellName(B.X,B.Y)],"bomb p"+Num+" "+std::to_string(B.Picture)+" reach "+std::to_string(B.Reach));
 		for(const struct Blast& B: Blasts[p])
-			if(B.Etat==B_PLAYING)
+			if(B.InUse)
 				AddThing(&All[CellName(B.X,B.Y)],(B.Type==TILE_CRATE?"burning p":"blast p")+Num);
 	}
 

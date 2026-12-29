@@ -11,8 +11,6 @@ extern LPDIRECTPLAY4A lpDP;
 extern struct SETTINGS Settings;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
-extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
-extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern BOOL bReset;
 extern BOOL bConnected,bSpectator,bDedicated,IsHost;
@@ -240,7 +238,7 @@ struct GameState
 {
 	struct Bomber Bombers[MAX_PLAYERS];
 	struct ControlBomber BCtrl[MAX_PLAYERS];
-	struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
+	struct Bomb Bombs[MAX_PLAYERS][MAX_BOMBS];
 	struct Tile Blocs[BOARD_WIDTH][BOARD_HEIGHT];
 	struct SETTINGS Settings;
 };
@@ -278,8 +276,8 @@ static std::string NewBomb(int Index,int X,int Y,int TOut)
 	memset(&b,0,sizeof(b));
 	b.X=X;
 	b.Y=Y;
-	b.TOut=TOut;
-	b.Etat=B_PLAYING;
+	b.PictureMs=TOut;
+	b.InUse=TRUE;
 	return Bytes(3,MSG_NEWBOMB,Index)+std::string((char*)&b,sizeof(b));
 }
 
@@ -308,7 +306,7 @@ static void TestBadNumbers(void)
 	CHECK(IsIgnored(Peer,Bytes(2,MSG_GETFRAG,2)));
 	CHECK(IsIgnored(Peer,Bytes(2,MSG_GETFRAG,0x80)));
 	CHECK(IsIgnored(Peer,NewBomb(-56,1,1,500)));
-	CHECK(IsIgnored(Peer,NewBomb(TOT_BOMB,1,1,500)));
+	CHECK(IsIgnored(Peer,NewBomb(MAX_BOMBS,1,1,500)));
 	CHECK(IsIgnored(Peer,NewBomb(0,20,1,500)));
 	CHECK(IsIgnored(Peer,NewBomb(0,1,15,500)));
 	CHECK(IsIgnored(Peer,NewBomb(0,1,1,0)));
@@ -382,12 +380,12 @@ static void TestUnknownSender(void)
 static void TestGoodMessages(void)
 {
 	Receive(NewBomb(3,19,14,500));
-	CHECK(Bombs[1][3].Etat==B_PLAYING);
+	CHECK(Bombs[1][3].InUse);
 	CHECK(Blocs[19][14].Blocked==1);
 	Receive(NewBomb(3,18,14,500));
-	CHECK((Bombs[1][0].Etat==B_PLAYING)&&(Bombs[1][0].X==18));
+	CHECK(Bombs[1][0].InUse&&(Bombs[1][0].X==18));
 	Receive(Bytes(4,MSG_EXPBOMB,1,19,14));
-	CHECK(Bombs[1][3].Etat==B_DISABLED);
+	CHECK(!Bombs[1][3].InUse);
 
 	Receive(Update(624,464,B_PLAYING,B_MORT,4));
 	CHECK((Bombers[1].X==624)&&(Bombers[1].Y==464));
@@ -396,7 +394,7 @@ static void TestGoodMessages(void)
 	Receive(Bytes(3,MSG_BN_TELEPORT,19,14));
 	CHECK((Bombers[0].X==19*32+16)&&(Bombers[0].Y==14*32+16));
 	Receive(Bytes(2,MSG_BN_CRT)+Int(0));
-	CHECK(Bombers[0].BType==BB_CRT);
+	CHECK(Bombers[0].BType==BOMB_SHORT);
 	Receive(Bytes(4,MSG_BLOC,19,14,TILE_WALL));
 	CHECK(Blocs[19][14].Type==TILE_WALL);
 	Receive(Bytes(2,MSG_GETFRAG,0));
@@ -405,8 +403,8 @@ static void TestGoodMessages(void)
 
 static void TestNoRoomForBomb(void)
 {
-	for(int b=0;b<TOT_BOMB;b++)
-		Bombs[1][b].Etat=B_PLAYING;
+	for(int b=0;b<MAX_BOMBS;b++)
+		Bombs[1][b].InUse=TRUE;
 	CopyState(&Before);
 	Receive(NewBomb(0,1,1,500));
 	CopyState(&After);

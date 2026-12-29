@@ -152,13 +152,13 @@ BOOL	bShowPing,IsHost;
 BOOL	bPause;
 DWORD	StartTick,StartPauseTick;
 struct	TEXTMESSAGE		txtMsg[TOT_TXTMSG];
-struct	Blast			Blasts[MAX_PLAYERS][TOT_BLAST];
-int		NumBlasts[MAX_PLAYERS];
-
-struct	Bomb			Bombs[MAX_PLAYERS][TOT_BOMB];
-int		NumBombs[MAX_PLAYERS];
-
 struct Game TheGame;
+struct Blast (&Blasts)[MAX_PLAYERS][MAX_BLASTS]=TheGame.Blasts;
+int (&NumBlasts)[MAX_PLAYERS]=TheGame.NumBlasts;
+
+struct Bomb (&Bombs)[MAX_PLAYERS][MAX_BOMBS]=TheGame.Bombs;
+int (&NumBombs)[MAX_PLAYERS]=TheGame.NumBombs;
+
 struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]=TheGame.Tiles;
 struct	Bomber			Bombers[MAX_PLAYERS];
 struct	ControlBomber	BCtrl[MAX_PLAYERS];
@@ -405,7 +405,7 @@ void GereUpdateScreen()
 		int col,row;
 		for(col=0;col<NumPlayers;col++)
 			for(row=0;row<NumBlasts[col];row++)
-				if((Blasts[col][row].Etat==B_PLAYING)&&Blasts[col][row].BombBlast)
+				if(Blasts[col][row].InUse&&Blasts[col][row].IsCentre)
 				{
 					bUpdateCol[Blasts[col][row].X]=GetUpdateCount();
 					bUpdateRow[Blasts[col][row].Y]=GetUpdateCount();
@@ -665,13 +665,13 @@ void GereSuddenDeath(void)
 			PlaySon(0,Sons.SndBeep,0);
 			int nb;
 			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<TOT_BOMB;bl++)
-					Bombs[nb][bl].Etat=B_DISABLED;
+				for(int bl=0;bl<MAX_BOMBS;bl++)
+					Bombs[nb][bl].InUse=FALSE;
 			UpdateBombCount();
 
 			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<TOT_BLAST;bl++)
-					Blasts[nb][bl].Etat=B_DISABLED;
+				for(int bl=0;bl<MAX_BLASTS;bl++)
+					Blasts[nb][bl].InUse=FALSE;
 			UpdateBlastCount();
 
 			bSudden=TRUE;
@@ -3723,7 +3723,7 @@ void InitBomber(int Num)
 	Bombers[Num].SimulBomb=Settings.GO.NBBOMB;
 	Bombers[Num].NbBomb=Bombers[Num].SimulBomb;
 	Bombers[Num].Blast=Settings.GO.NBBLAST;
-	Bombers[Num].BType=BB_STD;
+	Bombers[Num].BType=BOMB_NORMAL;
 	Bombers[Num].Reverse=1;
 	Bombers[Num].RetOpt=0;
 	Bombers[Num].RigOpt=0;
@@ -3759,7 +3759,7 @@ void ResetBomber(int Num)
 	Bombers[Num].SimulBomb=Settings.GO.NBBOMB;
 	Bombers[Num].NbBomb=Bombers[Num].SimulBomb;
 	Bombers[Num].Blast=Settings.GO.NBBLAST;
-	Bombers[Num].BType=BB_STD;
+	Bombers[Num].BType=BOMB_NORMAL;
 	Bombers[Num].Reverse=1;
 	Bombers[Num].RetOpt=0;
 	Bombers[Num].RigOpt=0;
@@ -4079,7 +4079,7 @@ void DeplaceBomber(int Num,float a,float b)
 			break;
 
 		case BN_STD:
-			Bombers[Num].BType=BB_STD;
+			Bombers[Num].BType=BOMB_NORMAL;
 			if(Settings.GO.CANREV)
 				Bombers[Num].Reverse=1;
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndBonus,0)
@@ -4112,7 +4112,7 @@ void DeplaceBomber(int Num,float a,float b)
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
-			Bombers[p].BType=BB_LNG;
+			Bombers[p].BType=BOMB_LONG;
 			Bombers[p].TpsGTC=TickCount();
 			SendGameMessage(Num,p,MSG_BN_LNG,TickCount(),0,0,0);
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndVache,0)
@@ -4145,7 +4145,7 @@ void DeplaceBomber(int Num,float a,float b)
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
-			Bombers[p].BType=BB_CRT;
+			Bombers[p].BType=BOMB_SHORT;
 			Bombers[p].TpsGTC=TickCount();
 			SendGameMessage(Num,p,MSG_BN_CRT,TickCount(),0,0,0);
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndVache,0)
@@ -4190,7 +4190,7 @@ void DeplaceBomber(int Num,float a,float b)
 		case BN_ALLEXPL:
 			for(x=0;x<NumPlayers;x++)
 				for(y=0;y<NumBombs[x];y++)
-					if(Bombs[x][y].Etat==B_PLAYING) 
+					if(Bombs[x][y].InUse) 
 						ExploseBomb(x,y);
 
 			SendGameMessage(Num,-1,MSG_BN_ALLEXPL,0,0,0,0);
@@ -4332,44 +4332,44 @@ void UpdateScreen(RECT upds)
 void PoseBomb(int Num,int Mode)
 {
 	if(Blocs[(int)lrintf(Bombers[Num].X)/32][(int)lrintf(Bombers[Num].Y)/32].Blocked) return;;
-	if ((Bombers[Num].NbBomb==0)&&(Mode!=BB_MINE)&&(Mode!=BB_RIG)) return;
+	if ((Bombers[Num].NbBomb==0)&&(Mode!=BOMB_MINE)&&(Mode!=BOMB_FAKE)) return;
 	i=0;
-	while((i<TOT_BOMB)&&(Bombs[Num][i].Etat==B_PLAYING))
+	while((i<MAX_BOMBS)&&(Bombs[Num][i].InUse))
 		i++;
-	if(i==TOT_BOMB)
+	if(i==MAX_BOMBS)
 		return;
 
-	if(((Mode&BB_MINE)==0)&&((Mode&BB_RIG)==0)) 
+	if(((Mode&BOMB_MINE)==0)&&((Mode&BOMB_FAKE)==0)) 
 		Bombers[Num].NbBomb--;
 	Bombs[Num][i].X=(int)lrintf(Bombers[Num].X)/32;
-	Bombs[Num][i].MustExpl=0;
+	Bombs[Num][i].MustExplode=0;
 	Bombs[Num][i].Y=(int)lrintf(Bombers[Num].Y)/32;
 	Blocs[Bombs[Num][i].X][Bombs[Num][i].Y].Blocked|=BLOCKED_BY_BOMB;
 
-	Bombs[Num][i].TOut=500; //ms entre chaque sprite
-	Bombs[Num][i].LastGTC=TickCount();
-	Bombs[Num][i].Etat=B_PLAYING;
-	Bombs[Num][i].Blast=Bombers[Num].Blast;
+	Bombs[Num][i].PictureMs=500; //ms entre chaque sprite
+	Bombs[Num][i].LitAt=TickCount();
+	Bombs[Num][i].InUse=TRUE;
+	Bombs[Num][i].Reach=Bombers[Num].Blast;
 
-	if (Mode&BB_STD)
-		Bombs[Num][i].BSpr=Bombs[Num][i].NSpr=BB_STDSPR;
-	else if (Mode&BB_LNG)
-		Bombs[Num][i].BSpr=Bombs[Num][i].NSpr=BB_LNGSPR;
-	else if (Mode&BB_CRT)
-		Bombs[Num][i].BSpr=Bombs[Num][i].NSpr=BB_CRTSPR;
-	else if (Mode&BB_RET)
-		Bombs[Num][i].BSpr=Bombs[Num][i].NSpr=BB_RETSPR;
-	else if (Mode&BB_MINE)
+	if (Mode&BOMB_NORMAL)
+		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_NORMAL;
+	else if (Mode&BOMB_LONG)
+		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_LONG;
+	else if (Mode&BOMB_SHORT)
+		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_SHORT;
+	else if (Mode&BOMB_REMOTE)
+		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_REMOTE;
+	else if (Mode&BOMB_MINE)
 	{
 		Bombers[Num].NbMine--;
-		Bombs[Num][i].BSpr=Bombs[Num][i].NSpr=BB_MINESPR;
-		Bombs[Num][i].Sens=4;
-		Bombs[Num][i].Blast=20;
+		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_MINE;
+		Bombs[Num][i].TriggerReach=4;
+		Bombs[Num][i].Reach=20;
 	}
-	else if(Mode&BB_RIG)
+	else if(Mode&BOMB_FAKE)
 	{
-		Bombs[Num][i].BSpr=Bombs[Num][i].NSpr=BB_STDSPR;
-		Bombs[Num][i].Blast=0;
+		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_NORMAL;
+		Bombs[Num][i].Reach=0;
 	}
 
 	UpdateBombCount();
@@ -4382,32 +4382,32 @@ void GereBombs(void)
 	for (i=0;i<NumPlayers;i++)
 		if(Bombers[i].Etat==B_PLAYING)
 			for(j=0;j<NumBombs[i];j++)
-				if(Bombs[i][j].Etat==B_PLAYING)
+				if(Bombs[i][j].InUse)
 				{
 					bUpdateCase[Bombs[i][j].X][Bombs[i][j].Y]=GetUpdateCount();
-					if(Bombs[i][j].MustExpl==2)
+					if(Bombs[i][j].MustExplode==2)
 						ExploseBomb(i,j);
 					else
 					{
-						if(Bombs[i][j].MustExpl==1)
+						if(Bombs[i][j].MustExplode==1)
 						{
-							Bombs[i][j].MustExpl=2;
-							Bombs[i][j].NSpr=11;
+							Bombs[i][j].MustExplode=2;
+							Bombs[i][j].Picture=11;
 						}
 						else
 						{
-							if(Bombs[i][j].BSpr<BB_RETSPR)
+							if(Bombs[i][j].FirstPicture<PICTURE_REMOTE)
 							{
-								Bombs[i][j].NSpr=(BYTE)((TickCount()-Bombs[i][j].LastGTC)/Bombs[i][j].TOut+Bombs[i][j].BSpr);
-								if(Bombs[i][j].NSpr>11)
+								Bombs[i][j].Picture=(BYTE)((TickCount()-Bombs[i][j].LitAt)/Bombs[i][j].PictureMs+Bombs[i][j].FirstPicture);
+								if(Bombs[i][j].Picture>11)
 									ExploseBomb(i,j);
 							}
-							else if((Bombs[i][j].BSpr==BB_MINESPR)&&(TickCount()-Bombs[i][j].LastGTC>MINE_TOUT)&&(Bombs[i][j].NSpr==BB_MINESPR))
-								Bombs[i][j].NSpr++;
+							else if((Bombs[i][j].FirstPicture==PICTURE_MINE)&&(TickCount()-Bombs[i][j].LitAt>MINE_TOUT)&&(Bombs[i][j].Picture==PICTURE_MINE))
+								Bombs[i][j].Picture++;
 						}
 					}
 
-					if(Bombs[i][j].Etat==B_PLAYING)
+					if(Bombs[i][j].InUse)
 						BltBomb(i,j);
 				}
 	return;
@@ -4420,7 +4420,7 @@ void BltBomb(int a,int b)
 	if(Blocs[Bombs[a][b].X][Bombs[a][b].Y].Type==TILE_WALL)
 		return;
 
-	int NSpr=Bombs[a][b].NSpr<=14?Bombs[a][b].NSpr:14;
+	int NSpr=Bombs[a][b].Picture<=14?Bombs[a][b].Picture:14;
 	rect.top=BB_BOMBY;
 	rect.bottom=rect.top+32;
 	rect.left=NSpr*32+BB_BOMBX;
@@ -4442,12 +4442,12 @@ void ExploseBomb(int a,int b)
 {
 	PlaySon((Bombs[a][b].X-10)/10.0,Bombers[a].SndExplose,0);
  	Blocs[Bombs[a][b].X][Bombs[a][b].Y].Blocked&=~BLOCKED_BY_BOMB;
-	Bombs[a][b].Etat=B_DISABLED;
-	if((Bombs[a][b].Blast!=0)&&(Bombs[a][b].BSpr<BB_MINESPR)) 
+	Bombs[a][b].InUse=FALSE;
+	if((Bombs[a][b].Reach!=0)&&(Bombs[a][b].FirstPicture<PICTURE_MINE)) 
 		Bombers[a].NbBomb++;
 
 	NewBlast(a,Bombs[a][b].X,Bombs[a][b].Y,TRUE);
-	for(l=Bombs[a][b].X-1;l>=Bombs[a][b].X-Bombs[a][b].Blast;l--)
+	for(l=Bombs[a][b].X-1;l>=Bombs[a][b].X-Bombs[a][b].Reach;l--)
 	{
 		if((l<0)||(l>19))
 			break;
@@ -4456,9 +4456,9 @@ void ExploseBomb(int a,int b)
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
 				for(k=0;k<NumBombs[m];k++)
-					if((Bombs[m][k].Etat==B_PLAYING)&&(Bombs[m][k].X==l)&&(Bombs[m][k].Y==Bombs[a][b].Y)) 
+					if(Bombs[m][k].InUse&&(Bombs[m][k].X==l)&&(Bombs[m][k].Y==Bombs[a][b].Y)) 
 					{
-						Bombs[m][k].MustExpl=1;
+						Bombs[m][k].MustExplode=1;
 						br=TRUE;
 					}
 			if(br)
@@ -4469,7 +4469,7 @@ void ExploseBomb(int a,int b)
 			break;
 	}
 
-	for(l=Bombs[a][b].X+1;l<=Bombs[a][b].X+Bombs[a][b].Blast;l++)
+	for(l=Bombs[a][b].X+1;l<=Bombs[a][b].X+Bombs[a][b].Reach;l++)
 	{
 		if((l<0)||(l>19))
 			break;
@@ -4478,9 +4478,9 @@ void ExploseBomb(int a,int b)
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
 				for(k=0;k<NumBombs[m];k++)
-					if((Bombs[m][k].Etat==B_PLAYING)&&(Bombs[m][k].X==l)&&(Bombs[m][k].Y==Bombs[a][b].Y))
+					if(Bombs[m][k].InUse&&(Bombs[m][k].X==l)&&(Bombs[m][k].Y==Bombs[a][b].Y))
 					{
-						Bombs[m][k].MustExpl=1;
+						Bombs[m][k].MustExplode=1;
 						br=TRUE;
 					}
 			if(br)
@@ -4491,7 +4491,7 @@ void ExploseBomb(int a,int b)
 			break;
 	}
 
-	for(l=Bombs[a][b].Y-1;l>=Bombs[a][b].Y-Bombs[a][b].Blast;l--)
+	for(l=Bombs[a][b].Y-1;l>=Bombs[a][b].Y-Bombs[a][b].Reach;l--)
 	{
 		if((l<0)||(l>14))
 			break;
@@ -4500,9 +4500,9 @@ void ExploseBomb(int a,int b)
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
 				for(k=0;k<NumBombs[m];k++)
-					if((Bombs[m][k].Etat==B_PLAYING)&&(Bombs[m][k].X==Bombs[a][b].X)&&(Bombs[m][k].Y==l))
+					if(Bombs[m][k].InUse&&(Bombs[m][k].X==Bombs[a][b].X)&&(Bombs[m][k].Y==l))
 					{
-						Bombs[m][k].MustExpl=1;
+						Bombs[m][k].MustExplode=1;
 						br=TRUE;
 					}
 			if(br)
@@ -4513,7 +4513,7 @@ void ExploseBomb(int a,int b)
 			break;
 	}
 
-	for(l=Bombs[a][b].Y+1;l<=Bombs[a][b].Y+Bombs[a][b].Blast;l++)
+	for(l=Bombs[a][b].Y+1;l<=Bombs[a][b].Y+Bombs[a][b].Reach;l++)
 	{
 		if((l<0)||(l>14))
 			break;
@@ -4522,9 +4522,9 @@ void ExploseBomb(int a,int b)
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
 				for(k=0;k<NumBombs[m];k++)
-					if((Bombs[m][k].Etat==B_PLAYING)&&(Bombs[m][k].X==Bombs[a][b].X)&&(Bombs[m][k].Y==l))
+					if(Bombs[m][k].InUse&&(Bombs[m][k].X==Bombs[a][b].X)&&(Bombs[m][k].Y==l))
 					{
-						Bombs[m][k].MustExpl=1;
+						Bombs[m][k].MustExplode=1;
 						br=TRUE;
 					}
 			if(br)
@@ -4549,34 +4549,34 @@ void NewBlast(int Num,int a,int b,BOOL bBombBlast)
 //	for(x=0;x<NumPlayers;x++)
 
 		for(y=0;y<NumBlasts[Num];y++)
-			if((Blasts[Num][y].Etat==B_PLAYING)&&(Blasts[Num][y].X==a)&&(Blasts[Num][y].Y==b)) 
+			if(Blasts[Num][y].InUse&&(Blasts[Num][y].X==a)&&(Blasts[Num][y].Y==b)) 
 			{
 				if(Blasts[Num][y].Type==TILE_CRATE)
-					Blasts[Num][y].NSpr=1;
+					Blasts[Num][y].Picture=1;
 				else
-					Blasts[Num][y].NSpr=0;
-				Blasts[Num][y].LastGTC=TickCount();
+					Blasts[Num][y].Picture=0;
+				Blasts[Num][y].LitAt=TickCount();
 				UpdateBlastCount();
 				return;
 			}
 
 	t=0;
-	while((t<TOT_BLAST)&&(Blasts[Num][t].Etat==B_PLAYING))
+	while((t<MAX_BLASTS)&&(Blasts[Num][t].InUse))
 		t++;
 
-	if(t>=TOT_BLAST)
+	if(t>=MAX_BLASTS)
 		return;
 
-	Blasts[Num][t].Etat=B_PLAYING;
+	Blasts[Num][t].InUse=TRUE;
 	Blasts[Num][t].X=a;
 	Blasts[Num][t].Y=b;
-	Blasts[Num][t].LastGTC=TickCount();
-	Blasts[Num][t].TOut=BLAST_TOUT;
+	Blasts[Num][t].LitAt=TickCount();
+	Blasts[Num][t].PictureMs=BLAST_TOUT;
 
 	switch(Blocs[a][b].Type)
 	{
 	case TILE_CRATE:
-		Blasts[Num][t].NSpr=1;
+		Blasts[Num][t].Picture=1;
 		Blasts[Num][t].Type=TILE_CRATE;
 		Blocs[a][b].Type=TILE_FLOOR;
 		rect.top=b;
@@ -4589,8 +4589,8 @@ void NewBlast(int Num,int a,int b,BOOL bBombBlast)
 		break;
 
 	case TILE_FLOOR:
-		Blasts[Num][t].NSpr=0;
-		Blasts[Num][t].Etat=B_PLAYING;
+		Blasts[Num][t].Picture=0;
+		Blasts[Num][t].InUse=TRUE;
 		Blasts[Num][t].Type=TILE_FLOOR;
 		if(Blocs[a][b].Bonus!=0)
 		{
@@ -4607,9 +4607,9 @@ void NewBlast(int Num,int a,int b,BOOL bBombBlast)
 	}
 
 	if(bBombBlast)
-		Blasts[Num][t].BombBlast=TRUE;
+		Blasts[Num][t].IsCentre=TRUE;
 	else
-		Blasts[Num][t].BombBlast=0;
+		Blasts[Num][t].IsCentre=0;
 	UpdateBlastCount();
 	return;
 }
@@ -4619,18 +4619,18 @@ void GereBlasts(void)
 	for(i=0;i<NumPlayers;i++)
 		if(Bombers[i].Etat==B_PLAYING)
 			for(j=0;j<NumBlasts[i];j++)
-				if(Blasts[i][j].Etat==B_PLAYING)
+				if(Blasts[i][j].InUse)
 				{
 					if(Blasts[i][j].Type==TILE_CRATE)
 					{
 						bUpdateCase[Blasts[i][j].X][Blasts[i][j].Y]=GetUpdateCount();
-						if(TickCount()-Blasts[i][j].LastGTC>=BLAST_START_TOUT)
+						if(TickCount()-Blasts[i][j].LitAt>=BLAST_START_TOUT)
 						{
-							Blasts[i][j].NSpr=(BYTE)((TickCount()-BLAST_START_TOUT-Blasts[i][j].LastGTC)/Blasts[i][j].TOut);
-							if(Blasts[i][j].NSpr>=6)
+							Blasts[i][j].Picture=(BYTE)((TickCount()-BLAST_START_TOUT-Blasts[i][j].LitAt)/Blasts[i][j].PictureMs);
+							if(Blasts[i][j].Picture>=6)
 							{
 								Blocs[Blasts[i][j].X][Blasts[i][j].Y].Blocked&=~BLOCKED_BY_BLAST;
-								Blasts[i][j].Etat=B_DISABLED;
+								Blasts[i][j].InUse=FALSE;
 								UpdateBlastCount();
 								/*
 								Blocs[Blasts[i][j].X][Blasts[i][j].Y].Type=TILE_FLOOR;
@@ -4648,22 +4648,22 @@ void GereBlasts(void)
 								bUpdateCase[Blasts[i][j].X][Blasts[i][j].Y]=GetUpdateCount();
 							}
 	//						else
-	//							Blasts[i][j].NSpr++;
+	//							Blasts[i][j].Picture++;
 						}
 
-						if(Blasts[i][j].Etat==B_PLAYING)
+						if(Blasts[i][j].InUse)
 							BltBlast(i,j);
 					}
 					else
 					{
-						if(TickCount()-Blasts[i][j].LastGTC>=BLAST_START_TOUT)
+						if(TickCount()-Blasts[i][j].LitAt>=BLAST_START_TOUT)
 						{
-							Blasts[i][j].NSpr=(BYTE)((TickCount()-BLAST_START_TOUT-Blasts[i][j].LastGTC)/BLAST_TOUT);
-							if(Blasts[i][j].NSpr>=4)
+							Blasts[i][j].Picture=(BYTE)((TickCount()-BLAST_START_TOUT-Blasts[i][j].LitAt)/BLAST_TOUT);
+							if(Blasts[i][j].Picture>=4)
 							{
-								Blasts[i][j].Etat=B_DISABLED;
+								Blasts[i][j].InUse=FALSE;
 								UpdateBlastCount();
-								if(Blasts[i][j].BombBlast)
+								if(Blasts[i][j].IsCentre)
 								{
 									bUpdateCol[Blasts[i][j].X]=GetUpdateCount();
 									bUpdateRow[Blasts[i][j].Y]=GetUpdateCount();
@@ -4671,7 +4671,7 @@ void GereBlasts(void)
 							}
 						}
 					}
-					if(Blasts[i][j].Etat==B_PLAYING) 
+					if(Blasts[i][j].InUse) 
 						BltBlast(i,j);
 				}
 	return;
@@ -4685,14 +4685,14 @@ void BltBlast(int a,int b)
 	{
 		rect.top=BB_BLASTY;
 		rect.bottom=rect.top+32;
-		rect.left=Blasts[a][b].NSpr*32+BB_BLASTX;
+		rect.left=Blasts[a][b].Picture*32+BB_BLASTX;
 		rect.right=rect.left+32;
 	}
 	else
 	{
 		rect.top=CAISSEY;
 		rect.bottom=rect.top+32;
-		rect.left=Blasts[a][b].NSpr*32+CAISSEX;
+		rect.left=Blasts[a][b].Picture*32+CAISSEX;
 		rect.right=rect.left+32;
 	}
 	lpDDSBack->BltFast(Blasts[a][b].X*32,Blasts[a][b].Y*32,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
@@ -4724,7 +4724,7 @@ void GereBombers(void)
 			{
 				for(x=0;x<NumPlayers;x++)
 					for(y=0;y<NumBlasts[x];y++)
-						if(Blasts[x][y].Etat==B_PLAYING)
+						if(Blasts[x][y].InUse)
 							if(Dist((int)lrintf(Bombers[n].X),(int)lrintf(Bombers[n].Y),Blasts[x][y].X*32+16,Blasts[x][y].Y*32+16)<HIT_DIST)
 							{
 								if(x!=n)
@@ -4743,7 +4743,7 @@ void GereBombers(void)
 					if((x==n)||!MemeTeam(x,n))
 					{
 						for(y=0;y<NumBlasts[x];y++)
-							if(Blasts[x][y].Etat==B_PLAYING)
+							if(Blasts[x][y].InUse)
 								if(Dist((int)lrintf(Bombers[n].X),(int)lrintf(Bombers[n].Y),Blasts[x][y].X*32+16,Blasts[x][y].Y*32+16)<HIT_DIST)
 								{
 									if(x!=n)
@@ -4809,7 +4809,7 @@ void GereBombers(void)
 
 		RealGere++;
 		if((Bombers[n].Reverse==-1)&&(TickCount()-Bombers[n].RevGTC>=Settings.GO.REV_TOUT)) Bombers[n].Reverse=1;
-		if((Bombers[n].BType!=BB_STD)&&(TickCount()-Bombers[n].TpsGTC>=Settings.GO.MCH_TOUT)) Bombers[n].BType=BB_STD;
+		if((Bombers[n].BType!=BOMB_NORMAL)&&(TickCount()-Bombers[n].TpsGTC>=Settings.GO.MCH_TOUT)) Bombers[n].BType=BOMB_NORMAL;
 
 		if(F1lck[Bombers[n].CmdCtrl]) 
 		{
@@ -4817,16 +4817,16 @@ void GereBombers(void)
 			if (Bombers[n].RetOpt==0)
 				PoseBomb(n,Bombers[n].BType);
 			else
-				PoseBomb(n,BB_RET);
+				PoseBomb(n,BOMB_REMOTE);
 		}
 		else if(F2lck[Bombers[n].CmdCtrl])
 		{
 			T=TickCount();
 			P=-1;
 			for(cnt=0;cnt<NumBombs[n];cnt++)
-				if((Bombs[n][cnt].Etat==B_PLAYING)&&(Bombs[n][cnt].NSpr==BB_RETSPR)&&(Bombs[n][cnt].LastGTC<T))
+				if(Bombs[n][cnt].InUse&&(Bombs[n][cnt].Picture==PICTURE_REMOTE)&&(Bombs[n][cnt].LitAt<T))
 				{
-					T=Bombs[n][cnt].LastGTC;
+					T=Bombs[n][cnt].LitAt;
 					P=cnt;
 				}
 
@@ -4837,11 +4837,11 @@ void GereBombers(void)
 			}
 			else
 		   if(Bombers[n].NbMine>0)
-			   PoseBomb(n,BB_MINE);
+			   PoseBomb(n,BOMB_MINE);
 		}
 		else if(F3lck[Bombers[n].CmdCtrl])
 			if(Bombers[n].RigOpt==1) 
-				PoseBomb(n,BB_RIG);
+				PoseBomb(n,BOMB_FAKE);
 
 /*
 		updBuff.left=(int)Bombers[n].X/32-2;
@@ -7189,9 +7189,9 @@ void ProcheMine(int Num)
 int a,b;
 	for(a=0;a<NumPlayers;a++)
 		for(b=0;b<NumBombs[a];b++)
-			if(Bombs[a][b].Etat==B_PLAYING)
-				if(Bombs[a][b].NSpr==BB_MINESPR+1)
-					if (DirectDist((int)lrintf(Bombers[Num].X)/32,(int)lrintf(Bombers[Num].Y)/32,Bombs[a][b].X,Bombs[a][b].Y)<=Bombs[a][b].Sens)
+			if(Bombs[a][b].InUse)
+				if(Bombs[a][b].Picture==PICTURE_MINE+1)
+					if (DirectDist((int)lrintf(Bombers[Num].X)/32,(int)lrintf(Bombers[Num].Y)/32,Bombs[a][b].X,Bombs[a][b].Y)<=Bombs[a][b].TriggerReach)
 					{
 						SendGameMessage(Num,-1,MSG_EXPBOMB,a,Bombs[a][b].X,Bombs[a][b].Y,0);
 						ExploseBomb(a,b);
@@ -7735,13 +7735,13 @@ void ResetGame(void)
 	PurgeKeyboard();
 
 	for(n=0;n<MAX_PLAYERS;n++)
-	   for(o=0;o<TOT_BLAST;o++)
-		   Blasts[n][o].Etat=B_DISABLED;
+	   for(o=0;o<MAX_BLASTS;o++)
+		   Blasts[n][o].InUse=FALSE;
 	UpdateBlastCount();
 
 	for(n=0;n<MAX_PLAYERS;n++)
-	   for(o=0;o<TOT_BOMB;o++)
-		   Bombs[n][o].Etat=B_DISABLED;
+	   for(o=0;o<MAX_BOMBS;o++)
+		   Bombs[n][o].InUse=FALSE;
 	UpdateBombCount();
 
 	for(n=0;n<MAX_PLAYERS;n++)
@@ -8570,8 +8570,8 @@ BOOL MemeTeam(int n1,int n2)
 void UpdateBombCount(void)
 {
 	for(int ipl=0;ipl<NumPlayers;ipl++)
-		for(int iplb=0;iplb<TOT_BOMB;iplb++)
-			if(Bombs[ipl][iplb].Etat==B_PLAYING)
+		for(int iplb=0;iplb<MAX_BOMBS;iplb++)
+			if(Bombs[ipl][iplb].InUse)
 				NumBombs[ipl]=iplb+1;
 	return;
 }
@@ -8579,8 +8579,8 @@ void UpdateBombCount(void)
 void UpdateBlastCount(void)
 {
 	for(int ipl=0;ipl<NumPlayers;ipl++)
-		for(int iplb=0;iplb<TOT_BLAST;iplb++)
-			if(Blasts[ipl][iplb].Etat==B_PLAYING)
+		for(int iplb=0;iplb<MAX_BLASTS;iplb++)
+			if(Blasts[ipl][iplb].InUse)
 				NumBlasts[ipl]=iplb+1;
 	return;
 }

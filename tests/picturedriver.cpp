@@ -11,8 +11,6 @@
 
 extern struct SETTINGS Settings;
 extern struct Bomber Bombers[MAX_PLAYERS];
-extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
-extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
 extern BYTE Keyboard[256];
 extern float dt;
 extern int XperScore,YperScore,AffScoreX,NumPlayers;
@@ -81,7 +79,7 @@ static void DrawBomb(int X,int Y,int Frame)
 {
 	Bombs[0][0].X=X;
 	Bombs[0][0].Y=Y;
-	Bombs[0][0].NSpr=Frame;
+	Bombs[0][0].Picture=Frame;
 	BltBomb(0,0);
 }
 
@@ -90,7 +88,7 @@ static void DrawBlast(int X,int Y,int Type,int Frame)
 	Blasts[0][0].X=X;
 	Blasts[0][0].Y=Y;
 	Blasts[0][0].Type=Type;
-	Blasts[0][0].NSpr=Frame;
+	Blasts[0][0].Picture=Frame;
 	BltBlast(0,0);
 }
 
@@ -144,7 +142,7 @@ struct Picture DrawAllSprites(void)
 	for(int t=RED_TEAM;t<=BLUE_TEAM;t++)
 	{
 		Bombers[0].Team=t;
-		DrawBomb(MAX_PLAYERS+2*(t-RED_TEAM),LAST_ROW,BB_STDSPR);
+		DrawBomb(MAX_PLAYERS+2*(t-RED_TEAM),LAST_ROW,PICTURE_NORMAL);
 		DrawPlayer(MAX_PLAYERS+2*(t-RED_TEAM)+1,LAST_ROW,0,B_BAS,0);
 	}
 	return Take(lpDDSBack,WHOLE_SCREEN.right,(LAST_ROW+1)*CELL_SIZE);

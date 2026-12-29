@@ -24,8 +24,6 @@ const int MAX_CONFIGS=64;
 const int MAX_SKINS=64;
 
 const int TOT_TXTMSG=16;
-const int TOT_BOMB=96;
-const int TOT_BLAST=256;
 
 const int ST_DEDICATED=0;
 const int ST_MULTICAST=1;
@@ -171,33 +169,6 @@ struct	BomberUpdate
 	BYTE	EtatSens;
 	BYTE	Spritedxdy;
 };//Taille : 6
-
-struct	Blast
-{
-	BYTE	X;
-	BYTE	Y;
-	BYTE	NSpr;
-	BYTE	Etat;
-	DWORD	LastGTC;
-	DWORD	TOut;
-	BOOL	BombBlast;
-	BYTE	Type;
-};//Taille : 17
-
-struct Bomb
-{
-	BYTE	X;
-	BYTE	Y;
-	BYTE	NSpr;
-	BYTE	BSpr;
-	DWORD	LastGTC;
-	WORD	TOut;
-	BYTE	Mode;
-	BYTE	Etat;
-	BYTE	Blast;
-	BYTE	Sens;
-	BYTE	MustExpl;
-};//Taille : 15
 
 struct	BlocUpdate
 {

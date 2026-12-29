@@ -1,0 +1,52 @@
+#ifndef _CORE_BOMB_H_
+#define _CORE_BOMB_H_
+#include <cstdint>
+
+const int MAX_BOMBS=96; //Of one player at once
+const int MAX_BLASTS=256;
+
+//What a player can put down
+const uint8_t BOMB_NORMAL=1;
+const uint8_t BOMB_LONG=2;
+const uint8_t BOMB_SHORT=4;
+const uint8_t BOMB_REMOTE=8;
+const uint8_t BOMB_MINE=16;
+const uint8_t BOMB_FAKE=32;
+
+//Bomb::Picture. The fuse burns from its first picture to the last one
+const uint8_t PICTURE_LONG=0;
+const uint8_t PICTURE_NORMAL=5;
+const uint8_t PICTURE_SHORT=9;
+const uint8_t PICTURE_LAST=11;
+const uint8_t PICTURE_REMOTE=12;
+const uint8_t PICTURE_MINE=13; //The next one when it is ready
+
+//Goes as it is through the network
+struct Bomb
+{
+	uint8_t X;
+	uint8_t Y;
+	uint8_t Picture;
+	uint8_t FirstPicture;
+	uint32_t LitAt;
+	uint16_t PictureMs;
+	uint8_t Unused;
+	uint8_t InUse;
+	uint8_t Reach;
+	uint8_t TriggerReach; //Of a mine
+	uint8_t MustExplode; //Hit by a blast: 1, then 2 at the next step
+};
+static_assert(sizeof(Bomb)==16,"older versions of the game send this size");
+
+struct Blast
+{
+	uint8_t X;
+	uint8_t Y;
+	uint8_t Picture;
+	uint8_t InUse;
+	uint32_t LitAt;
+	uint32_t PictureMs; //Only of a crate
+	bool IsCentre; //Where the bomb was
+	uint8_t Type; //TILE_CRATE when a crate burns, else TILE_FLOOR
+};
+#endif
