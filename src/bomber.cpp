@@ -1087,6 +1087,23 @@ void GetCmdLineConfig(char* szCfg)
 		return;
 	memcpy(szCfg,szName,szEnd-szName);
 	szCfg[szEnd-szName]='\0';
+
+	char* szExt=strrchr(szCfg,'.');
+	if((szExt!=NULL)&&(_stricmp(szExt,".cfg")==0))
+		*szExt='\0';
+	return;
+}
+
+//The file named szCurConfig, else the last settings, else the default ones
+void LoadStartConfig(void)
+{
+	if(LoadConfigFile(szCurConfig,&Settings))
+		return;
+	szCurConfig[0]='\0';
+	if(LoadConfigFile("",&Settings))
+		return;
+	SetDefaultOptions(&Settings);
+	SaveConfigFile("",&Settings);
 	return;
 }
 
@@ -1206,16 +1223,7 @@ BOOL InitStartup(const char* lpCmdLine)
 	ClearOutFile();
 	GetCmdLineConfig(szCurConfig);
 	if(szCurConfig[0]!='\0')
-	{
-		BOOL bS;
-		bS=LoadConfigFile(szCurConfig,&Settings);
-		if(!bS)
-		{
-			memset(szCurConfig,0,BMAX_PATH);
-			SetDefaultOptions(&Settings);
-			SaveConfigFile("\0",&Settings);
-		}
-	}
+		LoadStartConfig();
 	else
 		if(!bWin_NT)
 		{

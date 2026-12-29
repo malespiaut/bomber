@@ -96,6 +96,7 @@ void LoadSprites(void);
 BOOL InitStartup(const char*);
 void GetCmdLineConfig(char*);
 void ReadSessionOptions(void);
+void LoadStartConfig(void);
 void GameLoop(void);
 BYTE atob(const char*);
 DWORD atodw(const char*);

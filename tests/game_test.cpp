@@ -435,6 +435,33 @@ static void TestCommandLine(void)
 	strcpy(szSessionName,"Session");
 }
 
+static void TestConfigOption(void)
+{
+	char szCfg[BMAX_PATH];
+	strcpy(szCmdLine,"-CFG\"My.cfg\"");
+	GetCmdLineConfig(szCfg);
+	CHECK(strcmp(szCfg,"My")==0);
+	strcpy(szCmdLine,"-CFG\"My.CFG\"");
+	GetCmdLineConfig(szCfg);
+	CHECK(strcmp(szCfg,"My")==0);
+	strcpy(szCmdLine,"-CFG\"cfg\"");
+	GetCmdLineConfig(szCfg);
+	CHECK(strcmp(szCfg,"cfg")==0);
+
+	//The last settings are used when the file is missing
+	Settings.MAPDELAY=42;
+	SaveConfigFile("",&Settings);
+	SetDefaultOptions(&Settings);
+	strcpy(szCurConfig,"missing");
+	LoadStartConfig();
+	CHECK((Settings.MAPDELAY==42)&&(szCurConfig[0]=='\0'));
+	remove("Bomber.");
+	LoadStartConfig();
+	CHECK(Settings.MAPDELAY==0);
+	remove("Bomber.");
+	remove("Bomber.dat");
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -457,6 +484,7 @@ int main(int argc,char** argv)
 	RUN(TestLongConfigName);
 	RUN(TestDedicatedVSync);
 	RUN(TestCommandLine);
+	RUN(TestConfigOption);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
