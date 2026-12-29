@@ -7954,6 +7954,7 @@ void SendDir(int player,const char* szDir)
 		if(cFileName[strlen(cFileName)-1]!='\\')
 			strcat(cFileName,"\\");
 		strcat(cFileName,wfd.cFileName);
+		sz=0;
 		F=fopen(cFileName,"rb");
 		if(F!=0)
 		{

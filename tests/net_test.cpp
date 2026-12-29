@@ -1199,6 +1199,31 @@ static void TestFileRoundTrip(void)
 	CHECK(_rmdir("Skins\\got")==0);
 }
 
+static void TestUnreadableSkinFile(void)
+{
+	_mkdir("Skins\\s");
+	WriteAll("Skins\\s\\a.bmp","a");
+	WriteAll("Skins\\s\\b.bmp","b");
+	HANDLE hLock=CreateFile("Skins\\s\\b.bmp",GENERIC_READ,0,NULL,OPEN_EXISTING,0,NULL);
+	DP.OnSend=AcceptFiles;
+	SendDir(1,"Skins\\s");
+	CloseHandle(hLock);
+
+	int NbFound=0;
+	for(size_t s=0;s<DP.Sent.size();s++)
+	{
+		const std::string& Data=DP.Sent[s].Data;
+		if((Data[0]!=MSG_FILENAME)||(Data.find("b.bmp")==std::string::npos))
+			continue;
+		NbFound++;
+		CHECK(Data.substr(1,4)==Int(0));
+	}
+	CHECK(NbFound==1);
+	remove("Skins\\s\\a.bmp");
+	remove("Skins\\s\\b.bmp");
+	CHECK(_rmdir("Skins\\s")==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1253,6 +1278,7 @@ int main(int argc,char** argv)
 	RUN(TestNameAfterHostMigration);
 	RUN(TestGroupsKeptAtStart);
 	RUN(TestFileRoundTrip);
+	RUN(TestUnreadableSkinFile);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
