@@ -610,6 +610,26 @@ static void TestRandomMapWithoutMaps(void)
 	CHECK(Blocs[1][1].Type==MUR); //Of the default map
 }
 
+static void LayMine(int Num,int b,int x,int y)
+{
+	Bombs[Num][b].Etat=B_PLAYING;
+	Bombs[Num][b].NSpr=BB_MINESPR+1;
+	Bombs[Num][b].BSpr=BB_MINESPR;
+	Bombs[Num][b].Sens=4;
+	Bombs[Num][b].X=x;
+	Bombs[Num][b].Y=y;
+	Blocs[x][y].Bloque|=BLQ_BOMB;
+	UpdateBombCount();
+}
+
+static void TestManyMines(void)
+{
+	MoveTo(1,5,5);
+	LayMine(0,20,7,5);
+	ProcheMine(1);
+	CHECK(Bombs[0][20].Etat==B_DISABLED);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -642,6 +662,7 @@ int main(int argc,char** argv)
 	RUN(TestDamagedScores);
 	RUN(TestScoresNotWritable);
 	RUN(TestRandomMapWithoutMaps);
+	RUN(TestManyMines);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

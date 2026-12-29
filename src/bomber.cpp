@@ -7670,7 +7670,7 @@ void ProcheMine(int Num)
 {
 int a,b;
 	for(a=0;a<NumPlayers;a++)
-		for(b=0;b<16;b++)
+		for(b=0;b<NumBombs[a];b++)
 			if(Bombs[a][b].Etat==B_PLAYING)
 				if(Bombs[a][b].NSpr==BB_MINESPR+1)
 					if (DirectDist((int)lrintf(Bombers[Num].X)/32,(int)lrintf(Bombers[Num].Y)/32,Bombs[a][b].X,Bombs[a][b].Y)<=Bombs[a][b].Sens)
