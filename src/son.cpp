@@ -20,6 +20,18 @@ DSBUFFERDESC	dsdesc;
 int				Volume;
 BOOL			bQuality;
 
+//mmioOpen searches the program's folder first, where a default file would hide the skin's
+static HMMIO OpenWave(char* FileName)
+{
+	char szFile[BMAX_PATH];
+	HMMIO hmmio;
+	sprintf(szFile,".\\%s",FileName);
+	hmmio=mmioOpen(szFile,NULL,MMIO_READ|MMIO_ALLOCBUF);
+	if(hmmio==0)
+		hmmio=mmioOpen(FileName,NULL,MMIO_READ|MMIO_ALLOCBUF);
+	return hmmio;
+}
+
 void InitSon(char* FileName,int lVolume,BOOL bHighQuality)
 {
 	WAVEFORMATEX wfxFormat;
@@ -106,8 +118,7 @@ void CreateWaveBuffer(int Num,char* FileName)
  
 	if(!Settings.ENABLESON||bDedicated)
 		return;
-    if(!(hmmio = mmioOpen(FileName, NULL, 
-        MMIO_READ | MMIO_ALLOCBUF))) 
+    if(!(hmmio = OpenWave(FileName))) 
 	        return;
  
     mmckinfoParent.fccType = mmioFOURCC('W', 'A', 'V', 'E'); 
@@ -286,8 +297,7 @@ BOOL LoadWave(char* szFileName,WAVEFORMATEX* lpwfxFormat,LPVOID lpBuff,LPDWORD l
     DWORD       dwDataSize;         // size of "DATA" chunk 
     char	    *pFormat;           // address of "FMT" chunk 
  
-    if(!(hmmio = mmioOpen(szFileName, NULL, 
-        MMIO_READ | MMIO_ALLOCBUF))) 
+    if(!(hmmio = OpenWave(szFileName))) 
 	        return FALSE;
  
     mmckinfoParent.fccType = mmioFOURCC('W', 'A', 'V', 'E'); 

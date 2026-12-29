@@ -8255,7 +8255,8 @@ void LoadSprites(void)
 		return;
 	if(!LoadFile(szSprFile))
 		{ErrorMsg("Fichier des sprites introuvable","Erreur");}
-	if(DDReLoadBitmap(lpDDSprites,szSprFile)!=DD_OK) 
+	//LoadImage searches the program's folder first: ".\\" forces the working directory
+	if(DDReLoadBitmap(lpDDSprites,".\\Sprites.bmp")!=DD_OK) 
 		ErrorMsg(LSZ_DD_CANTLOADSPR,LSZ_DD_INIT);
 	UnloadFile(szSprFile);
 
