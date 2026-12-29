@@ -1290,7 +1290,6 @@ int	ReceiveGameMessage(int To,int From)
 		//Otherwise any player could speak for another
 		if((BufLen<=1+sizeof(DPID))||(MulticastID==0)||(idFrom!=MulticastID))
 			return MSG_INVALID;
-		TRAITERCV(return -1;)
 		Num=allDPIDtoIDX(*(DPID*)&Buffer[1]);
 		if(IsLocalPlayer(Num))
 			return -1;

@@ -802,6 +802,15 @@ static void TestTeleportSecondPlayer(void)
 	DP.Push(BCtrl[2].dpid,BCtrl[1].dpid,Bytes(3,MSG_BN_TELEPORT,4,5));
 	ReceiveGameMessage(1,-1);
 	CHECK((Bombers[1].X==4*32+16)&&(Bombers[1].Y==5*32+16));
+
+	//The same through the relay
+	MulticastID=SPECTATOR_DPID;
+	for(int p=0;p<2;p++)
+	{
+		DP.Push(MulticastID,BCtrl[p].dpid,std::string(1,MSG_MULTICASTMSG)+Int(BCtrl[2].dpid)+Bytes(3,MSG_BN_TELEPORT,6+p,7));
+		ReceiveGameMessage(p,-1);
+		CHECK((Bombers[p].X==(6+p)*32+16)&&(Bombers[p].Y==7*32+16));
+	}
 }
 
 static void ReceiveNuclear(int MaxBombs)
