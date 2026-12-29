@@ -4,7 +4,6 @@
 #include "multi.h"
 #include "debug.h"
 #include "son.h"
-#include "voicestack.h"
 #include "wsdplay.h"
 
 #include "miniz.h"
@@ -130,7 +129,7 @@ static BOOL IsRelayAllowed(DPID dpId)
 //The other messages are sent often, a lost one is soon replaced
 static BOOL NeedsGuarantee(char Msg)
 {
-	return (Msg!=MSG_UPDATE)&&(Msg!=MSG_VOICE)&&(Msg!=MSG_SNDFORME);
+	return (Msg!=MSG_UPDATE)&&(Msg!=MSG_SNDFORME);
 }
 
 //One folder or file name, without anything Windows treats specially
@@ -222,9 +221,6 @@ static BOOL IsValidMsg(int Num,int To)
 
 	case MSG_SNDFORME:
 		return bPlayer&&(BufLen>=5)&&(*(int*)&b[1]>=0);
-
-	case MSG_VOICE:
-		return bPlayer&&(BufLen>=5)&&(*(DWORD*)&b[1]<=BufLen-5);
 
 	case MSG_GAMEOPTIONS:
 		return BufLen>=1+sizeof(struct GameOptions);
@@ -1075,14 +1071,6 @@ void	SendGameMessage(int MeNum,int Num,int Msg,int p1,int p2,int p3,int p4)
 		Send(MeNum,Num,Buffer,sizeof(BomberUpdate)+1);
 		break;
 
-	case	MSG_VOICE:
-		Buffer[0]=MSG_VOICE;
-		*(DWORD*)&Buffer[1]=p1;
-		memcpy(&Buffer[5],(void*)p2,p1);
- 		bGarNeeded=FALSE;
-		Send(MeNum,Num,Buffer,5+p1);
-		break;
-
 	case	MSG_QUIT_REPLY:
 		Buffer[0]=MSG_QUIT_REPLY;
 		Send(MeNum,Num,Buffer,1);
@@ -1775,11 +1763,6 @@ int	ReceiveGameMessage(int To,int From)
 		UpdateBombCount();
 
 		//OutFile("Bombe recv");
-		break;
-
-	case	MSG_VOICE:
-		TRAITERCV(break;)
-		PushVoiceStack(Num,Buffer+5,*(DWORD*)(&Buffer[1]));
 		break;
 
 	case	MSG_UPDATE:

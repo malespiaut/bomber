@@ -59,7 +59,7 @@ const int MSG_MULTICASTMSG=82;
 
 const int MSG_OTHERGROUP=90;
 
-const int MSG_VOICE=100;
+//100 was a voice, do not use it again: older versions send it
 
 const int MSG_SYSDPLAY=127;
 

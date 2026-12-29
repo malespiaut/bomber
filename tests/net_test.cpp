@@ -34,6 +34,7 @@ BOOL FAR PASCAL EnumSessionsCallback(LPCDPSESSIONDESC2,LPDWORD,DWORD,LPVOID);
 const DPID FIRST_DPID=100;
 const DPID SPECTATOR_DPID=200;
 const DPID UNKNOWN_DPID=999;
+const int OLD_MSG_VOICE=100; //Older versions send it
 
 static FakeDPlay DP;
 static char szTestDir[MAX_PATH];
@@ -328,13 +329,31 @@ static void TestBadNumbers(void)
 
 static void TestShortMessages(void)
 {
-	for(int M=1;M<=MSG_VOICE;M++)
+	for(int M=1;M<=OLD_MSG_VOICE;M++)
 		Receive(std::string(1,(char)M));
 	memset(txtMsg,0,sizeof(txtMsg));
 	CHECK(IsIgnored(BCtrl[1].dpid,std::string(1,MSG_GAMEOPTIONS)));
 	CHECK(IsIgnored(BCtrl[1].dpid,std::string(1,MSG_ALLBLOCS)));
 	CHECK(IsIgnored(BCtrl[1].dpid,NewBomb(0,1,1,500).substr(0,10)));
 	CHECK(IsIgnored(BCtrl[1].dpid,Update(100,100,B_PLAYING,B_BAS,0).substr(0,6)));
+}
+
+//From a player who still has voice chat, whatever size it announces
+static void TestOldVoice(void)
+{
+	const int Sizes[]={0,100,101,-1};
+	for(int s=0;s<4;s++)
+	{
+		const std::string Voice=Bytes(1,OLD_MSG_VOICE)+Int(Sizes[s])+std::string(100,'v');
+		CopyState(&Before);
+		Receive(Voice);
+		CopyState(&After);
+		CHECK(memcmp(&Before,&After,sizeof(Before))==0);
+	}
+	CHECK(!txtMsg[0].Valide&&DP.Sent.empty());
+
+	Receive(Text(MSG_CHAT,"","hello"));
+	CHECK(txtMsg[0].Valide);
 }
 
 static void TestUnknownSender(void)
@@ -345,7 +364,6 @@ static void TestUnknownSender(void)
 	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(2,MSG_GETFRAG,0)));
 	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_GETAK)));
 	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_SNDFORME)+Int(0)));
-	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_VOICE)+Int(0)));
 	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_PINGREPLY)+Int(0)));
 	IsHost=TRUE;
 	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_RESETREADY)));
@@ -1282,6 +1300,7 @@ int main(int argc,char** argv)
 	RUN(TestRelaySizes);
 	RUN(TestBadNumbers);
 	RUN(TestShortMessages);
+	RUN(TestOldVoice);
 	RUN(TestUnknownSender);
 	RUN(TestGoodMessages);
 	RUN(TestNoRoomForBomb);

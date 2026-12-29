@@ -10,5 +10,4 @@ void CreateSBuffer(int,DWORD,WAVEFORMATEX*);
 int DupliqueSon(int,int);
 void FinSon(void);
 BOOL LoadWave(char*,WAVEFORMATEX*,LPVOID,LPDWORD);
-WAVEFORMATEX* GetPrimaryFormat(void);
 #endif

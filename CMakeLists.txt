@@ -23,8 +23,6 @@ add_library(bomber_objects OBJECT
 	src/multi.cpp
 	src/skins.cpp
 	src/son.cpp
-	src/voice.cpp
-	src/voicestack.cpp
 	src/wsdplay.cpp
 	src/cson/cson.cpp
 	src/cson/fourierfloat.cpp

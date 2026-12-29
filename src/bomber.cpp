@@ -14,8 +14,6 @@
 #include "ibomber.h"
 #include "multi.h"
 #include "son.h"
-#include "voice.h"
-#include "voicestack.h"
 #include "debug.h"
 #include "ddutil.h"
 #include "getdxver.h"
@@ -285,7 +283,7 @@ DWORD LastLobbyCheck;
 GUID PlayerGUID;
 BOOL bSendLobbyMessages;
 #endif
-extern DWORD FtDSize,FtCSize;
+static DWORD FtDSize,FtCSize;
 
 int APIENTRY WinMain(HINSTANCE hInstance,
 					 HINSTANCE hPrevInstance,
@@ -373,13 +371,6 @@ int MainGame(void)
 		Temporize();
 		LoadSprites();
 		Temporize();
-		if(Settings.VOICE&&Settings.ENABLESON&&bConnected&&!bDedicated)
-		{
-			InitVoiceCapture();
-			Temporize();
-			StartVoiceCapture();
-			Temporize();
-		}
 	}
 
 	InitTimers();
@@ -642,9 +633,6 @@ void GameLoop()
 	GereGeneral();
 	GereStats();
 	GereMulti();
-
-	GereVoiceCapture();
-	GereVoiceStacks();
 
 	if(!bDedicated)
 	{
@@ -3655,15 +3643,6 @@ void CleanUp(BOOL shwScores)
 	remove("req");
 	remove("ans");
 	DisableConsole();
-	OutFile("DestroyAllVoiceStacks...");
-	DestroyAllVoiceStacks();
-	Temporize();
-	OutFile("StopVoiceCapture...");
-	StopVoiceCapture();
-	Temporize();
-	OutFile("FinVoiceCapture...");
-	FinVoiceCapture();
-	Temporize();
 	OutFile("FinSon...");
 	FinSon();
 	Temporize();
@@ -5381,9 +5360,6 @@ DWORD GetBomberColor(BYTE Coloridx)
 
 void ResetAll(void)
 {
-	StopVoiceCapture();
-	DestroyAllVoiceStacks();
-
 	olddelta=0;
 	lGTC=0;
 	bReset=0;
@@ -5425,8 +5401,6 @@ void ResetAll(void)
 #ifdef _DEBUG
 	DebugStart();
 #endif
-	if(Settings.VOICE&&Settings.ENABLESON&&bConnected&&!bDedicated)
-		StartVoiceCapture();
  	return;
 }
 

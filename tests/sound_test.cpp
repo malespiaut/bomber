@@ -2,8 +2,6 @@
 #include "bomber.h"
 #include "debug.h"
 #include "son.h"
-#include "voicestack.h"
-#include "ivoicestack.h"
 #include "loadfile.h"
 #include "check.h"
 #include <direct.h>
@@ -16,36 +14,18 @@ extern LPDIRECTSOUND lpDS;
 extern LPDIRECTSOUNDBUFFER lpDSPrimary;
 extern LPDIRECTSOUNDBUFFER lpDSBuffer[];
 extern struct SETTINGS Settings;
-extern LPDIRECTSOUNDBUFFER lpDSBVS[MAX_PLAYERS];
-extern struct VoiceStackElement VStack[MAX_PLAYERS][MAX_VS_ELEMENTS];
-extern char* lpVSUpsBlock;
-extern DWORD FtDSize,FtCSize;
+static DWORD FtDSize,FtCSize;
 
-//A DirectSound buffer in memory. It starts with noise: DirectSound promises nothing about its contents
+//A DirectSound buffer in memory
 class FakeBuffer: public IDirectSoundBuffer
 {
 public:
 	std::vector<char> Data;
-	WAVEFORMATEX Format;
-	DWORD dwPlayCursor;
-	BOOL bNoisePlayed;
 	int NbReleased;
 
 	STDMETHOD_(HRESULT,QueryInterface)(REFIID,void**) {return E_NOINTERFACE;}
 	STDMETHOD_(ULONG,AddRef)(void) {return 1;}
 	STDMETHOD_(ULONG,Release)(void) {NbReleased++;return 0;}
-
-	STDMETHODIMP GetFormat(LPWAVEFORMATEX pFormat,DWORD,LPDWORD)
-	{
-		*pFormat=Format;
-		return DS_OK;
-	}
-
-	STDMETHODIMP GetCurrentPosition(LPDWORD pPlay,LPDWORD)
-	{
-		*pPlay=dwPlayCursor;
-		return DS_OK;
-	}
 
 	STDMETHODIMP Lock(DWORD dwOffset,DWORD dwBytes,LPVOID* ppData,LPDWORD pBytes,LPVOID*,LPDWORD,DWORD)
 	{
@@ -54,16 +34,11 @@ public:
 		return DS_OK;
 	}
 
-	STDMETHODIMP Play(DWORD,DWORD,DWORD)
-	{
-		for(size_t b=0;b<Data.size();b++)
-			if(Data[b]!=0)
-				bNoisePlayed=TRUE;
-		return DS_OK;
-	}
-
 	//Not used by the tests
 	STDMETHODIMP GetCaps(LPDSBCAPS) {return DS_OK;}
+	STDMETHODIMP GetCurrentPosition(LPDWORD,LPDWORD) {return DS_OK;}
+	STDMETHODIMP GetFormat(LPWAVEFORMATEX,DWORD,LPDWORD) {return DS_OK;}
+	STDMETHODIMP Play(DWORD,DWORD,DWORD) {return DS_OK;}
 	STDMETHODIMP GetVolume(LPLONG) {return DS_OK;}
 	STDMETHODIMP GetPan(LPLONG) {return DS_OK;}
 	STDMETHODIMP GetFrequency(LPDWORD) {return DS_OK;}
@@ -79,7 +54,7 @@ public:
 	STDMETHODIMP Restore(void) {return DS_OK;}
 };
 
-static FakeBuffer Primary,Voice;
+static FakeBuffer Primary,Secondary;
 
 class FakeSound: public IDirectSound
 {
@@ -94,8 +69,8 @@ public:
 	{
 		if(hrCreate!=DS_OK)
 			return hrCreate;
-		Voice.Data.assign(pDesc->dwBufferBytes,0x55);
-		*ppBuffer=&Voice;
+		Secondary.Data.assign(pDesc->dwBufferBytes,0x55);
+		*ppBuffer=&Secondary;
 		return DS_OK;
 	}
 
@@ -124,50 +99,12 @@ static void SetFormat(WAVEFORMATEX* pFormat,int Freq,int Bits,int Channels)
 
 static void Setup(void)
 {
-	DestroyAllVoiceStacks();
-	SetFormat(&Primary.Format,44100,16,2);
-	Voice.dwPlayCursor=0;
-	Voice.bNoisePlayed=FALSE;
-	Voice.NbReleased=0;
+	Primary.NbReleased=Secondary.NbReleased=0;
 	Sound.hrCreate=DS_OK;
 	lpDS=&Sound;
 	lpDSPrimary=&Primary;
 	lpDSBuffer[0]=NULL;
 	Settings.ENABLESON=TRUE;
-}
-
-//A new skin or a lost buffer restarts the sound
-static void TestSoundRestart(void)
-{
-	CreateVoiceStack(0);
-	CHECK(lpDSBVS[0]==&Voice);
-	FinSon();
-	CHECK(lpDSBVS[0]==NULL);
-	CHECK(lpVSUpsBlock==NULL); //Its size depends on the format of the old primary buffer
-	CHECK(Voice.NbReleased==1);
-}
-
-static void TestSilenceBeforeVoice(void)
-{
-	CreateVoiceStack(0);
-	CHECK(!Voice.bNoisePlayed);
-}
-
-static void TestShortVoiceBlock(void)
-{
-	std::string Long(FtCSize,'x');
-	PushVoiceStack(0,(void*)Long.c_str(),FtCSize);
-	VStack[0][0].bActive=FALSE; //Played
-	PushVoiceStack(0,(void*)"y",1);
-
-	//FT_Decomp reads all of the block
-	CHECK(VStack[0][0].lpBlock[0]=='y');
-	for(DWORD b=1;b<FtCSize;b++)
-		if(VStack[0][0].lpBlock[b]!=0)
-		{
-			CHECK(!"the end of the previous block remains");
-			break;
-		}
 }
 
 static size_t MemoryUsed(void)
@@ -179,17 +116,6 @@ static size_t MemoryUsed(void)
 		if(Info._useflag==_USEDENTRY)
 			Total+=Info._size;
 	return Total;
-}
-
-//Without a voice buffer, each block received tries again to create it
-static void TestNoVoiceBuffer(void)
-{
-	Sound.hrCreate=DSERR_OUTOFMEMORY;
-	PushVoiceStack(0,(void*)"y",1);
-	size_t Before=MemoryUsed();
-	for(int b=0;b<1000;b++)
-		PushVoiceStack(0,(void*)"y",1);
-	CHECK(MemoryUsed()<Before+1000);
 }
 
 //dwSize bytes that end at a page without access
@@ -213,7 +139,7 @@ static void TestCompressedBlockSize(void)
 		for(size_t s=0;s<Wave.size();s++)
 			Wave[s]=(short)((rand()<<1)^rand());
 		long CSize=FT_Comp((char*)&Wave[0],lpComp);
-		CHECK((CSize>0)&&(CSize<=(long)FtCSize)); //PushVoiceStack drops longer ones
+		CHECK((CSize>0)&&(CSize<=(long)FtCSize)); //The buffers have no more room
 		FT_Decomp(lpComp,&Result[0]);
 	}
 	memset(lpComp,0xff,FtCSize);
@@ -232,7 +158,6 @@ static BOOL IsFormatKept(int Freq,int Bits,int Channels,BOOL bHighQuality)
 	return FALSE;
 }
 
-//The voices use the format of the primary buffer
 static void TestPrimaryFormat(void)
 {
 	CHECK(IsFormatKept(44100,16,2,TRUE));
@@ -267,11 +192,23 @@ static void TestGoodWave(void)
 {
 	WriteWave(szWave,WAVE_FORMAT_PCM,16,100);
 	CreateWaveBuffer(0,szWave);
-	CHECK(lpDSBuffer[0]==&Voice);
-	CHECK(std::string(&Voice.Data[0],Voice.Data.size())==std::string(100,'w'));
+	CHECK(lpDSBuffer[0]==&Secondary);
+	CHECK(std::string(&Secondary.Data[0],Secondary.Data.size())==std::string(100,'w'));
 
 	WAVEFORMATEX Format;
 	CHECK(LoadWave(szWave,&Format,NULL,NULL)&&(Format.nSamplesPerSec==22050));
+}
+
+//A new skin or a lost buffer restarts the sound
+static void TestSoundRestart(void)
+{
+	WriteWave(szWave,WAVE_FORMAT_PCM,16,100);
+	CreateWaveBuffer(0,szWave);
+	CHECK(lpDSBuffer[0]==&Secondary);
+	FinSon();
+	CHECK(lpDSBuffer[0]==NULL);
+	CHECK((lpDSPrimary==NULL)&&(lpDS==NULL));
+	CHECK((Primary.NbReleased==1)&&(Secondary.NbReleased==1));
 }
 
 static void TestRefusedWave(void)
@@ -319,9 +256,9 @@ static void TestSkinSounds(void)
 	CHECK(LoadFile("bonus.wav")&&LoadFile("teleport.wav"));
 	char szBonus[]="bonus.wav",szTeleport[]="teleport.wav",szMissing[]="missing.wav";
 	CreateWaveBuffer(0,szBonus);
-	CHECK(Voice.Data.size()==40);
+	CHECK(Secondary.Data.size()==40);
 	CreateWaveBuffer(0,szTeleport);
-	CHECK(Voice.Data.size()==60);
+	CHECK(Secondary.Data.size()==60);
 	CHECK(!LoadWave(szMissing,NULL,NULL,NULL));
 
 	_chdir(szDir);
@@ -337,13 +274,10 @@ int main(int argc,char** argv)
 	InitChecks(argc,argv);
 	FT_Start((long*)&FtCSize,(long*)&FtDSize);
 
-	RUN(TestSoundRestart);
-	RUN(TestSilenceBeforeVoice);
-	RUN(TestShortVoiceBlock);
-	RUN(TestNoVoiceBuffer);
 	RUN(TestCompressedBlockSize);
 	RUN(TestPrimaryFormat);
 	RUN(TestGoodWave);
+	RUN(TestSoundRestart);
 	RUN(TestRefusedWave);
 	RUN(TestHugeWaveFormat);
 	RUN(TestCompressedWave);
