@@ -4225,6 +4225,36 @@ if(Bombers[Num].Y>480.-16.) Bombers[Num].Y=480.-16.;
 return;
 }
 
+//Effect of BN_NUCL, the same on every computer
+void NuclearEffect(void)
+{
+	for(int x=0;x<20;x++)
+		for(int y=0;y<15;y++)
+		{
+			if(Settings.GO.DISPRETNUCL)
+				if((Blocs[x][y].Type==SOL)&&(Blocs[x][y].TypeBonus==BN_RET))
+					Blocs[x][y].TypeBonus=0;
+
+			if(Blocs[x][y].Type==CAISSE) {
+				Blocs[x][y].Type=SOL;
+				Blocs[x][y].TypeBonus=0;
+			}
+		}
+
+	RECT rct={0,0,20,15};
+	UpdateBuffer(rct);
+	bUpdateAllScreen=GetUpdateCount();
+	for(int p=0;p<NumPlayers;p++)
+	{
+		Bombers[p].NbBomb+=Settings.GO.SIMULBOMB-Bombers[p].SimulBomb;
+		Bombers[p].SimulBomb=Settings.GO.SIMULBOMB;
+		Bombers[p].Blast=20;
+		if(Settings.GO.RETNUCL)
+			Bombers[p].RetOpt=0;
+	}
+	return;
+}
+
 void DeplaceBomber(int Num,float a,float b)
 {
 	int x,y,p;
@@ -4535,33 +4565,7 @@ void DeplaceBomber(int Num,float a,float b)
 
 		case BN_NUCL:
 			SendGameMessage(Num,-1,MSG_BN_NUCL,0,0,0,0);
-			for(x=0;x<20;x++)
-				for(y=0;y<15;y++)
-				{
-					if(Settings.GO.DISPRETNUCL)
-						if((Blocs[x][y].Type==SOL)&&(Blocs[x][y].TypeBonus==BN_RET))
-							Blocs[x][y].TypeBonus=0;
-
-					if(Blocs[x][y].Type==CAISSE) {
-						Blocs[x][y].Type=SOL;
-						Blocs[x][y].TypeBonus=0;
-					}
-				}
-
-					rect.top=0;
-					rect.left=0;
-					rect.right=20;
-					rect.bottom=15;
-					UpdateBuffer(rect);
-					bUpdateAllScreen=GetUpdateCount();
-					for(p=0;p<NumPlayers;p++)
-					{
-						Bombers[p].NbBomb+=Settings.GO.SIMULBOMB-Bombers[p].SimulBomb;
-						Bombers[p].SimulBomb=Settings.GO.SIMULBOMB;
-						Bombers[p].Blast=20;
-						if(Settings.GO.RETNUCL)
-							Bombers[p].RetOpt=0;
-					}
+			NuclearEffect();
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndVache,0)
 			break;
 

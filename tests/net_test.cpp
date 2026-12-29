@@ -793,6 +793,35 @@ static void TestTeleportSecondPlayer(void)
 	CHECK((Bombers[1].X==4*32+16)&&(Bombers[1].Y==5*32+16));
 }
 
+static void ReceiveNuclear(int MaxBombs)
+{
+	Settings.GO.SIMULBOMB=MaxBombs;
+	Bombers[0].SimulBomb=3;
+	Bombers[0].NbBomb=1; //Two are on the map
+	Bombers[0].RetOpt=1;
+	Blocs[1][1].Type=CAISSE;
+	Blocs[2][2].TypeBonus=BN_RET;
+	Receive(Bytes(1,MSG_BN_NUCL));
+	CHECK((Bombers[0].SimulBomb==MaxBombs)&&(Bombers[0].NbBomb==MaxBombs-2));
+	CHECK(Bombers[0].Blast==20);
+	CHECK(Blocs[1][1].Type==SOL);
+}
+
+static void TestNuclearOptions(void)
+{
+	Settings.GO.RETNUCL=FALSE;
+	Settings.GO.DISPRETNUCL=TRUE;
+	ReceiveNuclear(5);
+	CHECK(Bombers[0].RetOpt==1);
+	CHECK(Blocs[2][2].TypeBonus==0);
+
+	Settings.GO.RETNUCL=TRUE;
+	Settings.GO.DISPRETNUCL=FALSE;
+	ReceiveNuclear(20);
+	CHECK(Bombers[0].RetOpt==0);
+	CHECK(Blocs[2][2].TypeBonus==BN_RET);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -831,6 +860,7 @@ int main(int argc,char** argv)
 	RUN(TestFileCRC);
 	RUN(TestCrushedPlayer);
 	RUN(TestTeleportSecondPlayer);
+	RUN(TestNuclearOptions);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

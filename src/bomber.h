@@ -30,6 +30,7 @@ void InitBomber(int);
 void SetBomberName(int,const char*);
 void ResetBomber(int);
 void DeplaceBomber(int,float,float);
+void NuclearEffect(void);
 void ExtrapoleBomber(int,float,float);
 void GetKeys(int);
 void InitBlocs(int);

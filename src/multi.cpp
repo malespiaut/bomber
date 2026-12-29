@@ -1678,28 +1678,7 @@ int	ReceiveGameMessage(int To,int From)
 
 	case	MSG_BN_NUCL:
 		TRAITERCV(break;)
-		for(x=0;x<20;x++)
-			for(y=0;y<15;y++)
-			{
-				if(Blocs[x][y].Type==CAISSE) {
-					Blocs[x][y].Type=SOL;
-					Blocs[x][y].TypeBonus=0;
-				}
-			}
-		rct.top=0;
-		rct.left=0;
-		rct.right=20;
-		rct.bottom=15;
-		UpdateBuffer(rct);
-		bUpdateAllScreen=GetUpdateCount();
-
-		for(x=0;x<NumPlayers;x++)
-		{
-			Bombers[x].NbBomb+=10-Bombers[x].SimulBomb;
-			Bombers[x].SimulBomb=10;
-			Bombers[x].Blast=20;
-			Bombers[x].RetOpt=0;
-		}
+		NuclearEffect();
 		OutFile("Nucl recv");
 		break;
 /*
