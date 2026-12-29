@@ -1,7 +1,7 @@
 //Drives the loop of the real game, without window, sound or keyboard
 #include "general.h"
 #include "bomber.h"
-#include "aleat.h"
+#include "core/random.h"
 #include "clock.h"
 #include "loadfile.h"
 #include "maps.h"
@@ -12,6 +12,7 @@
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
+extern struct Random Dice;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct Bloc Blocs[20][15];
@@ -164,7 +165,7 @@ void StartMatch(const struct Match& M)
 	FindFiles(M.Map);
 	SetRules(M);
 	ReadClock=ReadScriptClock;
-	SeedRand(M.Seed);
+	Dice.State=M.Seed;
 	lpDIDevice=&FakeKeys;
 	RefreshRate=100;
 	NetSendTime=200;

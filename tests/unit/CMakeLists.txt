@@ -1,0 +1,21 @@
+# Tests of the core. They also run without Windows
+foreach(test random_test scorefile_test)
+	add_executable(${test} ${test}.cpp)
+	target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+	target_link_libraries(${test} PRIVATE bomber_core)
+	add_test(NAME ${test} COMMAND ${test} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+	set_tests_properties(${test} PROPERTIES TIMEOUT 120)
+endforeach()
+
+add_test(NAME core_includes
+	COMMAND ${CMAKE_COMMAND} -DFOLDER=${PROJECT_SOURCE_DIR}/src/core -P ${CMAKE_CURRENT_SOURCE_DIR}/check_includes.cmake
+)
+
+# The check itself must find the six wrong lines
+add_test(NAME core_includes_refused
+	COMMAND ${CMAKE_COMMAND} -DFOLDER=${CMAKE_CURRENT_SOURCE_DIR}/wrong_includes -P ${CMAKE_CURRENT_SOURCE_DIR}/check_includes.cmake
+)
+set_tests_properties(core_includes_refused PROPERTIES
+	PASS_REGULAR_EXPRESSION "windows.h.*SDL.h.*ddraw.h.*general.h.*core/../general.h.*HEADER"
+	FAIL_REGULAR_EXPRESSION "cstdint;random.h"
+)

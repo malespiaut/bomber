@@ -106,3 +106,13 @@ void FindConfigClose()
 	hFindConfig=0;
 	return;
 }
+
+BYTE CheckSumSettings(const struct SETTINGS* pSettings)
+{
+	BYTE ck=0;
+	BYTE* ptr=(BYTE*)pSettings;
+	int cnt;
+	for(cnt=0;cnt<sizeof(struct SETTINGS);cnt++)
+		ck=ck^(*ptr++) +1;
+	return ck;
+}

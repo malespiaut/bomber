@@ -3,7 +3,7 @@
 #include "ia.h"
 #include "iia.h"
 #include "debug.h"
-#include "aleat.h"
+#include "core/random.h"
 
 extern	struct	Bomber	Bombers[MAX_PLAYERS];
 extern	struct	Blast	Blasts[MAX_PLAYERS][TOT_BLAST];
@@ -13,6 +13,7 @@ extern	int		NumBombs[MAX_PLAYERS];
 extern	struct	Bloc	Blocs[20][15];
 extern	struct	SETTINGS	Settings;
 extern	int NumPlayers;
+extern struct Random Dice;
 extern BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
 extern BOOL		LEFTlck[2*MAX_PLAYERS],RIGHTlck[2*MAX_PLAYERS];
 extern BOOL		F1lck[2*MAX_PLAYERS],F2lck[2*MAX_PLAYERS];
@@ -189,7 +190,7 @@ void ControleIA(int n)
 	l=YB;
 	for(i=0;i<20;i++)
 		for(j=0;j<15;j++)
-			if((Case[i][j].Danger==0)&&((Case[i][j].Interet>InteretMin)||((Rand()%2)&&(Case[i][j].Interet==InteretMin)) ))
+			if((Case[i][j].Danger==0)&&((Case[i][j].Interet>InteretMin)||((NextRandom(Dice)%2)&&(Case[i][j].Interet==InteretMin)) ))
 			{
 				InteretMin=Case[i][j].Interet;
 				k=i;
@@ -226,7 +227,7 @@ void ControleIA(int n)
 				else
 				{
 					if(XB<19)
-						if(((Case[XB+1][YB].Interet>InteretMin)||((Rand()%2)&&(Case[XB+1][YB].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,1,0))
+						if(((Case[XB+1][YB].Interet>InteretMin)||((NextRandom(Dice)%2)&&(Case[XB+1][YB].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,1,0))
 						{
 							k=XB+1;
 							l=YB;
@@ -234,7 +235,7 @@ void ControleIA(int n)
 						}
 
 					if(YB>0)
-						if(((Case[XB][YB-1].Interet>InteretMin)||((Rand()%2)&&(Case[XB][YB-1].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,0,-1))
+						if(((Case[XB][YB-1].Interet>InteretMin)||((NextRandom(Dice)%2)&&(Case[XB][YB-1].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,0,-1))
 						{
 							k=XB;
 							l=YB-1;
@@ -242,7 +243,7 @@ void ControleIA(int n)
 						}
 
 					if(XB>0)
-						if(((Case[XB-1][YB].Interet>InteretMin)||((Rand()%2)&&(Case[XB-1][YB].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,-1,0))
+						if(((Case[XB-1][YB].Interet>InteretMin)||((NextRandom(Dice)%2)&&(Case[XB-1][YB].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,-1,0))
 						{
 							k=XB-1;
 							l=YB;
@@ -250,7 +251,7 @@ void ControleIA(int n)
 						}
 
 					if(YB<14)
-						if(((Case[XB][YB+1].Interet>InteretMin)||((Rand()%2)&&(Case[XB][YB+1].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,0,1))
+						if(((Case[XB][YB+1].Interet>InteretMin)||((NextRandom(Dice)%2)&&(Case[XB][YB+1].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,0,1))
 						{
 							k=XB;
 							l=YB+1;
@@ -527,8 +528,8 @@ void BougeAleat(int n,int XB,int YB,int NrT)
 	if(!bAleat[n]||((LastXAleat[n]==0)&&(LastYAleat[n]==0))||(TickCount()-LastTickAleat[n]>TICK_ALEAT))
 	{
 		LastTickAleat[n]=TickCount();
-		dx=Rand()%3-1;
-		dy=Rand()%3-1;
+		dx=NextRandom(Dice)%3-1;
+		dy=NextRandom(Dice)%3-1;
 	}
 	else
 	{
@@ -1037,7 +1038,7 @@ void AppuieTouches(int n,int DirX,int DirY,int XB,int YB,int NrT)
 			if(PeutAvancer(n,XB,YB,0,-1))
 				UPlck[NrT]=TRUE;
 
-		if(Rand()%2)
+		if(NextRandom(Dice)%2)
 		{
 			if ((LEFTlck[NrT]==TRUE)||(RIGHTlck[NrT]==TRUE))
 				UPlck[NrT]=DOWNlck[NrT]=0;
@@ -1063,7 +1064,7 @@ void DelayedKeypress(int NrT)
 	{
 		if(timernkey[NrT]==0)
 		{
-			timernkey[NrT]=TickCount()+BotLatency+int(lrint(pow(Rand()%BotLatency,2)/BotLatency));
+			timernkey[NrT]=TickCount()+BotLatency+int(lrint(pow(NextRandom(Dice)%BotLatency,2)/BotLatency));
 			RIGHTlck[NrT]=0;
 			LEFTlck[NrT]=0;
 			UPlck[NrT]=0;
@@ -1144,15 +1145,15 @@ BOOL InteretEgaux(int XB,int YB)
 
 void DirAleat(int XB,int YB,int* pdx,int* pdy)
 {
-	if(Rand()%2)
+	if(NextRandom(Dice)%2)
 	{
-		*pdx=(int)_copysign(1,Rand()%4-1.5);
+		*pdx=(int)_copysign(1,NextRandom(Dice)%4-1.5);
 		*pdy=0;
 	}
 	else
 	{
 		*pdx=0;
-		*pdy=(int)_copysign(1,Rand()%4-1.5);
+		*pdy=(int)_copysign(1,NextRandom(Dice)%4-1.5);
 	}
 	return;
 }

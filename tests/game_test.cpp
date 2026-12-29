@@ -2,9 +2,9 @@
 #include "general.h"
 #include "bomber.h"
 #include "clock.h"
-#include "aleat.h"
+#include "core/random.h"
+#include "core/scorefile.h"
 #include "debug.h"
-#include "crypte.h"
 #include "loadfile.h"
 #include "maps.h"
 #include "font.h"
@@ -19,9 +19,12 @@
 #include "ibomber.h"
 #include "resource.h"
 #include <dinput.h>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 extern struct SETTINGS Settings;
+extern struct Random Dice;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct Bloc Blocs[20][15];
@@ -273,9 +276,9 @@ static void TestRandAsWindows(void)
 	{
 		int NbWrong=0;
 		srand(SEEDS[s]);
-		SeedRand(SEEDS[s]);
+		Dice.State=SEEDS[s];
 		for(int d=0;d<100000;d++)
-			NbWrong+=(Rand()!=rand());
+			NbWrong+=(NextRandom(Dice)!=rand());
 		CHECK(NbWrong==0);
 	}
 }
@@ -286,7 +289,7 @@ static std::vector<DWORD> PlayMatch(unsigned int Seed)
 	const int FRAME=20;
 	std::vector<DWORD> Trace;
 	NowMs=5000;
-	SeedRand(Seed);
+	Dice.State=Seed;
 	bDedicated=TRUE; //Reads no keyboard
 	memset(Bombers,0,sizeof(Bombers));
 	LastIAMove=0; //Left by the last match
@@ -859,7 +862,43 @@ static void TestScoresAfterDemo(void)
 	bDemoMode=FALSE;
 	FillScores();
 	ShowScores();
-	CHECK(GetFileLength(szScoreFile)==4+MAX_SCORES*sizeof(struct EncRegScore));
+	CHECK(GetFileLength(szScoreFile)==4+MAX_SCORES*sizeof(struct ScoreRecord));
+	remove(szScoreFile);
+}
+
+static void AddScore(int s,const char* szName,DWORD Frag,DWORD AK,DWORD Parties)
+{
+	Score[s].bSet=TRUE;
+	strcpy(Score[s].Nom,szName);
+	Score[s].Frag=Frag;
+	Score[s].AK=AK;
+	Score[s].Parties=Parties;
+}
+
+static std::string ReadWholeFile(const char* szFile)
+{
+	std::ifstream F(szFile,std::ios::binary);
+	return std::string(std::istreambuf_iterator<char>(F),std::istreambuf_iterator<char>());
+}
+
+//Two sessions give the file that the game wrote in December 2026
+static void TestScoreFileBytes(void)
+{
+	remove(szScoreFile);
+	AddScore(0,"Player 1",300,20,100);
+	AddScore(1,"\xC9milie",0x01020304,0x05060708,0x090a0b0c);
+	AddScore(2,"a name of thirty-one characters",2,1,3);
+	ShowScores();
+	AddScore(0,"Player 1",7,5,1);
+	AddScore(1,"",0,0,1);
+	ShowScores();
+
+	const std::string Expected=ReadWholeFile("..\\scores.dat");
+	const std::string Written=ReadWholeFile(szScoreFile);
+	CHECK((Expected.size()==4+4*sizeof(struct ScoreRecord))&&(Written.size()==Expected.size()));
+	CHECK(Written.substr(0,4)==Expected.substr(0,4));
+	for(size_t c=4;c<Written.size();c+=sizeof(struct ScoreRecord)) //The last 3 bytes of a score mean nothing
+		CHECK(Written.substr(c,45)==Expected.substr(c,45));
 	remove(szScoreFile);
 }
 
@@ -1575,6 +1614,7 @@ int main(int argc,char** argv)
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);
 	RUN(TestScoresAfterDemo);
+	RUN(TestScoreFileBytes);
 	RUN(TestDamagedScores);
 	RUN(TestScoresNotWritable);
 	RUN(TestRandomMapWithoutMaps);

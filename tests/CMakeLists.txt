@@ -8,10 +8,10 @@ endforeach()
 
 # It opens the dialogs of the game.
 target_sources(game_test PRIVATE ${PROJECT_SOURCE_DIR}/src/bomber.rc)
+configure_file(unit/scores.dat scores.dat COPYONLY)
 
 # One test for each acceptance script: see acceptance/README.md
 add_executable(bomber_accept bomber_accept.cpp acceptdriver.cpp)
-set_target_properties(bomber_accept PROPERTIES CXX_STANDARD 17)
 target_include_directories(bomber_accept PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(bomber_accept PRIVATE bomber_objects)
 
@@ -58,13 +58,11 @@ add_executable(bomber_reference
 	picturedriver.cpp
 	picture.cpp
 )
-set_target_properties(bomber_reference PROPERTIES CXX_STANDARD 17)
 target_include_directories(bomber_reference PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(bomber_reference PRIVATE bomber_objects)
 
 # It changes copies of the references: the comparison must fail
 add_executable(reference_test reference_test.cpp picture.cpp)
-set_target_properties(reference_test PROPERTIES CXX_STANDARD 17)
 target_include_directories(reference_test PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(reference_test PRIVATE bomber_objects)
 add_dependencies(reference_test bomber_reference)

@@ -14,13 +14,13 @@
 #include "debug.h"
 #include "ddutil.h"
 #include "getdxver.h"
-#include "aleat.h"
+#include "core/random.h"
+#include "core/scorefile.h"
 #include "clock.h"
 #include "skins.h"
 #include "maps.h"
 #include "configs.h"
 #include "loadfile.h"
-#include "crypte.h"
 #include "ia.h"
 #include "font.h"
 
@@ -199,6 +199,7 @@ char	szLastFirst[BMAX_NAME];
 RECT	rect;
 RECT	updBuff;
 int		i,j,k,l,m;
+struct Random Dice;
 BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
 int		VORM,VORM1;
@@ -729,7 +730,7 @@ void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
 	}
 	Blocs[xSudden][ySudden].Type=MUR;
 	Blocs[xSudden][ySudden].TypeBonus=0;
-	RECT r={xSudden,ySudden,xSudden+1,ySudden+1};
+	RECT r={(LONG)xSudden,(LONG)ySudden,(LONG)xSudden+1,(LONG)ySudden+1};
 	UpdateBuffer(r);
 	bUpdateAllScreen=GetUpdateCount();
 	return;
@@ -1054,7 +1055,7 @@ BOOL InitStartup(const char* lpCmdLine)
 	Temporize();
 	bLobby=FALSE;
 
-	SeedRand(TickCount());
+	Dice.State=TickCount();
 	InitCommonControls();
 	Temporize();
 	CoInitialize(NULL);
@@ -1585,7 +1586,7 @@ int InitMulticastSession(void)
 	DPNAME dpName;
 	int r;
 
-	cl_id=Rand();
+	cl_id=NextRandom(Dice);
 	bReseted=TRUE;
 	for(int ct=0;ct<MAX_PLAYERS;ct++)
 		bResetReady[ct]=TRUE;
@@ -1716,7 +1717,7 @@ return 1;
 int InitDemoSession()
 {
 	int r;
-	NumPlayers=randInt(2,4);
+	NumPlayers=RandomBetween(Dice,2,4);
 	for(r=0;r<NumPlayers;r++)
 	{
 		BCtrl[r].Control=CTRL_KB;
@@ -1974,7 +1975,7 @@ int InitGameSession(void)
 		Score[i].bSet=0;
 	for(i=0;i<TOT_TXTMSG;i++)
 		txtMsg[i].Valide=0;
-	cl_id=Rand();
+	cl_id=NextRandom(Dice);
 
 	DWORD dwCSSize=0;
 	char *connSettings;
@@ -2063,7 +2064,7 @@ int InitGameSession(void)
 		}
 
 //		if(!bLockedSessionName)
-//			sprintf(szSessionName,"Session #%ld",Rand()%30000);
+//			sprintf(szSessionName,"Session #%ld",NextRandom(Dice)%30000);
 
 		NumPlayers=0;
 		IsHost=bDedicated=bConnected=TRUE;
@@ -3658,7 +3659,7 @@ void InitBlocs(int NBl)
 					if(abs(i-Settings.GO.StartPos[2*p])+abs(j-Settings.GO.StartPos[2*p+1])<C_LIBRE)
 						tp=TRUE;
 
-				if((Rand()%99<=NBl-1)&&!tp)
+				if((NextRandom(Dice)%99<=NBl-1)&&!tp)
 				{
 					Blocs[i][j].Type=CAISSE;
 					Blocs[i][j].TypeBonus=ChooseBonus();
@@ -4221,14 +4222,14 @@ void DeplaceBomber(int Num,float a,float b)
 			int t,u;
 		case BN_TELEPORT:
 			do
-				p=Rand()%NumPlayers;
+				p=NextRandom(Dice)%NumPlayers;
 			while(Bombers[p].Sens==B_MORT);
 
 			BYTE px,py;
 			do
 			{
-				px=randInt(0,19);
-				py=randInt(0,14);
+				px=RandomBetween(Dice,0,19);
+				py=RandomBetween(Dice,0,14);
 			}
 			while(EstBloque(px,py)!=0);
 
@@ -4284,13 +4285,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -4317,13 +4318,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -4350,13 +4351,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -5166,7 +5167,7 @@ void ResetAll(void)
 			dwPlays=0;
 			char szNewMap[BMAX_PATH];
 			do
-			strcpy(szNewMap,MapDir[Rand()%NbMaps]);
+			strcpy(szNewMap,MapDir[NextRandom(Dice)%NbMaps]);
 			while((NbMaps>1)&&!strcmp(szNewMap,szCurMap));
 			strcpy(szCurMap,szNewMap);
 			FormatText(Buff,BMAX_PATH,LSZ_NEWMAPs,szCurMap);
@@ -8003,7 +8004,7 @@ int ChooseBonus(void)
 	if(total==0)
 		return 0;
 
-	random=randInt(1,total);
+	random=RandomBetween(Dice,1,total);
 	for(tct=0;tct<NUM_BONUS+1;tct++)
 	{
 		if (random<=Settings.GO.BonusRepart[tct]) 
@@ -8275,8 +8276,8 @@ void ShowScores(void)
 	char Title[BMAX_PATH];
 	int NumScores=0;
 	int jo,pcnt,pcnt1;
-	struct RegScore rscr;
-	struct EncRegScore erscr;
+	struct SavedScore rscr;
+	struct ScoreRecord erscr;
 	FILE* F=0;
 
 	for(pcnt=0;pcnt<MAX_SCORES;pcnt++)
@@ -8356,7 +8357,7 @@ void ShowScores(void)
 				bOK=TRUE;
 				fseek(F,0,SEEK_END);
 				s=ftell(F)-4;
-				s/=sizeof(struct EncRegScore);
+				s/=sizeof(struct ScoreRecord);
 				fseek(F,4,SEEK_SET);
 			}
 			else
@@ -8367,25 +8368,25 @@ void ShowScores(void)
 
 			for(s1=0;s1<s;s1++)
 			{
-				memset(&erscr,0,sizeof(struct EncRegScore));
-				fread(&erscr,sizeof(struct EncRegScore),1,F);
-				if(!DecodeScore(&erscr,&rscr))
+				memset(&erscr,0,sizeof(struct ScoreRecord));
+				fread(&erscr,sizeof(struct ScoreRecord),1,F);
+				if(!DecodeScore(erscr,rscr))
 				{
 					bOK=0;
 					break;
 				}
 				for (jo=0;jo<NumScores;jo++)
 					if(Score[jo].bSet)
-						if(strcmp(rscr.Nom,Score[jo].Nom)==0)
+						if(strcmp(rscr.Name,Score[jo].Nom)==0)
 						{
 							Score[jo].bSet=0;
-							rscr.Frag+=Score[jo].Frag;
-							rscr.AK+=Score[jo].AK;
-							rscr.Parties+=Score[jo].Parties;
-							EncodeScore(&rscr,&erscr);
+							rscr.Kills+=Score[jo].Frag;
+							rscr.Suicides+=Score[jo].AK;
+							rscr.Rounds+=Score[jo].Parties;
+							erscr=EncodeScore(rscr);
 							int ft=ftell(F);
-							fseek(F,ft-sizeof(struct EncRegScore),SEEK_SET);
-							fwrite(&erscr,sizeof(struct EncRegScore),1,F);
+							fseek(F,ft-sizeof(struct ScoreRecord),SEEK_SET);
+							fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
 							fseek(F,ft,SEEK_SET);
 						}
 			}
@@ -8409,14 +8410,15 @@ void ShowScores(void)
 			for (jo=0;jo<NumScores;jo++)
 				if(Score[jo].bSet)
 				{
-					memset(&rscr,0,sizeof(struct RegScore));
+					memset(&rscr,0,sizeof(struct SavedScore));
 					Score[jo].bSet=0;
-					strcpy(rscr.Nom,Score[jo].Nom);
-					rscr.Frag=Score[jo].Frag;
-					rscr.AK=Score[jo].AK;
-					rscr.Parties=Score[jo].Parties;
-					EncodeScore(&rscr,&erscr);
-					fwrite(&erscr,sizeof(struct EncRegScore),1,F);
+					static_assert(sizeof(rscr.Name)==BMAX_NAME,"a name must fit in the file");
+					strcpy(rscr.Name,Score[jo].Nom);
+					rscr.Kills=Score[jo].Frag;
+					rscr.Suicides=Score[jo].AK;
+					rscr.Rounds=Score[jo].Parties;
+					erscr=EncodeScore(rscr);
+					fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
 				}
 
 			fclose(F);
@@ -8443,8 +8445,8 @@ int GetFileLength(const char* file)
 void MsgBoxScores(void)
 {
 const int AFF_SCORE=128;
-struct EncRegScore eiScore;
-struct RegScore	iScore[AFF_SCORE];
+struct ScoreRecord eiScore;
+struct SavedScore	iScore[AFF_SCORE];
 int		iidx=0;
 FILE*	F=0;
 BYTE	dwS[4];
@@ -8459,9 +8461,9 @@ BYTE	dwS[4];
 		goto Fail1;
 	}
 	iidx=0;
-	while((fread(&eiScore,sizeof(struct EncRegScore),1,F)==1)&&(iidx<AFF_SCORE))
+	while((fread(&eiScore,sizeof(struct ScoreRecord),1,F)==1)&&(iidx<AFF_SCORE))
 	{
-		if(DecodeScore(&eiScore,&iScore[iidx]))
+		if(DecodeScore(eiScore,iScore[iidx]))
 			iidx++;
 		else
 		{
@@ -8472,14 +8474,14 @@ BYTE	dwS[4];
 	fclose(F);
 
 	BOOL Xchg;
-	struct RegScore Temp;
+	struct SavedScore Temp;
 	do
 	{
 		Xchg=0;
 		for(i=0;i<iidx-1;i++)
 		{
-			int cip=CALCPOINTS(iScore[i+1].Frag,iScore[i+1].AK);
-			int ci=CALCPOINTS(iScore[i].Frag,iScore[i].AK);
+			int cip=CALCPOINTS(iScore[i+1].Kills,iScore[i+1].Suicides);
+			int ci=CALCPOINTS(iScore[i].Kills,iScore[i].Suicides);
 			if(cip>ci)
 			{
 				Xchg=TRUE;
@@ -8488,7 +8490,7 @@ BYTE	dwS[4];
 				iScore[i]=Temp;
 			}
 			else
-				if((cip==ci)&&((iScore[i+1].Frag)>(iScore[i].Frag)))
+				if((cip==ci)&&((iScore[i+1].Kills)>(iScore[i].Kills)))
 				{
 					Xchg=TRUE;
 					Temp=iScore[i+1];
@@ -8504,12 +8506,12 @@ BYTE	dwS[4];
 	for(i=0;i<iidx;i++)
 	{
 		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
-		if(strlen(iScore[i].Nom)<8)
-			sprintf(Buff,"%ld: %s\t\t%6ld\t%7ld\t%8ld\t%8ld\n",
-				i+1,iScore[i].Nom,Settings.GO.MORTPNT*int(iScore[i].Frag)-Settings.GO.AKPNT*int(iScore[i].AK),iScore[i].Parties,iScore[i].Frag,iScore[i].AK);
+		if(strlen(iScore[i].Name)<8)
+			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
+				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		else
-			sprintf(Buff,"%ld: %s\t%6ld\t%7ld\t%8ld\t%8ld\n",
-				i+1,iScore[i].Nom,Settings.GO.MORTPNT*int(iScore[i].Frag)-Settings.GO.AKPNT*int(iScore[i].AK),iScore[i].Parties,iScore[i].Frag,iScore[i].AK);
+			sprintf(Buff,"%d: %s\t%6d\t%7d\t%8d\t%8d\n",
+				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		if(strlen(String)+strlen(Buff)>2000)
 		{
 			strcat(String,"...");
@@ -8527,18 +8529,18 @@ BYTE	dwS[4];
 		Xchg=0;
 		for(i=0;i<iidx-1;i++)
 		{
-			float cp=CALCPOINTS(iScore[i+1].Frag,iScore[i+1].AK)/(float)iScore[i+1].Parties;
-			float c=CALCPOINTS(iScore[i].Frag,iScore[i].AK)/(float)iScore[i].Parties;
+			float cp=CALCPOINTS(iScore[i+1].Kills,iScore[i+1].Suicides)/(float)iScore[i+1].Rounds;
+			float c=CALCPOINTS(iScore[i].Kills,iScore[i].Suicides)/(float)iScore[i].Rounds;
 			if(cp>c)
 			{
-				//OutFileEx2("%f contre %f",CALCPOINTS(iScore[i+1].Frag,iScore[i+1].AK)/(float)iScore[i+1].Parties,CALCPOINTS(iScore[i].Frag,iScore[i].AK)/(float)iScore[i].Parties);
+				//OutFileEx2("%f contre %f",CALCPOINTS(iScore[i+1].Kills,iScore[i+1].Suicides)/(float)iScore[i+1].Rounds,CALCPOINTS(iScore[i].Kills,iScore[i].Suicides)/(float)iScore[i].Rounds);
 				Xchg=TRUE;
 				Temp=iScore[i+1];
 				iScore[i+1]=iScore[i];
 				iScore[i]=Temp;
 			}
 			else
-				if((cp==c)&&(iScore[i+1].Frag>iScore[i].Frag))
+				if((cp==c)&&(iScore[i+1].Kills>iScore[i].Kills))
 				{
 					Xchg=TRUE;
 					Temp=iScore[i+1];
@@ -8546,7 +8548,7 @@ BYTE	dwS[4];
 					iScore[i]=Temp;
 				}
 				else
-					if((cp==c)&&(iScore[i+1].Frag==iScore[i].Frag)&&(iScore[i+1].Parties<iScore[i].Parties))
+					if((cp==c)&&(iScore[i+1].Kills==iScore[i].Kills)&&(iScore[i+1].Rounds<iScore[i].Rounds))
 					{
 						Xchg=TRUE;
 						Temp=iScore[i+1];
@@ -8561,12 +8563,12 @@ BYTE	dwS[4];
 	for(i=0;i<iidx;i++)
 	{
 		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
-		if(strlen(iScore[i].Nom)<8)
-			sprintf(Buff,"%ld: %s\t\t%6ld\t%7ld\t%8ld\t%8ld\n",
-				i+1,iScore[i].Nom,Settings.GO.MORTPNT*int(iScore[i].Frag)-Settings.GO.AKPNT*int(iScore[i].AK),iScore[i].Parties,iScore[i].Frag,iScore[i].AK);
+		if(strlen(iScore[i].Name)<8)
+			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
+				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		else
-			sprintf(Buff,"%ld: %s\t%6ld\t%7ld\t%8ld\t%8ld\n",
-				i+1,iScore[i].Nom,Settings.GO.MORTPNT*int(iScore[i].Frag)-Settings.GO.AKPNT*int(iScore[i].AK),iScore[i].Parties,iScore[i].Frag,iScore[i].AK);
+			sprintf(Buff,"%d: %s\t%6d\t%7d\t%8d\t%8d\n",
+				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		if(strlen(String)+strlen(Buff)>2000)
 		{
 			strcat(String,"...");

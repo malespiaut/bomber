@@ -7,4 +7,5 @@ BOOL DoesConfigExist(const char*);
 int GetConfigCount(void);
 int EnumConfigs(const char*);
 void GetConfigName(int,char*);
+BYTE CheckSumSettings(const struct SETTINGS*);
 #endif

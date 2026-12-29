@@ -17,6 +17,24 @@ env:
   ZIG_SHA256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
 
 jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the core
+        run: |
+          cmake -B build -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
+          cmake --build build -j"$(nproc)"
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+
   wine:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
