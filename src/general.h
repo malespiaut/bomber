@@ -8,11 +8,7 @@
 #define IDIRECTPLAY2_OR_GREATER
 
 #undef GCOMP_UCL
-#undef GCOMP_RAR
-#undef GCOMP_ACE
 
-//#define GCOMP_ACE
-//#define GCOMP_RAR
 #define GCOMP_UCL
 
 #undef DX7

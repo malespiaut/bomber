@@ -8,7 +8,6 @@ endif()
 set(CMAKE_CXX_STANDARD 98)
 
 add_executable(bomber WIN32
-	src/ace.cpp
 	src/aleat.cpp
 	src/bomber.cpp
 	src/configs.cpp
@@ -23,7 +22,6 @@ add_executable(bomber WIN32
 	src/multi.cpp
 	src/pak.cpp
 	src/pucl.cpp
-	src/rar.cpp
 	src/skins.cpp
 	src/son.cpp
 	src/voice.cpp
