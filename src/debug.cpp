@@ -52,7 +52,7 @@ void OutFileEx(const char *String,int Valeur)
 	if(bConsole)
 	{
 		char b[BMAX_PATH];
-		sprintf(b,"%s %ld\10\10",String,Valeur);
+		FormatText(b,BMAX_PATH,"%s %ld\10\10",String,Valeur);
 		DWORD txtsze=0;
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
@@ -298,7 +298,7 @@ void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 	lpDD->RestoreDisplayMode();
 #endif
 	ShowWindow(hWndWin,SW_HIDE);
-	sprintf(TmpBuff,"%s: %s",Title,Prompt);
+	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);
 
 	CleanUp(0);
@@ -312,7 +312,7 @@ void WarningMsg(LPCSTR Prompt,LPCSTR Title)
 	char TmpBuff[BMAX_PATH];
 	FlipToGDI();
 	MessageBox(hWndWin,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
-	sprintf(TmpBuff,"%s: %s",Title,Prompt);
+	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);
 	return;
 }

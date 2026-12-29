@@ -1213,6 +1213,27 @@ static void TestLogNotWritable(void)
 	CHECK(_rmdir("debug.txt")==0);
 }
 
+static std::string ReadLog(void)
+{
+	std::string Text;
+	FILE* F=fopen("debug.txt","rb");
+	for(int c=fgetc(F);c!=EOF;c=fgetc(F))
+		Text+=(char)c;
+	fclose(F);
+	return Text;
+}
+
+static void TestLongLogText(void)
+{
+	ClearOutFile();
+	Settings.DEBUG=TRUE;
+	WarningMsg(std::string(250,'p').c_str(),"title");
+	const std::string Log=ReadLog();
+	remove("debug.txt");
+	CHECK(Log.find("title: ppp")!=std::string::npos);
+	CHECK(Log.size()<BMAX_PATH+20);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1270,6 +1291,7 @@ int main(int argc,char** argv)
 	RUN(TestDoubleClick);
 	RUN(TestCancelConfigName);
 	RUN(TestLogNotWritable);
+	RUN(TestLongLogText);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
