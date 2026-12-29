@@ -3,7 +3,6 @@
 #include "ia.h"
 #include "iia.h"
 #include "debug.h"
-#include "core/random.h"
 
 extern	struct	Bomber	Bombers[MAX_PLAYERS];
 extern	struct	Blast	Blasts[MAX_PLAYERS][TOT_BLAST];
@@ -12,7 +11,6 @@ extern	struct	Bomb	Bombs[MAX_PLAYERS][TOT_BOMB];
 extern	int		NumBombs[MAX_PLAYERS];
 extern	struct	SETTINGS	Settings;
 extern	int NumPlayers;
-extern struct Random Dice;
 extern BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
 extern BOOL		LEFTlck[2*MAX_PLAYERS],RIGHTlck[2*MAX_PLAYERS];
 extern BOOL		F1lck[2*MAX_PLAYERS],F2lck[2*MAX_PLAYERS];

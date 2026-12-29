@@ -26,7 +26,6 @@ const int MAX_SKINS=64;
 const int TOT_TXTMSG=16;
 const int TOT_BOMB=96;
 const int TOT_BLAST=256;
-const int NUM_BONUS=17;
 
 const int ST_DEDICATED=0;
 const int ST_MULTICAST=1;

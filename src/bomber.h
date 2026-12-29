@@ -5,6 +5,7 @@
 
 extern struct Game TheGame;
 extern struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]; //Those of TheGame
+extern struct Random& Dice;
 
 int InitLobbySession(DPLCONNECTION*);
 void GereLobby(void);
@@ -41,7 +42,6 @@ BOOL InitInstance(int);
 void ProcheMine(int);
 int DirectDist(int,int,int,int);
 void PurgeKeyboard(void);
-int ChooseBonus(void);
 void ClearSurface(const void*,DWORD);
 DWORD CounterToMs(LONGLONG,LONGLONG);
 DWORD TickCount(void);
@@ -181,7 +181,6 @@ const int B_DROITEY=224;
 const int B_HAUTY=256;
 const int B_BASY=224;
 
-const int C_LIBRE=4;
 const int MURX=0;
 const int MURY=0;
 

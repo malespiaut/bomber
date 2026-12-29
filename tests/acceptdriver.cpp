@@ -1,7 +1,6 @@
 //Drives the loop of the real game, without window, sound or keyboard
 #include "general.h"
 #include "bomber.h"
-#include "core/random.h"
 #include "clock.h"
 #include "loadfile.h"
 #include "maps.h"
@@ -12,7 +11,6 @@
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
-extern struct Random Dice;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];

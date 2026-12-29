@@ -15,8 +15,8 @@
 #include "debug.h"
 #include "ddutil.h"
 #include "getdxver.h"
+#include "core/crates.h"
 #include "core/mapfile.h"
-#include "core/random.h"
 #include "core/scorefile.h"
 #include "clock.h"
 #include "skins.h"
@@ -202,7 +202,7 @@ char	szLastFirst[BMAX_NAME];
 RECT	rect;
 RECT	updBuff;
 int		i,j,k,l,m;
-struct Random Dice;
+struct Random& Dice=TheGame.Dice;
 BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
 int		VORM,VORM1;
@@ -3577,22 +3577,7 @@ void LoadMapFile(const char* szCMap)
 void InitBlocs(int NBl)
 {
 	LoadMapFile(szCurMap);
-	for(i=0;i<20;i++)
-		for(j=0;j<15;j++)
-			if(Blocs[i][j].Type!=TILE_WALL)
-			{
-				BOOL tp=FALSE;
-				for(int p=0;p<MAX_PLAYERS;p++)
-					if(abs(i-Settings.GO.StartPos[2*p])+abs(j-Settings.GO.StartPos[2*p+1])<C_LIBRE)
-						tp=TRUE;
-
-				if((NextRandom(Dice)%99<=NBl-1)&&!tp)
-				{
-					Blocs[i][j].Type=TILE_CRATE;
-					Blocs[i][j].Bonus=ChooseBonus();
-				}
-			}
-
+	AddCrates(TheGame,Settings.GO.StartPos,NBl,Settings.GO.BonusRepart);
 	return;
 }
 
@@ -7777,30 +7762,6 @@ void PurgeKeyboard(void)
 		GetAsyncKeyState(key);
 	GetKeyboardState(Keyb);
 	return;
-}
-
-int ChooseBonus(void)
-{
-	int tct;
-	int total;
-	int random;
-	total=0;
-
-	for(tct=0;tct<NUM_BONUS+1;tct++)
-		total+=Settings.GO.BonusRepart[tct];
-
-	if(total==0)
-		return 0;
-
-	random=RandomBetween(Dice,1,total);
-	for(tct=0;tct<NUM_BONUS+1;tct++)
-	{
-		if (random<=Settings.GO.BonusRepart[tct]) 
-			return tct;
-		random-=Settings.GO.BonusRepart[tct];
-	}
-
-	return 0;
 }
 
 void InitDSound(void)

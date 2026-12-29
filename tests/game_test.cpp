@@ -2,7 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "clock.h"
-#include "core/random.h"
+#include "core/crates.h"
 #include "core/scorefile.h"
 #include "debug.h"
 #include "loadfile.h"
@@ -24,7 +24,6 @@
 #include <string>
 
 extern struct SETTINGS Settings;
-extern struct Random Dice;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
@@ -242,7 +241,7 @@ static void TestTooManyBombs(void)
 static void TestNoBonusWeight(void)
 {
 	memset(Settings.GO.BonusRepart,0,sizeof(Settings.GO.BonusRepart));
-	CHECK(ChooseBonus()==0);
+	CHECK(ChooseBonus(Dice,Settings.GO.BonusRepart)==0);
 }
 
 static void TestClock(void)
