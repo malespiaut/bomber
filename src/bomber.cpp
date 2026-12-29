@@ -7471,6 +7471,10 @@ BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				EndDialog(hDlg,0);
 			break;
 
+			case IDCANCEL:
+				EndDialog(hDlg,0);
+			break;
+
 		}
 		break;
 

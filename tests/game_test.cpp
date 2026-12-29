@@ -1182,6 +1182,21 @@ static void TestDoubleClick(void)
 	InitFileSystem();
 }
 
+static void CloseWindowThenWait(HWND hDlg)
+{
+	PostMessage(hDlg,WM_CLOSE,0,0);
+	NextStep(GiveUp,2000);
+}
+
+static void TestCancelConfigName(void)
+{
+	strcpy(szCurConfig,"mine");
+	CHECK(RunDialog(IDD_CFGNAME,(DLGPROC)DlgProcCfgName,CloseWindowThenWait)==0);
+	CHECK(strcmp(szCurConfig,"mine")==0);
+	EnumAll();
+	CHECK(NbConfigs==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1237,6 +1252,7 @@ int main(int argc,char** argv)
 	RUN(TestMouseIsNoKey);
 	RUN(TestLogoFreed);
 	RUN(TestDoubleClick);
+	RUN(TestCancelConfigName);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
