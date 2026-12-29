@@ -1055,7 +1055,7 @@ BOOL InitStartup(const char* lpCmdLine)
 	Temporize();
 	bLobby=FALSE;
 
-	srand(TickCount());
+	SeedRand(TickCount());
 	InitCommonControls();
 	Temporize();
 	CoInitialize(NULL);
@@ -1586,7 +1586,7 @@ int InitMulticastSession(void)
 	DPNAME dpName;
 	int r;
 
-	cl_id=rand();
+	cl_id=Rand();
 	bReseted=TRUE;
 	for(int ct=0;ct<MAX_PLAYERS;ct++)
 		bResetReady[ct]=TRUE;
@@ -1975,7 +1975,7 @@ int InitGameSession(void)
 		Score[i].bSet=0;
 	for(i=0;i<TOT_TXTMSG;i++)
 		txtMsg[i].Valide=0;
-	cl_id=rand();
+	cl_id=Rand();
 
 	DWORD dwCSSize=0;
 	char *connSettings;
@@ -2064,7 +2064,7 @@ int InitGameSession(void)
 		}
 
 //		if(!bLockedSessionName)
-//			sprintf(szSessionName,"Session #%ld",rand()%30000);
+//			sprintf(szSessionName,"Session #%ld",Rand()%30000);
 
 		NumPlayers=0;
 		IsHost=bDedicated=bConnected=TRUE;
@@ -3659,7 +3659,7 @@ void InitBlocs(int NBl)
 					if(abs(i-Settings.GO.StartPos[2*p])+abs(j-Settings.GO.StartPos[2*p+1])<C_LIBRE)
 						tp=TRUE;
 
-				if((rand()%99<=NBl-1)&&!tp)
+				if((Rand()%99<=NBl-1)&&!tp)
 				{
 					Blocs[i][j].Type=CAISSE;
 					Blocs[i][j].TypeBonus=ChooseBonus();
@@ -4222,7 +4222,7 @@ void DeplaceBomber(int Num,float a,float b)
 			int t,u;
 		case BN_TELEPORT:
 			do
-				p=rand()%NumPlayers;
+				p=Rand()%NumPlayers;
 			while(Bombers[p].Sens==B_MORT);
 
 			BYTE px,py;
@@ -4285,13 +4285,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -4318,13 +4318,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -4351,13 +4351,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -5167,7 +5167,7 @@ void ResetAll(void)
 			dwPlays=0;
 			char szNewMap[BMAX_PATH];
 			do
-			strcpy(szNewMap,MapDir[rand()%NbMaps]);
+			strcpy(szNewMap,MapDir[Rand()%NbMaps]);
 			while((NbMaps>1)&&!strcmp(szNewMap,szCurMap));
 			strcpy(szCurMap,szNewMap);
 			FormatText(Buff,BMAX_PATH,LSZ_NEWMAPs,szCurMap);
