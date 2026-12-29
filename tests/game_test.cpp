@@ -183,6 +183,12 @@ static void TestTooManyBombs(void)
 	CHECK((Bombers[0].NbBomb==1)&&!Blocs[1][1].Bloque);
 }
 
+static void TestNoBonusWeight(void)
+{
+	memset(Settings.GO.BonusRepart,0,sizeof(Settings.GO.BonusRepart));
+	CHECK(ChooseBonus()==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -204,6 +210,7 @@ int main(int argc,char** argv)
 	RUN(TestFinalScores);
 	RUN(TestReturnHeld);
 	RUN(TestTooManyBombs);
+	RUN(TestNoBonusWeight);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

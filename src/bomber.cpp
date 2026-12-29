@@ -8220,6 +8220,9 @@ int ChooseBonus(void)
 	for(tct=0;tct<NUM_BONUS+1;tct++)
 		total+=Settings.GO.BonusRepart[tct];
 
+	if(total==0)
+		return 0;
+
 	random=randInt(1,total);
 	for(tct=0;tct<NUM_BONUS+1;tct++)
 	{
