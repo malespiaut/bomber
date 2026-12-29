@@ -4,5 +4,4 @@
 *.doc binary
 *.exe binary
 *.ico binary
-*.pak binary
 *.wav binary
