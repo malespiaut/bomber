@@ -243,7 +243,7 @@ void ControleIA(int n)
 						}
 
 					if(XB>0)
-						if(((Case[XB-1][YB].Interet>InteretMin)||((rand()%2)&&(Case[XB+1][YB].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,-1,0))
+						if(((Case[XB-1][YB].Interet>InteretMin)||((rand()%2)&&(Case[XB-1][YB].Interet==InteretMin)))&&PeutAvancer(n,XB,YB,-1,0))
 						{
 							k=XB-1;
 							l=YB;
@@ -405,64 +405,42 @@ void GenereCase(int n)
 	int YB=int(lrintf(Bombers[n].Y))/32;
 	EraseData(XB,YB);
 
-	if(!Settings.GO.TEAMPLAY)
+	for(i=0;i<NumPlayers;i++)
 	{
-		for(i=0;i<NumPlayers;i++)
+		if((i==n)||(Bombers[i].Etat!=B_PLAYING)||(Bombers[i].Sens==B_MORT)) continue;
+		if(Settings.GO.TEAMPLAY&&MemeTeam(n,i)) continue;
+		const int x=(int)lrintf(Bombers[i].X)/32;
+		const int y=(int)lrintf(Bombers[i].Y)/32;
+		for(k=x;k<=x+Bombers[n].Blast;k++)
 		{
-			if((i==n)||(Bombers[i].Etat!=B_PLAYING)||(Bombers[i].Sens==B_MORT)) continue;
-			for(k=int(lrintf(Bombers[i].X/32));k<=int(lrintf(Bombers[i].X/32))+Bombers[n].Blast;k++)
-			{
-				if(EstBloque(k,(int)lrintf(Bombers[i].Y)/32))
-					break;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].Interet+=IBOMBER;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].PoseBombe=1;
-			}
-
-			for(k=int(lrintf(Bombers[i].X/32))-1;k>=int(lrintf(Bombers[i].X/32))-Bombers[n].Blast;k--)
-			{
-				if(EstBloque(k,(int)lrintf(Bombers[i].Y)/32))
-					break;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].Interet+=IBOMBER;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].PoseBombe=1;
-			}
-
-			for(k=int(lrintf(Bombers[i].Y/32));k<=int(lrintf(Bombers[i].Y/32))+Bombers[n].Blast;k++)
-			{
-				if(EstBloque((int)lrintf(Bombers[i].X)/32,k))
-					break;
-				Case[(int)lrintf(Bombers[i].X)/32][k].Interet+=IBOMBER;
-				Case[(int)lrintf(Bombers[i].X)/32][k].PoseBombe=1;
-			}
-
-			for(k=int(lrintf(Bombers[i].Y/32))-1;k>=int(lrintf(Bombers[i].Y/32))-Bombers[n].Blast;k--)
-			{
-				if(EstBloque((int)lrintf(Bombers[i].X)/32,k))
-					break;
-				Case[(int)lrintf(Bombers[i].X)/32][k].Interet+=IBOMBER;
-				Case[(int)lrintf(Bombers[i].X)/32][k].PoseBombe=1;
-			}
+			if(EstBloque(k,y))
+				break;
+			Case[k][y].Interet+=IBOMBER;
+			Case[k][y].PoseBombe=1;
 		}
-	}
-	else
-	{
-		for(i=0;i<NumPlayers;i++)
-		{
-			if((i==n)||MemeTeam(n,i)||(Bombers[i].Etat!=B_PLAYING)||(Bombers[i].Sens==B_MORT)) continue;
-			for(k=int(lrintf(Bombers[i].X/32))-Bombers[n].Blast;k<=int(lrintf(Bombers[i].X/32))+Bombers[n].Blast;k++)
-			{
-				if(k<0 || k>19) continue;
-				if(Blocs[k][(int)lrintf(Bombers[i].Y)/32].Type!=SOL) break;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].Interet+=IBOMBER;
-				Case[k][(int)lrintf(Bombers[i].Y)/32].PoseBombe=1;
-			}
 
-			for(k=int(lrintf(Bombers[i].Y/32))-Bombers[n].Blast;k<=int(lrintf(Bombers[i].Y/32))+Bombers[n].Blast;k++)
-			{
-				if(k<0 || k>14) continue;
-				if(Blocs[(int)lrintf(Bombers[i].X)/32][k].Type!=SOL) break;
-				Case[(int)lrintf(Bombers[i].X)/32][k].Interet+=IBOMBER;
-				Case[(int)lrintf(Bombers[i].X)/32][k].PoseBombe=1;
-			}
+		for(k=x-1;k>=x-Bombers[n].Blast;k--)
+		{
+			if(EstBloque(k,y))
+				break;
+			Case[k][y].Interet+=IBOMBER;
+			Case[k][y].PoseBombe=1;
+		}
+
+		for(k=y;k<=y+Bombers[n].Blast;k++)
+		{
+			if(EstBloque(x,k))
+				break;
+			Case[x][k].Interet+=IBOMBER;
+			Case[x][k].PoseBombe=1;
+		}
+
+		for(k=y-1;k>=y-Bombers[n].Blast;k--)
+		{
+			if(EstBloque(x,k))
+				break;
+			Case[x][k].Interet+=IBOMBER;
+			Case[x][k].PoseBombe=1;
 		}
 	}
 
@@ -548,7 +526,7 @@ void BougeAleat(int n,int XB,int YB,int NrT)
 
 	int dx,dy;
 
-	if(!bAleat||((LastXAleat[n]==0)&&(LastYAleat[n]==0))||(TickCount()-LastTickAleat[n]>TICK_ALEAT))
+	if(!bAleat[n]||((LastXAleat[n]==0)&&(LastYAleat[n]==0))||(TickCount()-LastTickAleat[n]>TICK_ALEAT))
 	{
 		LastTickAleat[n]=TickCount();
 		dx=rand()%3-1;
@@ -580,6 +558,7 @@ void BougeAleat(int n,int XB,int YB,int NrT)
 	return;
 }
 
+//The bombs that explode lose their Bombe mark: the caller sets it again
 void SimulExplosion(int a,int b)
 {
 	int k,l,m;
@@ -685,7 +664,6 @@ void SimulExplosion(int a,int b)
 			break;
 	}
 
- 	Case[Bombs[a][b].X][Bombs[a][b].Y].Bombe=TRUE;
 	return;
 }
 
@@ -859,6 +837,10 @@ BOOL PeutFaireExploser(int nb)
 		for(int x=0;x<20;x++)
 			for(int y=0;y<15;y++)
 				if(Case[x][y].Blast)
+				{
+					const int Owner=Case[x][y].BlastOwner;
+					if(Settings.GO.TEAMPLAY&&(bidx!=Owner)&&MemeTeam(bidx,Owner))
+						continue;
 					if(Dist((int)lrintf(Bombers[bidx].X),(int)lrintf(Bombers[bidx].Y),x*32+16,y*32+16)<HIT_DIST)
 					{
 						if(Case[x][y].BlastOwner!=nb)
@@ -879,6 +861,7 @@ BOOL PeutFaireExploser(int nb)
 								scr+=Settings.GO.MORTPNT;
 						}
 					}
+				}
 	}
 
 	memcpy(Case,lCase,20*15*sizeof(IACase));
@@ -1259,5 +1242,9 @@ void FaitExploser(int nb,int NrT)
 		return;
 
 	SimulExplosion(nb,P);
+	for(int pl=0;pl<NumPlayers;pl++)
+		for(int bidx=0;bidx<NumBombs[pl];bidx++)
+			if(Bombs[pl][bidx].Etat==B_PLAYING)
+				Case[Bombs[pl][bidx].X][Bombs[pl][bidx].Y].Bombe=TRUE;
 	return;
 }

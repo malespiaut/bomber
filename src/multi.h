@@ -6,6 +6,7 @@ const int FROM_FIRSTLOCALPLAYER=-1;
 const int FROM_ALLLOCALPLAYERS=-2;
 const int FROM_MULTICAST=-3;
 
+const int MSG_INVALID=0; //Received message that was ignored
 const int MSG_UPDATE=1;
 const int MSG_BLOC=2;
 const int MSG_ALLBLOCS=3;
@@ -70,6 +71,8 @@ const int NST_MAX_BIAS=100;
 const int NST_DEC_BIAS=10;
 
 const DWORD DP_BUFSIZE=8192;
+const DWORD MIN_FILE_BLOCK=64;
+const DWORD MAX_FILE_BLOCK=4096; //Must fit in DP_BUFSIZE with the headers
 
 int FindLocalPlayer(void);
 BOOL IsLocalPlayer(int);
@@ -77,6 +80,7 @@ void GereSysMsg(void);
 void InitMulti(void);
 int DPIDtoIDX(DPID);
 int allDPIDtoIDX(DPID);
+BYTE ValidTeam(BYTE);
 void ChatMessage(int,int,char*,BOOL);
 void SendGameMessage(int,int,int,int,int,int,int);
 int ReceiveGameMessage(int,int); 

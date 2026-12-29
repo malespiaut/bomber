@@ -1,3 +1,5 @@
+//Compressed blocks are read and written 32 bits at a time: allocate this after SizeFT
+const int FT_SLACK=4;
 void FT_Start(long*SizeFT,long*SizeWAV);
 long FT_Decomp(char * BufferFTSrc,char * BufferWAVDst);
 long FT_Comp(char * BufferWAVSrc,char * BufferFTDst);

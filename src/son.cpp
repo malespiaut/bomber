@@ -2,7 +2,9 @@
 #include "debug.h"
 #include "ison.h"
 #include "son.h"
+#include "loadfile.h"
 #include "bomber.h"
+#include "voicestack.h"
 //#include <mmreg.h>
 
 extern	HWND	hWndWin;
@@ -24,12 +26,25 @@ BOOL			bQuality;
 static HMMIO OpenWave(char* FileName)
 {
 	char szFile[BMAX_PATH];
-	HMMIO hmmio;
+	LoadFile(FileName); //Goes to the skin, or to the program's folder if it lacks this file
 	sprintf(szFile,".\\%s",FileName);
-	hmmio=mmioOpen(szFile,NULL,MMIO_READ|MMIO_ALLOCBUF);
-	if(hmmio==0)
-		hmmio=mmioOpen(FileName,NULL,MMIO_READ|MMIO_ALLOCBUF);
-	return hmmio;
+	return mmioOpen(szFile,NULL,MMIO_READ|MMIO_ALLOCBUF);
+}
+
+//Voices need 16 bits, one or two channels and at least 11025 Hz: a skin's sound can have less
+void ChoosePrimaryFormat(WAVEFORMATEX* pFormat,BOOL bHighQuality)
+{
+	if(!bHighQuality||(pFormat->wBitsPerSample!=16)||(pFormat->nSamplesPerSec<11025)||(pFormat->nChannels>2))
+	{
+		pFormat->wFormatTag=WAVE_FORMAT_PCM;
+		pFormat->wBitsPerSample=16;
+		pFormat->nChannels=1;
+		pFormat->nSamplesPerSec=22050;
+		pFormat->nBlockAlign=2;
+		pFormat->nAvgBytesPerSec=44100;
+		pFormat->cbSize=0;
+	}
+	return;
 }
 
 void InitSon(char* FileName,int lVolume,BOOL bHighQuality)
@@ -72,15 +87,7 @@ void InitSon(char* FileName,int lVolume,BOOL bHighQuality)
 		bHighQuality=0;
 
 	bQuality=bHighQuality;
-	if(!bHighQuality)
-	{
-		wfxFormat.wFormatTag=WAVE_FORMAT_PCM;
-		wfxFormat.wBitsPerSample=16;
-		wfxFormat.nChannels=1;
-		wfxFormat.nSamplesPerSec=22050;
-		wfxFormat.nBlockAlign=2;
-		wfxFormat.nAvgBytesPerSec=44100;
-	}
+	ChoosePrimaryFormat(&wfxFormat,bHighQuality);
 
 	lpDSPrimary->SetFormat(&wfxFormat);
 	lpDSPrimary->Play(0,0,DSBPLAY_LOOPING);
@@ -112,9 +119,8 @@ void CreateWaveBuffer(int Num,char* FileName)
     MMCKINFO    mmckinfoSubchunk;   // subchunk information structure 
     DWORD       dwFmtSize;          // size of "FMT" chunk 
     DWORD       dwDataSize;         // size of "DATA" chunk 
-    char	    *pFormat;           // address of "FMT" chunk 
 	WAVEFORMATEX	wfxFormat;
-	LPVOID		lpBuff;
+	LPVOID		lpBuff=NULL;
  
 	if(!Settings.ENABLESON||bDedicated)
 		return;
@@ -137,27 +143,23 @@ void CreateWaveBuffer(int Num,char* FileName)
     } 
  
     dwFmtSize = mmckinfoSubchunk.cksize; 
-	if(dwFmtSize<2+sizeof(WAVEFORMAT))
+	if(dwFmtSize<sizeof(PCMWAVEFORMAT))
 	{
         mmioClose(hmmio, 0); 
         return; 
 	}
 
-	pFormat=new char[dwFmtSize];
-    if ((DWORD)mmioRead(hmmio, pFormat, dwFmtSize) != dwFmtSize)
+    if (mmioRead(hmmio, (HPSTR) &wfxFormat, sizeof(PCMWAVEFORMAT)) != sizeof(PCMWAVEFORMAT))
 	{ 
         mmioClose(hmmio, 0); 
-		delete[]pFormat;
         return; 
     } 
-	memcpy(&wfxFormat,pFormat,2+sizeof(WAVEFORMAT));
 	wfxFormat.cbSize=0;
 	if(wfxFormat.wFormatTag!=WAVE_FORMAT_PCM)
 	{
 		mmioClose(hmmio, 0); 
 		return; 
 	}
-	delete[]pFormat;
  
     mmioAscend(hmmio, &mmckinfoSubchunk, 0); 
  
@@ -176,9 +178,13 @@ void CreateWaveBuffer(int Num,char* FileName)
         return;
     } 
 	CreateSBuffer(Num,dwDataSize,&wfxFormat);
+	if(lpDSBuffer[Num]==0) //Invalid format or size: PlaySon ignores this sound
+	{
+		mmioClose(hmmio, 0); 
+		return;
+	}
  
-	lpDSBuffer[Num]->Lock(0,dwDataSize,&lpBuff,&dwDataSize,0,0,DSBLOCK_ENTIREBUFFER);
-	if (lpBuff==0)
+	if((lpDSBuffer[Num]->Lock(0,dwDataSize,&lpBuff,&dwDataSize,0,0,DSBLOCK_ENTIREBUFFER)!=DS_OK)||(lpBuff==0))
 		ErrorMsg(LSZ_DS_CANTLOCK,LSZ_DS_INIT);
 
     if((DWORD)mmioRead(hmmio, (HPSTR) lpBuff, dwDataSize) != dwDataSize)
@@ -190,9 +196,6 @@ void CreateWaveBuffer(int Num,char* FileName)
  
 	lpDSBuffer[Num]->Unlock(lpBuff,dwDataSize,0,0);
     mmioClose(hmmio, 0); 
-
-	if (lpDSBuffer[Num]==0)
-		ErrorMsg(LSZ_DS_CANTCREATEBS,LSZ_DS_INIT);
 	return;
 }
 
@@ -220,6 +223,8 @@ void CreateSBuffer(int Num,DWORD Size,WAVEFORMATEX* lpwfxFormat)
 
 void FinSon(void)
 {
+	//They use lpDS and the format of the primary buffer
+	DestroyAllVoiceStacks();
 	for (int a=0;a<N_BUFF;a++)
 		SAFE_RELEASE(lpDSBuffer[a])
 
@@ -248,7 +253,7 @@ void PlaySon(double Pan,int Num,BOOL Looping)
 	DWORD	dwStatus;
 	if(!Settings.ENABLESON||bDedicated)
 		return;
-	if(Num>=N_BUFF)
+	if((Num<0)||(Num>=N_BUFF))
 		return;
 	if (lpDSBuffer[Num]==0) return;
 	lpDSBuffer[Num]->GetStatus(&dwStatus);
@@ -281,7 +286,7 @@ void StopSon(int Num)
 {
 	if(!Settings.ENABLESON||bDedicated)
 		return;
-	if(Num>=N_BUFF)
+	if((Num<0)||(Num>=N_BUFF))
 		return;
 	if (lpDSBuffer[Num]==0) return;
 	lpDSBuffer[Num]->Stop();
@@ -295,7 +300,7 @@ BOOL LoadWave(char* szFileName,WAVEFORMATEX* lpwfxFormat,LPVOID lpBuff,LPDWORD l
     MMCKINFO    mmckinfoSubchunk;   // subchunk information structure 
     DWORD       dwFmtSize;          // size of "FMT" chunk 
     DWORD       dwDataSize;         // size of "DATA" chunk 
-    char	    *pFormat;           // address of "FMT" chunk 
+    PCMWAVEFORMAT	pcmFormat;
  
     if(!(hmmio = OpenWave(szFileName))) 
 	        return FALSE;
@@ -316,22 +321,20 @@ BOOL LoadWave(char* szFileName,WAVEFORMATEX* lpwfxFormat,LPVOID lpBuff,LPDWORD l
     } 
  
     dwFmtSize = mmckinfoSubchunk.cksize; 
-	if(dwFmtSize<2+sizeof(WAVEFORMAT))
+	if(dwFmtSize<sizeof(PCMWAVEFORMAT))
 	{
         mmioClose(hmmio, 0); 
         return FALSE; 
 	}
 
-	pFormat=new char[dwFmtSize];
-    if ((DWORD)mmioRead(hmmio, pFormat, dwFmtSize) != dwFmtSize)
+    if (mmioRead(hmmio, (HPSTR) &pcmFormat, sizeof(PCMWAVEFORMAT)) != sizeof(PCMWAVEFORMAT))
 	{ 
         mmioClose(hmmio, 0); 
-		delete[]pFormat;
         return FALSE; 
     } 
 	if(lpwfxFormat!=0)
 	{
-		memcpy(lpwfxFormat,pFormat,2+sizeof(WAVEFORMAT));
+		memcpy(lpwfxFormat,&pcmFormat,sizeof(PCMWAVEFORMAT));
 		lpwfxFormat->cbSize=0;
 		if(lpwfxFormat->wFormatTag!=WAVE_FORMAT_PCM)
 		{
@@ -339,7 +342,6 @@ BOOL LoadWave(char* szFileName,WAVEFORMATEX* lpwfxFormat,LPVOID lpBuff,LPDWORD l
 			return FALSE; 
 		}
 	}
-	delete[]pFormat;
 	if(lpdwSize==0) 
 	{
 		mmioClose(hmmio, 0); 

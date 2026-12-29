@@ -1,4 +1,5 @@
 #include "general.h"
+#include <new>
 #include "bomber.h"
 #include "multi.h"
 #include "debug.h"
@@ -35,7 +36,7 @@ extern	struct	SETTINGS		Settings;
 extern	BOOL	IsHost;
 extern	int NumPlayers;
 extern	char*	szTitle;
-extern	char	szWorkingDirectory[BMAX_PATH];
+extern	char	szWorkingDirectory[MAX_PATH];
 extern	DPID	SpectatorID;
 extern	DPID	MulticastID;
 extern	BOOL	bConnected,bReset,bSpectator,bMustReset;
@@ -77,6 +78,259 @@ BOOL bGarNeeded;
 DWORD dwTimeOut,dwPriority;
 int t1,t2;
 BYTE b1;
+
+DWORD BufLen; //Bytes received in Buffer
+static char* lpBigMsg; //Replaces DPBuffer for a system message that is too long for it
+
+//Same result as DirectPlay's Receive. The message ends with a NUL that the sender did not write
+static HRESULT ReceiveMsg(DPID* pFrom,DPID* pTo,DWORD dwFlags)
+{
+	const DPID idFrom=*pFrom,idTo=*pTo;
+	while(TRUE)
+	{
+		SAFE_DELETE_ARRAY(lpBigMsg);
+		*pFrom=idFrom;
+		*pTo=idTo;
+		BufLen=DP_BUFSIZE-128-1;
+		Buffer=DPBuffer+128;
+		HRESULT hr=lpDP->Receive(pFrom,pTo,dwFlags,Buffer,&BufLen);
+		if(hr==DPERR_BUFFERTOOSMALL)
+		{
+			//DirectPlay keeps the message, and would return it again each time
+			lpBigMsg=new(std::nothrow) char[BufLen+1];
+			if(lpBigMsg==NULL)
+				return hr;
+			hr=lpDP->Receive(pFrom,pTo,dwFlags,lpBigMsg,&BufLen);
+			if((hr==DP_OK)&&(*pFrom!=DPID_SYSMSG))
+				continue;
+			Buffer=lpBigMsg;
+		}
+		if(hr==DP_OK)
+			Buffer[BufLen]='\0';
+		return hr;
+	}
+}
+
+//Checks MSG_DOMULTICAST: type, size of the inner message, recipient, inner message
+static BOOL IsRelayMsg(void)
+{
+	const DWORD HeaderSize=5+sizeof(DPID);
+	return (BufLen>HeaderSize)&&(*(DWORD*)&Buffer[1]==BufLen-HeaderSize);
+}
+
+//All of this computer's messages will go through this player
+static BOOL IsRelayAllowed(DPID dpId)
+{
+	DPSESSIONDESC2 sessionDesc;
+	if(MulticastID!=0)
+		return dpId==MulticastID;
+	return (ReadSessionDesc(&sessionDesc)==DP_OK)&&((sessionDesc.dwUser3&(BS_MULTICAST|BS_DEDICATED))!=0);
+}
+
+//The other messages are sent often, a lost one is soon replaced
+static BOOL NeedsGuarantee(char Msg)
+{
+	return (Msg!=MSG_UPDATE)&&(Msg!=MSG_VOICE)&&(Msg!=MSG_SNDFORME);
+}
+
+//One folder or file name, without anything Windows treats specially
+static BOOL IsPathPart(const char* szPart,int Len)
+{
+	//Also refuses "." and ".."
+	if((Len<=0)||(szPart[Len-1]=='.')||(szPart[Len-1]==' '))
+		return FALSE;
+	for(int c=0;c<Len;c++)
+		if(((BYTE)szPart[c]<' ')||strchr("\\/:*?\"<>|",szPart[c]))
+			return FALSE;
+
+	//Windows opens a device for "con", and also for "con.bmp" and "con .bmp"
+	int Base=0;
+	while((Base<Len)&&(szPart[Base]!='.'))
+		Base++;
+	while((Base>0)&&(szPart[Base-1]==' '))
+		Base--;
+	const char* Devices[]={"con","prn","aux","nul","conin$","conout$"};
+	for(int d=0;d<6;d++)
+		if((Base==(int)strlen(Devices[d]))&&(_strnicmp(szPart,Devices[d],Base)==0))
+			return FALSE;
+	//com1, lpt1...
+	if((Base==4)&&!isalpha((BYTE)szPart[3]))
+		if((_strnicmp(szPart,"com",3)==0)||(_strnicmp(szPart,"lpt",3)==0))
+			return FALSE;
+	return TRUE;
+}
+
+const char szSkinsPrefix[]="Skins\\";
+
+//"Skins\folder", the only folder another player may create
+static BOOL IsSkinDir(const char* szPath)
+{
+	if((strlen(szPath)>=BMAX_PATH)||(strncmp(szPath,szSkinsPrefix,strlen(szSkinsPrefix))!=0))
+		return FALSE;
+	szPath+=strlen(szSkinsPrefix);
+	return IsPathPart(szPath,strlen(szPath));
+}
+
+//"Skins\folder\file", the only file another player may read or write.
+//Only types that skins use: the game makes this folder its working directory, a DLL there could be loaded
+static BOOL IsSkinFile(const char* szPath)
+{
+	const char* szFile=strrchr(szPath,'\\');
+	const char* szExt=strrchr(szPath,'.');
+	if((szFile==NULL)||(szExt==NULL)||(strlen(szPath)>=BMAX_PATH))
+		return FALSE;
+	if((_stricmp(szExt,".bmp")!=0)&&(_stricmp(szExt,".wav")!=0)&&(_stricmp(szExt,".txt")!=0))
+		return FALSE;
+
+	char szDir[BMAX_PATH];
+	strcpy(szDir,szPath);
+	szDir[szFile-szPath]='\0';
+	return IsSkinDir(szDir)&&IsPathPart(szFile+1,strlen(szFile+1));
+}
+
+//A cell of the map
+static BOOL IsCell(int x,int y)
+{
+	return (x>=0)&&(x<20)&&(y>=0)&&(y<15);
+}
+
+//FALSE when the message in Buffer is too short, or holds a number that the game cannot use.
+//Num: sender, negative when it is not a player. To: recipient
+static BOOL IsValidMsg(int Num,int To)
+{
+	const BYTE* b=(const BYTE*)Buffer;
+	const BOOL bPlayer=(Num>=0)&&(Num<NumPlayers);
+	const BOOL bToLocal=(To>=0)&&(To<NumPlayers)&&IsLocalPlayer(To);
+	const struct Bomb* lpBomb;
+	const struct BomberUpdate* lpBUpd;
+	int Sens;
+
+	switch(Buffer[0])
+	{
+	case MSG_RESETREADY:
+	case MSG_GETAK:
+	case MSG_CHAT:
+		return bPlayer;
+
+	case MSG_OTHERGROUP:
+	case MSG_PINGREPLY:
+		return bPlayer&&(BufLen>=5);
+
+	case MSG_MULTICASTID:
+	case MSG_PING:
+		return BufLen>=5;
+
+	case MSG_SNDFORME:
+		return bPlayer&&(BufLen>=5)&&(*(int*)&b[1]>=0);
+
+	case MSG_VOICE:
+		return bPlayer&&(BufLen>=5)&&(*(DWORD*)&b[1]<=BufLen-5);
+
+	case MSG_GAMEOPTIONS:
+		return BufLen>=1+sizeof(struct GameOptions);
+
+	case MSG_ALLBLOCS:
+		return BufLen>=1+20*15*sizeof(BlocUpdate);
+
+	case MSG_BLOC:
+		return (BufLen>=3+sizeof(BlocUpdate))&&IsCell(b[1],b[2]);
+
+	case MSG_ERASEBONUS:
+		return (BufLen>=3)&&IsCell(b[1],b[2]);
+
+	case MSG_STARTFILE:
+	case MSG_FILENAME:
+		return BufLen>=6;
+
+	case MSG_ENDFILE:
+		return BufLen>=13;
+
+	case MSG_GETFRAG:
+		return bPlayer&&(BufLen>=2)&&(b[1]<NumPlayers);
+
+	case MSG_EXPBOMB:
+		return (BufLen>=4)&&(b[1]<NumPlayers)&&IsCell(b[2],b[3]);
+
+	case MSG_BN_TELEPORT:
+		return bToLocal&&(BufLen>=3)&&IsCell(b[1],b[2]);
+
+	case MSG_BN_CRT:
+	case MSG_BN_LNG:
+	case MSG_BN_REVERSE:
+		return bToLocal&&(BufLen>=6);
+
+	case MSG_NEWBOMB:
+		lpBomb=(const struct Bomb*)&b[3];
+		return bPlayer&&(BufLen>=3+sizeof(struct Bomb))&&(b[1]<TOT_BOMB)
+			&&IsCell(lpBomb->X,lpBomb->Y)&&(lpBomb->TOut!=0);
+
+	case MSG_UPDATE:
+		lpBUpd=(const struct BomberUpdate*)&b[1];
+		Sens=lpBUpd->EtatSens&0xf;
+		return bPlayer&&(BufLen>=1+sizeof(struct BomberUpdate))
+			&&(lpBUpd->X<640)&&(lpBUpd->Y<480)&&((lpBUpd->EtatSens>>4)==B_PLAYING)
+			&&(Sens>=B_GAUCHE)&&(Sens<=B_MORT)&&((lpBUpd->Spritedxdy>>4)<=4);
+	}
+	return TRUE;
+}
+
+static BYTE ValidBonus(BYTE Bonus)
+{
+	return Bonus<=NUM_BONUS?Bonus:0;
+}
+
+BYTE ValidTeam(BYTE Team)
+{
+	return Team<=NUM_TEAMS?Team:VOID_TEAM;
+}
+
+const char szRcvTmp[]="Skins\\~recv.tmp"; //Compressed data of szRcvFile, until all of it has arrived
+BOOL bSkinReceived; //LoadSkin must read the files again
+const DWORD MAX_RCVFILE=16*1024*1024;
+
+static BOOL AppendRcvFile(const char* lpData,DWORD dwSize)
+{
+	FILE* F=fopen(szRcvTmp,"ab");
+	if(F==NULL)
+		return FALSE;
+	fseek(F,0,SEEK_END);
+	BOOL bOK=(ftell(F)+dwSize<=MAX_RCVFILE)&&(fwrite(lpData,1,dwSize,F)==dwSize);
+	return (fclose(F)==0)&&bOK;
+}
+
+//Replaces szRcvFile by the received file, only if it is complete
+static BOOL FinishRcvFile(DWORD dwPackedSize,DWORD dwSize)
+{
+	if((dwPackedSize>MAX_RCVFILE)||(dwSize>MAX_RCVFILE))
+		return FALSE;
+	FILE* F=fopen(szRcvTmp,"rb");
+	if(F==NULL)
+		return FALSE;
+
+	//One more byte, to see a file that is too long
+	BYTE* src=new BYTE[dwPackedSize+1];
+	BYTE* dst=new BYTE[dwSize];
+	mz_ulong dstsze=dwSize;
+	BOOL bOK=fread(src,1,dwPackedSize+1,F)==dwPackedSize;
+	fclose(F);
+	bOK=bOK&&(mz_uncompress(dst,&dstsze,src,dwPackedSize)==MZ_OK)&&(dstsze==dwSize);
+
+	if(bOK&&((F=fopen(szRcvTmp,"wb"))!=NULL))
+	{
+		bOK=fwrite(dst,1,dwSize,F)==dwSize;
+		bOK=(fclose(F)==0)&&bOK;
+		if(bOK)
+		{
+			remove(szRcvFile);
+			bOK=rename(szRcvTmp,szRcvFile)==0;
+		}
+	}
+	else
+		bOK=FALSE;
+	SAFE_DELETE_ARRAY(dst);
+	SAFE_DELETE_ARRAY(src);
+	return bOK;
+}
 
 int DPIDtoIDX(DPID dpId)
 {
@@ -134,9 +388,6 @@ void InitMulti(void)
 	if(!bConnected) return;
 
 	NbSends=Overruns=0;
-	for(int gidx=0;gidx<MAX_PLAYERS;gidx++)
-		MulticastGrp[gidx]=0;
-	OtherGrp=0;
 	nongar.dwSize=gar.dwSize=sizeof(DPCAPS);
 	lpDP->GetCaps(&nongar,0);
 	lpDP->GetCaps(&gar,DPGETCAPS_GUARANTEED);
@@ -168,6 +419,21 @@ void InitMulti(void)
 	dwTimeOut=nongar.dwTimeout;
 	return;
 }
+//A client does not know the name that the previous host gave to the session
+static void KeepSessionName(void)
+{
+	DWORD dwSize=0;
+	lpDP->GetSessionDesc(0,&dwSize);
+	DWORD* sDesc=new DWORD[dwSize/4+1];
+	const char* lpName=NULL;
+	if(lpDP->GetSessionDesc(sDesc,&dwSize)==DP_OK)
+		lpName=((DPSESSIONDESC2*)sDesc)->lpszSessionNameA;
+	if(lpName!=NULL)
+		FormatText(szSessionName,BMAX_NAME,"%s",lpName);
+	delete[] sDesc;
+	return;
+}
+
 void UpdateSessionDesc(void)
 {
 	if(lpDP==NULL)
@@ -204,7 +470,8 @@ void GereSysMsg()
 		if(allDPIDtoIDX(dpChat->idFromPlayer)==-1) break;
 		if(DPIDtoIDX(dpChat->idFromPlayer)==-1) break;
 		if(IsLocalPlayer(allDPIDtoIDX(dpChat->idFromPlayer))) break;
-		sprintf(tcb,"%s: %s",Bombers[DPIDtoIDX(dpChat->idFromPlayer)].Nom,dpChat->lpChat->lpszMessageA);
+		if((dpChat->lpChat==NULL)||(dpChat->lpChat->lpszMessageA==NULL)) break;
+		FormatText(tcb,BMAX_PATH,"%s: %s",Bombers[DPIDtoIDX(dpChat->idFromPlayer)].Nom,dpChat->lpChat->lpszMessageA);
 		AddMessage(tcb,2500,GetBomberColor(DPIDtoIDX(dpChat->idFromPlayer)));
 		break;
 
@@ -257,6 +524,7 @@ void GereSysMsg()
 		else
 		{
 			IsHost=TRUE;
+			KeepSessionName();
 			UpdateSessionDesc();
 			AddMessage(LSZ_DP_NEWHOST,2500,RGB(0,0,240));
 			OutFile(LSZ_DP_NEWHOST);
@@ -275,10 +543,11 @@ void GereSysMsg()
 		v=DPIDtoIDX(dpSetData->dpId);
 		if(v==-1) {OutFile(LSZ_DP_CANTFINDPL);break;}
 		if(IsLocalPlayer(v)) break;
+		if((dpSetData->lpData==NULL)||(dpSetData->dwDataSize<sizeof(struct RemotePlayerData))) break;
 		RD=(struct RemotePlayerData*)dpSetData->lpData;
 		Bombers[v].Frag=RD->Frag;
 		Bombers[v].AK=RD->AK;
-		Bombers[v].Team=RD->Team;
+		Bombers[v].Team=ValidTeam(RD->Team);
 		BCtrl[v].cl_id=RD->cl_id;
 		bScoreRedraw=TRUE;
 		break;
@@ -289,6 +558,13 @@ void GereSysMsg()
 
 		if(dpCreate->dwPlayerType!=DPPLAYERTYPE_PLAYER) break;
 		if((dpCreate->dwFlags&DPPLAYER_LOCAL)!=0) break;
+		if((dpCreate->dwFlags&DPPLAYER_SPECTATOR)==0)
+			if((NumPlayers>=MAX_PLAYERS)||(dpCreate->lpData==NULL)||(dpCreate->dwDataSize<sizeof(struct RemotePlayerData)))
+			{
+				if(IsHost)
+					lpDP->DestroyPlayer(dpCreate->dpId);
+				break;
+			}
 		Synchro.bActive=0;
 		Synchro.TckBias=0;
 		if(OtherGrp!=0)
@@ -318,13 +594,13 @@ void GereSysMsg()
 
 			Bombers[NumPlayers].Etat=B_PLAYING;
 			Bombers[NumPlayers].StartTime=TickCount();
-			Bombers[NumPlayers].Team=((struct RemotePlayerData*)(dpCreate->lpData))->Team;
+			Bombers[NumPlayers].Team=ValidTeam(((struct RemotePlayerData*)(dpCreate->lpData))->Team);
 			BCtrl[NumPlayers].cl_id=((struct RemotePlayerData*)(dpCreate->lpData))->cl_id;
 
 			if(Bombers[NumPlayers].Team!=VOID_TEAM)
 				Settings.GO.TEAMPLAY=TRUE;
 
-			strcpy(Bombers[NumPlayers].Nom,dpCreate->dpnName.lpszShortNameA);
+			SetBomberName(NumPlayers,dpCreate->dpnName.lpszShortNameA);
 			sprintf(tcb,LSZ_DP_NEWPLAYERd,NumPlayers);
 			OutFile(tcb);
 
@@ -892,16 +1168,13 @@ void FlushSysMessageQueue(void)
 	if((!bConnected)||(lpDP==NULL))
 		return;
 	int hr;
-	DPID idTo,idFrom;
-	DWORD sze;
+	DPID idTo=0,idFrom;
 	int To;
 	char M; //inutilisé
 	while(TRUE)
 	{
 		idFrom=DPID_SYSMSG;
-		sze=DP_BUFSIZE-128;
-		Buffer=DPBuffer+128;
-		hr=lpDP->Receive(&idFrom,&idTo,DPRECEIVE_FROMPLAYER,Buffer,&sze);
+		hr=ReceiveMsg(&idFrom,&idTo,DPRECEIVE_FROMPLAYER);
 		if(hr!=DP_OK)
 			return;
 		if(idFrom!=DPID_SYSMSG)
@@ -916,10 +1189,8 @@ void FlushSysMessageQueue(void)
 int	ReceiveGameMessage(int To,int From)
 {
 	DWORD CRCval,CRCsrcval;
-	mz_ulong srcsze;
-	mz_ulong dstsze;
-	BYTE* src;
-	BYTE* dst;
+	DWORD srcsze;
+	DWORD dstsze;
 
 	FILE*	F;
 	struct	BomberUpdate*	lpBUpd;
@@ -931,13 +1202,13 @@ int	ReceiveGameMessage(int To,int From)
 	DPID	idFrom,idTo;
 	int		Num;
 	struct	BlocUpdate*	lpBlUpd;
-	char	szDir[BMAX_PATH];
+	char	szDir[MAX_PATH];
 	DWORD	dwF;
 	int hr;
 
 	if(!bConnected) return -1;
 	if(lpDP==NULL) return -1;
-	_getcwd(szDir,BMAX_PATH);
+	_getcwd(szDir,MAX_PATH);
 
 	if(To!=-1)
 		idTo=BCtrl[To].dpid;
@@ -945,19 +1216,19 @@ int	ReceiveGameMessage(int To,int From)
 		idTo=0;
 	idFrom=0;
 
-	sze=DP_BUFSIZE-128;
-	Buffer=DPBuffer+128;
 	if(From==-1)
 	{
 		if(To!=-1)
 			dwF=DPRECEIVE_TOPLAYER;
 		else
 			dwF=DPRECEIVE_ALL;
-		if((hr=lpDP->Receive(&idFrom,&idTo,dwF,Buffer,&sze))!=DP_OK)
+		if((hr=ReceiveMsg(&idFrom,&idTo,dwF))!=DP_OK)
 			return -1;
 
 		if (idFrom==DPID_SYSMSG)
 		{
+			if(To==-1)
+				To=allDPIDtoIDX(idTo);
 			TRAITERCV(return -1;)
 			if((bDedicated&&(idTo!=SpectatorID))||((MulticastID!=0)&&IsHost&&(idTo!=MulticastID)))
 				return -1;
@@ -983,11 +1254,11 @@ int	ReceiveGameMessage(int To,int From)
 			dwF=DPRECEIVE_FROMPLAYER|DPRECEIVE_TOPLAYER;
 		else
 			dwF=DPRECEIVE_FROMPLAYER;
-		if((Bombers[From].Etat!=B_PLAYING)||(BCtrl[From].Control!=CTRL_NET))
+		if(!BCtrl[From].Connected||(BCtrl[From].Control!=CTRL_NET))
 			return -1;
 		idFrom=BCtrl[From].dpid;
 
-		if((hr=lpDP->Receive(&idFrom,&idTo,dwF,Buffer,&sze))!=DP_OK)
+		if((hr=ReceiveMsg(&idFrom,&idTo,dwF))!=DP_OK)
 			return -1;
 
 		if (idFrom==DPID_SYSMSG)
@@ -1016,7 +1287,9 @@ int	ReceiveGameMessage(int To,int From)
 	M=Buffer[0];
 	if(M==MSG_MULTICASTMSG)
 	{
-		TRAITERCV(return -1;)
+		//Otherwise any player could speak for another
+		if((BufLen<=1+sizeof(DPID))||(MulticastID==0)||(idFrom!=MulticastID))
+			return MSG_INVALID;
 		Num=allDPIDtoIDX(*(DPID*)&Buffer[1]);
 		if(IsLocalPlayer(Num))
 			return -1;
@@ -1025,29 +1298,48 @@ int	ReceiveGameMessage(int To,int From)
 		if(Num==-1)
 			OutFile("mc message no from");
 		Buffer+=1+sizeof(DPID);
+		BufLen-=1+sizeof(DPID);
 		M=Buffer[0];
 	}
 
+	if((M==MSG_DOMULTICAST)&&!IsRelayMsg())
+		return MSG_INVALID;
+
 	if(IsHost)
-		if((M==MSG_DOMULTICAST)&&(((*(DPID*)&Buffer[5])==DPID_ALLPLAYERS)||(*(DPID*)&Buffer[5]==MulticastID)))
+		if((M==MSG_DOMULTICAST)&&(((*(DPID*)&Buffer[5])==DPID_ALLPLAYERS)||(*(DPID*)&Buffer[5]==MulticastID)
+			||IsLocalPlayer(allDPIDtoIDX(*(DPID*)&Buffer[5]))))
 		{
 			DPID MidTo;
 			DWORD dwSze;
-			if(Buffer[5+sizeof(DPID)]==MSG_UPDATE)
-				bGarNeeded=FALSE;
-			if(Buffer[5+sizeof(DPID)]==MSG_VOICE)
-				bGarNeeded=FALSE;
+			bGarNeeded=NeedsGuarantee(Buffer[5+sizeof(DPID)]);
 			MidTo=*(DPID*)&Buffer[5];
 			if(MidTo==DPID_ALLPLAYERS)
-				if(MulticastGrp[Num]!=0)
+				if((Num>=0)&&(MulticastGrp[Num]!=0))
 					MidTo=MulticastGrp[Num];
-			*(DPID*)&Buffer[5]=idFrom;
-			dwSze=*(int*)&Buffer[1];
-			Buffer[4]=MSG_MULTICASTMSG;
-			SendID(MulticastID,MidTo,&Buffer[4],1+sizeof(DPID)+dwSze);
+
+			//A message for one of the players here is handled below
+			const int LocalTo=allDPIDtoIDX(MidTo);
+			if(IsLocalPlayer(LocalTo))
+				To=LocalTo;
+			else if(MidTo!=MulticastID)
+			{
+				*(DPID*)&Buffer[5]=idFrom;
+				dwSze=*(int*)&Buffer[1];
+				Buffer[4]=MSG_MULTICASTMSG;
+				SendID(MulticastID,MidTo,&Buffer[4],1+sizeof(DPID)+dwSze);
+			}
 			Buffer+=5+sizeof(DPID);
+			BufLen-=5+sizeof(DPID);
 			M=Buffer[0];
+			if(M==MSG_DOMULTICAST)
+				return MSG_INVALID;
 		}
+
+	if(!IsValidMsg(Num,To))
+	{
+		OutFileEx2("Message %ld invalide",M);
+		return MSG_INVALID;
+	}
 
 	switch(M)
 	{
@@ -1056,10 +1348,7 @@ int	ReceiveGameMessage(int To,int From)
 		{
 			DPID MidTo;
 			DWORD dwSze;
-			if(Buffer[5+sizeof(DPID)]==MSG_UPDATE)
-				bGarNeeded=FALSE;
-			if(Buffer[5+sizeof(DPID)]==MSG_VOICE)
-				bGarNeeded=FALSE;
+			bGarNeeded=NeedsGuarantee(Buffer[5+sizeof(DPID)]);
 			MidTo=*(DPID*)&Buffer[5];
 			*(DPID*)&Buffer[5]=idFrom;
 			dwSze=*(int*)&Buffer[1];
@@ -1082,6 +1371,7 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_MULTICASTID:
 		TRAITERCV(break;)
 		if(IsHost) break;
+		if(!IsRelayAllowed(*(DPID*)&Buffer[1])) break;
 		MulticastID=*(DPID*)&Buffer[1];
 		OutFile("MulticastID recv");
 		UpdateOtherGroup();
@@ -1122,6 +1412,7 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_GAMEOPTIONS:
 		TRAITERCV(break;)
 		Settings.GO=*((struct GameOptions*)&Buffer[1]);
+		LimitGameOptions(&Settings.GO);
 		/*
 		Bombers[0].Team=Settings.GO.TEAM1;
 		Bombers[1].Team=Settings.GO.TEAM2;
@@ -1137,9 +1428,15 @@ int	ReceiveGameMessage(int To,int From)
 		if(!Settings.TELCLNT)
 			break;
 		memcpy(&FILE_BLOCK_SIZE,&Buffer[1],4);
+		//An empty name makes the blocks that follow do nothing
+		if(!IsSkinFile(&Buffer[5]))
+		{
+			szRcvFile[0]='\0';
+			break;
+		}
 		strcpy(szRcvFile,&Buffer[5]);
 		_chdir(szWorkingDirectory);
-		remove(szRcvFile);
+		remove(szRcvTmp);
 		break;
 
 	case	MSG_FILEBLOCK:
@@ -1148,12 +1445,10 @@ int	ReceiveGameMessage(int To,int From)
 		if(!Settings.TELCLNT)
 			break;
 		_chdir(szWorkingDirectory);
-		F=fopen(szRcvFile,"a+b");
-		if(F!=0)
+		if((szRcvFile[0]!='\0')&&((FILE_BLOCK_SIZE>BufLen-1)||!AppendRcvFile(&Buffer[1],FILE_BLOCK_SIZE)))
 		{
-			if(FILE_BLOCK_SIZE!=0)
-				fwrite(&Buffer[1],FILE_BLOCK_SIZE,1,F);
-			fclose(F);
+			szRcvFile[0]='\0';
+			remove(szRcvTmp);
 		}
 		break;
 
@@ -1162,42 +1457,14 @@ int	ReceiveGameMessage(int To,int From)
 		OutFile("EndFile recv");
 		if(!Settings.TELCLNT)
 			break;
-		FILE_BLOCK_SIZE=0;
 		_chdir(szWorkingDirectory);
 		memcpy(&sze,&Buffer[1],4);
 		memcpy(&srcsze,&Buffer[5],4);
 		memcpy(&dstsze,&Buffer[9],4);
-
-		F=fopen(szRcvFile,"a+b");
-		if((F!=0)&&(sze!=0))
-		{
-			fwrite(&Buffer[13],sze,1,F);
-			fclose(F);
-		}
-		sze=dstsze;
-		src=new BYTE[srcsze];
-		dst=new BYTE[dstsze];
-		F=fopen(szRcvFile,"rb");
-		if(F!=0)
-		{
-			fread(src,srcsze,1,F);
-			fclose(F);
-		}
-
-		x=mz_uncompress(dst,&dstsze,src,srcsze);
-
-		if((dstsze==sze)&&(x==MZ_OK)&&(F!=0))
-		{
-			F=fopen(szRcvFile,"wb");
-			if(F!=0)
-			{
-				fwrite(dst,dstsze,1,F);
-				fclose(F);
-			}
-		}
-
-		SAFE_DELETE_ARRAY(dst);
-		SAFE_DELETE_ARRAY(src);
+		if((szRcvFile[0]!='\0')&&(sze<=BufLen-13)&&AppendRcvFile(&Buffer[13],sze))
+			if(FinishRcvFile(srcsze,dstsze))
+				bSkinReceived=TRUE;
+		remove(szRcvTmp);
 		memset(szRcvFile,0,BMAX_PATH);
 		OutFile("EndFile ok");
 		break;
@@ -1216,18 +1483,23 @@ int	ReceiveGameMessage(int To,int From)
 
 	case	MSG_CREATEDIR:
 		TRAITERCV(break;)
+		if(!Settings.TELCLNT||!IsSkinDir(&Buffer[1]))
+			break;
 		_chdir(szWorkingDirectory);
 		_mkdir(&Buffer[1]);
 		OutFile("CreateDir recv");
 		break;
 
 	case	MSG_FILENAME:
+		//The host waits for an answer, even when the file is refused
+		if(!IsSkinFile(&Buffer[5]))
+			Buffer[5]='\0';
 		TRAITERCV({char TB[BMAX_PATH]; \
 					strcpy(TB,&Buffer[5]); \
 					SendGameMessage(To,Num,MSG_FILEOK,(int)TB,0,0,0); \
 					break;})
 
-		if(!Settings.TELCLNT)
+		if(!Settings.TELCLNT||(Buffer[5]=='\0'))
 		{
 			char TB[BMAX_PATH];
 			strcpy(TB,&Buffer[5]);
@@ -1335,7 +1607,7 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_CHAT:
 		TRAITERCV(break;)
 		char TB[BMAX_PATH];
-		sprintf(TB,"%s: %s",Bombers[Num].Nom,&Buffer[1]);
+		FormatText(TB,BMAX_PATH,"%s: %s",Bombers[Num].Nom,&Buffer[1]);
 		AddMessage(TB,2500,GetBomberColor(Num));
 		OutFile("ChatMessage recv");
 		break;
@@ -1373,7 +1645,6 @@ int	ReceiveGameMessage(int To,int From)
 		break;
 
 	case	MSG_BN_TELEPORT:
-		TRAITERCV(break;)
 		o1=Buffer[1];
 		o2=Buffer[2];
 		Bombers[To].X=float(o1*32+16);
@@ -1409,7 +1680,7 @@ int	ReceiveGameMessage(int To,int From)
 	if(Synchro.bActive&&o1)
 		Bombers[To].TpsGTC=Int+Synchro.TckBias;
 	else
-		Bombers[To].TpsGTC=TickCount()-dwLatency[Num];
+		Bombers[To].TpsGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
 		OutFile("BN_CRT recv");
 		break;
 
@@ -1420,7 +1691,7 @@ int	ReceiveGameMessage(int To,int From)
 	if(Synchro.bActive&&o1)
 		Bombers[To].TpsGTC=Int+Synchro.TckBias;
 	else
-		Bombers[To].TpsGTC=TickCount()-dwLatency[Num];
+		Bombers[To].TpsGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
 		OutFile("BN_LNG recv");
 		break;
 
@@ -1431,7 +1702,9 @@ int	ReceiveGameMessage(int To,int From)
 	if(Synchro.bActive&&o1)
 		Bombers[To].RevGTC=Int+Synchro.TckBias;
 	else
-		Bombers[To].RevGTC=TickCount()-dwLatency[Num];
+		Bombers[To].RevGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
+		if(Bombers[To].CmdCtrl>=4) //Shorter for a bot, as in DeplaceBomber
+			Bombers[To].RevGTC=BOT_REVTIME+TickCount()-Settings.GO.REV_TOUT;
 		OutFile("BN_REV recv");
 		break;
 
@@ -1444,28 +1717,7 @@ int	ReceiveGameMessage(int To,int From)
 
 	case	MSG_BN_NUCL:
 		TRAITERCV(break;)
-		for(x=0;x<20;x++)
-			for(y=0;y<15;y++)
-			{
-				if(Blocs[x][y].Type==CAISSE) {
-					Blocs[x][y].Type=SOL;
-					Blocs[x][y].TypeBonus=0;
-				}
-			}
-		rct.top=0;
-		rct.left=0;
-		rct.right=20;
-		rct.bottom=15;
-		UpdateBuffer(rct);
-		bUpdateAllScreen=GetUpdateCount();
-
-		for(x=0;x<NumPlayers;x++)
-		{
-			Bombers[x].NbBomb+=10-Bombers[x].SimulBomb;
-			Bombers[x].SimulBomb=10;
-			Bombers[x].Blast=20;
-			Bombers[x].RetOpt=0;
-		}
+		NuclearEffect();
 		OutFile("Nucl recv");
 		break;
 /*
@@ -1508,10 +1760,13 @@ int	ReceiveGameMessage(int To,int From)
 		if(Bombs[Num][o1].Etat==B_PLAYING)
 		{
 			o1=0;
-			While((Bombs[Num][o1].Etat==B_PLAYING)&&(o1<TOT_BOMB))
+			while((o1<TOT_BOMB)&&(Bombs[Num][o1].Etat==B_PLAYING))
 				o1++;
+			if(o1==TOT_BOMB)
+				break;
 		}
 		memcpy(&Bombs[Num][o1],&Buffer[3],sizeof(Bomb));
+		Bombs[Num][o1].Etat=B_PLAYING;
 		Blocs[Bombs[Num][o1].X][Bombs[Num][o1].Y].Bloque=1;
 		if(Synchro.bActive&&o2)
 			Bombs[Num][o1].LastGTC+=Synchro.TckBias;
@@ -1578,7 +1833,7 @@ int	ReceiveGameMessage(int To,int From)
 			for(t2=0;t2<15;t2++)
 			{
 				Blocs[t1][t2].Type=lpBlUpd->TypeBType&3;
-				Blocs[t1][t2].TypeBonus=lpBlUpd->TypeBType>>2;
+				Blocs[t1][t2].TypeBonus=ValidBonus(lpBlUpd->TypeBType>>2);
 				Blocs[t1][t2].Bloque=0;
 				Blocs[t1][t2].ExplLevel=0;
 				Blocs[t1][t2].TypeSol=GetTypeSol(t1,t2);
@@ -1601,7 +1856,7 @@ int	ReceiveGameMessage(int To,int From)
 		o2=Buffer[2];
 		lpBlUpd=(struct BlocUpdate*)&Buffer[3];
 		Blocs[o1][o2].Type=lpBlUpd->TypeBType&3;
-		Blocs[o1][o2].TypeBonus=lpBlUpd->TypeBType>>2;
+		Blocs[o1][o2].TypeBonus=ValidBonus(lpBlUpd->TypeBType>>2);
 		Blocs[o1][o2].Bloque=0;
 		Blocs[o1][o2].ExplLevel=0;
 		Blocs[o1][o2].TypeSol=GetTypeSol(o1,o2);
@@ -1825,10 +2080,10 @@ void Send(int SendNum,int Num,LPVOID lpData,DWORD dwSize)
 	if(Num==-1) 
 		idTo=DPID_ALLPLAYERS;
 	else
-		idTo=BCtrl[Num].dpid;
-
 	if(Num==NUM_MULTICAST)
 		idTo=MulticastID;
+	else
+		idTo=BCtrl[Num].dpid;
 
 	if(bDedicated)
 	{
@@ -1957,12 +2212,12 @@ void ChatMessage(int From,int To,char* text,BOOL bEcho)
 		char mess[BMAX_PATH];
 		if(From>=0)
 		{
-			sprintf(mess,"%s: %s",Bombers[From].Nom,text);
+			FormatText(mess,BMAX_PATH,"%s: %s",Bombers[From].Nom,text);
 			AddMessage(mess,2500,GetBomberColor(From));
 		}
 		else
 		{
-			sprintf(mess,"Chat: %s",text);
+			FormatText(mess,BMAX_PATH,"Chat: %s",text);
 			AddMessage(mess,2500,0);
 		}
 	}

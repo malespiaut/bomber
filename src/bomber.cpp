@@ -74,7 +74,7 @@ const char szAppName[]="Bomber";
 const char szTitle[]="Bomber";
 char szSessionName[BMAX_NAME]="Session";
 
-char szWorkingDirectory[BMAX_PATH];
+char szWorkingDirectory[MAX_PATH];
 struct SETTINGS Settings;
 struct GameOptions	TmpGO,TmpGO1;
 struct TextMessages	TmpTM,TmpTM1;
@@ -89,9 +89,7 @@ DWORD LastGereStats;
 class WSDPlay* wsDP;
 
 int	Depth[MAX_VIDMODES],NumModes;
-HDC hDCLogo;
 HBITMAP hBmpLogo;
-HBITMAP hBmpOldLogo;
 
 /*
 const int	NumSysColors=9;
@@ -148,7 +146,7 @@ BOOL		bExit;
 
 DWORD		F1GTC[4],F3GTC[4];
 
-int		LastXDir[MAX_PLAYERS],LastYDir[MAX_PLAYERS];
+int		LastXDir[2*MAX_PLAYERS],LastYDir[2*MAX_PLAYERS]; //For each set of keys. Bots come after
 
 int		MaxNameLength;
 int		XperScore,YperScore;
@@ -173,6 +171,7 @@ struct	BomberScore		Score[MAX_SCORES];
 struct	RemotePlayerData	RemoteData[MAX_PLAYERS];
 struct	DPlayPlayer		DPlayer[MAX_PLAYERS];
 DPID	SpectatorID,MulticastID;
+extern DPID MulticastGrp[MAX_PLAYERS],OtherGrp;
 int NumPlayers;
 
 RECT	Window;
@@ -251,20 +250,21 @@ BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
 DWORD	PerfFreq;
 int		VORM,VORM1;
+extern BOOL bSkinReceived;
 BOOL	bReset,bMustReset,bReseted;
 BOOL	bResetReady[MAX_PLAYERS];
-char	szCmdLine[BMAX_PATH];
+char	szCmdLine[1024];
 
 char	SkinDir[MAX_SKINS][BMAX_PATH];
 int		NbSkins;
-char	szSkinsDir[BMAX_PATH];
+char	szSkinsDir[MAX_PATH];
 
 char	MapDir[MAX_MAPS][BMAX_PATH];
 int		NbMaps;
-char	szMapsDir[BMAX_PATH];
+char	szMapsDir[MAX_PATH];
 
 char	ConfigName[MAX_CONFIGS][BMAX_PATH];
-char	szConfigDir[BMAX_PATH];
+char	szConfigDir[MAX_PATH];
 int		NbConfigs;
 char	szCurConfig[BMAX_PATH];
 
@@ -778,7 +778,8 @@ void GereSuddenDeath(void)
 				else
 					sprintf(Buff,LSZ_ldSEC,delta);
 				HDC hdc;
-				if(DD_OK==lpDDSBack->GetDC(&hdc))
+				//A dedicated server draws nothing
+				if((lpDDSBack!=NULL)&&(DD_OK==lpDDSBack->GetDC(&hdc)))
 				{
 					ShowText(hdc,Buff,320,240,DEFAULT_FONT,RGB(240,0,0));
 					lpDDSBack->ReleaseDC(hdc);
@@ -797,17 +798,21 @@ void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
 	{
 		if((Bombers[pl].Etat!=B_PLAYING)||(Bombers[pl].Sens==B_MORT))
 			continue;
+		//Every computer runs this. Only the player's own one tells the others
+		if(!IsLocalPlayer(pl))
+			continue;
 		if((xSudden==(DWORD)lrintf(Bombers[pl].X)/32)&&(ySudden==(DWORD)lrintf(Bombers[pl].Y)/32))
 		{
 			Bombers[pl].AK++;
-			SendGameMessage(pl,-1,MSG_GETAK,0,0,0,0);
 			sprintf(Buff,LSZ_sSUICIDE,Bombers[pl].Nom);
 			AddMessage(Buff,2500,GetBomberColor(pl));
-			if(IsLocalPlayer(pl))
-				UpdateRemoteData(pl);
+			SendGameMessage(pl,-1,MSG_GETAK,0,0,0,0);
+			if(snd)
+				SendGameMessage(pl,-1,MSG_SNDFORME,Bombers[pl].SndAK,0,0,0);
+			UpdateRemoteData(pl);
 			Bombers[pl].Sens=B_MORT;
 			if(snd)
-				PLAYSON(pl,(Bombers[pl].X-320)/320.0,Bombers[pl].SndAK,0)
+				PlaySon((Bombers[pl].X-320)/320.0,Bombers[pl].SndAK,0);
 			bScoreRedraw=TRUE;
 		}
 	}
@@ -1019,7 +1024,7 @@ void GereDT(BOOL bJustCalc)
 	LastGTC=fTickCount();
 	
 	if(!bJustCalc)
-		if((dt<1.0/RefreshRate)&&Settings.VSYNC)
+		if(!bDedicated&&(dt<1.0/RefreshRate)&&Settings.VSYNC)
 //		{
 //			BOOL status;
 			//while((lpDD->GetVerticalBlankStatus(&status)==DD_OK)&&!status);
@@ -1038,9 +1043,9 @@ void GereDT(BOOL bJustCalc)
 
 void InitVersionInfo(void)
 {
-	char nf[BMAX_PATH];
+	char nf[MAX_PATH];
 	DWORD h,s;
-	GetModuleFileName(GetModuleHandle(0),nf,BMAX_PATH);
+	GetModuleFileName(GetModuleHandle(0),nf,MAX_PATH);
 	s=GetFileVersionInfoSize(nf,&h);
 	if(s!=0)
 	{
@@ -1063,6 +1068,65 @@ void InitVersionInfo(void)
 	else
 		ErrorMsg(LSZ_EXECORRUPTED,LSZ_FATALERR);
 
+	return;
+}
+
+//-CFG"name" gives the name of the settings file. Empty if there is none
+void GetCmdLineConfig(char* szCfg)
+{
+	szCfg[0]='\0';
+	const char* szName=strstr(szCmdLine,"-CFG\"");
+	if(szName==NULL)
+		return;
+	szName+=strlen("-CFG\"");
+	const char* szEnd=strchr(szName,'"');
+	if((szEnd==NULL)||(szEnd-szName>=BMAX_PATH))
+		return;
+	memcpy(szCfg,szName,szEnd-szName);
+	szCfg[szEnd-szName]='\0';
+
+	char* szExt=strrchr(szCfg,'.');
+	if((szExt!=NULL)&&(_stricmp(szExt,".cfg")==0))
+		*szExt='\0';
+	return;
+}
+
+//The file named szCurConfig, else the last settings, else the default ones
+void LoadStartConfig(void)
+{
+	if(LoadConfigFile(szCurConfig,&Settings))
+		return;
+	szCurConfig[0]='\0';
+	if(LoadConfigFile("",&Settings))
+		return;
+	SetDefaultOptions(&Settings);
+	SaveConfigFile("",&Settings);
+	return;
+}
+
+//-S5 waits 5 ms between frames, -SNAME"name" gives the name of the session
+void ReadSessionOptions(void)
+{
+	SleepTime=FRAME_SLEEP_TIME;
+	for(const char* ptr=strstr(szCmdLine,"-S");ptr!=NULL;ptr=strstr(ptr+2,"-S"))
+		if(isdigit((BYTE)ptr[2]))
+		{
+			SleepTime=atoi(ptr+2);
+			break;
+		}
+
+	bLockedSessionName=FALSE;
+	const char* szName=strstr(szCmdLine,"-SNAME\"");
+	if(szName==NULL)
+		return;
+	szName+=strlen("-SNAME\"");
+	const char* szEnd=strchr(szName,'"');
+	if(szEnd==NULL)
+		return;
+	const int Length=min(int(szEnd-szName),BMAX_NAME-1);
+	memcpy(szSessionName,szName,Length);
+	szSessionName[Length]='\0';
+	bLockedSessionName=TRUE;
 	return;
 }
 
@@ -1096,9 +1160,9 @@ BOOL InitStartup(const char* lpCmdLine)
 	InitVersionInfo();
 	Temporize();
 #ifdef _DEBUG
-	_getcwd(szWorkingDirectory,BMAX_PATH);
+	_getcwd(szWorkingDirectory,MAX_PATH);
 #else
-	GetModuleFileName(GetModuleHandle(0),szWorkingDirectory,BMAX_PATH);
+	GetModuleFileName(GetModuleHandle(0),szWorkingDirectory,MAX_PATH);
 	for(i=strlen(szWorkingDirectory)-1;i>=0;i--)
 		if(szWorkingDirectory[i]=='\\')
 			{szWorkingDirectory[i+1]=0;break;}
@@ -1120,7 +1184,7 @@ BOOL InitStartup(const char* lpCmdLine)
 		GetKeyNameText(i<<16,tszName[i],BMAX_PATH);
 
 	sprintf(Buff,"Bomber v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
-	strcpy(szCmdLine,lpCmdLine);
+	FormatText(szCmdLine,sizeof(szCmdLine),"%s",lpCmdLine);
 	strtoupper(szCmdLine);
 
 	LARGE_INTEGER lgi;
@@ -1154,31 +1218,9 @@ BOOL InitStartup(const char* lpCmdLine)
 
 	Temporize();
 	ClearOutFile();
-	{
-		i=j=-1;
-		char *ptr=0,*ptr1=0;
-		ptr=strstr(szCmdLine,"-CFG\"");
-		if(ptr!=0)
-			i=int(ptr-szCmdLine);
-		if(i>=0)
-			ptr1=strstr(&szCmdLine[i+5],"\"");
-		if(ptr1!=0)
-			j=int(ptr1-ptr);
-	}
-
-	if(j>0)
-	{
-		BOOL bS;
-		memset(szCurConfig,0,BMAX_PATH);
-		memcpy(szCurConfig,&szCmdLine[i+5],j-5);
-		bS=LoadConfigFile(szCurConfig,&Settings);
-		if(!bS)
-		{
-			memset(szCurConfig,0,BMAX_PATH);
-			SetDefaultOptions(&Settings);
-			SaveConfigFile("\0",&Settings);
-		}
-	}
+	GetCmdLineConfig(szCurConfig);
+	if(szCurConfig[0]!='\0')
+		LoadStartConfig();
 	else
 		if(!bWin_NT)
 		{
@@ -1189,7 +1231,8 @@ BOOL InitStartup(const char* lpCmdLine)
 			{
 				char szCfgc[BMAX_PATH];
 				memset(szCfgc,0,BMAX_PATH);
-				fscanf(F,"%s",szCfgc);
+				fgets(szCfgc,BMAX_PATH,F);
+				szCfgc[strcspn(szCfgc,"\r\n")]='\0';
 				strcpy(szCurConfig,szCfgc);
 				bS=LoadConfigFile(szCfgc,&Settings);
 				fclose(F);
@@ -1224,23 +1267,7 @@ BOOL InitStartup(const char* lpCmdLine)
 			}
 		}
 
-	SleepTime=FRAME_SLEEP_TIME;
-	if(i=(int)strstr(szCmdLine,"-S"))
-		if(isdigit(*(2+(char*)i)))
-			SleepTime=atoi(2+(char*)i);
-
-
-	bLockedSessionName=FALSE;
-	if(i=(int)strstr(szCmdLine,"-SNAME\""))
-	{
-		j=(int)strstr(7+(char*)i,"\"");
-		if(j!=0)
-		{
-			memcpy(szSessionName,7+(char*)i,j-(i+7));
-			szSessionName[1+j-(i+7)]='\0';
-			bLockedSessionName=TRUE;
-		}
-	}
+	ReadSessionOptions();
 
 	if(strstr(szCmdLine,"-DEBUG"))
 		Settings.DEBUG=TRUE;
@@ -1328,14 +1355,97 @@ void InitFileSystem()
 	}
 	else
 	{
-		char szD[BMAX_PATH];
-		strcpy(szD,szWorkingDirectory);
-		strcat(szD,"Skins\\");
-		strcat(szD,Settings.szSelSkin);
+		char szD[MAX_PATH];
+		FormatText(szD,MAX_PATH,"%sSkins\\%s",szWorkingDirectory,Settings.szSelSkin);
 		InitFileLoader(szWorkingDirectory,szD);
 	}
 
 return;
+}
+
+//What a host replaces when this computer joins its game
+static struct
+{
+	BOOL bSaved;
+	struct GameOptions GO;
+	char szSelSkin[BMAX_PATH];
+} OwnSettings;
+
+void SaveOwnSettings(void)
+{
+	OwnSettings.GO=Settings.GO;
+	strcpy(OwnSettings.szSelSkin,Settings.szSelSkin);
+	OwnSettings.bSaved=TRUE;
+	return;
+}
+
+void RestoreOwnSettings(void)
+{
+	if(!OwnSettings.bSaved)
+		return;
+	Settings.GO=OwnSettings.GO;
+	strcpy(Settings.szSelSkin,OwnSettings.szSelSkin);
+	OwnSettings.bSaved=FALSE;
+	return;
+}
+
+//The session name is not kept
+HRESULT ReadSessionDesc(DPSESSIONDESC2* pDesc)
+{
+	DWORD dwSize=0;
+	lpDP->GetSessionDesc(0,&dwSize);
+	DWORD* sDesc=new DWORD[dwSize/4+1];
+	HRESULT hr=lpDP->GetSessionDesc(sDesc,&dwSize);
+	if(hr==DP_OK)
+	{
+		*pDesc=*(DPSESSIONDESC2*)sDesc;
+		pDesc->lpszSessionNameA=NULL;
+	}
+	SAFE_DELETE_ARRAY(sDesc);
+	return hr;
+}
+
+//dwPlayers comes from the network: adding to it could overflow
+BOOL HasRoom(DWORD dwPlayers,int NbNewPlayers)
+{
+	return dwPlayers<=(DWORD)(MAX_PLAYERS-NbNewPlayers);
+}
+
+//Fills the slots of the players already in the session. Returns the text of the error, NULL if none
+const char* LoadRemotePlayers(const DPSESSIONDESC2* pDesc)
+{
+	int r=0;
+	if(lpDP->EnumPlayers(0,EnumPlayersCallback,&r,DPENUMPLAYERS_REMOTE)!=DP_OK) 
+		return LSZ_DP_CANTENUMPLAYERS;
+	if((DWORD)r!=pDesc->dwUser4) 
+		return LSZ_DP_BADPLNB;
+
+	char tcb[BMAX_PATH];
+	sprintf(tcb,LSZ_DP_ldPLAYERldSPECT,pDesc->dwCurrentPlayers,pDesc->dwCurrentPlayers-pDesc->dwUser4);
+	OutFile(tcb);
+	for(int s=0;s<r;s++)
+	{
+		DWORD T=sizeof(struct RemotePlayerData);
+		if(lpDP->GetPlayerData(DPlayer[s].dpid,&RemoteData[s],&T,0)!=DP_OK) 
+			return LSZ_DP_CANTRETPLINFO;
+		//Higher numbers belong to this computer's own players
+		if((T!=sizeof(struct RemotePlayerData))||(RemoteData[s].Me<0)||(RemoteData[s].Me>=r))
+			return LSZ_DP_BADPLNB;
+		DPlayer[s].Num=RemoteData[s].Me;
+		BCtrl[DPlayer[s].Num].Connected=B_PLAYING;
+		BCtrl[DPlayer[s].Num].Control=CTRL_NET;
+		Bombers[DPlayer[s].Num].Etat=B_PLAYING;
+		Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
+		Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
+		Bombers[DPlayer[s].Num].Team=ValidTeam(RemoteData[s].Team);
+		if(Bombers[DPlayer[s].Num].Team!=VOID_TEAM)
+			Settings.GO.TEAMPLAY=TRUE;
+		BCtrl[DPlayer[s].Num].dpid=DPlayer[s].dpid;
+		BCtrl[DPlayer[s].Num].cl_id=RemoteData[s].cl_id;
+		SetBomberName(DPlayer[s].Num,DPlayer[s].dpName.lpszShortNameA);
+		SAFE_DELETE_ARRAY(DPlayer[s].dpName.lpszShortNameA);
+	}
+	return NULL;
 }
 
 int InitClientSession()
@@ -1343,7 +1453,7 @@ int InitClientSession()
 	DPSESSIONDESC2 sessionDesc;
 	DPNAME dpName;
 	int hr;
-	int r,s;
+	int r;
 	int NumLocalPlayers;
 	int Me;
 
@@ -1365,6 +1475,7 @@ int InitClientSession()
 			return 0;
 		SaveConfigFile(szCurConfig,&Settings);
 	}
+	SaveOwnSettings();
 	
 	hr=lpDP->GetSessionDesc(0,&sessionDesc.dwSize); 
 	DWORD* sDesc=new DWORD[sessionDesc.dwSize];
@@ -1387,7 +1498,7 @@ int InitClientSession()
 
 	if(!bSpectator)
 	{
-		if(sessionDesc.dwUser4+NumLocalPlayers>MAX_PLAYERS)
+		if(!HasRoom(sessionDesc.dwUser4,NumLocalPlayers))
 		{
 			WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
 			return 0;
@@ -1405,12 +1516,7 @@ int InitClientSession()
 		}
 	}
 
-	hr=lpDP->GetSessionDesc(0,&sessionDesc.dwSize); 
-	sDesc=new DWORD[sessionDesc.dwSize];
-	sDesc[0]=sessionDesc.dwSize;
-	hr=lpDP->GetSessionDesc(sDesc,&sessionDesc.dwSize);
-	sessionDesc=*(DPSESSIONDESC2*)sDesc;
-	SAFE_DELETE_ARRAY(sDesc);
+	hr=ReadSessionDesc(&sessionDesc);
 
 	if((sessionDesc.dwUser3&BS_PLAYING)==0)
 	{
@@ -1420,6 +1526,19 @@ int InitClientSession()
 			WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
 			return 0;
 		}
+	}
+
+	//Others may have joined during the waits
+	hr=ReadSessionDesc(&sessionDesc);
+	if(hr!=DP_OK)
+	{
+		WarningMsg(LSZ_DP_CANTRETINFO,LSZ_DP_INIT);
+		return 0;
+	}
+	if(!HasRoom(sessionDesc.dwUser4,bSpectator?0:NumLocalPlayers))
+	{
+		WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
+		return 0;
 	}
 
 	if(!bSpectator)
@@ -1439,7 +1558,7 @@ int InitClientSession()
 			if(Settings.IsIA[r-Me])
 			{
 				Bombers[r].CmdCtrl+=4;
-				strcat(Bombers[r].Nom,LSZ_DP_IA);
+				strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 			}
 		}
 
@@ -1476,45 +1595,11 @@ int InitClientSession()
 		}
 	}
 
-	r=0;
-	if(lpDP->EnumPlayers(0,EnumPlayersCallback,&r,DPENUMPLAYERS_REMOTE)!=DP_OK) 
+	const char* szError=LoadRemotePlayers(&sessionDesc);
+	if(szError!=NULL)
 	{
-		WarningMsg(LSZ_DP_CANTENUMPLAYERS,LSZ_DP_INIT);
+		WarningMsg(szError,LSZ_DP_INIT);
 		return 0;
-	}
-	if((DWORD)r!=sessionDesc.dwUser4) 
-	{
-		WarningMsg(LSZ_DP_BADPLNB,LSZ_DP_INIT);
-		return 0;
-	}
-
-	char tcb[BMAX_PATH];
-	sprintf(tcb,LSZ_DP_ldPLAYERldSPECT,sessionDesc.dwCurrentPlayers,sessionDesc.dwCurrentPlayers-sessionDesc.dwUser4);
-	OutFile(tcb);
-	for(s=0;s<r;s++)
-	{
-		DWORD T=sizeof(struct RemotePlayerData);
-		if(lpDP->GetPlayerData(DPlayer[s].dpid,&RemoteData[s],&T,0)!=DP_OK) 
-		{
-			WarningMsg(LSZ_DP_CANTRETPLINFO,LSZ_DP_INIT);
-			return 0;
-		}
-		DPlayer[s].Num=RemoteData[s].Me;
-		BCtrl[DPlayer[s].Num].Connected=B_PLAYING;
-		BCtrl[DPlayer[s].Num].Control=CTRL_NET;
-		Bombers[DPlayer[s].Num].Etat=B_PLAYING;
-		Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
-		Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
-		Bombers[DPlayer[s].Num].Team=RemoteData[s].Team;
-		if(Bombers[DPlayer[s].Num].Team!=VOID_TEAM)
-			Settings.GO.TEAMPLAY=TRUE;
-		BCtrl[DPlayer[s].Num].dpid=DPlayer[s].dpid;
-		BCtrl[DPlayer[s].Num].cl_id=RemoteData[s].cl_id;
-		if(DPlayer[s].dpName.lpszShortNameA)
-		{
-			strcpy(Bombers[DPlayer[s].Num].Nom,DPlayer[s].dpName.lpszShortNameA);
-			SAFE_DELETE_ARRAY(DPlayer[s].dpName.lpszShortNameA);
-		}
 	}
 	UpdateOtherGroup();
 
@@ -1570,7 +1655,7 @@ int InitHostSession()
 		if(Settings.IsIA[r])
 		{
 			Bombers[r].CmdCtrl+=4;
-			strcat(Bombers[r].Nom,LSZ_DP_IA);
+			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 		}
 
 		memset(&dpName,0,sizeof(DPNAME));
@@ -1639,7 +1724,7 @@ int InitMulticastSession(void)
 		if(Settings.IsIA[r])
 		{
 			Bombers[r].CmdCtrl+=4;
-			strcat(Bombers[r].Nom,LSZ_DP_IA);
+			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 		}
 
 		memset(&dpName,0,sizeof(DPNAME));
@@ -1719,7 +1804,7 @@ int InitLocalSession()
 		if(Settings.IsIA[r])
 		{
 			Bombers[r].CmdCtrl+=4;
-			strcat(Bombers[r].Nom,LSZ_DP_IA);
+			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
 		}
 	}
 return 1;
@@ -1740,7 +1825,6 @@ int InitDemoSession()
 	strcpy(Bombers[1].Nom,LSZ_DP_IANAME2);
 	strcpy(Bombers[2].Nom,LSZ_DP_IANAME3);
 	strcpy(Bombers[3].Nom,LSZ_DP_IANAME4);
-	Settings.SAVESCORES=FALSE;
 	switchDemo=bDemoMode=TRUE;
 	LastDemo=TickCount();
 return 1;
@@ -1749,7 +1833,7 @@ return 1;
 #ifndef DX3
 int InitLobbySession(DPLCONNECTION* conn)
 {
-	int hr,r,s,Me;
+	int hr,r,Me;
 	int NumLocalPlayers;
 	DPSESSIONDESC2 sessionDesc;
 
@@ -1784,6 +1868,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 		return 0;
 	}
 */
+	InitMulti();
 	if(IsHost)
 	{
 		if(bDedicated)
@@ -1811,7 +1896,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 				BCtrl[r].cl_id=cl_id;
 				Bombers[r].Etat=B_PLAYING;
 
-				strcpy(Bombers[r].Nom,conn->lpPlayerName->lpszShortNameA);
+				SetBomberName(r,conn->lpPlayerName?conn->lpPlayerName->lpszShortNameA:NULL);
 				RemoteData[r].Me=r;
 				RemoteData[r].Frag=0;
 				RemoteData[r].AK=0;
@@ -1827,6 +1912,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 	}
 	else
 	{
+		SaveOwnSettings();
 		NumLocalPlayers=1;
 
 		hr=lpDP->GetSessionDesc(0,&sessionDesc.dwSize); 
@@ -1850,7 +1936,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 
 		if(!bSpectator)
 		{
-			if(sessionDesc.dwUser4+NumLocalPlayers>MAX_PLAYERS)
+			if(!HasRoom(sessionDesc.dwUser4,NumLocalPlayers))
 			{
 				WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
 				return 0;
@@ -1868,12 +1954,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 			}
 		}
 
-		hr=lpDP->GetSessionDesc(0,&sessionDesc.dwSize); 
-		sDesc=new DWORD[sessionDesc.dwSize];
-		sDesc[0]=sessionDesc.dwSize;
-		hr=lpDP->GetSessionDesc(sDesc,&sessionDesc.dwSize);
-		sessionDesc=*(DPSESSIONDESC2*)sDesc;
-		SAFE_DELETE_ARRAY(sDesc);
+		hr=ReadSessionDesc(&sessionDesc);
 
 		if((sessionDesc.dwUser3&BS_PLAYING)==0)
 		{
@@ -1883,6 +1964,19 @@ int InitLobbySession(DPLCONNECTION* conn)
 				WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
 				return 0;
 			}
+		}
+
+		//Others may have joined during the waits
+		hr=ReadSessionDesc(&sessionDesc);
+		if(hr!=DP_OK)
+		{
+			WarningMsg(LSZ_DP_CANTRETINFO,LSZ_DP_INIT);
+			return 0;
+		}
+		if(!HasRoom(sessionDesc.dwUser4,bSpectator?0:NumLocalPlayers))
+		{
+			WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
+			return 0;
 		}
 
 		if(!bSpectator)
@@ -1898,7 +1992,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 				Bombers[r].Color=r;
 				Bombers[r].Team=VOID_TEAM;
 
-				strcpy(Bombers[r].Nom,conn->lpPlayerName->lpszShortNameA);
+				SetBomberName(r,conn->lpPlayerName?conn->lpPlayerName->lpszShortNameA:NULL);
 			}
 
 			for(r=Me;r<Me+NumLocalPlayers;r++)
@@ -1930,45 +2024,11 @@ int InitLobbySession(DPLCONNECTION* conn)
 			}
 		}
 
-		r=0;
-		if(lpDP->EnumPlayers(0,EnumPlayersCallback,&r,DPENUMPLAYERS_REMOTE)!=DP_OK) 
+		const char* szError=LoadRemotePlayers(&sessionDesc);
+		if(szError!=NULL)
 		{
-			WarningMsg(LSZ_DP_CANTENUMPLAYERS,LSZ_DP_INIT);
+			WarningMsg(szError,LSZ_DP_INIT);
 			return 0;
-		}
-		if((DWORD)r!=sessionDesc.dwUser4) 
-		{
-			WarningMsg(LSZ_DP_BADPLNB,LSZ_DP_INIT);
-			return 0;
-		}
-
-		char tcb[BMAX_PATH];
-		sprintf(tcb,LSZ_DP_ldPLAYERldSPECT,sessionDesc.dwCurrentPlayers,sessionDesc.dwCurrentPlayers-sessionDesc.dwUser4);
-		OutFile(tcb);
-		for(s=0;s<r;s++)
-		{
-			DWORD T=sizeof(struct RemotePlayerData);
-			if(lpDP->GetPlayerData(DPlayer[s].dpid,&RemoteData[s],&T,0)!=DP_OK) 
-			{
-				WarningMsg(LSZ_DP_CANTRETPLINFO,LSZ_DP_INIT);
-				return 0;
-			}
-			DPlayer[s].Num=RemoteData[s].Me;
-			BCtrl[DPlayer[s].Num].Connected=B_PLAYING;
-			BCtrl[DPlayer[s].Num].Control=CTRL_NET;
-			Bombers[DPlayer[s].Num].Etat=B_PLAYING;
-			Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
-			Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
-			Bombers[DPlayer[s].Num].Team=RemoteData[s].Team;
-			if(Bombers[DPlayer[s].Num].Team!=VOID_TEAM)
-				Settings.GO.TEAMPLAY=TRUE;
-			BCtrl[DPlayer[s].Num].dpid=DPlayer[s].dpid;
-			BCtrl[DPlayer[s].Num].cl_id=RemoteData[s].cl_id;
-			if(DPlayer[s].dpName.lpszShortNameA)
-			{
-				strcpy(Bombers[DPlayer[s].Num].Nom,DPlayer[s].dpName.lpszShortNameA);
-				SAFE_DELETE_ARRAY(DPlayer[s].dpName.lpszShortNameA);
-			}
 		}
 	}
 
@@ -1994,8 +2054,13 @@ int InitLobbySession(DPLCONNECTION* conn)
 int InitGameSession(void)
 {
 	int hr;
+	RestoreOwnSettings();
+	//A host migration may have replaced the name given with -SNAME
+	if(bLockedSessionName)
+		ReadSessionOptions();
 	bDedicated=bScoring=bPause=bConnected=bSpectator=0;
-	MulticastID=0;
+	MulticastID=OtherGrp=0;
+	memset(MulticastGrp,0,sizeof(MulticastGrp));
 	lGTC=0;
 	bChat=0;
 	strcpy(ChatText,"\0");
@@ -2029,9 +2094,11 @@ int InitGameSession(void)
 				bConnected=TRUE;
 				hr=InitLobbySession((DPLCONNECTION*)connSettings);
 				SAFE_DELETE_ARRAY(connSettings);
-				if(hr==1)
-					bLobby=TRUE;
-				return hr;
+				//A new attempt would join the same lobby again, and fail the same way
+				if(hr!=1)
+					return -1;
+				bLobby=TRUE;
+				return 1;
 			}
 			SAFE_DELETE_ARRAY(connSettings);
 		}
@@ -2283,7 +2350,7 @@ void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 {
 	struct SETTINGS sSettings;
 	FILE* F;
-	char FileName[BMAX_PATH];
+	char FileName[MAX_PATH];
 	_chdir(szConfigDir);
 	sSettings=*pSettings;
 	sSettings.cksum=127;
@@ -2329,11 +2396,13 @@ void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 
 BOOL CreateNewConfigFile(const char* szFN)
 {
-	char FileName[BMAX_PATH];
+	char FileName[MAX_PATH];
 	struct SETTINGS stmp;
 	_chdir(szConfigDir);
 	SetDefaultOptions(&stmp);
 	strcpy(stmp.szConfigName,szFN);
+	stmp.cksum=127;
+	stmp.cksum=CheckSumSettings(&stmp);
 	strcpy(FileName,szFN);
 	strcat(FileName,".cfg");
 	if(DoesFileExist(FileName))
@@ -2351,7 +2420,7 @@ BOOL CreateNewConfigFile(const char* szFN)
 BOOL LoadConfigFile(const char* szCfg,struct SETTINGS* pSettings)
 {
 	FILE* F;
-	char FileName[BMAX_PATH];
+	char FileName[MAX_PATH];
 	_chdir(szConfigDir);
 	strcpy(FileName,szCfg);
 	if(strlen(FileName)!=0)
@@ -2368,20 +2437,18 @@ BOOL LoadConfigFile(const char* szCfg,struct SETTINGS* pSettings)
 		if(F==0)
 			return 0;
 	}
-	if(fread(pSettings,sizeof(struct SETTINGS),1,F)==1)
-	{
-		fclose(F);
-		BYTE cksum=pSettings->cksum;
-		pSettings->cksum=127;
-		if(CheckSumSettings(pSettings)!=cksum)
-			return 0;
-		return TRUE;
-	}
-	else
-	{
-		fclose(F);
+	struct SETTINGS sSettings;
+	const BOOL bRead=(fread(&sSettings,sizeof(struct SETTINGS),1,F)==1);
+	fclose(F);
+	if(!bRead)
 		return 0;
-	}
+	const BYTE cksum=sSettings.cksum;
+	sSettings.cksum=127;
+	if(CheckSumSettings(&sSettings)!=cksum)
+		return 0;
+	LimitSettings(&sSettings);
+	*pSettings=sSettings;
+	return TRUE;
 }
 
 void InitDInput(void)
@@ -2625,7 +2692,7 @@ void InitDDraw()
 		ddsd.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;// | DDSD_PIXELFORMAT;
 		ddsd.dwWidth=SPR_SIZEX;
 		ddsd.dwHeight=SPR_SIZEY;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | Settings.SPRVIDEO? 0:DDSCAPS_SYSTEMMEMORY;
+		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | (Settings.SPRVIDEO? 0:DDSCAPS_SYSTEMMEMORY);
 		lpDD->CreateSurface( &ddsd, &lpDDSprites, NULL );
 		if(lpDDSprites==0)
 			ErrorMsg(LSZ_DD_CANTCREATESPR,LSZ_DD_INIT);
@@ -2689,14 +2756,14 @@ void InitDDraw()
 		lpDD->CreateSurface( &ddsd,&lpDDSBuffer, NULL );
 		if(lpDDSBuffer==0)
 			ErrorMsg(LSZ_DD_CANTCREATEBUFF,LSZ_DD_INIT);
+	}
 
-		HDC hDC;
-		if(DD_OK==lpDDSBack->GetDC(&hDC))
-		{
-			DEFAULT_FONT=NewFont(hDC,DEFAULT_FONTFACE,POINT_SIZE);
-			DEFAULT_SCORE_FONT=NewFont(hDC,DEFAULT_SCORE_FONTFACE,SCORE_POINT_SIZE);
-			lpDDSBack->ReleaseDC(hDC);
-		}
+	HDC hDC;
+	if(DD_OK==lpDDSBack->GetDC(&hDC))
+	{
+		DEFAULT_FONT=NewFont(hDC,DEFAULT_FONTFACE,POINT_SIZE);
+		DEFAULT_SCORE_FONT=NewFont(hDC,DEFAULT_SCORE_FONTFACE,SCORE_POINT_SIZE);
+		lpDDSBack->ReleaseDC(hDC);
 	}
 	DDSetColorKey(lpDDSBack,RGB(255,0,255));
 
@@ -2725,8 +2792,8 @@ void InitDDraw()
 #endif
 
 	AllocScoreSurface();
-	ddsd.dwSize=sizeof(ddsd);
 	memset(&ddsd,0,sizeof(ddsd));
+	ddsd.dwSize=sizeof(ddsd);
 	lpDD->GetDisplayMode(&ddsd);
 	RefreshRate=ddsd.dwRefreshRate;
 	if(RefreshRate==0)
@@ -3023,11 +3090,12 @@ void GereAffScore()
 				while(Xchg);
 			}
 
-			memset(Buff,0,BMAX_PATH);
+			char szScores[(MAX_PLAYERS+NUM_TEAMS)*BMAX_PATH];
+			szScores[0]='\0';
 			for(i=0;i<ns;i++)
 			{
 				sprintf(Buff1,"%s\n%ld Points\n  %ld K/%ld AK\n\n",plt[i].Nom,SCSPOINTS(plt[i]),plt[i].Frag,plt[i].AK);
-				strcat(Buff,Buff1);
+				strcat(szScores,Buff1);
 			}
 			HDC		hdc;
 
@@ -3049,7 +3117,7 @@ void GereAffScore()
 				txtRect.top=Y_SCORE_BIAS;
 				txtRect.right=XperScore;
 				txtRect.bottom=YperScore*ns+Y_SCORE_BIAS;
-				DrawText(hdc,Buff,-1,&txtRect,DT_CENTER|DT_NOPREFIX);
+				DrawText(hdc,szScores,-1,&txtRect,DT_CENTER|DT_NOPREFIX);
 
 				lpDDSScore->ReleaseDC(hdc);
 				bScoreRedraw=0;
@@ -3181,6 +3249,8 @@ void AddChatChar(int add_c)
 {
 	if(add_c>255)
 		return;
+	if(strlen(ChatText)>=BMAX_PATH-BMAX_NAME-3) //Room for "name: "
+		return;
 	char sc[2];
 	sc[0]=(char)add_c;
 	sc[1]='\0';
@@ -3199,11 +3269,12 @@ void ShowChatText(void)
 	if(!bChat)
 		return;
 	char szChatText[BMAX_PATH];
-	sprintf(szChatText,"%s: %s",Bombers[ChatNum].Nom,ChatText);
+	FormatText(szChatText,BMAX_PATH,"%s: %s",Bombers[ChatNum].Nom,ChatText);
 	DWORD len=strlen(szChatText);
 
 	HDC hDC;
-	lpDDSBack->GetDC(&hDC);
+	if(lpDDSBack->GetDC(&hDC)!=DD_OK)
+		return;
 	SetBkMode(hDC,TRANSPARENT);
 	SetBkColor(hDC, RGB(0,0,0));
 	AttachFont(hDC,DEFAULT_FONT);
@@ -3549,7 +3620,8 @@ void GereStats(void)
 	if(Freq==NULL)
 		return;
 
-	char sname[BMAX_NAME];
+	char sname[BMAX_NAME+1];
+	memset(sname,0,sizeof(sname));
 	if(fread(sname,1,BMAX_NAME,Freq)==0)
 	{
 		fclose(Freq);
@@ -3722,9 +3794,18 @@ void SetDefaultBlocs(void)
 				return;
 }
 
+static void SkipLine(FILE* F)
+{
+	int c;
+	do
+		c=fgetc(F);
+	while((c!='\n')&&(c!=EOF));
+	return;
+}
+
 void LoadMapFile(const char* szCMap)
 {
-	char dn[BMAX_PATH];
+	char dn[MAX_PATH];
 	SetDefaultStartPos(&Settings.GO);
 
 	if(szCMap[0]!='\0')
@@ -3747,10 +3828,11 @@ void LoadMapFile(const char* szCMap)
 					{
 						br=TRUE;
 						SetDefaultBlocs();
+						SetDefaultStartPos(&Settings.GO);
 					}
 
 					if(szCMap[0]!='\0')
-						sprintf(Buff,LSZ_ERRINsMAP,szCMap);
+						FormatText(Buff,BMAX_PATH,LSZ_ERRINsMAP,szCMap);
 					else
 						strcpy(Buff,LSZ_ERRINDEFMAP);
 					AddMessage(Buff,2500,RGB(0,0,200));
@@ -3761,7 +3843,7 @@ void LoadMapFile(const char* szCMap)
 					{
 						c=fgetc(F);
 						if(c==';')
-							fgets(Buff,BMAX_PATH,F);
+							SkipLine(F);
 					}
 					while((c==10)||(c==13)||(c==';'));
 					Blocs[i][j].Type=((c=='x')||(c=='X'))?MUR:SOL;
@@ -3778,7 +3860,7 @@ void LoadMapFile(const char* szCMap)
 	else
 	{
 		if(szCMap[0]!='\0')
-			sprintf(Buff,LSZ_CANTOPENsMAP,szCMap);
+			FormatText(Buff,BMAX_PATH,LSZ_CANTOPENsMAP,szCMap);
 		else
 			strcpy(Buff,LSZ_CANTOPENDEFMAP);
 		AddMessage(Buff,2500,RGB(0,0,200));
@@ -4072,6 +4154,13 @@ void InitBomber(int Num)
 	return;
 }
 
+//szName may come from the network
+void SetBomberName(int Num,const char* szName)
+{
+	FormatText(Bombers[Num].Nom,BMAX_NAME,"%s",szName?szName:"");
+	return;
+}
+
 void ResetBomber(int Num)
 {
 	Bombers[Num].X=float(Settings.GO.StartPos[Num*2]*32+16);
@@ -4203,6 +4292,36 @@ if(Bombers[Num].Y>480.-16.) Bombers[Num].Y=480.-16.;
 return;
 }
 
+//Effect of BN_NUCL, the same on every computer
+void NuclearEffect(void)
+{
+	for(int x=0;x<20;x++)
+		for(int y=0;y<15;y++)
+		{
+			if(Settings.GO.DISPRETNUCL)
+				if((Blocs[x][y].Type==SOL)&&(Blocs[x][y].TypeBonus==BN_RET))
+					Blocs[x][y].TypeBonus=0;
+
+			if(Blocs[x][y].Type==CAISSE) {
+				Blocs[x][y].Type=SOL;
+				Blocs[x][y].TypeBonus=0;
+			}
+		}
+
+	RECT rct={0,0,20,15};
+	UpdateBuffer(rct);
+	bUpdateAllScreen=GetUpdateCount();
+	for(int p=0;p<NumPlayers;p++)
+	{
+		Bombers[p].NbBomb+=Settings.GO.SIMULBOMB-Bombers[p].SimulBomb;
+		Bombers[p].SimulBomb=Settings.GO.SIMULBOMB;
+		Bombers[p].Blast=20;
+		if(Settings.GO.RETNUCL)
+			Bombers[p].RetOpt=0;
+	}
+	return;
+}
+
 void DeplaceBomber(int Num,float a,float b)
 {
 	int x,y,p;
@@ -4215,10 +4334,10 @@ void DeplaceBomber(int Num,float a,float b)
 
 	if((a!=0)&&(b!=0))
 	{
-		if(LastXDir[Num]&&!EstBloque(i+(int)_copysign(1.,a),j))
+		if(LastXDir[Bombers[Num].CmdCtrl]&&!EstBloque(i+(int)_copysign(1.,a),j))
 			b=0;
 		else
-		if(LastYDir[Num]&&!EstBloque(i,j+(int)_copysign(1.,b)))
+		if(LastYDir[Bombers[Num].CmdCtrl]&&!EstBloque(i,j+(int)_copysign(1.,b)))
 			a=0;
 	}
 
@@ -4333,7 +4452,7 @@ void DeplaceBomber(int Num,float a,float b)
 		case BN_TELEPORT:
 			do
 				p=rand()%NumPlayers;
-			While(Bombers[p].Sens==B_MORT);
+			while(Bombers[p].Sens==B_MORT);
 
 			BYTE px,py;
 			do
@@ -4341,7 +4460,7 @@ void DeplaceBomber(int Num,float a,float b)
 				px=randInt(0,19);
 				py=randInt(0,14);
 			}
-			While(EstBloque(px,py)!=0);
+			while(EstBloque(px,py)!=0);
 
 			if(!bConnected)
 			{
@@ -4396,13 +4515,13 @@ void DeplaceBomber(int Num,float a,float b)
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
 			Bombers[p].BType=BB_LNG;
@@ -4429,13 +4548,13 @@ void DeplaceBomber(int Num,float a,float b)
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
 			Bombers[p].BType=BB_CRT;
@@ -4462,13 +4581,13 @@ void DeplaceBomber(int Num,float a,float b)
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
 					p=rand()%NumPlayers;
-				While((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
+				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
 			Bombers[p].Reverse=-1;
@@ -4513,33 +4632,7 @@ void DeplaceBomber(int Num,float a,float b)
 
 		case BN_NUCL:
 			SendGameMessage(Num,-1,MSG_BN_NUCL,0,0,0,0);
-			for(x=0;x<20;x++)
-				for(y=0;y<15;y++)
-				{
-					if(Settings.GO.DISPRETNUCL)
-						if((Blocs[x][y].Type==SOL)&&(Blocs[x][y].TypeBonus==BN_RET))
-							Blocs[x][y].TypeBonus=0;
-
-					if(Blocs[x][y].Type==CAISSE) {
-						Blocs[x][y].Type=SOL;
-						Blocs[x][y].TypeBonus=0;
-					}
-				}
-
-					rect.top=0;
-					rect.left=0;
-					rect.right=20;
-					rect.bottom=15;
-					UpdateBuffer(rect);
-					bUpdateAllScreen=GetUpdateCount();
-					for(p=0;p<NumPlayers;p++)
-					{
-						Bombers[p].NbBomb+=Settings.GO.SIMULBOMB-Bombers[p].SimulBomb;
-						Bombers[p].SimulBomb=Settings.GO.SIMULBOMB;
-						Bombers[p].Blast=20;
-						if(Settings.GO.RETNUCL)
-							Bombers[p].RetOpt=0;
-					}
+			NuclearEffect();
 			PLAYSON(Num,(Bombers[Num].X-320)/320.0,Bombers[Num].SndVache,0)
 			break;
 
@@ -4659,8 +4752,10 @@ void PoseBomb(int Num,int Mode)
 	if(Blocs[(int)lrintf(Bombers[Num].X)/32][(int)lrintf(Bombers[Num].Y)/32].Bloque) return;;
 	if ((Bombers[Num].NbBomb==0)&&(Mode!=BB_MINE)&&(Mode!=BB_RIG)) return;
 	i=0;
-	While((Bombs[Num][i].Etat==B_PLAYING)&&(i<TOT_BOMB))
+	while((i<TOT_BOMB)&&(Bombs[Num][i].Etat==B_PLAYING))
 		i++;
+	if(i==TOT_BOMB)
+		return;
 
 	if(((Mode&BB_MINE)==0)&&((Mode&BB_RIG)==0)) 
 		Bombers[Num].NbBomb--;
@@ -4884,7 +4979,7 @@ void NewBlast(int Num,int a,int b,BOOL bBombBlast)
 			}
 
 	t=0;
-	while((Blasts[Num][t].Etat==B_PLAYING)&&(t<TOT_BLAST))
+	while((t<TOT_BLAST)&&(Blasts[Num][t].Etat==B_PLAYING))
 		t++;
 
 	if(t>=TOT_BLAST)
@@ -4968,7 +5063,7 @@ void GereBlasts(void)
 								rect.bottom=rect.top+32;
 								UpdateScreen(rect);
 								*/
-								bUpdateCase[i][j]=GetUpdateCount();
+								bUpdateCase[Blasts[i][j].X][Blasts[i][j].Y]=GetUpdateCount();
 							}
 	//						else
 	//							Blasts[i][j].NSpr++;
@@ -5297,7 +5392,7 @@ void ResetAll(void)
 	//GameStartTime=TickCount();
 	bScoreRedraw=TRUE;
 	dwPlays++;
-	if((Settings.MAPDELAY!=0)&&(IsHost||!bConnected))
+	if((Settings.MAPDELAY!=0)&&(NbMaps>0)&&(IsHost||!bConnected))
 	{
 		if(dwPlays>=Settings.MAPDELAY)
 		{
@@ -5307,7 +5402,7 @@ void ResetAll(void)
 			strcpy(szNewMap,MapDir[rand()%NbMaps]);
 			while((NbMaps>1)&&!strcmp(szNewMap,szCurMap));
 			strcpy(szCurMap,szNewMap);
-			sprintf(Buff,LSZ_NEWMAPs,szCurMap);
+			FormatText(Buff,BMAX_PATH,LSZ_NEWMAPs,szCurMap);
 			AddMessage(Buff,2500,RGB(0,0,200));
 		}
 	}
@@ -5316,9 +5411,13 @@ void ResetAll(void)
 
 	if(IsHost||!bConnected)
 		InitBlocs(Settings.GO.BLOC_COND);
+	const BOOL bWasHost=IsHost;
 	ResetMulti();
 	SetAllBlocsSol();
 	ResetGame();
+	//The host is gone, and this computer replaces it: nobody else will finish the reset
+	if(IsHost&&!bWasHost)
+		bReset=TRUE;
 	ResetIA();
 	AllocScoreSurface();
 	UpdateAll();
@@ -5397,11 +5496,7 @@ BOOL CALLBACK DlgProcTxtMsg(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 {
 		char szdt[BMAX_PATH];
-		strcpy(szdt,LSZ_OPTMENU);
-		if(strlen(szCurConfig)!=0)
-			strcat(szdt,szCurConfig);
-		else
-			strcat(szdt,LSZ_DEFAULT);
+		FormatText(szdt,BMAX_PATH,"%s%s",LSZ_OPTMENU,szCurConfig[0]!='\0'?szCurConfig:LSZ_DEFAULT);
 		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_DEPTH,CB_DELETESTRING,0,0));
 		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_DELETESTRING,0,0));
 
@@ -5515,6 +5610,56 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 return;
 }
 
+void LimitBlockSize(struct SETTINGS* pSettings)
+{
+	pSettings->FILE_BLOCK_SIZE=max(MIN_FILE_BLOCK,min(MAX_FILE_BLOCK,pSettings->FILE_BLOCK_SIZE));
+	return;
+}
+
+//The rules can come from a file or from a host: keep them in the ranges of the dialog
+void LimitGameOptions(struct GameOptions* GO)
+{
+	GO->MORTPNT=min(GO->MORTPNT,32);
+	GO->AKPNT=min(GO->AKPNT,32);
+	GO->NBMINE=min(GO->NBMINE,8);
+	GO->NBBLAST=max(1,min(GO->NBBLAST,20));
+	GO->SIMULBOMB=min(GO->SIMULBOMB,50);
+	GO->NBBOMB=min(GO->NBBOMB,GO->SIMULBOMB);
+	GO->BLOC_COND=min(GO->BLOC_COND,100);
+	GO->SDDEATH_TOUT=min(GO->SDDEATH_TOUT,1000*1000);
+	GO->TEAM1=ValidTeam(GO->TEAM1);
+	GO->TEAM2=ValidTeam(GO->TEAM2);
+	GO->TEAM3=ValidTeam(GO->TEAM3);
+	GO->TEAM4=ValidTeam(GO->TEAM4);
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		GO->StartPos[2*p]=min(GO->StartPos[2*p],19);
+		GO->StartPos[2*p+1]=min(GO->StartPos[2*p+1],14);
+	}
+	return;
+}
+
+//For settings read from a file
+void LimitSettings(struct SETTINGS* pSettings)
+{
+	char (*pTexts)[BMAX_PATH]=(char(*)[BMAX_PATH])&pSettings->TM;
+	for(int t=0;t<sizeof(pSettings->TM)/BMAX_PATH;t++)
+		pTexts[t][BMAX_PATH-1]='\0';
+	for(int p=0;p<MAX_PLAYERS;p++)
+		pSettings->Nom[p][BMAX_NAME-1]='\0';
+	pSettings->szConfigName[BMAX_PATH-1]='\0';
+	pSettings->szSelSkin[BMAX_PATH-1]='\0';
+	pSettings->szSelMap[BMAX_PATH-1]='\0';
+
+	if(pSettings->SERVER_TYPE>ST_NORMAL)
+		pSettings->SERVER_TYPE=ST_NORMAL;
+	if(pSettings->NET_TOUT>4) //One of the five connections of the dialog
+		pSettings->NET_TOUT=2;
+	LimitBlockSize(pSettings);
+	LimitGameOptions(&pSettings->GO);
+	return;
+}
+
 void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 {
 	int iIndex;
@@ -5575,10 +5720,7 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 
 	GetWindowText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),Buff,6);
 	pSettings->FILE_BLOCK_SIZE=atodw(Buff);
-	if(pSettings->FILE_BLOCK_SIZE>32768) 
-		pSettings->FILE_BLOCK_SIZE=32768;
-	if(pSettings->FILE_BLOCK_SIZE<64) 
-		pSettings->FILE_BLOCK_SIZE=64;
+	LimitBlockSize(pSettings);
 	GetWindowText(GetDlgItem(hDlg,IDC_TEVERY),Buff,6);
 	pSettings->TEVERY=atol(Buff);
 	if((pSettings->TEVERY<500)||(pSettings->TEVERY>=100000)) 
@@ -5588,6 +5730,15 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 	if(pSettings->MAPDELAY>99)
 		pSettings->MAPDELAY=99;
 return;
+}
+
+//After Cancel. The file may have been deleted since
+static void RestoreCurConfig(const char* szOldConfig)
+{
+	char FileName[MAX_PATH];
+	FormatText(FileName,MAX_PATH,"%s%s.cfg",szConfigDir,szOldConfig);
+	strcpy(szCurConfig,DoesFileExist(FileName)?szOldConfig:"");
+	return;
 }
 
 BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -5618,9 +5769,14 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_CFGMGR))
 		{
 			GetOptionsDialog(hDlg,&Settings);
+			Settings.GO=TmpGO;
 			Settings.C=TmpC;
+			Settings.TM=TmpTM;
 			SaveConfigFile(szCurConfig,&Settings);
-			DialogBox(0,(LPCSTR)IDD_CONFIGS,hDlg,(DLGPROC)DlgProcConfigs);
+			char szOldConfig[BMAX_PATH];
+			strcpy(szOldConfig,szCurConfig);
+			if(!DialogBox(0,(LPCSTR)IDD_CONFIGS,hDlg,(DLGPROC)DlgProcConfigs))
+				RestoreCurConfig(szOldConfig);
 			SendMessage(hDlg,WM_INITDIALOG,0,0);
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			break;
@@ -5742,10 +5898,13 @@ BOOL CALLBACK DlgProcPressKey(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	case WM_TIMER:
 		GetKeyboardState(keyboard);
+		keyboard[VK_LBUTTON]=keyboard[VK_RBUTTON]=keyboard[VK_MBUTTON]=0;
+		keyboard[VK_XBUTTON1]=keyboard[VK_XBUTTON2]=0;
+		DIok=FALSE;
 		if(lpDIDevice!=0)
 		{
 			lpDIDevice->Acquire();
-			lpDIDevice->GetDeviceState(256,DIkeyboard);
+			DIok=(lpDIDevice->GetDeviceState(256,DIkeyboard)==DI_OK);
 		}
 		tcnt=0;
 		for(i=0;(i<256)&&(vkt==0);i++)
@@ -5755,8 +5914,7 @@ BOOL CALLBACK DlgProcPressKey(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			tcnt++;
 		}
 
-		DIok=TRUE;
-		if(lpDIDevice!=0)
+		if(DIok)
 		{
 			tcnt=0;
 			for(i=0;(i<256)&&(DIvkt==0);i++)
@@ -5767,10 +5925,7 @@ BOOL CALLBACK DlgProcPressKey(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			}
 		}
 		else
-		{
 			DIvkt=0xff;
-			DIok=0;
-		}
 
 		if(DIvkt==0)
 			DIvkt=0xff;
@@ -6060,19 +6215,9 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	switch (msg)
 	{
-	case WM_PAINT:
-		HDC hDC;
-		SIZE bmpsze;
-		hDC=GetDC(GetDlgItem(hDlg,IDC_LOGO));
-		GetBitmapDimensionEx(hBmpLogo,&bmpsze);
-		BitBlt(hDC,0,0,bmpsze.cx,bmpsze.cy,hDCLogo,0,0,SRCCOPY);
-		ReleaseDC(GetDlgItem(hDlg,IDC_LOGO),hDC);
-		break;
-
 	case WM_INITDIALOG:
-		hDCLogo=CreateCompatibleDC(NULL);
 		hBmpLogo=(HBITMAP)LoadImage(hInst,(LPCSTR)IDBMP_LOGO,IMAGE_BITMAP,0,0,0);
-		hBmpOldLogo=(HBITMAP)SelectObject(hDCLogo,hBmpLogo);
+		SendDlgItemMessage(hDlg,IDC_LOGO,STM_SETIMAGE,IMAGE_BITMAP,(LPARAM)hBmpLogo);
 
 		CheckRadioButton(hDlg,IDC_RADIO1,IDC_RADIO2,IDC_RADIO1);
 		sprintf(Buff,"BOMBER                        v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
@@ -6084,6 +6229,10 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	case WM_TIMER:
 		EndDialog(hDlg,2);
+		break;
+
+	case WM_DESTROY:
+		DeleteObject(hBmpLogo);
 		break;
 
 	case WM_COMMAND:
@@ -6101,9 +6250,16 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_OPTIONS))
 		{
 			struct SETTINGS SAVSettings;
+			char szOldConfig[BMAX_PATH];
 			SAVSettings=Settings;
+			strcpy(szOldConfig,szCurConfig);
 			if(0!=DialogBox(0,(LPCSTR)IDD_OPTIONS,hDlg,(DLGPROC)DlgProcOptions))
+			{
 				Settings=SAVSettings;
+				RestoreCurConfig(szOldConfig);
+				//The configuration manager may have saved the cancelled options
+				SaveConfigFile(szCurConfig,&Settings);
+			}
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			SetTimer(hDlg,1,DEMO_TOUT,NULL);
 			break;
@@ -6112,10 +6268,6 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		switch(wParam)
 		{
 			case IDOK:
-				SelectObject(hDCLogo,hBmpOldLogo);
-				DeleteObject(hBmpLogo);
-				DeleteDC(hDCLogo);
-
 				if(IsDlgButtonChecked(hDlg,IDC_RADIO1)==BST_CHECKED)
 					EndDialog(hDlg,0);
 				else
@@ -6126,9 +6278,6 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			break;
 
 			case IDCANCEL:
-				SelectObject(hDCLogo,hBmpOldLogo);
-				DeleteObject(hBmpLogo);
-				DeleteDC(hDCLogo);
 				EndDialog(hDlg,-1);
 			break;
 
@@ -6172,7 +6321,6 @@ BOOL CALLBACK DlgProcConsole(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 BOOL CALLBACK DlgProcWaitSession(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	DPSESSIONDESC2	dpdesc;
-	DWORD*			sDesc;
 
 	switch (msg)
 	{
@@ -6184,13 +6332,12 @@ BOOL CALLBACK DlgProcWaitSession(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 		break;
 
 	case WM_TIMER:
-		dpdesc.dwSize=sizeof(DPSESSIONDESC2);
-		lpDP->GetSessionDesc(0,&dpdesc.dwSize);
-		sDesc=new DWORD[dpdesc.dwSize];
-		sDesc[0]=dpdesc.dwSize;
-		lpDP->GetSessionDesc(sDesc,&dpdesc.dwSize);
-		dpdesc=*(DPSESSIONDESC2*)sDesc;
-		SAFE_DELETE_ARRAY(sDesc)
+		if(ReadSessionDesc(&dpdesc)!=DP_OK)
+		{
+			KillTimer(hDlg,1);
+			EndDialog(hDlg,0);
+			break;
+		}
 		if(dpdesc.dwUser3&BS_PLAYING)
 		{
 			KillTimer(hDlg,1);
@@ -6209,7 +6356,6 @@ BOOL CALLBACK DlgProcWaitSession(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 BOOL CALLBACK DlgProcWaitSPlaying(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	DPSESSIONDESC2	dpdesc;
-	DWORD*			sDesc;
 
 	switch (msg)
 	{
@@ -6229,13 +6375,12 @@ BOOL CALLBACK DlgProcWaitSPlaying(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 	case WM_TIMER:
 		KillTimer(hDlg,1);
-		dpdesc.dwSize=sizeof(DPSESSIONDESC2);
-		lpDP->GetSessionDesc(0,&dpdesc.dwSize);
-		sDesc=new DWORD[dpdesc.dwSize];
-		sDesc[0]=dpdesc.dwSize;
-		lpDP->GetSessionDesc(sDesc,&dpdesc.dwSize);
-		dpdesc=*(DPSESSIONDESC2*)sDesc;
-		SAFE_DELETE_ARRAY(sDesc);
+		if(ReadSessionDesc(&dpdesc)!=DP_OK)
+		{
+			KillTimer(hDlg,1);
+			EndDialog(hDlg,0);
+			break;
+		}
 		if(dpdesc.dwUser1!=dwPlayingSession)
 		{
 			KillTimer(hDlg,1);
@@ -6597,16 +6742,18 @@ BOOL FAR PASCAL EnumSessionsCallback(
 	if (dwFlags & DPESC_TIMEDOUT)
 		return FALSE;
 
-	//13 pour " (.........)\0"
-	char* szEnumSName=new char[13+strlen(lpSessionDesc->lpszSessionNameA)];
+	char szName[BMAX_NAME];
+	char szEnumSName[BMAX_NAME+16]; //16 for the suffix, " (Multicast)"
+	char szLine[256]; //Name, suffix and eight numbers
+	FormatText(szName,BMAX_NAME,"%s",lpSessionDesc->lpszSessionNameA?lpSessionDesc->lpszSessionNameA:"");
 
 	if(lpSessionDesc->dwUser3&BS_DEDICATED) //Dédié
-		sprintf(szEnumSName,LSZ_DP_sDED,lpSessionDesc->lpszSessionNameA);
+		sprintf(szEnumSName,LSZ_DP_sDED,szName);
 	else
 	if(lpSessionDesc->dwUser3&BS_MULTICAST) //Multicast
-		sprintf(szEnumSName,LSZ_DP_sMULTICAST,lpSessionDesc->lpszSessionNameA);
+		sprintf(szEnumSName,LSZ_DP_sMULTICAST,szName);
 	else
-		strcpy(szEnumSName,lpSessionDesc->lpszSessionNameA);
+		strcpy(szEnumSName,szName);
 
 	dwVer=lpSessionDesc->dwUser2;
 	if(lpSessionDesc->dwMaxPlayers!=0)
@@ -6615,14 +6762,14 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		{
 			if(lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4!=1)
 			{
-				sprintf(Buff,LSZ_SESSLIST0,
+				sprintf(szLine,LSZ_SESSLIST0,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwMaxPlayers,lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
 			}
 			else
 			{
-				sprintf(Buff,LSZ_SESSLIST1,
+				sprintf(szLine,LSZ_SESSLIST1,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwMaxPlayers,lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
@@ -6632,14 +6779,14 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		{
 			if(lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4!=1)
 			{
-				sprintf(Buff,LSZ_SESSLIST2,
+				sprintf(szLine,LSZ_SESSLIST2,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwMaxPlayers,lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
 			}
 			else
 			{
-				sprintf(Buff,LSZ_SESSLIST3,
+				sprintf(szLine,LSZ_SESSLIST3,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwMaxPlayers,lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
@@ -6652,14 +6799,14 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		{
 			if(lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4!=1)
 			{
-				sprintf(Buff,LSZ_SESSLIST0nm,
+				sprintf(szLine,LSZ_SESSLIST0nm,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
 			}
 			else
 			{
-				sprintf(Buff,LSZ_SESSLIST1nm,
+				sprintf(szLine,LSZ_SESSLIST1nm,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
@@ -6669,14 +6816,14 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		{
 			if(lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4!=1)
 			{
-				sprintf(Buff,LSZ_SESSLIST2nm,
+				sprintf(szLine,LSZ_SESSLIST2nm,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
 			}
 			else
 			{
-				sprintf(Buff,LSZ_SESSLIST3nm,
+				sprintf(szLine,LSZ_SESSLIST3nm,
 					szEnumSName,lpSessionDesc->dwUser4,
 					lpSessionDesc->dwCurrentPlayers-lpSessionDesc->dwUser4,
 					dwVer>>24,(dwVer>>16)&255,(dwVer>>8)&255,dwVer&255);
@@ -6684,9 +6831,8 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		}
 	}
 
-	SAFE_DELETE_ARRAY(szEnumSName);
 	iIndex = SendDlgItemMessage(hWnd, IDC_SESSIONLIST, LB_ADDSTRING, 
-		(WPARAM) 0, (LPARAM) Buff);
+		(WPARAM) 0, (LPARAM) szLine);
 
 	if (iIndex == LB_ERR)
 		return TRUE;
@@ -6726,6 +6872,11 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case WM_COMMAND:
+		//Also needed to stop the search
+		memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
+		sessionDesc.dwSize = sizeof(DPSESSIONDESC2);
+		sessionDesc.guidApplication = BOMBER_GUID;
+
 		if(HIWORD(wParam)==LBN_DBLCLK)
 			PostMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
 
@@ -6737,11 +6888,10 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			SetWindowText(hDlg,LSZ_SELSESSUPDATE);
 			iCount=SendDlgItemMessage(hDlg,IDC_SESSIONLIST, LB_GETCOUNT,0, 0);
 			iSel=SendDlgItemMessage(hDlg,IDC_SESSIONLIST, LB_GETCURSEL,0, 0);
+			SelGUID=GUID_NULL;
 			if(iSel!=LB_ERR)
 				if(lpguidSessionInstance=(LPGUID)SendDlgItemMessage(hDlg,IDC_SESSIONLIST,LB_GETITEMDATA,iSel,0))
 					SelGUID=*lpguidSessionInstance;
-				else
-					SelGUID=GUID_NULL;
 
 			if(iCount!=LB_ERR)
 				while(iCount>=0)
@@ -6752,10 +6902,6 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 						SAFE_DELETE(lpG)
 					SendDlgItemMessage(hDlg,IDC_SESSIONLIST, LB_DELETESTRING,iCount--, 0);
 				}
-
-			memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
-			sessionDesc.dwSize = sizeof(DPSESSIONDESC2);
-			sessionDesc.guidApplication = BOMBER_GUID;
 
 			if(Settings.ASYNCENUM)
 				hr=lpDP->EnumSessions(&sessionDesc, 0, EnumSessionsCallback,
@@ -6784,17 +6930,17 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		switch(wParam)
 		{
 			case IDOK:
-				KillTimer(hDlg,1);
-				if(Settings.ASYNCENUM)
-					lpDP->EnumSessions(&sessionDesc, 0, EnumSessionsCallback,
-						0, DPENUMSESSIONS_ALL|DPENUMSESSIONS_STOPASYNC);
-
 				iIndex=SendDlgItemMessage(hDlg,IDC_SESSIONLIST,LB_GETCURSEL,0,0);
 				if(iIndex==LB_ERR)
 					break;
 				lpguidSessionInstance=(LPGUID)SendDlgItemMessage(hDlg,IDC_SESSIONLIST,LB_GETITEMDATA,iIndex,0);
 				if (int(lpguidSessionInstance)==LB_ERR)
 					break;
+
+				KillTimer(hDlg,1);
+				if(Settings.ASYNCENUM)
+					lpDP->EnumSessions(&sessionDesc, 0, EnumSessionsCallback,
+						0, DPENUMSESSIONS_ALL|DPENUMSESSIONS_STOPASYNC);
 
 				bSpectator=(IsDlgButtonChecked(hDlg,IDC_SPECTATOR)==BST_CHECKED);
 				memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
@@ -6899,7 +7045,7 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 {
 	const int XBLOC=4;
 	const int YBLOC=4;
-	char dn[BMAX_PATH];
+	char dn[MAX_PATH];
 	HBRUSH hb;
 	RECT r;
 
@@ -6926,6 +7072,7 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 					{
 						br=TRUE;
 						SetDefaultBlocs();
+						SetDefaultStartPos(&Settings.GO);
 					}
 				}
 				else
@@ -6934,7 +7081,7 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 					{
 						c=fgetc(F);
 						if(c==';')
-							fgets(Buff,BMAX_PATH,F);
+							SkipLine(F);
 					}
 					while((c==10)||(c==13)||(c==';'));
 					Blocs[i][j].Type=((c=='x')||(c=='X'))?MUR:SOL;
@@ -7133,8 +7280,6 @@ BOOL CALLBACK DlgProcGameOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 
 			GetWindowText(GetDlgItem(hDlg,IDC_SDDEATH_TOUT),szText,BMAX_PATH);
 			TmpGO.SDDEATH_TOUT=1000*atodw(szText);
-			if(TmpGO.SDDEATH_TOUT/1000>1000)
-				TmpGO.SDDEATH_TOUT=1000*1000;
 			GetWindowText(GetDlgItem(hDlg,IDC_REV_TOUT),szText,BMAX_PATH);
 			TmpGO.REV_TOUT=1000*atodw(szText);
 			GetWindowText(GetDlgItem(hDlg,IDC_MCH_TOUT),szText,BMAX_PATH);
@@ -7153,20 +7298,7 @@ BOOL CALLBACK DlgProcGameOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 			TmpGO.SIMULBOMB=atob(szText);
 			GetWindowText(GetDlgItem(hDlg,IDC_BLOC_COND),szText,BMAX_PATH);
 			TmpGO.BLOC_COND=atob(szText);
-			if(TmpGO.MORTPNT>32)
-				TmpGO.MORTPNT=32;
-			if(TmpGO.AKPNT>32)
-				TmpGO.AKPNT=32;
-			if(TmpGO.NBMINE>8)
-				TmpGO.NBMINE=8;
-			if(TmpGO.NBBLAST>20)
-				TmpGO.NBBLAST=20;
-			if(TmpGO.SIMULBOMB>50)
-				TmpGO.SIMULBOMB=50;
-			if(TmpGO.NBBOMB>TmpGO.SIMULBOMB)
-				TmpGO.NBBOMB=TmpGO.SIMULBOMB;
-			if(TmpGO.BLOC_COND>100)
-				TmpGO.BLOC_COND=100;
+			LimitGameOptions(&TmpGO);
 			EndDialog(hDlg,TRUE);
 		}
 		else
@@ -7252,8 +7384,12 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			if(iIndex>0)
 			{
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETTEXT,iIndex,(int)szSel);
+				if(!LoadConfigFile(szSel,&Settings))
+				{
+					WarningMsg(LSZ_BADCONFIG,szSel);
+					break;
+				}
 				strcpy(szCurConfig,szSel);
-				LoadConfigFile(szCurConfig,&Settings);
 			}
 			else
 			{
@@ -7314,6 +7450,7 @@ BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_INITDIALOG:
 		hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
 		SetWindowText(hWndCtrl,LSZ_NEWCONFIG);
+		SendMessage(hWndCtrl,EM_SETLIMITTEXT,BMAX_PATH-1-strlen(".cfg"),0);
 		SetFocus(hWndCtrl);
 		return(FALSE);
 		break;
@@ -7323,9 +7460,13 @@ BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			case IDOK:
 			hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
-			if(GetWindowText(hWndCtrl,szCurConfig,BMAX_PATH)!=0)
+			if(GetWindowText(hWndCtrl,szCurConfig,BMAX_PATH-strlen(".cfg"))!=0)
 				EndDialog(hDlg,CreateNewConfigFile(szCurConfig));
 			else
+				EndDialog(hDlg,0);
+			break;
+
+			case IDCANCEL:
 				EndDialog(hDlg,0);
 			break;
 
@@ -7554,7 +7695,7 @@ void ProcheMine(int Num)
 {
 int a,b;
 	for(a=0;a<NumPlayers;a++)
-		for(b=0;b<16;b++)
+		for(b=0;b<NumBombs[a];b++)
 			if(Bombs[a][b].Etat==B_PLAYING)
 				if(Bombs[a][b].NSpr==BB_MINESPR+1)
 					if (DirectDist((int)lrintf(Bombers[Num].X)/32,(int)lrintf(Bombers[Num].Y)/32,Bombs[a][b].X,Bombs[a][b].Y)<=Bombs[a][b].Sens)
@@ -7567,26 +7708,14 @@ int a,b;
 
 int DirectDist(int x1,int y1,int x2,int y2)
 {
-	int a,b;
 	if ((x1!=x2)&&(y1!=y2)) return MAX_DIST;
-	if (x1==x2)
-	{
-	if (y1>y2) {a=y2;y2=y1;y1=a;y1++;}
-	a=x1;
-		for(b=y1;b<y2;b++)
-			if(EstBloque(a,b)) return MAX_DIST;
-			return (int)fabs(y2-y1);
-	}
-	else
-	{
-	if (x1>x2) {a=x2;x2=x1;x1=a;x1++;}
-	b=y1;
-		for(a=x1;a<x2;a++)
-			if(EstBloque(a,b)) return MAX_DIST;
-			return (int)fabs(x2-x1);
-
-	}
-	return MAX_DIST;
+	const int Distance=abs(x2-x1)+abs(y2-y1);
+	const int dx=(x2>x1)-(x2<x1);
+	const int dy=(y2>y1)-(y2<y1);
+	//Only the cells between the two: the mine blocks its own cell
+	for(int c=1;c<Distance;c++)
+		if(EstBloque(x1+c*dx,y1+c*dy)) return MAX_DIST;
+	return Distance;
 }
 
 void ShowBack(void)
@@ -7654,6 +7783,35 @@ void ShowNow(const char* text)
 	return;
 }
 
+//A departure changes the numbers of the players, not their DPID: keep the DPID while waiting
+static int GetPlayerIds(DPID* pIds)
+{
+	for(int p=0;p<NumPlayers;p++)
+		pIds[p]=BCtrl[p].dpid;
+	return NumPlayers;
+}
+
+//The host waits until each remote player has sent Msg or has left
+static void WaitForPlayers(int Msg)
+{
+	DPID Ids[MAX_PLAYERS];
+	int NbIds=GetPlayerIds(Ids);
+	for(int id=0;id<NbIds;id++)
+	{
+		BOOL b=FALSE;
+		int player=allDPIDtoIDX(Ids[id]);
+		While((player>=0)&&(BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected&&!b)
+		{
+			if(ReceiveGameMessage(-1,player)==Msg)
+				b=TRUE;
+			FlushSysMessageQueue();
+			Sleep(SLEEP_TIME);
+			player=allDPIDtoIDX(Ids[id]);
+		}
+	}
+	return;
+}
+
 void ResetMulti(void)
 {
 	int player;
@@ -7686,30 +7844,25 @@ void ResetMulti(void)
 
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_RESET,0,0,0,0);
 		ShowNow(LSZ_WAITRR);
-		for(player=0;player<NumPlayers;player++)
-		{
-			BOOL b=FALSE;
-			While((BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected&&!b)
-			{
-				if(ReceiveGameMessage(-1,player)==MSG_RESETREPLY)
-					b=TRUE;
-				FlushSysMessageQueue();
-				Sleep(SLEEP_TIME);
-			}
-		}
+		WaitForPlayers(MSG_RESETREPLY);
 
 		ShowNow(LSZ_RRRECEIVED);
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_GAMEOPTIONS,(int)&Settings.GO,0,0,0);
 		if(Settings.TELSVR)
 			if(strlen(Settings.szSelSkin)!=0)
 			{
-				for(player=0;player<NumPlayers;player++)
-					if((BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected)
+				DPID Ids[MAX_PLAYERS];
+				int NbIds=GetPlayerIds(Ids);
+				for(int id=0;id<NbIds;id++)
+				{
+					player=allDPIDtoIDX(Ids[id]);
+					if((player>=0)&&(BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected)
 					{
-						sprintf(Buff,"Skins\\%s",Settings.szSelSkin);
+						FormatText(Buff,BMAX_PATH,"Skins\\%s",Settings.szSelSkin); //SendDir refuses a name that was cut
 						SendDir(player,Buff);
 						FlushSysMessageQueue();
 					}
+				}
 			}
 
 		ShowNow(LSZ_WAITMPRESET);
@@ -7718,37 +7871,18 @@ void ResetMulti(void)
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_ALLBLOCS,0,0,0,0);
 
 		ShowNow(LSZ_SYNC1);
-		for(player=0;player<NumPlayers;player++)
-		{
-			BOOL b=FALSE;
-			While((BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected&&!b)
-			{
-				if(ReceiveGameMessage(-1,player)==MSG_RESETREPLY)
-					b=TRUE;
-				FlushSysMessageQueue();
-				Sleep(SLEEP_TIME);
-			}
-		}
+		WaitForPlayers(MSG_RESETREPLY);
 
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_SYNC,0,0,0,0);
 
 		ShowNow(LSZ_SYNC2);
-		for(player=0;player<NumPlayers;player++)
-		{
-			BOOL b=FALSE;
-			While((BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected&&!b)
-			{
-				if(ReceiveGameMessage(-1,player)==MSG_PLAY)
-					b=TRUE;
-				FlushSysMessageQueue();
-				Sleep(SLEEP_TIME);
-			}
-		}
+		WaitForPlayers(MSG_PLAY);
 		SetWindowText(hWndWin,szTitle);
 
 		if(lpDP!=0)
 		{
 			dpsdesc.dwUser3|=BS_PLAYING;
+			dpsdesc.dwUser4=GetRealNumPlayers(); //Someone may have left during the reset
 			lpDP->SetSessionDesc(&dpsdesc,0);
 		}
 
@@ -7778,10 +7912,15 @@ void ResetMulti(void)
 				break;
 			}
 		}
-		While((M!=MSG_BLOC)&&(M!=MSG_ALLBLOCS)&&(M!=MSG_HOSTQUIT));
-		if(M==MSG_HOSTQUIT)
+		While((M!=MSG_BLOC)&&(M!=MSG_ALLBLOCS)&&(M!=MSG_HOSTQUIT)&&(M!=MSG_RESET)&&!IsHost);
+		if((M==MSG_HOSTQUIT)||IsHost)
 		{
 			SetWindowText(hWndWin,szTitle);
+			return;
+		}
+		if(M==MSG_RESET) //From a new host
+		{
+			ResetMulti();
 			return;
 		}
 
@@ -7793,10 +7932,15 @@ void ResetMulti(void)
 			FlushSysMessageQueue();
 			Sleep(SLEEP_TIME);
 		}
-		While((M!=MSG_SYNC)&&(M!=MSG_HOSTQUIT));
-		if(M==MSG_HOSTQUIT)
+		While((M!=MSG_SYNC)&&(M!=MSG_HOSTQUIT)&&(M!=MSG_RESET)&&!IsHost);
+		if((M==MSG_HOSTQUIT)||IsHost)
 		{
 			SetWindowText(hWndWin,szTitle);
+			return;
+		}
+		if(M==MSG_RESET) //From a new host
+		{
+			ResetMulti();
 			return;
 		}
 
@@ -7846,7 +7990,10 @@ void SendDir(int player,const char* szDir)
 	HANDLE hFind;
 	WIN32_FIND_DATA wfd;
 	char szSearchDir[BMAX_PATH];
+	const DPID idPlayer=BCtrl[player].dpid; //Its number changes when another player leaves
 
+	if(strlen(szDir)+5>=BMAX_PATH) //No room for "\\*.*"
+		return;
 	_chdir(szWorkingDirectory);
 	SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_CREATEDIR,(int)szDir,0,0,0);
 	strcpy(szSearchDir,szDir);
@@ -7859,12 +8006,14 @@ void SendDir(int player,const char* szDir)
 
 	do
 	{
-	if((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)
+	//A longer path does not fit here, nor on the other computer
+	if(((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)&&(strlen(szDir)+1+strlen(wfd.cFileName)<BMAX_PATH))
 	{
 		strcpy(cFileName,szDir);
 		if(cFileName[strlen(cFileName)-1]!='\\')
 			strcat(cFileName,"\\");
 		strcat(cFileName,wfd.cFileName);
+		sz=0;
 		F=fopen(cFileName,"rb");
 		if(F!=0)
 		{
@@ -7876,10 +8025,18 @@ void SendDir(int player,const char* szDir)
 		{
 		pl=ReceiveGameMessage(-1,player);
 		FlushSysMessageQueue();
+		player=allDPIDtoIDX(idPlayer);
+		if(pl==-1)
+			Sleep(1);
 		}
-		While((pl!=MSG_FILEOK)&&(pl!=MSG_FILEREQUEST)&&BCtrl[player].Connected);
-		if(pl==MSG_FILEREQUEST)
+		While((player>=0)&&(pl!=MSG_FILEOK)&&(pl!=MSG_FILEREQUEST)&&BCtrl[player].Connected);
+		if((player>=0)&&(pl==MSG_FILEREQUEST))
+		{
 			SendFile(player,cFileName);
+			player=allDPIDtoIDX(idPlayer);
+		}
+		if(player<0)
+			break;
 	}
 	rt=FindNextFile(hFind,&wfd);
 	}while(rt);
@@ -7898,7 +8055,11 @@ void SendFile(int player,const char* szFileName)
 	mz_ulong dstsze;
 	int pl;
 	DWORD cntsze;
-	char text[BMAX_PATH];
+	char text[2*BMAX_PATH];
+	const DPID idPlayer=BCtrl[player].dpid; //Its number changes when another player leaves
+
+	//The value may come from an old configuration file
+	LimitBlockSize(&Settings);
 
 	for(pl=0;pl<NumPlayers;pl++)
 		if((player!=pl)&&(BCtrl[pl].Control==CTRL_NET)&&BCtrl[pl].Connected)
@@ -7940,12 +8101,13 @@ void SendFile(int player,const char* szFileName)
 		Sleep(SLEEP_TIME);
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_FILEBLOCK,(int)ptr,0,0,0);
 		FlushSysMessageQueue();
-		if(!BCtrl[player].Connected)
+		player=allDPIDtoIDX(idPlayer);
+		if((player<0)||!BCtrl[player].Connected)
 			break;
 		ptr+=Settings.FILE_BLOCK_SIZE;
 	}
 
-	if(BCtrl[player].Connected)
+	if((player>=0)&&BCtrl[player].Connected)
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_ENDFILE,(int)ptr,(int)(dstsze%Settings.FILE_BLOCK_SIZE),(int)dstsze,(int)srcsze);
 
 	SAFE_DELETE_ARRAY(dst)
@@ -7969,7 +8131,7 @@ void AddMessage(const char* Msg,DWORD Delay,DWORD Color)
 		}
 
 	if (V==-1) return;
-	strcpy(txtMsg[V].Text,Msg);
+	FormatText(txtMsg[V].Text,BMAX_PATH,"%s",Msg);
 	txtMsg[V].Delay=Delay;
 	txtMsg[V].Shown=0;
 	txtMsg[V].Valide=TRUE;
@@ -7993,6 +8155,7 @@ void AffMessage(void)
 			if(txtMsg[tc].Shown&&(TickCount()-txtMsg[tc].FirstTime>txtMsg[tc].Delay))
 			{
 				bUpdateRow[0]=GetUpdateCount();
+				bUpdateRow[1]=GetUpdateCount(); //The others move up
 				txtMsg[tc].Valide=FALSE;
 			}
 			else
@@ -8092,6 +8255,8 @@ void ResetGame(void)
 	   ResetBomber(n);
 
 	ResetIA();
+	if(bPause) //Only the rest of the pause does not count
+		StartPauseTick=TickCount();
 	return;
 }
 
@@ -8115,6 +8280,9 @@ int ChooseBonus(void)
 
 	for(tct=0;tct<NUM_BONUS+1;tct++)
 		total+=Settings.GO.BonusRepart[tct];
+
+	if(total==0)
+		return 0;
 
 	random=randInt(1,total);
 	for(tct=0;tct<NUM_BONUS+1;tct++)
@@ -8140,9 +8308,9 @@ void InitDSound(void)
 	InitSon("Bomber.wav",Settings.Volume-10000,Settings.HISOUND);
 
 	Temporize();
-	if(Settings.GO.SDDEATH_TOUT!=0)
-		if(!LoadFile("Beep.wav")) 
-			ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
+	//Always: the options of a host can turn Sudden Death on later
+	if(!LoadFile("Beep.wav")) 
+		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Explosion.wav")) 
 		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Bonus.wav")) 
@@ -8165,34 +8333,31 @@ void InitDSound(void)
 		CreateWaveBuffer(Bombers[0].SndMort=cnt++,"Mort.wav");
 		CreateWaveBuffer(Bombers[0].SndAK=cnt++,"Suicide.wav");
 		CreateWaveBuffer(Bombers[0].SndTeleport=cnt++,"Teleport.wav");
-		for(i=1;i<Num;i++)
+		for(int p=1;p<Num;p++)
 		{
-			Bombers[i].SndExplose=DupliqueSon(Bombers[0].SndExplose,cnt++);
-			Bombers[i].SndBonus=DupliqueSon(Bombers[0].SndBonus,cnt++);
-			Bombers[i].SndVache=DupliqueSon(Bombers[0].SndVache,cnt++);
-			Bombers[i].SndMort=DupliqueSon(Bombers[0].SndMort,cnt++);
-			Bombers[i].SndAK=DupliqueSon(Bombers[0].SndAK,cnt++);
-			Bombers[i].SndTeleport=DupliqueSon(Bombers[0].SndTeleport,cnt++);
+			Bombers[p].SndExplose=DupliqueSon(Bombers[0].SndExplose,cnt++);
+			Bombers[p].SndBonus=DupliqueSon(Bombers[0].SndBonus,cnt++);
+			Bombers[p].SndVache=DupliqueSon(Bombers[0].SndVache,cnt++);
+			Bombers[p].SndMort=DupliqueSon(Bombers[0].SndMort,cnt++);
+			Bombers[p].SndAK=DupliqueSon(Bombers[0].SndAK,cnt++);
+			Bombers[p].SndTeleport=DupliqueSon(Bombers[0].SndTeleport,cnt++);
 		}
 	}
 	else
 	{
-		for(i=0;i<Num;i++)
+		for(int p=0;p<Num;p++)
 		{
 			Temporize();
-			CreateWaveBuffer(Bombers[i].SndExplose=cnt++,"Explosion.wav");
-			CreateWaveBuffer(Bombers[i].SndBonus=cnt++,"Bonus.wav");
-			CreateWaveBuffer(Bombers[i].SndVache=cnt++,"Vache.wav");
-			CreateWaveBuffer(Bombers[i].SndMort=cnt++,"Mort.wav");
-			CreateWaveBuffer(Bombers[i].SndAK=cnt++,"Suicide.wav");
-			CreateWaveBuffer(Bombers[i].SndTeleport=cnt++,"Teleport.wav");
+			CreateWaveBuffer(Bombers[p].SndExplose=cnt++,"Explosion.wav");
+			CreateWaveBuffer(Bombers[p].SndBonus=cnt++,"Bonus.wav");
+			CreateWaveBuffer(Bombers[p].SndVache=cnt++,"Vache.wav");
+			CreateWaveBuffer(Bombers[p].SndMort=cnt++,"Mort.wav");
+			CreateWaveBuffer(Bombers[p].SndAK=cnt++,"Suicide.wav");
+			CreateWaveBuffer(Bombers[p].SndTeleport=cnt++,"Teleport.wav");
 		}
 	}
 	
-	if(Settings.GO.SDDEATH_TOUT!=0)
-	{
-		CreateWaveBuffer(Sons.SndBeep=cnt++,"Beep.wav");
-	}
+	CreateWaveBuffer(Sons.SndBeep=cnt++,"Beep.wav");
 
 	Temporize();
   return;
@@ -8203,8 +8368,9 @@ void LoadSkin(const char* szSkin)
 	EnumAll();
 	if(!DoesSkinExist(szSkin))
 		return;
-	if(strcmp(Settings.szSelSkin,szSkin)==0)
+	if(!bSkinReceived&&(strcmp(Settings.szSelSkin,szSkin)==0))
 		return;
+	bSkinReceived=FALSE;
 	strcpy(Settings.szSelSkin,szSkin);
 	FinSon();
 	InitFileSystem();
@@ -8229,24 +8395,28 @@ void LoadSprites(void)
 	if(DDReLoadBitmap(lpDDSprites,".\\Sprites.bmp")!=DD_OK) 
 		ErrorMsg(LSZ_DD_CANTLOADSPR,LSZ_DD_INIT);
 
+	memset(&ddsd,0,sizeof(ddsd));
 	ddsd.dwSize=sizeof(ddsd);
-	ddsd.ddpfPixelFormat.dwSize=sizeof(ddsd.ddpfPixelFormat);
-	ddsd.dwFlags=DDSD_PIXELFORMAT;
-	lpDDSPrimary->GetSurfaceDesc(&ddsd);
-
-	if((Settings.Depth==32)||(Settings.DBGMODE&&(ddsd.ddpfPixelFormat.dwRGBBitCount==32)))
+	if(lpDDSprites->Lock(0,&ddsd,DDLOCK_WAIT|DDLOCK_SURFACEMEMORYPTR,0)==DD_OK)
 	{
-		DWORD* ptr;
-		ddsd.dwSize=sizeof(ddsd);
-		lpDDSprites->Lock(0,&ddsd,DDLOCK_WAIT|DDLOCK_SURFACEMEMORYPTR,0);
-		ptr=(DWORD*)ddsd.lpSurface;
-		for(i=0;i<SPR_SIZEX*SPR_SIZEY;i++)
-			ptr[i]&=0xffffff;
+		if(ddsd.ddpfPixelFormat.dwRGBBitCount==32)
+			for(DWORD y=0;y<SPR_SIZEY;y++)
+			{
+				DWORD* ptr=(DWORD*)((BYTE*)ddsd.lpSurface+y*ddsd.lPitch);
+				for(DWORD x=0;x<SPR_SIZEX;x++)
+					ptr[x]&=0xffffff;
+			}
 		lpDDSprites->Unlock(0);
 	}
 
 	DDSetColorKey(lpDDSprites,RGB(255,0,255));
 	return;
+}
+
+//The product Count*1000 could overflow
+DWORD CounterToMs(LONGLONG Count,LONGLONG Freq)
+{
+	return (DWORD)(Count/Freq*1000+Count%Freq*1000/Freq);
 }
 
 DWORD TickCount(void)
@@ -8255,7 +8425,7 @@ DWORD TickCount(void)
 	LARGE_INTEGER lgi1,lgi2;
 	QueryPerformanceFrequency(&lgi1);
 	QueryPerformanceCounter(&lgi2);
-	return int(lrintf(1000*float(lgi2.LowPart)/float(lgi1.LowPart)))-StartTick;
+	return CounterToMs(lgi2.QuadPart,lgi1.QuadPart)-StartTick;
 
 //	return GetTickCount()-StartTick;
 }
@@ -8274,6 +8444,8 @@ BOOL FAR PASCAL EnumPlayersCallback(DPID dpId,DWORD dwPlayerType,
 		return TRUE;
 	if((dwFlags&DPENUMPLAYERS_SPECTATOR)!=0)
 		return TRUE;
+	if(*(int*)lpContext>=MAX_PLAYERS)
+		return FALSE;
 	DPlayer[*(int*)lpContext].dpid=dpId;
 	DPlayer[*(int*)lpContext].dpName=*lpName;
 	if(lpName->lpszShortNameA)
@@ -8338,7 +8510,11 @@ void AddPlayerToScores(int Num)
 	int LeastScore=BPOINTS(Num);
 	int Least=-1;
 	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(SCPOINTS(scnt)<LeastScore) Least=scnt;
+		if(SCPOINTS(scnt)<LeastScore)
+		{
+			LeastScore=SCPOINTS(scnt);
+			Least=scnt;
+		}
 
 	if(Least>=0)
 	{
@@ -8368,15 +8544,19 @@ void AddTeamToScores(int Num)
 	int LeastScore=TPOINTS(Num);
 	int Least=-1;
 	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(SCPOINTS(scnt)<LeastScore) Least=scnt;
+		if(SCPOINTS(scnt)<LeastScore)
+		{
+			LeastScore=SCPOINTS(scnt);
+			Least=scnt;
+		}
 
 	if(Least>=0)
 	{
 		Score[Least].bSet=TRUE;
-		Score[scnt].Frag=TFRAGS(Num);
-		Score[scnt].AK=TAK(Num);
-		Score[scnt].Parties=TPARTIES(Num);
-		strcpy(Score[scnt].Nom,TeamName[Num]);
+		Score[Least].Frag=TFRAGS(Num);
+		Score[Least].AK=TAK(Num);
+		Score[Least].Parties=TPARTIES(Num);
+		strcpy(Score[Least].Nom,TeamName[Num]);
 	}
 	return;
 }
@@ -8437,22 +8617,23 @@ void ShowScores(void)
 	}
 	while(Xchg);
 
-	memset(Buff,0,BMAX_PATH);
+	char szScores[MAX_SCORES*BMAX_PATH];
+	szScores[0]='\0';
 	for(i=0;i<NumScores;i++)
 	{
 		sprintf(Buff1,"%s\n",Score[i].Nom);
-		strcat(Buff,Buff1);
+		strcat(szScores,Buff1);
 		sprintf(Buff1,"%ld Points\n",SCPOINTS(i));
-		strcat(Buff,Buff1);
+		strcat(szScores,Buff1);
 		sprintf(Buff1,LSZ_dVICTIMES,Score[i].Frag);
-		strcat(Buff,Buff1);
+		strcat(szScores,Buff1);
 		sprintf(Buff1,LSZ_ANDdAK,Score[i].AK);
-		strcat(Buff,Buff1);
+		strcat(szScores,Buff1);
 	}
 
-	MessageBox(0,Buff,Title,MB_OK);
+	MessageBox(0,szScores,Title,MB_OK);
 
-	if(Settings.SAVESCORES)
+	if(Settings.SAVESCORES&&!bDemoMode)
 	{
 		_chdir(szWorkingDirectory);
 		BOOL bOK=TRUE;
@@ -8509,7 +8690,8 @@ void ShowScores(void)
 
 		int t=GetFileLength(szScoreFile);
 		F=fopen(szScoreFile,"a+b");
-		fclose(F);
+		if(F!=0)
+			fclose(F);
 		F=fopen(szScoreFile,"r+b");
 		if(F!=0)
 		{
@@ -8564,7 +8746,10 @@ BYTE	dwS[4];
 	if(F==0) goto Fail;
 	fread(dwS,4,1,F);
 	if(memcmp(dwS,dwSign,4)!=0)
+	{
+		fclose(F);
 		goto Fail1;
+	}
 	iidx=0;
 	while((fread(&eiScore,sizeof(struct EncRegScore),1,F)==1)&&(iidx<AFF_SCORE))
 	{
@@ -9110,8 +9295,6 @@ DWORD FileCRC(FILE* Fich)
 
 DWORD MemoryCRC(BYTE* lpCRC,DWORD dwSize)
 {
-	DWORD CRCValue=dwSize;
-	for(DWORD ip=0;ip<dwSize;ip++)
-		CRCValue^=((DWORD)lpCRC[i])<<(i%4);
+	DWORD CRCValue=mz_crc32(MZ_CRC32_INIT,lpCRC,dwSize);
 	return CRCValue!=0 ? CRCValue:1;
 }

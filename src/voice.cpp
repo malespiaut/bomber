@@ -53,11 +53,18 @@ void InitVoiceCapture(void)
 	if(hr!=DS_OK)
 		ErrorMsg(LSZ_DSC_CANTCREATEDSCB,LSZ_DSC_INIT);
 
+	//Not the format that was asked for: too low to compress, play without capture
+	if(SrcFreq<11025)
+	{
+		FinVoiceCapture();
+		return;
+	}
+
 	CurBlock=0;
 	NumBlocks=dscbd.dwBufferBytes/(SrcChan*FtDSize*(SrcFreq/11025));
 	lpDecompBlock=new char[FtDSize];
 	lpTempBlock=new char[FtDSize*(SrcFreq/11025)];
-	lpCompBlock=new char[FtCSize];
+	lpCompBlock=new char[FtCSize+FT_SLACK];
 	return;
 }
 

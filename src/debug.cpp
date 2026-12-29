@@ -9,9 +9,10 @@ extern	HWND	hWndCon;
 char*	szDebug="debug.txt";
 extern	DWORD	TimerRef;
 extern	struct	SETTINGS	Settings;
-extern	char	szWorkingDirectory[BMAX_PATH];
+extern	char	szWorkingDirectory[MAX_PATH];
+const DWORD	MAX_CONSOLE_TEXT=30000;
 BOOL	bOut;
-char	szCDir[BMAX_PATH];
+char	szCDir[MAX_PATH];
 #ifndef DX3
 extern LPDIRECTDRAW4	 		lpDD;
 #else
@@ -35,7 +36,7 @@ char* strtoupper(char* String)
 }
 void EndOutFile(void)
 {
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	if(!bOut)
 		remove(szDebug);
@@ -52,11 +53,13 @@ void OutFileEx(const char *String,int Valeur)
 	if(bConsole)
 	{
 		char b[BMAX_PATH];
-		sprintf(b,"%s %ld\10\10",String,Valeur);
+		FormatText(b,BMAX_PATH,"%s %ld\10\10",String,Valeur);
 		DWORD txtsze=0;
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen(b);
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);
@@ -76,13 +79,27 @@ void OutFileEx(const char *String,int Valeur)
 		*/
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"%ld : %s%ld\n",GetTickCount()-TimerRef,String,Valeur);
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"%ld : %s%ld\n",GetTickCount()-TimerRef,String,Valeur);
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
+	return;
+}
+
+//sprintf that cuts the text to fit in Size bytes, NUL included
+void _cdecl FormatText(char* Dest,int Size,const char* Format,...)
+{
+	va_list vl;
+	va_start(vl,Format);
+	_vsnprintf(Dest,Size-1,Format,vl);
+	va_end(vl);
+	Dest[Size-1]='\0';
 	return;
 }
 
@@ -98,12 +115,15 @@ void _cdecl OutFileEx2(const char *String,...)
 	if(bConsole)
 	{
 		char b[BMAX_PATH];
-		vsprintf(b,String,vl);
+		_vsnprintf(b,BMAX_PATH-3,String,vl);
+		b[BMAX_PATH-3]='\0';
 		strcat(b,"\r\n");
 		DWORD txtsze=0;
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen(b);
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);
@@ -122,13 +142,16 @@ void _cdecl OutFileEx2(const char *String,...)
 		*/
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"%ld : ",GetTickCount()-TimerRef);
-	vfprintf(Fichier,String,vl);
-	fprintf(Fichier,"\n");
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"%ld : ",GetTickCount()-TimerRef);
+		vfprintf(Fichier,String,vl);
+		fprintf(Fichier,"\n");
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
 	return;
@@ -147,6 +170,8 @@ void OutFileInt(int Valeur)
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen(b);
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);
@@ -164,11 +189,14 @@ void OutFileInt(int Valeur)
 */
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"%ld : %ld\n",GetTickCount()-TimerRef,Valeur);
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"%ld : %ld\n",GetTickCount()-TimerRef,Valeur);
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
 	return;
@@ -185,6 +213,8 @@ void OutFile(const char *String)
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen(String)+strlen("\r\n");
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);
@@ -204,11 +234,14 @@ void OutFile(const char *String)
 		*/
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"%ld : %s\n",GetTickCount()-TimerRef,String);
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"%ld : %s\n",GetTickCount()-TimerRef,String);
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
 	return;
@@ -225,6 +258,8 @@ void OutFileLF(void)
 		char* ConText=NULL;
 		txtsze=GetWindowTextLength(GetDlgItem(hWndCon,IDC_CONOUT));
 		txtsze++;
+		if(txtsze>MAX_CONSOLE_TEXT)
+			txtsze=1; //Drops the old text
 		DWORD len=strlen("\r\n");
 		ConText=new char[txtsze+len];
 		memset(ConText,0,txtsze+len);
@@ -236,11 +271,14 @@ void OutFileLF(void)
 		SendDlgItemMessage(hWndCon,IDC_CONOUT,EM_SCROLLCARET,0,0);
 	}
 
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"\n");
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"\n");
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
 	return;
@@ -249,10 +287,13 @@ void OutFileLF(void)
 void ClearOutFile(void)
 {
 	FILE	*Fichier;
-	_getcwd(szCDir,BMAX_PATH);
+	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"w");
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fclose(Fichier);
+	}
 	bOut=0;
 	_chdir(szCDir);
 	return;
@@ -268,7 +309,7 @@ void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 	lpDD->RestoreDisplayMode();
 #endif
 	ShowWindow(hWndWin,SW_HIDE);
-	sprintf(TmpBuff,"%s: %s",Title,Prompt);
+	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);
 
 	CleanUp(0);
@@ -282,7 +323,7 @@ void WarningMsg(LPCSTR Prompt,LPCSTR Title)
 	char TmpBuff[BMAX_PATH];
 	FlipToGDI();
 	MessageBox(hWndWin,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
-	sprintf(TmpBuff,"%s: %s",Title,Prompt);
+	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);
 	return;
 }

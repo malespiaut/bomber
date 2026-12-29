@@ -17,8 +17,8 @@ int EnumConfigs(const char* szConfigPath)
 	if(FindFirstConfig(szConfigPath,Config[0]))
 	{
 		ConfigCount++;
-		while((ConfigCount<MAX_CONFIGS-1)&&FindNextConfig(Config[ConfigCount++]));
-		ConfigCount--;
+		while((ConfigCount<MAX_CONFIGS)&&FindNextConfig(Config[ConfigCount]))
+			ConfigCount++;
 	}
 	FindConfigClose();
 	return ConfigCount;
@@ -38,11 +38,16 @@ BOOL DoesConfigExist(const char* szConfig)
 	return 0;
 }
 
+static BOOL IsConfigFile(const WIN32_FIND_DATA* pwfd)
+{
+	return ((pwfd->dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)&&(strlen(pwfd->cFileName)<BMAX_PATH);
+}
+
 BOOL FindFirstConfig(const char* szConfigPath,char* szFirstConfig)
 {
 	WIN32_FIND_DATA wfd;
 	BOOL rt=TRUE;
-	char szSearchDir[BMAX_PATH];
+	char szSearchDir[MAX_PATH+8]; //Room for the pattern
 
 	strcpy(szSearchDir,szConfigPath);
 	if(szSearchDir[strlen(szSearchDir)-1]!='\\')
@@ -59,7 +64,7 @@ BOOL FindFirstConfig(const char* szConfigPath,char* szFirstConfig)
 		hFindConfig=0;
 		return FALSE;
 	}
-	while(rt&&((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)!=0))
+	while(!IsConfigFile(&wfd))
 	{
 		memset(&wfd,0,sizeof(WIN32_FIND_DATA));
 		rt=FindNextFile(hFindConfig,&wfd);
@@ -85,7 +90,7 @@ BOOL FindNextConfig(char* szNextConfig)
 		memset(&wfd,0,sizeof(WIN32_FIND_DATA));
 		rt=FindNextFile(hFindConfig,&wfd);
 		if(rt==0) break;
-	}while(rt&&((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)!=0));
+	}while(!IsConfigFile(&wfd));
 
 	if(rt)
 		strcpy(szNextConfig,wfd.cFileName);
@@ -96,6 +101,8 @@ BOOL FindNextConfig(char* szNextConfig)
 
 void FindConfigClose()
 {
-	FindClose(hFindConfig);
+	if(hFindConfig)
+		FindClose(hFindConfig);
+	hFindConfig=0;
 	return;
 }
