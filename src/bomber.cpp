@@ -2057,6 +2057,9 @@ int InitGameSession(void)
 {
 	int hr;
 	RestoreOwnSettings();
+	//A host migration may have replaced the name given with -SNAME
+	if(bLockedSessionName)
+		ReadSessionOptions();
 	bDedicated=bScoring=bPause=bConnected=bSpectator=0;
 	MulticastID=OtherGrp=0;
 	memset(MulticastGrp,0,sizeof(MulticastGrp));

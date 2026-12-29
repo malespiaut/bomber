@@ -406,6 +406,11 @@ static void Click(HWND hDlg,int IdButton)
 	SendMessage(hDlg,WM_COMMAND,IdButton,(LPARAM)GetDlgItem(hDlg,IdButton));
 }
 
+static void Cancel(HWND hDlg)
+{
+	Click(hDlg,IDCANCEL);
+}
+
 static char szTitleText[2*BMAX_PATH];
 
 static void ReadTitle(HWND hDlg)
@@ -474,6 +479,25 @@ static void TestCommandLine(void)
 	CHECK(!bLockedSessionName);
 	GetCmdLineConfig(szCfg);
 	CHECK(szCfg[0]=='\0');
+	strcpy(szSessionName,"Session");
+}
+
+static void TestNameOfNextSession(void)
+{
+	strcpy(szCmdLine,"-SNAME\"MINE\"");
+	ReadSessionOptions();
+	strcpy(szSessionName,"Chez Paul"); //As when this computer becomes the host of a joined session
+
+	hInst=GetModuleHandle(NULL);
+	bRefuseWindows=FALSE;
+	NextStep(Cancel,20);
+	InitGameSession();
+	KillTimer(NULL,idStepTimer);
+	bRefuseWindows=TRUE;
+	CHECK(strcmp(szSessionName,"MINE")==0);
+
+	szCmdLine[0]='\0';
+	ReadSessionOptions();
 	strcpy(szSessionName,"Session");
 }
 
@@ -1012,11 +1036,6 @@ static void TestSoundsInLoop(void)
 		remove(Files[f]);
 }
 
-static void Cancel(HWND hDlg)
-{
-	Click(hDlg,IDCANCEL);
-}
-
 static void CreateThenCancel(HWND hDlg)
 {
 	CreateNewConfigFile("other");
@@ -1319,6 +1338,7 @@ int main(int argc,char** argv)
 	RUN(TestLongConfigName);
 	RUN(TestDedicatedVSync);
 	RUN(TestCommandLine);
+	RUN(TestNameOfNextSession);
 	RUN(TestConfigOption);
 	RUN(TestNewConfig);
 	RUN(TestInvalidConfig);
