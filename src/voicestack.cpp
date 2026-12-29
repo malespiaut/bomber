@@ -47,10 +47,19 @@ void CreateVoiceStack(int Num)
 	dsbd.dwBufferBytes=2*DSize;
 
 	int hr=lpDS->CreateSoundBuffer(&dsbd,&lpDSBVS[Num],NULL);
+	SAFE_DELETE(dsbd.lpwfxFormat);
 	if(hr!=DS_OK)
 		return;
+
+	//A new buffer can contain anything: start with silence
+	void* lpData;
+	DWORD dwData;
+	if(lpDSBVS[Num]->Lock(0,dsbd.dwBufferBytes,&lpData,&dwData,NULL,NULL,0)==DS_OK)
+	{
+		memset(lpData,0,dwData);
+		lpDSBVS[Num]->Unlock(lpData,dwData,NULL,0);
+	}
 	lpDSBVS[Num]->Play(0,0,DSBPLAY_LOOPING);
-	SAFE_DELETE(dsbd.lpwfxFormat);
 	for(int idx=0;idx<MAX_VS_ELEMENTS;idx++)
 	{
 		VStack[Num][idx].bActive=FALSE;
@@ -132,7 +141,10 @@ void PushVoiceStack(int Num,void* lpBlock,DWORD dwSize)
 	VStack[Num][ifnd].dwTime=TickCount();
 	VStack[Num][ifnd].dwSize=dwSize;
 	if(dwSize<=FtCSize)
+	{
+		memset(VStack[Num][ifnd].lpBlock,0,FtCSize); //All of it is decompressed
 		memcpy(VStack[Num][ifnd].lpBlock,lpBlock,dwSize);
+	}
 	else
 		VStack[Num][ifnd].bActive=FALSE;
 

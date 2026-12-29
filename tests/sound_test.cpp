@@ -3,12 +3,16 @@
 #include "debug.h"
 #include "son.h"
 #include "voicestack.h"
+#include "ivoicestack.h"
 #include "check.h"
+#include <malloc.h>
+#include <string>
 #include <vector>
 
 extern LPDIRECTSOUND lpDS;
 extern LPDIRECTSOUNDBUFFER lpDSPrimary;
 extern LPDIRECTSOUNDBUFFER lpDSBVS[MAX_PLAYERS];
+extern struct VoiceStackElement VStack[MAX_PLAYERS][MAX_VS_ELEMENTS];
 extern char* lpVSUpsBlock;
 extern DWORD FtDSize,FtCSize;
 
@@ -136,12 +140,60 @@ static void TestSoundRestart(void)
 	CHECK(Voice.NbReleased==1);
 }
 
+static void TestSilenceBeforeVoice(void)
+{
+	CreateVoiceStack(0);
+	CHECK(!Voice.bNoisePlayed);
+}
+
+static void TestShortVoiceBlock(void)
+{
+	std::string Long(FtCSize,'x');
+	PushVoiceStack(0,(void*)Long.c_str(),FtCSize);
+	VStack[0][0].bActive=FALSE; //Played
+	PushVoiceStack(0,(void*)"y",1);
+
+	//FT_Decomp reads all of the block
+	CHECK(VStack[0][0].lpBlock[0]=='y');
+	for(DWORD b=1;b<FtCSize;b++)
+		if(VStack[0][0].lpBlock[b]!=0)
+		{
+			CHECK(!"the end of the previous block remains");
+			break;
+		}
+}
+
+static size_t MemoryUsed(void)
+{
+	size_t Total=0;
+	_HEAPINFO Info;
+	Info._pentry=NULL;
+	while(_heapwalk(&Info)==_HEAPOK)
+		if(Info._useflag==_USEDENTRY)
+			Total+=Info._size;
+	return Total;
+}
+
+//Without a voice buffer, each block received tries again to create it
+static void TestNoVoiceBuffer(void)
+{
+	Sound.hrCreate=DSERR_OUTOFMEMORY;
+	PushVoiceStack(0,(void*)"y",1);
+	size_t Before=MemoryUsed();
+	for(int b=0;b<1000;b++)
+		PushVoiceStack(0,(void*)"y",1);
+	CHECK(MemoryUsed()<Before+1000);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
 	FT_Start((long*)&FtCSize,(long*)&FtDSize);
 
 	RUN(TestSoundRestart);
+	RUN(TestSilenceBeforeVoice);
+	RUN(TestShortVoiceBlock);
+	RUN(TestNoVoiceBuffer);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
