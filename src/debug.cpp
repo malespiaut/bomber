@@ -87,7 +87,7 @@ void _cdecl OutFileEx2(const char *String,...)
 	Fichier=fopen(szDebug,"a+");
 	if(Fichier!=NULL)
 	{
-		fprintf(Fichier,"%ld : ",GetTickCount()-TimerRef);
+		fprintf(Fichier,"%ld : ",TickCount()-TimerRef);
 		vfprintf(Fichier,String,vl);
 		fprintf(Fichier,"\n");
 		fclose(Fichier);
@@ -128,7 +128,7 @@ void OutFileInt(int Valeur)
 	Fichier=fopen(szDebug,"a+");
 	if(Fichier!=NULL)
 	{
-		fprintf(Fichier,"%ld : %ld\n",GetTickCount()-TimerRef,Valeur);
+		fprintf(Fichier,"%ld : %ld\n",TickCount()-TimerRef,Valeur);
 		fclose(Fichier);
 	}
 	bOut=TRUE;
@@ -166,7 +166,7 @@ void OutFile(const char *String)
 	Fichier=fopen(szDebug,"a+");
 	if(Fichier!=NULL)
 	{
-		fprintf(Fichier,"%ld : %s\n",GetTickCount()-TimerRef,String);
+		fprintf(Fichier,"%ld : %s\n",TickCount()-TimerRef,String);
 		fclose(Fichier);
 	}
 	bOut=TRUE;

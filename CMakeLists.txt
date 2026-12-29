@@ -11,6 +11,7 @@ set(CMAKE_CXX_STANDARD 98)
 add_library(bomber_objects OBJECT
 	src/aleat.cpp
 	src/bomber.cpp
+	src/clock.cpp
 	src/configs.cpp
 	src/crypte.cpp
 	src/ddutil.cpp

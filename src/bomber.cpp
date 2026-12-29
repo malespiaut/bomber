@@ -15,6 +15,7 @@
 #include "ddutil.h"
 #include "getdxver.h"
 #include "aleat.h"
+#include "clock.h"
 #include "skins.h"
 #include "maps.h"
 #include "configs.h"
@@ -201,7 +202,6 @@ RECT	updBuff;
 int		i,j,k,l,m;
 BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
-DWORD	PerfFreq;
 int		VORM,VORM1;
 extern BOOL bSkinReceived;
 BOOL	bReset,bMustReset,bReseted;
@@ -931,7 +931,7 @@ void GereDT(BOOL bJustCalc)
 		}
 	}
 
-	dt=float(fTickCount()-LastGTC)/float(PerfFreq);
+	dt=float(fTickCount()-LastGTC)/float(ReadClock().Freq);
 	LastGTC=fTickCount();
 	
 	if(!bJustCalc)
@@ -1055,7 +1055,7 @@ BOOL InitStartup(const char* lpCmdLine)
 	Temporize();
 	bLobby=FALSE;
 
-	srand(TickCount());
+	SeedRand(TickCount());
 	InitCommonControls();
 	Temporize();
 	CoInitialize(NULL);
@@ -1095,10 +1095,8 @@ BOOL InitStartup(const char* lpCmdLine)
 	FormatText(szCmdLine,sizeof(szCmdLine),"%s",lpCmdLine);
 	strtoupper(szCmdLine);
 
-	LARGE_INTEGER lgi;
-	if(QueryPerformanceFrequency(&lgi)==0) 
+	if(ReadClock().Freq==0)
 		ErrorMsg(LSZ_REQU586,LSZ_NORDTSC);
-	PerfFreq=lgi.LowPart;
 	
 	if(strstr(szCmdLine,"-HEL"))
 	{
@@ -1588,7 +1586,7 @@ int InitMulticastSession(void)
 	DPNAME dpName;
 	int r;
 
-	cl_id=rand();
+	cl_id=Rand();
 	bReseted=TRUE;
 	for(int ct=0;ct<MAX_PLAYERS;ct++)
 		bResetReady[ct]=TRUE;
@@ -1977,7 +1975,7 @@ int InitGameSession(void)
 		Score[i].bSet=0;
 	for(i=0;i<TOT_TXTMSG;i++)
 		txtMsg[i].Valide=0;
-	cl_id=rand();
+	cl_id=Rand();
 
 	DWORD dwCSSize=0;
 	char *connSettings;
@@ -2066,7 +2064,7 @@ int InitGameSession(void)
 		}
 
 //		if(!bLockedSessionName)
-//			sprintf(szSessionName,"Session #%ld",rand()%30000);
+//			sprintf(szSessionName,"Session #%ld",Rand()%30000);
 
 		NumPlayers=0;
 		IsHost=bDedicated=bConnected=TRUE;
@@ -3661,7 +3659,7 @@ void InitBlocs(int NBl)
 					if(abs(i-Settings.GO.StartPos[2*p])+abs(j-Settings.GO.StartPos[2*p+1])<C_LIBRE)
 						tp=TRUE;
 
-				if((rand()%99<=NBl-1)&&!tp)
+				if((Rand()%99<=NBl-1)&&!tp)
 				{
 					Blocs[i][j].Type=CAISSE;
 					Blocs[i][j].TypeBonus=ChooseBonus();
@@ -4224,7 +4222,7 @@ void DeplaceBomber(int Num,float a,float b)
 			int t,u;
 		case BN_TELEPORT:
 			do
-				p=rand()%NumPlayers;
+				p=Rand()%NumPlayers;
 			while(Bombers[p].Sens==B_MORT);
 
 			BYTE px,py;
@@ -4287,13 +4285,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -4320,13 +4318,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -4353,13 +4351,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=rand()%NumPlayers;
+					p=Rand()%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -5169,7 +5167,7 @@ void ResetAll(void)
 			dwPlays=0;
 			char szNewMap[BMAX_PATH];
 			do
-			strcpy(szNewMap,MapDir[rand()%NbMaps]);
+			strcpy(szNewMap,MapDir[Rand()%NbMaps]);
 			while((NbMaps>1)&&!strcmp(szNewMap,szCurMap));
 			strcpy(szCurMap,szNewMap);
 			FormatText(Buff,BMAX_PATH,LSZ_NEWMAPs,szCurMap);
@@ -8139,20 +8137,13 @@ DWORD CounterToMs(LONGLONG Count,LONGLONG Freq)
 
 DWORD TickCount(void)
 {
-
-	LARGE_INTEGER lgi1,lgi2;
-	QueryPerformanceFrequency(&lgi1);
-	QueryPerformanceCounter(&lgi2);
-	return CounterToMs(lgi2.QuadPart,lgi1.QuadPart)-StartTick;
-
-//	return GetTickCount()-StartTick;
+	const struct ClockTime Time=ReadClock();
+	return CounterToMs(Time.Count,Time.Freq)-StartTick;
 }
 
 DWORD fTickCount(void)
 {
-	LARGE_INTEGER lgi;
-	QueryPerformanceCounter(&lgi);
-	return lgi.u.LowPart;
+	return (DWORD)ReadClock().Count;
 }
 
 BOOL FAR PASCAL EnumPlayersCallback(DPID dpId,DWORD dwPlayerType,

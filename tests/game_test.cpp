@@ -1,6 +1,8 @@
 #include <windows.h> //First: general.h leaves the hooks out
 #include "general.h"
 #include "bomber.h"
+#include "clock.h"
+#include "aleat.h"
 #include "debug.h"
 #include "crypte.h"
 #include "loadfile.h"
@@ -52,12 +54,12 @@ extern DWORD LastTickAleat[];
 extern struct IACase Case[20][15];
 extern BOOL F2lck[];
 extern const char* szScoreFile;
+extern DWORD LastIAMove;
 extern int LastXDir[],LastYDir[];
 extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
-extern DWORD PerfFreq;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern BOOL bScoreRedraw;
 extern int XperScore,YperScore;
@@ -254,6 +256,98 @@ static void TestClock(void)
 	const LONGLONG Fast=3000000000LL;
 	const LONGLONG Late=(LONGLONG)1<<62;
 	CHECK(CounterToMs(Late+Fast,Fast)-CounterToMs(Late,Fast)==1000);
+}
+
+static LONGLONG NowMs;
+
+static struct ClockTime ReadTestClock(void)
+{
+	const struct ClockTime Time={NowMs,1000};
+	return Time;
+}
+
+static void TestRandAsWindows(void)
+{
+	const unsigned int SEEDS[]={0,1,42,0x7fffffff,0x80000000,0xffffffff};
+	for(int s=0;s<6;s++)
+	{
+		int NbWrong=0;
+		srand(SEEDS[s]);
+		SeedRand(SEEDS[s]);
+		for(int d=0;d<100000;d++)
+			NbWrong+=(Rand()!=rand());
+		CHECK(NbWrong==0);
+	}
+}
+
+//One minute between four bots. Returns what happened in each frame
+static std::vector<DWORD> PlayMatch(unsigned int Seed)
+{
+	const int FRAME=20;
+	std::vector<DWORD> Trace;
+	NowMs=5000;
+	SeedRand(Seed);
+	bDedicated=TRUE; //Reads no keyboard
+	memset(Bombers,0,sizeof(Bombers));
+	LastIAMove=0; //Left by the last match
+	NumPlayers=MAX_PLAYERS;
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		InitBomber(p);
+		Bombers[p].CmdCtrl=p+4;
+		Bombers[p].Etat=B_PLAYING;
+		BCtrl[p].Control=CTRL_KB;
+	}
+	Settings.GO.BOTLEVEL=2; //They hesitate, by chance
+	InitTimers();
+	ResetAll();
+	for(int f=0;f<60000/FRAME;f++)
+	{
+		NowMs+=FRAME;
+		GameLoop();
+		Trace.push_back(MemoryCRC((BYTE*)Bombers,sizeof(Bombers))^MemoryCRC((BYTE*)Blocs,sizeof(Blocs)));
+	}
+	return Trace;
+}
+
+static void TestSameMatchTwice(void)
+{
+	struct ClockTime (*const RealClock)(void)=ReadClock;
+	ReadClock=ReadTestClock;
+	RefreshRate=100;
+	const std::vector<DWORD> First=PlayMatch(7);
+	CHECK(Bombers[0].Parties>1); //The bots fight, and new boards are part of it
+	CHECK(PlayMatch(7)==First);
+	CHECK(PlayMatch(8)!=First);
+	ReadClock=RealClock;
+	ResetGame();
+}
+
+//The board of the first match, for a game started at that time
+static std::string FirstBoard(LONGLONG StartMs)
+{
+	NowMs=StartMs;
+	CHECK(InitStartup("-CFG\"none\""));
+	remove("Bomber.");
+	remove("Bomber.dat");
+	_rmdir("Skins");
+	_rmdir("Maps");
+	_rmdir("Configs");
+	SetFolders(szTestDir);
+	InitBlocs(Settings.GO.BLOC_COND);
+	return std::string((char*)Blocs,sizeof(Blocs));
+}
+
+static void TestBoardsDiffer(void)
+{
+	static FakeDDraw Screen;
+	struct ClockTime (*const RealClock)(void)=ReadClock;
+	ReadClock=ReadTestClock;
+	lpDD=&Screen;
+	const std::string Board=FirstBoard(5000);
+	CHECK(FirstBoard(5001)!=Board);
+	CHECK(FirstBoard(5000)==Board);
+	ReadClock=RealClock;
 }
 
 static void WriteFile(const char* szFile,const std::string& Data)
@@ -461,7 +555,6 @@ static void TestLongConfigName(void)
 static void TestDedicatedVSync(void)
 {
 	bDedicated=Settings.VSYNC=TRUE;
-	PerfFreq=10000000;
 	GereDT(TRUE);
 	GereDT(FALSE);
 	CHECK(dt>0);
@@ -1460,6 +1553,9 @@ int main(int argc,char** argv)
 	RUN(TestTooManyBombs);
 	RUN(TestNoBonusWeight);
 	RUN(TestClock);
+	RUN(TestRandAsWindows);
+	RUN(TestSameMatchTwice);
+	RUN(TestBoardsDiffer);
 	RUN(TestMapWithoutFile);
 	RUN(TestLongFolder);
 	RUN(TestLongNames);
