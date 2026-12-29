@@ -3,6 +3,14 @@
 
 #define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
 
+enum class ConfigState
+{
+	Good,
+	Missing,
+	Old, //Only the binary file of an old version, which is not read
+	Damaged
+};
+
 int InitLobbySession(DPLCONNECTION*);
 void GereLobby(void);
 void SendLobbyScores(DWORD);
@@ -81,7 +89,7 @@ int InitDedicatedSession(void);
 void InitFileSystem(void);
 BOOL TestColorControl(void);
 void SaveConfigFile(const char*,const struct SETTINGS*);
-BOOL LoadConfigFile(const char*,struct SETTINGS*);
+ConfigState LoadConfigFile(const char*,struct SETTINGS*);
 BOOL CreateNewConfigFile(const char*);
 int GetTypeSol(int,int);
 void SendDir(int,const char*);

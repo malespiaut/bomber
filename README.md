@@ -50,6 +50,10 @@ cd build
 wine bomber.exe
 ```
 
+The settings are text that you can edit: `settings.txt` for the last ones, and a
+file in `configs/` for each configuration. The binary files of older versions
+(`Bomber` and `.cfg`) are not read, nor changed.
+
 On Windows, start `bomber.exe` directly. This build has only been tested under
 Wine so far.
 

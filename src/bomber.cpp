@@ -997,21 +997,39 @@ void GetCmdLineConfig(char* szCfg)
 	szCfg[szEnd-szName]='\0';
 
 	char* szExt=strrchr(szCfg,'.');
-	if((szExt!=NULL)&&(_stricmp(szExt,".cfg")==0))
+	if((szExt!=NULL)&&((_stricmp(szExt,".cfg")==0)||(_stricmp(szExt,".txt")==0)))
 		*szExt='\0';
 	return;
 }
 
-//The file named szCurConfig, else the last settings, else the default ones
-void LoadStartConfig(void)
+//Without a good file: the default settings, and a warning if there is a file
+static void FinishStartConfig(ConfigState State)
 {
-	if(LoadConfigFile(szCurConfig,&Settings))
-		return;
-	szCurConfig[0]='\0';
-	if(LoadConfigFile("",&Settings))
+	if(State==ConfigState::Good)
 		return;
 	SetDefaultOptions(&Settings);
-	SaveConfigFile("",&Settings);
+	const char* szTitle=szCurConfig[0]!='\0'?szCurConfig:LSZ_DEFAULT;
+	if(State==ConfigState::Damaged)
+	{
+		WarningMsg(LSZ_BADCONFIGDEF,szTitle);
+		return; //The player can still repair the file
+	}
+	if(State==ConfigState::Old)
+		WarningMsg(LSZ_OLDCONFIG,szTitle);
+	SaveConfigFile(szCurConfig,&Settings);
+	return;
+}
+
+//The file named szCurConfig. If it is missing, the last settings
+void LoadStartConfig(void)
+{
+	ConfigState State=LoadConfigFile(szCurConfig,&Settings);
+	if((State==ConfigState::Missing)&&(szCurConfig[0]!='\0'))
+	{
+		szCurConfig[0]='\0';
+		State=LoadConfigFile("",&Settings);
+	}
+	FinishStartConfig(State);
 	return;
 }
 
@@ -1130,47 +1148,22 @@ BOOL InitStartup(const char* lpCmdLine)
 	else
 		if(!bWin_NT)
 		{
-			BOOL bS;
 			FILE *F=0;
 			F=fopen("Bomber.dat","rt");
 			if(F!=0)
 			{
-				char szCfgc[BMAX_PATH];
-				memset(szCfgc,0,BMAX_PATH);
-				fgets(szCfgc,BMAX_PATH,F);
-				szCfgc[strcspn(szCfgc,"\r\n")]='\0';
-				strcpy(szCurConfig,szCfgc);
-				bS=LoadConfigFile(szCfgc,&Settings);
+				fgets(szCurConfig,BMAX_PATH,F);
+				szCurConfig[strcspn(szCurConfig,"\r\n")]='\0';
 				fclose(F);
 			}
-			if((F==0)||(bS==0))
-			{
-				memset(szCurConfig,0,BMAX_PATH);
-				bS=LoadConfigFile("\0",&Settings);
-			}
-
-			if(!bS)
-			{
-				memset(szCurConfig,0,BMAX_PATH);
-				SetDefaultOptions(&Settings);
-				SaveConfigFile("\0",&Settings);
-			}
+			LoadStartConfig();
 		}
 		else
 		{
-			BOOL bS;
-			char szUsr[BMAX_PATH];
 			DWORD strsze;
 			strsze=BMAX_PATH;
-			memset(szUsr,0,BMAX_PATH);
-			GetUserName(szUsr,&strsze);
-			strcpy(szCurConfig,szUsr);
-			bS=LoadConfigFile(szUsr,&Settings);
-			if(!bS)
-			{
-				SetDefaultOptions(&Settings);
-				SaveConfigFile(szUsr,&Settings);
-			}
+			GetUserName(szCurConfig,&strsze);
+			FinishStartConfig(LoadConfigFile(szCurConfig,&Settings));
 		}
 
 	ReadSessionOptions();
@@ -2200,44 +2193,29 @@ void DisableConsole(void)
 	return;
 }
 
+//Without a name: the last settings
+static std::string ConfigPath(const char* szCfg)
+{
+	if(szCfg[0]=='\0')
+		return std::string(szWorkingDirectory)+"settings.txt";
+	return std::string(szConfigDir)+szCfg+".txt";
+}
+
+//The same in the versions that wrote binary files
+static std::string OldConfigPath(const char* szCfg)
+{
+	if(szCfg[0]=='\0')
+		return std::string(szWorkingDirectory)+"Bomber";
+	return std::string(szConfigDir)+szCfg+".cfg";
+}
+
 void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 {
-	struct SETTINGS sSettings;
 	FILE* F;
-	char FileName[MAX_PATH];
-	_chdir(szConfigDir);
-	sSettings=*pSettings;
-	sSettings.cksum=127;
-	sSettings.cksum=CheckSumSettings(&sSettings);
-	if(strlen(szCfg)!=0)
-	{
-		_chdir(szConfigDir);
-		strcpy(FileName,szCfg);
-		strcat(FileName,".cfg");
-		F=fopen(FileName,"wb");
-		if(F!=0)
-		{
-			fwrite(&sSettings,sizeof(struct SETTINGS),1,F);
-			fclose(F);
-		}
-		_chdir(szWorkingDirectory);
-		F=fopen("Bomber.","wb");
-		if(F!=0)
-		{
-			fwrite(&sSettings,sizeof(struct SETTINGS),1,F);
-			fclose(F);
-		}
-	}
-	else
-	{
-		_chdir(szWorkingDirectory);
-		F=fopen("Bomber.","wb");
-		if(F!=0)
-		{
-			fwrite(&sSettings,sizeof(struct SETTINGS),1,F);
-			fclose(F);
-		}
-	}
+	WriteConfigFile(ConfigPath(""),pSettings);
+	if(szCfg[0]!='\0')
+		WriteConfigFile(ConfigPath(szCfg),pSettings);
+
 	_chdir(szWorkingDirectory);
 	F=fopen("Bomber.dat","wt");
 	if(F!=0)
@@ -2250,59 +2228,26 @@ void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 
 BOOL CreateNewConfigFile(const char* szFN)
 {
-	char FileName[MAX_PATH];
 	struct SETTINGS stmp;
-	_chdir(szConfigDir);
 	SetDefaultOptions(&stmp);
 	strcpy(stmp.szConfigName,szFN);
-	stmp.cksum=127;
-	stmp.cksum=CheckSumSettings(&stmp);
-	strcpy(FileName,szFN);
-	strcat(FileName,".cfg");
-	if(DoesFileExist(FileName))
+	if(DoesFileExist(ConfigPath(szFN).c_str()))
 		return 0;
-	FILE*F;
-	F=fopen(FileName,"wb");
-	if(F!=0)
-	{
-		fwrite(&stmp,sizeof(struct SETTINGS),1,F);
-		fclose(F);
-	}
-	return TRUE;
+	return WriteConfigFile(ConfigPath(szFN),&stmp);
 }
 
-BOOL LoadConfigFile(const char* szCfg,struct SETTINGS* pSettings)
+ConfigState LoadConfigFile(const char* szCfg,struct SETTINGS* pSettings)
 {
-	FILE* F;
-	char FileName[MAX_PATH];
-	_chdir(szConfigDir);
-	strcpy(FileName,szCfg);
-	if(strlen(FileName)!=0)
-	{
-		strcat(FileName,".cfg");
-		F=fopen(FileName,"rb");
-		if(F==0)
-			return 0;
-	}
-	else
-	{
-		_chdir(szWorkingDirectory);
-		F=fopen("Bomber.","rb");
-		if(F==0)
-			return 0;
-	}
+	if(!DoesFileExist(ConfigPath(szCfg).c_str()))
+		return DoesFileExist(OldConfigPath(szCfg).c_str())?ConfigState::Old:ConfigState::Missing;
+
 	struct SETTINGS sSettings;
-	const BOOL bRead=(fread(&sSettings,sizeof(struct SETTINGS),1,F)==1);
-	fclose(F);
-	if(!bRead)
-		return 0;
-	const BYTE cksum=sSettings.cksum;
-	sSettings.cksum=127;
-	if(CheckSumSettings(&sSettings)!=cksum)
-		return 0;
-	LimitSettings(&sSettings);
+	SetDefaultOptions(&sSettings);
+	sSettings.DEBUG=pSettings->DEBUG; //Of the command line
+	if(!ReadConfigFile(ConfigPath(szCfg),&sSettings))
+		return ConfigState::Damaged;
 	*pSettings=sSettings;
-	return TRUE;
+	return ConfigState::Good;
 }
 
 void InitDInput(void)
@@ -5431,9 +5376,7 @@ return;
 //After Cancel. The file may have been deleted since
 static void RestoreCurConfig(const char* szOldConfig)
 {
-	char FileName[MAX_PATH];
-	FormatText(FileName,MAX_PATH,"%s%s.cfg",szConfigDir,szOldConfig);
-	strcpy(szCurConfig,DoesFileExist(FileName)?szOldConfig:"");
+	strcpy(szCurConfig,DoesFileExist(ConfigPath(szOldConfig).c_str())?szOldConfig:"");
 	return;
 }
 
@@ -7039,9 +6982,7 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			{
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETTEXT,iIndex,(int)szDel);
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_DELETESTRING,iIndex, 0);
-				strcat(szDel,".cfg");
-				_chdir(szConfigDir);
-				remove(szDel);
+				remove(ConfigPath(szDel).c_str());
 				memset(szCurConfig,0,BMAX_PATH);
 				SendMessage(hDlg,WM_INITDIALOG,0,0);
 			}
@@ -7054,7 +6995,7 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			if(iIndex>0)
 			{
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETTEXT,iIndex,(int)szSel);
-				if(!LoadConfigFile(szSel,&Settings))
+				if(LoadConfigFile(szSel,&Settings)!=ConfigState::Good)
 				{
 					WarningMsg(LSZ_BADCONFIG,szSel);
 					break;
@@ -7120,7 +7061,7 @@ BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_INITDIALOG:
 		hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
 		SetWindowText(hWndCtrl,LSZ_NEWCONFIG);
-		SendMessage(hWndCtrl,EM_SETLIMITTEXT,BMAX_PATH-1-strlen(".cfg"),0);
+		SendMessage(hWndCtrl,EM_SETLIMITTEXT,BMAX_PATH-1-strlen(".txt"),0);
 		SetFocus(hWndCtrl);
 		return(FALSE);
 		break;
@@ -7130,7 +7071,7 @@ BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			case IDOK:
 			hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
-			if(GetWindowText(hWndCtrl,szCurConfig,BMAX_PATH-strlen(".cfg"))!=0)
+			if(GetWindowText(hWndCtrl,szCurConfig,BMAX_PATH-strlen(".txt"))!=0)
 				EndDialog(hDlg,CreateNewConfigFile(szCurConfig));
 			else
 				EndDialog(hDlg,0);

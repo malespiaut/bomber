@@ -46,15 +46,6 @@ void LimitGameOptions(struct GameOptions* GO)
 
 void LimitSettings(struct SETTINGS* pSettings)
 {
-	char (*pTexts)[BMAX_PATH]=(char(*)[BMAX_PATH])&pSettings->TM;
-	for(size_t t=0;t<sizeof(pSettings->TM)/BMAX_PATH;t++)
-		pTexts[t][BMAX_PATH-1]='\0';
-	for(int p=0;p<MAX_PLAYERS;p++)
-		pSettings->Nom[p][BMAX_NAME-1]='\0';
-	pSettings->szConfigName[BMAX_PATH-1]='\0';
-	pSettings->szSelSkin[BMAX_PATH-1]='\0';
-	pSettings->szSelMap[BMAX_PATH-1]='\0';
-
 	if(pSettings->SERVER_TYPE>ST_NORMAL)
 		pSettings->SERVER_TYPE=ST_NORMAL;
 	if(pSettings->NET_TOUT>4) //One of the five connections of the dialog

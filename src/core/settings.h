@@ -108,7 +108,6 @@ struct SETTINGS
 	int32_t SAVESCORES;
 	int32_t BOMBTCOLOR;
 	int32_t PLAYERTCOLOR;
-	int32_t VOICE; //No longer used, but keeps the layout of the settings files
 	uint32_t SERVER_TYPE;
 	uint32_t FILE_BLOCK_SIZE;
 	uint32_t MAPDELAY;
@@ -118,7 +117,6 @@ struct SETTINGS
 	struct TextMessages TM;
 	struct Controls	C;
 	struct GameOptions GO;
-	uint8_t cksum;
 };
 
 //They bring back into their ranges values that come from a file or from a host
