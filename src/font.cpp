@@ -17,7 +17,7 @@ int NewFont(HDC hdc,const char* szFontFace,int fHeight)
 		,DEFAULT_PITCH|FF_DONTCARE 
 		,szFontFace
 		);
-	if(font[NumFonts])
+	if(!font[NumFonts])
 		return -1;
 	NumFonts++;
 	return NumFonts-1;
@@ -29,9 +29,7 @@ void AttachFont(HDC hdc,int SelFont)
 		return;
 	if(hdc==NULL)
 		return;
-	HGDIOBJ hobj=SelectObject(hdc,font[SelFont]);
-	if((hobj!=NULL)&&(hobj!=font[SelFont]))
-		DeleteObject(hobj);
+	SelectObject(hdc,font[SelFont]);
 	return;
 }
 
@@ -39,6 +37,7 @@ void DeleteFont(int SelFont)
 {
 	if((SelFont<0)||(SelFont>=NumFonts))
 		return;
+	DeleteObject(font[SelFont]);
 	for(int sf=SelFont;sf<NumFonts-1;sf++)
 		font[sf]=font[sf+1];
 	NumFonts--;

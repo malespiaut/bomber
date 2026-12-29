@@ -5,6 +5,7 @@
 #include "crypte.h"
 #include "loadfile.h"
 #include "maps.h"
+#include "font.h"
 #include "ia.h"
 #include "iia.h"
 #include "skins.h"
@@ -31,6 +32,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern int DEFAULT_FONT,DEFAULT_SCORE_FONT;
 extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
 extern int bUpdateRow[15],bUpdateCase[20][15];
@@ -939,6 +941,35 @@ static void TestMapFiles(void)
 	RemoveMap("m");
 }
 
+static LONG GetFontWeight(HDC hDC)
+{
+	TEXTMETRIC tm;
+	GetTextMetrics(hDC,&tm);
+	return tm.tmWeight;
+}
+
+static void TestFonts(void)
+{
+	InitFakeDDraw(); //Full screen
+	CHECK((DEFAULT_FONT>=0)&&(DEFAULT_SCORE_FONT>=0));
+	HDC hDC=CreateCompatibleDC(NULL);
+	HGDIOBJ hSystemFont=GetCurrentObject(hDC,OBJ_FONT);
+	for(int t=0;t<3;t++)
+	{
+		AttachFont(hDC,DEFAULT_FONT);
+		CHECK(GetFontWeight(hDC)>=FW_BOLD);
+		AttachFont(hDC,DEFAULT_SCORE_FONT);
+		CHECK(GetFontWeight(hDC)>=FW_BOLD);
+	}
+	HGDIOBJ hFont=GetCurrentObject(hDC,OBJ_FONT);
+	SelectObject(hDC,hSystemFont);
+	CHECK(GetObjectType(hFont)==OBJ_FONT);
+	DeleteFont(DEFAULT_SCORE_FONT);
+	DeleteFont(DEFAULT_FONT);
+	CHECK(GetObjectType(hFont)!=OBJ_FONT);
+	DeleteDC(hDC);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -986,6 +1017,7 @@ int main(int argc,char** argv)
 	RUN(TestMessagesMoveUp);
 	RUN(TestChatOnLostScreen);
 	RUN(TestMapFiles);
+	RUN(TestFonts);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

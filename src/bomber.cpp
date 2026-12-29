@@ -2755,14 +2755,14 @@ void InitDDraw()
 		lpDD->CreateSurface( &ddsd,&lpDDSBuffer, NULL );
 		if(lpDDSBuffer==0)
 			ErrorMsg(LSZ_DD_CANTCREATEBUFF,LSZ_DD_INIT);
+	}
 
-		HDC hDC;
-		if(DD_OK==lpDDSBack->GetDC(&hDC))
-		{
-			DEFAULT_FONT=NewFont(hDC,DEFAULT_FONTFACE,POINT_SIZE);
-			DEFAULT_SCORE_FONT=NewFont(hDC,DEFAULT_SCORE_FONTFACE,SCORE_POINT_SIZE);
-			lpDDSBack->ReleaseDC(hDC);
-		}
+	HDC hDC;
+	if(DD_OK==lpDDSBack->GetDC(&hDC))
+	{
+		DEFAULT_FONT=NewFont(hDC,DEFAULT_FONTFACE,POINT_SIZE);
+		DEFAULT_SCORE_FONT=NewFont(hDC,DEFAULT_SCORE_FONTFACE,SCORE_POINT_SIZE);
+		lpDDSBack->ReleaseDC(hDC);
 	}
 	DDSetColorKey(lpDDSBack,RGB(255,0,255));
 
