@@ -1,6 +1,4 @@
 //#define _WIN32_WINNT 0x400
-#undef GOA
-//#define GOA
 
 #include "general.h"
 //#include <mapi.h>
@@ -2042,7 +2040,6 @@ int InitGameSession(void)
 	if(strstr(szCmdLine,"-DEDIPX"))
 		FC=fopen("dedicated.ipx","rb");
 */
-#ifndef GOA
 	if(strstr(szCmdLine,"-DEDTCP")||strstr(szCmdLine,"-DEDIPX"))
 	{
 		/*
@@ -2136,25 +2133,12 @@ int InitGameSession(void)
 			OutFile(LSZ_DED_DPPROTOOFF);
 		return 1;
 	}
-#endif
 
 	if(strstr(szCmdLine,"-DEMO")==0)
 	{
-#ifndef GOA
 		i=DialogBox(0,(LPCSTR)IDD_START,NULL,(DLGPROC)DlgProcStart);
 		if(i==-1)
 			return -1;
-#else
-		struct SETTINGS SAVSettings;
-		SAVSettings=Settings;
-		i=DialogBox(0,(LPCSTR)IDD_OPTIONS,NULL,(DLGPROC)DlgProcOptions);
-		if(i)
-		{
-			Settings=SAVSettings;
-			return -1;
-		}
-		i=1;
-#endif
 	}
 	else
 		i=2; //Mode démo
@@ -5421,24 +5405,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		SetWindowText(GetDlgItem(hDlg,IDC_TEVERY),_ltoa(pSettings->TEVERY,Buff,10));
 		PostMessage(GetDlgItem(hDlg,IDC_TEVERY),EM_SETLIMITTEXT,5,0);
 		EnableWindow(GetDlgItem(hDlg,IDC_TEVERY),pSettings->ENUMEVERY);
-#ifdef GOA
-		EnableWindow(GetDlgItem(hDlg,IDC_DPPROTO),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_MIGRATEHOST),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDB_GAMEOPT),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDB_MAPSELECT),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_MAPDELAY),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_ALLOWSPECTATORS),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_TELSVR),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_TELSVR),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDB_CFGMGR),FALSE);
-		SetWindowText(GetDlgItem(hDlg,IDOK),"GOA!");
-#ifdef LANG_FR
-		SetWindowText(GetDlgItem(hDlg,IDCANCEL),"Quitter");
-#else
-		SetWindowText(GetDlgItem(hDlg,IDCANCEL),"Quit");
-#endif
-#endif
 		SetWindowText(GetDlgItem(hDlg,IDC_MAPDELAY),_ltoa(pSettings->MAPDELAY,Buff,10));
 		PostMessage(GetDlgItem(hDlg,IDC_MAPDELAY),EM_SETLIMITTEXT,2,0);
 		SetFocus(hDlg);
@@ -5585,9 +5551,6 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		TmpGO=Settings.GO;
 		TmpC=Settings.C;
 		TmpTM=Settings.TM;
-#ifdef GOA
-		SettingsL.USEDPPROTO=TRUE;
-#endif
 		SetOptionsDialog(hDlg,&SettingsL);
 		return(FALSE);
 		break;
@@ -6354,10 +6317,6 @@ BOOL FAR PASCAL DirectPlayEnumConnectionsCallback(
    HWND     hWnd = (HWND) lpContext;
    LRESULT	iIndex;
    BYTE*   lpConnectionBuffer;
-#ifdef GOA
-   if(!IsEqualGUID(*lpguidSP,DPSPGUID_TCPIP))
-	   return TRUE;
-#endif
    iIndex = SendDlgItemMessage(hWnd, IDC_SPCOMBO, LB_ADDSTRING, 0, 
 	   (LPARAM) lpName->lpszShortNameA);
    if (iIndex==CB_ERR)
@@ -6431,11 +6390,7 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 */
 		lpDP->EnumConnections(&BOMBER_GUID,DirectPlayEnumConnectionsCallback, hDlg, DPCONNECTION_DIRECTPLAY);
 		SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_SETCURSEL,0,0);
-#ifdef GOA
-		SendMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
-#else
 		SetFocus(hDlg);
-#endif
 		return FALSE;
 		break;
 
@@ -8879,7 +8834,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 
 void SetDefaultControls(struct Controls* pC)
 {
-#ifndef GOA
 BYTE	Def_Key_UP[4]={'E',VK_NUMPAD8,'I',VK_UP};
 BYTE	Def_Key_DOWN[4]={'D',VK_NUMPAD5,'K',VK_DOWN};
 BYTE	Def_Key_LEFT[4]={'S',VK_NUMPAD4,'J',VK_LEFT};
@@ -8895,23 +8849,6 @@ BYTE	Def_DIKey_RIGHT[4]={DIK_F,DIK_NUMPAD6,DIK_L,DIK_RIGHT};
 BYTE	Def_DIKey_FIRE1[4]={DIK_LCONTROL,DIK_NUMPAD0,DIK_SPACE,DIK_END};
 BYTE	Def_DIKey_FIRE2[4]={DIK_LSHIFT,DIK_NUMPAD7,DIK_B,DIK_DELETE};
 BYTE	Def_DIKey_FIRE3[4]={DIK_LMENU,DIK_ADD,DIK_N,DIK_HOME};
-#else
-BYTE	Def_Key_UP[4]={VK_UP,VK_NUMPAD8,'I','E'};
-BYTE	Def_Key_DOWN[4]={VK_DOWN,VK_NUMPAD5,'K','D'};
-BYTE	Def_Key_LEFT[4]={VK_LEFT,VK_NUMPAD4,'J','S'};
-BYTE	Def_Key_RIGHT[4]={VK_RIGHT,VK_NUMPAD6,'L','F'};
-BYTE	Def_Key_FIRE1[4]={VK_CONTROL,VK_NUMPAD0,VK_SPACE,VK_END};
-BYTE	Def_Key_FIRE2[4]={VK_SHIFT,VK_NUMPAD7,'B',VK_DELETE};
-BYTE	Def_Key_FIRE3[4]={VK_MENU,VK_ADD,'N',VK_HOME};
-
-BYTE	Def_DIKey_UP[4]={DIK_UP,DIK_NUMPAD8,DIK_I,DIK_E};
-BYTE	Def_DIKey_DOWN[4]={DIK_DOWN,DIK_NUMPAD5,DIK_K,DIK_D};
-BYTE	Def_DIKey_LEFT[4]={DIK_LEFT,DIK_NUMPAD4,DIK_J,DIK_S};
-BYTE	Def_DIKey_RIGHT[4]={DIK_RIGHT,DIK_NUMPAD6,DIK_L,DIK_F};
-BYTE	Def_DIKey_FIRE1[4]={DIK_LCONTROL,DIK_NUMPAD0,DIK_SPACE,DIK_END};
-BYTE	Def_DIKey_FIRE2[4]={DIK_LSHIFT,DIK_NUMPAD7,DIK_B,DIK_DELETE};
-BYTE	Def_DIKey_FIRE3[4]={DIK_LMENU,DIK_ADD,DIK_N,DIK_HOME};
-#endif
 
 	memcpy(pC->Key_UP,Def_Key_UP,4);
 	memcpy(pC->Key_DOWN,Def_Key_DOWN,4);
