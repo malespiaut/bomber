@@ -6795,6 +6795,11 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case WM_COMMAND:
+		//Also needed to stop the search
+		memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
+		sessionDesc.dwSize = sizeof(DPSESSIONDESC2);
+		sessionDesc.guidApplication = BOMBER_GUID;
+
 		if(HIWORD(wParam)==LBN_DBLCLK)
 			PostMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
 
@@ -6806,11 +6811,10 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			SetWindowText(hDlg,LSZ_SELSESSUPDATE);
 			iCount=SendDlgItemMessage(hDlg,IDC_SESSIONLIST, LB_GETCOUNT,0, 0);
 			iSel=SendDlgItemMessage(hDlg,IDC_SESSIONLIST, LB_GETCURSEL,0, 0);
+			SelGUID=GUID_NULL;
 			if(iSel!=LB_ERR)
 				if(lpguidSessionInstance=(LPGUID)SendDlgItemMessage(hDlg,IDC_SESSIONLIST,LB_GETITEMDATA,iSel,0))
 					SelGUID=*lpguidSessionInstance;
-				else
-					SelGUID=GUID_NULL;
 
 			if(iCount!=LB_ERR)
 				while(iCount>=0)
@@ -6821,10 +6825,6 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 						SAFE_DELETE(lpG)
 					SendDlgItemMessage(hDlg,IDC_SESSIONLIST, LB_DELETESTRING,iCount--, 0);
 				}
-
-			memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
-			sessionDesc.dwSize = sizeof(DPSESSIONDESC2);
-			sessionDesc.guidApplication = BOMBER_GUID;
 
 			if(Settings.ASYNCENUM)
 				hr=lpDP->EnumSessions(&sessionDesc, 0, EnumSessionsCallback,
