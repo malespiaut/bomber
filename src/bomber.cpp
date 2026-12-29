@@ -29,9 +29,7 @@
 #include "font.h"
 #include "wsdplay.h"
 
-#ifdef GCOMP_LZO
-#include <lzo1x.h>
-#elif defined(GCOMP_UCL)
+#ifdef GCOMP_UCL
 #include <ucl/ucl.h>
 #include "ucl/src/ucl_conf.h"
 #elif defined(GCOMP_BZ)
@@ -1093,9 +1091,7 @@ BOOL InitStartup(const char* lpCmdLine)
 	Temporize();
 	bLobby=FALSE;
 
-#ifdef GCOMP_LZO
-	lzo_init();
-#elif defined(GCOMP_UCL)
+#ifdef GCOMP_UCL
 	ucl_init();
 #endif
 	srand(TickCount());
@@ -7936,12 +7932,7 @@ void SendFile(int player,const char* szFileName)
 	fseek(F,0,SEEK_END);
 	srcsze=ftell(F);
 	fseek(F,0,SEEK_SET);
-#ifdef GCOMP_LZO
-	src=new BYTE[srcsze];
-	dstsze=srcsze + (srcsze / 64) + 16 + 3;
-	dst=new BYTE[dstsze];
-	wrkmem=new BYTE[LZO1X_999_MEM_COMPRESS];
-#elif defined(GCOMP_UCL)
+#ifdef GCOMP_UCL
 	src=new BYTE[srcsze];
 	dstsze=srcsze + (srcsze / 8) + 256 + 3;
 	dst=new BYTE[dstsze];
@@ -7960,9 +7951,7 @@ void SendFile(int player,const char* szFileName)
 	sprintf(text,LSZ_COMPRESSs,szFileName);
 	ShowNow(text);
 
-#ifdef GCOMP_LZO
-	lzo1x_999_compress(src,srcsze,dst,&dstsze,wrkmem);
-#elif defined(GCOMP_UCL)
+#ifdef GCOMP_UCL
 	ucl_nrv2d_99_compress(src,srcsze,dst,&dstsze,0,10,NULL,NULL);
 #elif defined(GCOMP_BZ)
 	bzBuffToBuffCompress((char*)dst,&dstsze,(char*)src,srcsze,9,0,250);

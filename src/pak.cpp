@@ -4,7 +4,6 @@
 #undef PAK_RAR
 #undef PAK_ACE
 #undef PAK_UCL
-#undef PAK_LZO
 #undef PAK_BZ
 
 //#define PAK_RAR
@@ -16,16 +15,9 @@
 #ifdef GCOMP_UCL
 #define PAK_UCL
 #endif
-#ifdef GCOMP_LZO
-#define PAK_LZO
-#endif
 
 #ifdef PAK_BZ
 #include "pbz.h"
-#endif
-
-#ifdef PAK_LZO
-#include "plzo.h"
 #endif
 
 #ifdef PAK_UCL
@@ -45,9 +37,6 @@ BOOL PAKLoadDLL()
 #ifdef PAK_BZ
 	if(!BZLoadDLL()) return 0;
 #endif
-#ifdef PAK_LZO
-	if(!LZOLoadDLL()) return 0;
-#endif
 #ifdef PAK_UCL
 	if(!UCLLoadDLL()) return 0;
 #endif
@@ -65,9 +54,6 @@ void PAKFreeDLL()
 #ifdef PAK_BZ
 	BZFreeDLL();
 #endif
-#ifdef PAK_LZO
-	LZOFreeDLL();
-#endif
 #ifdef PAK_UCL
 	UCLFreeDLL();
 #endif
@@ -84,10 +70,6 @@ BOOL PAKGetFile(const char* ArcName,const char* FileName,const char *Password)
 {
 #ifdef PAK_BZ
 	if(BZGetFile(ArcName,FileName,Password))
-		return TRUE;
-#endif
-#ifdef PAK_LZO
-	if(LZOGetFile(ArcName,FileName,Password))
 		return TRUE;
 #endif
 #ifdef PAK_UCL
@@ -111,10 +93,6 @@ BOOL PAKGetOneFile(const char* ArcName,const char* FileName,const char *Password
 	if(BZGetOneFile(ArcName,FileName,Password))
 		return TRUE;
 #endif
-#ifdef PAK_LZO
-	if(LZOGetOneFile(ArcName,FileName,Password))
-		return TRUE;
-#endif
 #ifdef PAK_UCL
 	if(UCLGetOneFile(ArcName,FileName,Password))
 		return TRUE;
@@ -134,9 +112,6 @@ void PAKUnGetFile(const char* FileName)
 {
 #ifdef PAK_BZ
 	BZUnGetFile(FileName);
-#endif
-#ifdef PAK_LZO
-	LZOUnGetFile(FileName);
 #endif
 #ifdef PAK_UCL
 	UCLUnGetFile(FileName);

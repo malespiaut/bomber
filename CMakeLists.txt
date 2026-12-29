@@ -23,7 +23,6 @@ add_executable(bomber WIN32
 	src/multi.cpp
 	src/pak.cpp
 	src/pbz.cpp
-	src/plzo.cpp
 	src/pucl.cpp
 	src/rar.cpp
 	src/skins.cpp
@@ -45,7 +44,7 @@ add_executable(bomber WIN32
 	src/ucl/src/ucl_util.c
 )
 
-target_include_directories(bomber PRIVATE src/lzo/include src/ucl/include src/bzip2)
+target_include_directories(bomber PRIVATE src/ucl/include src/bzip2)
 
 target_compile_definitions(bomber PRIVATE LANG_FR WIN32 _WINDOWS BZ_NO_STDIO)
 

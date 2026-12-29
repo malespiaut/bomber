@@ -6,9 +6,7 @@
 #include "voicestack.h"
 #include "wsdplay.h"
 
-#ifdef GCOMP_LZO
-#include <lzo1x.h>
-#elif defined(GCOMP_UCL)
+#ifdef GCOMP_UCL
 #include <ucl/ucl.h>
 #elif defined(GCOMP_BZ)
 #include <bzlib.h>
@@ -1190,9 +1188,7 @@ int	ReceiveGameMessage(int To,int From)
 			fclose(F);
 		}
 
-#ifdef GCOMP_LZO
-		x=lzo1x_decompress_safe(src,srcsze,dst,&dstsze,0);
-#elif defined(GCOMP_UCL)
+#ifdef GCOMP_UCL
 		x=ucl_nrv2d_decompress_safe_8(src,srcsze,dst,&dstsze,0);
 #elif defined(GCOMP_BZ)
 		x=bzBuffToBuffDecompress((char*)dst,&dstsze,(char*)src,srcsze,0,0);
@@ -1200,9 +1196,7 @@ int	ReceiveGameMessage(int To,int From)
 #error Pas de compresseur !!
 #endif
 
-#ifdef GCOMP_LZO
-		if((dstsze==sze)&&(x==LZO_E_OK)&&(F!=0))
-#elif defined(GCOMP_UCL)
+#ifdef GCOMP_UCL
 		if((dstsze==sze)&&(x==UCL_E_OK)&&(F!=0))
 #elif defined(GCOMP_BZ)
 		if((dstsze==sze)&&(x==BZ_OK)&&(F!=0))

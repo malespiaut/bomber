@@ -8,14 +8,12 @@
 #define IDIRECTPLAY2_OR_GREATER
 
 #undef GCOMP_BZ
-#undef GCOMP_LZO
 #undef GCOMP_UCL
 #undef GCOMP_RAR
 #undef GCOMP_ACE
 
 //#define GCOMP_ACE
 //#define GCOMP_RAR
-//#define GCOMP_LZO
 //#define GCOMP_BZ
 #define GCOMP_UCL
 
