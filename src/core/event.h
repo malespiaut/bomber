@@ -3,6 +3,16 @@
 
 enum class EventType
 {
+	//For the screen
+	TileChanged, //X, Y: another floor, crate or bonus
+	TileMoved, //X, Y: something that stands on it
+	CrossMoved, //X, Y: something in the whole column and row
+
+	//For the ears
+	BombExploded, //Player, X
+
+	//For the other computers
+	BonusBurnt, //Player, X, Y
 	BombPlaced, //Player, Index
 };
 

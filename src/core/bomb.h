@@ -45,7 +45,7 @@ struct Blast
 	uint8_t Picture;
 	uint8_t InUse;
 	uint32_t LitAt;
-	uint32_t PictureMs; //Only of a crate
+	uint32_t PictureMs;
 	bool IsCentre; //Where the bomb was
 	uint8_t Type; //TILE_CRATE when a crate burns, else TILE_FLOOR
 };
@@ -53,5 +53,9 @@ struct Blast
 struct Game;
 
 void PlaceBomb(Game& G,int Num,uint8_t Kind,uint32_t Now); //Under the player, if he may
+void ExplodeBomb(Game& G,int Num,int Index,uint32_t Now);
+void BurnBombs(Game& G,uint32_t Now); //One step of all fuses
+void BurnBlasts(Game& G,uint32_t Now); //One step of all blasts
 void CountBombs(Game& G); //After a change of InUse
+void CountBlasts(Game& G);
 #endif

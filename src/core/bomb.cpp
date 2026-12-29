@@ -5,6 +5,13 @@ static const int CELL_SIZE=32; //In pixels
 static const uint16_t FUSE_PICTURE_MS=500;
 static const uint8_t MAX_REACH=20;
 static const uint8_t MINE_TRIGGER_REACH=4;
+static const uint32_t MINE_READY_MS=4000;
+
+static const uint32_t FIRST_BLAST_MS=90; //Of the first picture
+static const uint32_t BLAST_PICTURE_MS=17;
+static const int BLAST_PICTURES=4;
+static const int CRATE_PICTURES=6; //Of a crate that burns
+
 static const int NONE=-1;
 
 static int CellOf(float Position)
@@ -94,4 +101,227 @@ void PlaceBomb(Game& G,int Num,uint8_t Kind,uint32_t Now)
 	G.Tiles[X][Y].Blocked|=BLOCKED_BY_BOMB;
 	CountBombs(G);
 	G.Events.push_back({EventType::BombPlaced,Num,X,Y,b});
+}
+
+void CountBlasts(Game& G)
+{
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		for(int b=0;b<MAX_BLASTS;b++)
+		{
+			if(G.Blasts[p][b].InUse)
+			{
+				G.NumBlasts[p]=b+1;
+			}
+		}
+	}
+}
+
+//Already burning for this player, else a free one
+static int FindBlast(const Game& G,int Num,int X,int Y)
+{
+	int Free=NONE;
+	for(int b=0;b<MAX_BLASTS;b++)
+	{
+		const Blast& B=G.Blasts[Num][b];
+		if(B.InUse&&(B.X==X)&&(B.Y==Y))
+		{
+			return b;
+		}
+		if(!B.InUse&&(Free==NONE))
+		{
+			Free=b;
+		}
+	}
+	return Free;
+}
+
+static void AddBlast(Game& G,int Num,int X,int Y,bool IsCentre,uint32_t Now)
+{
+	Tile& T=G.Tiles[X][Y];
+	const int b=FindBlast(G,Num,X,Y);
+	if((T.Type==TILE_WALL)||(b==NONE))
+	{
+		return;
+	}
+
+	//It starts again
+	Blast& B=G.Blasts[Num][b];
+	B.LitAt=Now;
+	if(B.InUse)
+	{
+		B.Picture=B.Type==TILE_CRATE?1:0;
+		return;
+	}
+
+	B.X=X;
+	B.Y=Y;
+	B.InUse=true;
+	B.PictureMs=BLAST_PICTURE_MS;
+	B.IsCentre=IsCentre;
+	B.Type=T.Type;
+	B.Picture=T.Type==TILE_CRATE?1:0;
+	CountBlasts(G);
+
+	//A crate protects its bonus from this blast
+	if(T.Type==TILE_CRATE)
+	{
+		T.Type=TILE_FLOOR;
+		T.Blocked|=BLOCKED_BY_BLAST;
+		G.Events.push_back({EventType::TileChanged,Num,X,Y,b});
+	}
+	else if(T.Bonus!=0)
+	{
+		T.Bonus=0;
+		G.Events.push_back({EventType::TileChanged,Num,X,Y,b});
+		G.Events.push_back({EventType::BonusBurnt,Num,X,Y,b});
+	}
+}
+
+static bool HitBombs(Game& G,int X,int Y)
+{
+	bool IsHit=false;
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		for(int b=0;b<G.NumBombs[p];b++)
+		{
+			Bomb& B=G.Bombs[p][b];
+			if(B.InUse&&(B.X==X)&&(B.Y==Y))
+			{
+				B.MustExplode=1;
+				IsHit=true;
+			}
+		}
+	}
+	return IsHit;
+}
+
+static void SendBlast(Game& G,int Num,const Bomb& B,int dx,int dy,uint32_t Now)
+{
+	for(int d=1;d<=B.Reach;d++)
+	{
+		const int X=B.X+d*dx;
+		const int Y=B.Y+d*dy;
+		if((X<0)||(Y<0)||(X>=BOARD_WIDTH)||(Y>=BOARD_HEIGHT))
+		{
+			return;
+		}
+		if((G.Tiles[X][Y].Blocked!=0)&&HitBombs(G,X,Y))
+		{
+			return;
+		}
+		AddBlast(G,Num,X,Y,false,Now);
+		if(IsBlocked(G,X,Y))
+		{
+			return;
+		}
+	}
+}
+
+void ExplodeBomb(Game& G,int Num,int Index,uint32_t Now)
+{
+	Bomb& B=G.Bombs[Num][Index];
+	G.Events.push_back({EventType::BombExploded,Num,B.X,B.Y,Index});
+	G.Tiles[B.X][B.Y].Blocked&=~BLOCKED_BY_BOMB;
+	B.InUse=false;
+	if((B.Reach!=0)&&(B.FirstPicture<PICTURE_MINE)) //Not fake, not a mine
+	{
+		G.Bombers[Num].BombsLeft++;
+	}
+
+	AddBlast(G,Num,B.X,B.Y,true,Now);
+	SendBlast(G,Num,B,-1,0,Now);
+	SendBlast(G,Num,B,1,0,Now);
+	SendBlast(G,Num,B,0,-1,Now);
+	SendBlast(G,Num,B,0,1,Now);
+	CountBombs(G);
+}
+
+//True when it explodes now
+static bool BurnBomb(Bomb& B,uint32_t Now)
+{
+	if(B.MustExplode==2)
+	{
+		return true;
+	}
+	if(B.MustExplode==1) //Shown once more
+	{
+		B.MustExplode=2;
+		B.Picture=PICTURE_LAST;
+		return false;
+	}
+	if(B.FirstPicture<PICTURE_REMOTE)
+	{
+		B.Picture=(Now-B.LitAt)/B.PictureMs+B.FirstPicture;
+		return B.Picture>PICTURE_LAST;
+	}
+	if((B.Picture==PICTURE_MINE)&&(Now-B.LitAt>MINE_READY_MS))
+	{
+		B.Picture++;
+	}
+	return false;
+}
+
+void BurnBombs(Game& G,uint32_t Now)
+{
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		for(int b=0;G.Bombers[p].InGame&&(b<G.NumBombs[p]);b++)
+		{
+			Bomb& B=G.Bombs[p][b];
+			if(!B.InUse)
+			{
+				continue;
+			}
+			G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b});
+			if(BurnBomb(B,Now))
+			{
+				ExplodeBomb(G,p,b,Now);
+			}
+		}
+	}
+}
+
+static void BurnBlast(Game& G,Blast& B,uint32_t Now)
+{
+	if(Now-B.LitAt<FIRST_BLAST_MS)
+	{
+		return;
+	}
+	const bool IsCrate=B.Type==TILE_CRATE;
+	B.Picture=(Now-FIRST_BLAST_MS-B.LitAt)/B.PictureMs;
+	if(B.Picture<(IsCrate?CRATE_PICTURES:BLAST_PICTURES))
+	{
+		return;
+	}
+	B.InUse=false;
+	if(IsCrate)
+	{
+		G.Tiles[B.X][B.Y].Blocked&=~BLOCKED_BY_BLAST;
+	}
+}
+
+void BurnBlasts(Game& G,uint32_t Now)
+{
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		for(int b=0;G.Bombers[p].InGame&&(b<G.NumBlasts[p]);b++)
+		{
+			Blast& B=G.Blasts[p][b];
+			if(!B.InUse)
+			{
+				continue;
+			}
+			BurnBlast(G,B,Now);
+			if(B.Type==TILE_CRATE)
+			{
+				G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b});
+			}
+			else if(!B.InUse&&B.IsCentre)
+			{
+				G.Events.push_back({EventType::CrossMoved,p,B.X,B.Y,b});
+			}
+		}
+	}
+	CountBlasts(G);
 }

@@ -587,7 +587,7 @@ void GereSysMsg()
 			AddMessage(tcb,2500,GetBomberColor(NumPlayers));
 			NumPlayers++;
 			CountBombs(TheGame);
-			UpdateBlastCount();
+			CountBlasts(TheGame);
 		}
 		else
 			if(!IsHost||Settings.ALLOWSPECTATORS)
@@ -1358,7 +1358,7 @@ int	ReceiveGameMessage(int To,int From)
 			for(nb=0;nb<NumPlayers;nb++)
 				for(int bl=0;bl<MAX_BLASTS;bl++)
 					Blasts[nb][bl].InUse=FALSE;
-			UpdateBlastCount();
+			CountBlasts(TheGame);
 		}
 		OutFile("StartSudden recv");
 		break;
