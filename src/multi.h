@@ -6,6 +6,7 @@ const int FROM_FIRSTLOCALPLAYER=-1;
 const int FROM_ALLLOCALPLAYERS=-2;
 const int FROM_MULTICAST=-3;
 
+const int MSG_INVALID=0; //Received message that was ignored
 const int MSG_UPDATE=1;
 const int MSG_BLOC=2;
 const int MSG_ALLBLOCS=3;

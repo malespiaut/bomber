@@ -82,6 +82,19 @@ static int Receive(const std::string& Data)
 	return ReceiveGameMessage(-1,-1);
 }
 
+//This computer relays the messages of the other players
+static void HostMulticast(void)
+{
+	IsHost=TRUE;
+	MulticastID=BCtrl[0].dpid;
+}
+
+//What a client sends to the relay, for one player or for all of them
+static std::string Relayed(DPID idTo,const std::string& Data)
+{
+	return std::string(1,MSG_DOMULTICAST)+Int(Data.size())+Int(idTo)+Data;
+}
+
 //DirectPlay itself tells player 0 about something
 static int ReceiveSystem(const void* lpMsg,DWORD dwSize)
 {
@@ -186,6 +199,30 @@ static void TestLongTexts(void)
 	remove("debug.txt");
 }
 
+static void TestRelaySizes(void)
+{
+	HostMulticast();
+	std::string Chat=Text(MSG_CHAT,"","hello");
+	Receive(Relayed(DPID_ALLPLAYERS,Chat));
+	CHECK(DP.CountSent(MSG_MULTICASTMSG)==1);
+	CHECK((DP.Sent.size()==1)&&(DP.Sent[0].Data==std::string(1,MSG_MULTICASTMSG)+Int(BCtrl[1].dpid)+Chat));
+	CHECK(txtMsg[0].Valide);
+
+	DP.Sent.clear();
+	std::string Header=std::string(1,MSG_DOMULTICAST)+Int(0x1000);
+	Receive(Header+Int(DPID_ALLPLAYERS)+Chat);
+	Receive(Header+Int(FIRST_DPID+3)+Chat);
+	Receive(Header);
+	Receive(Relayed(DPID_ALLPLAYERS,Header+Int(FIRST_DPID+3)+Chat));
+	Receive(Relayed(DPID_ALLPLAYERS,""));
+	for(size_t s=0;s<DP.Sent.size();s++)
+		CHECK(DP.Sent[s].Data.size()<0x100);
+	CHECK(!txtMsg[1].Valide);
+
+	DP.Push(UNKNOWN_DPID,BCtrl[0].dpid,Relayed(DPID_ALLPLAYERS,std::string(1,MSG_PLAY)));
+	ReceiveGameMessage(-1,-1);
+}
+
 int main(void)
 {
 	InitChecks();
@@ -199,6 +236,7 @@ int main(void)
 	RUN(TestReceivedFilesStayInSkins);
 
 	RUN(TestLongTexts);
+	RUN(TestRelaySizes);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

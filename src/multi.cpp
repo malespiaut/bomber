@@ -91,6 +91,13 @@ static HRESULT ReceiveMsg(DPID* pFrom,DPID* pTo,DWORD dwFlags)
 	return hr;
 }
 
+//Checks MSG_DOMULTICAST: type, size of the inner message, recipient, inner message
+static BOOL IsRelayMsg(void)
+{
+	const DWORD HeaderSize=5+sizeof(DPID);
+	return (BufLen>HeaderSize)&&(*(DWORD*)&Buffer[1]==BufLen-HeaderSize);
+}
+
 //One folder or file name, without anything Windows treats specially
 static BOOL IsPathPart(const char* szPart,int Len)
 {
@@ -1080,6 +1087,8 @@ int	ReceiveGameMessage(int To,int From)
 	M=Buffer[0];
 	if(M==MSG_MULTICASTMSG)
 	{
+		if(BufLen<=1+sizeof(DPID))
+			return MSG_INVALID;
 		TRAITERCV(return -1;)
 		Num=allDPIDtoIDX(*(DPID*)&Buffer[1]);
 		if(IsLocalPlayer(Num))
@@ -1089,8 +1098,12 @@ int	ReceiveGameMessage(int To,int From)
 		if(Num==-1)
 			OutFile("mc message no from");
 		Buffer+=1+sizeof(DPID);
+		BufLen-=1+sizeof(DPID);
 		M=Buffer[0];
 	}
+
+	if((M==MSG_DOMULTICAST)&&!IsRelayMsg())
+		return MSG_INVALID;
 
 	if(IsHost)
 		if((M==MSG_DOMULTICAST)&&(((*(DPID*)&Buffer[5])==DPID_ALLPLAYERS)||(*(DPID*)&Buffer[5]==MulticastID)))
@@ -1103,14 +1116,17 @@ int	ReceiveGameMessage(int To,int From)
 				bGarNeeded=FALSE;
 			MidTo=*(DPID*)&Buffer[5];
 			if(MidTo==DPID_ALLPLAYERS)
-				if(MulticastGrp[Num]!=0)
+				if((Num>=0)&&(MulticastGrp[Num]!=0))
 					MidTo=MulticastGrp[Num];
 			*(DPID*)&Buffer[5]=idFrom;
 			dwSze=*(int*)&Buffer[1];
 			Buffer[4]=MSG_MULTICASTMSG;
 			SendID(MulticastID,MidTo,&Buffer[4],1+sizeof(DPID)+dwSze);
 			Buffer+=5+sizeof(DPID);
+			BufLen-=5+sizeof(DPID);
 			M=Buffer[0];
+			if(M==MSG_DOMULTICAST)
+				return MSG_INVALID;
 		}
 
 	switch(M)
