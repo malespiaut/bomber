@@ -86,6 +86,17 @@ void OutFileEx(const char *String,int Valeur)
 	return;
 }
 
+//sprintf that cuts the text to fit in Size bytes, NUL included
+void _cdecl FormatText(char* Dest,int Size,const char* Format,...)
+{
+	va_list vl;
+	va_start(vl,Format);
+	_vsnprintf(Dest,Size-1,Format,vl);
+	va_end(vl);
+	Dest[Size-1]='\0';
+	return;
+}
+
 void _cdecl OutFileEx2(const char *String,...)
 {
 	FILE	*Fichier;
@@ -98,7 +109,8 @@ void _cdecl OutFileEx2(const char *String,...)
 	if(bConsole)
 	{
 		char b[BMAX_PATH];
-		vsprintf(b,String,vl);
+		_vsnprintf(b,BMAX_PATH-3,String,vl);
+		b[BMAX_PATH-3]='\0';
 		strcat(b,"\r\n");
 		DWORD txtsze=0;
 		char* ConText=NULL;

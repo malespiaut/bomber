@@ -272,7 +272,8 @@ void GereSysMsg()
 		if(allDPIDtoIDX(dpChat->idFromPlayer)==-1) break;
 		if(DPIDtoIDX(dpChat->idFromPlayer)==-1) break;
 		if(IsLocalPlayer(allDPIDtoIDX(dpChat->idFromPlayer))) break;
-		sprintf(tcb,"%s: %s",Bombers[DPIDtoIDX(dpChat->idFromPlayer)].Nom,dpChat->lpChat->lpszMessageA);
+		if((dpChat->lpChat==NULL)||(dpChat->lpChat->lpszMessageA==NULL)) break;
+		FormatText(tcb,BMAX_PATH,"%s: %s",Bombers[DPIDtoIDX(dpChat->idFromPlayer)].Nom,dpChat->lpChat->lpszMessageA);
 		AddMessage(tcb,2500,GetBomberColor(DPIDtoIDX(dpChat->idFromPlayer)));
 		break;
 
@@ -1409,7 +1410,7 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_CHAT:
 		TRAITERCV(break;)
 		char TB[BMAX_PATH];
-		sprintf(TB,"%s: %s",Bombers[Num].Nom,&Buffer[1]);
+		FormatText(TB,BMAX_PATH,"%s: %s",Bombers[Num].Nom,&Buffer[1]);
 		AddMessage(TB,2500,GetBomberColor(Num));
 		OutFile("ChatMessage recv");
 		break;

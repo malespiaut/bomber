@@ -17,6 +17,7 @@ extern BOOL bConnected,bSpectator,bDedicated,IsHost;
 extern DPID SpectatorID,MulticastID,OtherGrp;
 extern int NumPlayers;
 extern char szWorkingDirectory[BMAX_PATH];
+extern BOOL bConsole;
 
 const DPID FIRST_DPID=100;
 const DPID SPECTATOR_DPID=200;
@@ -79,6 +80,13 @@ static int Receive(const std::string& Data)
 {
 	DP.Push(BCtrl[1].dpid,BCtrl[0].dpid,Data);
 	return ReceiveGameMessage(-1,-1);
+}
+
+//DirectPlay itself tells player 0 about something
+static int ReceiveSystem(const void* lpMsg,DWORD dwSize)
+{
+	DP.Push(DPID_SYSMSG,BCtrl[0].dpid,std::string((const char*)lpMsg,dwSize));
+	return ReceiveGameMessage(0,-1);
 }
 
 static BOOL Exists(const char* szFile)
@@ -145,6 +153,39 @@ static void TestReceivedFilesStayInSkins(void)
 	_rmdir("Skins\\new");
 }
 
+static void TestLongTexts(void)
+{
+	std::string Long(1000,'x');
+	Receive(Text(MSG_CHAT,"",Long));
+	CHECK(txtMsg[0].Valide);
+	CHECK(strlen(txtMsg[0].Text)==BMAX_PATH-1);
+	CHECK(!txtMsg[1].Valide);
+
+	DPCHAT Chat;
+	memset(&Chat,0,sizeof(Chat));
+	Chat.dwSize=sizeof(Chat);
+	Chat.lpszMessageA=(char*)Long.c_str();
+	DPMSG_CHAT Msg;
+	memset(&Msg,0,sizeof(Msg));
+	Msg.dwType=DPSYS_CHAT;
+	Msg.idFromPlayer=BCtrl[1].dpid;
+	Msg.lpChat=&Chat;
+	ReceiveSystem(&Msg,sizeof(Msg));
+	CHECK(txtMsg[1].Valide);
+	CHECK(strlen(txtMsg[1].Text)==BMAX_PATH-1);
+
+	Chat.lpszMessageA=NULL;
+	ReceiveSystem(&Msg,sizeof(Msg));
+	Msg.lpChat=NULL;
+	ReceiveSystem(&Msg,sizeof(Msg));
+	CHECK(!txtMsg[2].Valide);
+
+	bConsole=TRUE;
+	OutFileEx2("%s",Long.c_str());
+	bConsole=FALSE;
+	remove("debug.txt");
+}
+
 int main(void)
 {
 	InitChecks();
@@ -156,6 +197,8 @@ int main(void)
 
 	RUN(TestReceivedPaths);
 	RUN(TestReceivedFilesStayInSkins);
+
+	RUN(TestLongTexts);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

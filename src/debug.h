@@ -3,6 +3,7 @@
 void OutFile(const char*);
 void OutFileEx(const char*,int);
 void _cdecl OutFileEx2(const char*,...);
+void _cdecl FormatText(char*,int,const char*,...);
 void OutFileInt(int);
 void OutFileLF(void);
 void ClearOutFile(void);

@@ -7969,7 +7969,7 @@ void AddMessage(const char* Msg,DWORD Delay,DWORD Color)
 		}
 
 	if (V==-1) return;
-	strcpy(txtMsg[V].Text,Msg);
+	FormatText(txtMsg[V].Text,BMAX_PATH,"%s",Msg);
 	txtMsg[V].Delay=Delay;
 	txtMsg[V].Shown=0;
 	txtMsg[V].Valide=TRUE;
