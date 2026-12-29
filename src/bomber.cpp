@@ -126,7 +126,6 @@ char		Buff1[BMAX_PATH];
 HINSTANCE	hInst;
 HWND		hWndWin,hWndCon;
 int			TCount,FCount;
-float		dt;
 DWORD		lGTC,TimerRef;
 DWORD		StartTime,LastGTC;
 DWORD		LastNPCheck;
@@ -265,7 +264,7 @@ void InitTimers(void)
 	StartTick=TickCount();
 	TCount=TimerRef=GameStartTime=StartTime=TickCount();
 	FCount=0;
-	dt=float(1.0/RefreshRate);
+	TheGame.StepSeconds=float(1.0/RefreshRate);
 	LastGTC=fTickCount();
 	return;
 }
@@ -932,11 +931,11 @@ void GereDT(BOOL bJustCalc)
 		}
 	}
 
-	dt=float(fTickCount()-LastGTC)/float(ReadClock().Freq);
+	TheGame.StepSeconds=float(fTickCount()-LastGTC)/float(ReadClock().Freq);
 	LastGTC=fTickCount();
 	
 	if(!bJustCalc)
-		if(!bDedicated&&(dt<1.0/RefreshRate)&&Settings.VSYNC)
+		if(!bDedicated&&(TheGame.StepSeconds<1.0/RefreshRate)&&Settings.VSYNC)
 //		{
 //			BOOL status;
 			//while((lpDD->GetVerticalBlankStatus(&status)==DD_OK)&&!status);
@@ -945,11 +944,11 @@ void GereDT(BOOL bJustCalc)
 //				SwitchToThread();
 //		}
 
-	if (dt>0.1)
-		dt=float(0.1);
+	if (TheGame.StepSeconds>0.1)
+		TheGame.StepSeconds=float(0.1);
 	else
-	if (dt<0.0001)
-		dt=float(0.0001);
+	if (TheGame.StepSeconds<0.0001)
+		TheGame.StepSeconds=float(0.0001);
 	return;
 }
 
@@ -2767,7 +2766,7 @@ void GereAffScore()
 	{
 		bScoring=TRUE;
 		bUpdateCol[0]=GetUpdateCount();
-		int sc=int(lrint(400.0*dt));
+		int sc=int(lrint(400.0*TheGame.StepSeconds));
 		if(AffScoreX<XperScore-sc)
 			AffScoreX+=sc;
 		else
@@ -2780,7 +2779,7 @@ void GereAffScore()
 				bUpdateCol[c]=GetUpdateCount();
 		if(!bScoring)
 		{
-			int sc=int(lrint(400.0*dt));
+			int sc=int(lrint(400.0*TheGame.StepSeconds));
 			if(AffScoreX>=sc)
 				AffScoreX-=sc;
 			else
@@ -3772,8 +3771,8 @@ if (a)
 		if(int(lrintf(Bombers[Num].Y))!=j*32+16)
 		{
 			Ecart=(float)j*32+16-Bombers[Num].Y;
-			if (fabs(Ecart)>dt*V*V1) Ecart=(float)_copysign(dt*V*V1,Ecart);
-			b=Ecart/(dt*V1);
+			if (fabs(Ecart)>TheGame.StepSeconds*V*V1) Ecart=(float)_copysign(TheGame.StepSeconds*V*V1,Ecart);
+			b=Ecart/(TheGame.StepSeconds*V1);
 			a=0;
 		}
 	}
@@ -3789,8 +3788,8 @@ if (b)
 		if(int(lrintf(Bombers[Num].X))!=i*32+16)
 		{
 			Ecart=(float)i*32+16-Bombers[Num].X;
-			if (fabs(Ecart)>dt*V*V1) Ecart=(float)_copysign(dt*V*V1,Ecart);
-			a=Ecart/(dt*V1);
+			if (fabs(Ecart)>TheGame.StepSeconds*V*V1) Ecart=(float)_copysign(TheGame.StepSeconds*V*V1,Ecart);
+			a=Ecart/(TheGame.StepSeconds*V1);
 			b=0;
 		}
 	}
@@ -3798,8 +3797,8 @@ if (b)
 		b=0;
 }
 
-float mx=float(a*dt*V1);
-float my=float(b*dt*V1);
+float mx=float(a*TheGame.StepSeconds*V1);
+float my=float(b*TheGame.StepSeconds*V1);
 if(fabs(mx)>16.) mx=(float)_copysign(16.,mx);
 if(fabs(my)>16.) my=(float)_copysign(16.,my);
 
@@ -4009,8 +4008,8 @@ void DeplaceBomber(int Num,float a,float b)
 			if(int(lrintf(Bombers[Num].Y))!=j*32+16)
 			{
 				Ecart=(float)j*32+16-Bombers[Num].Y;
-				if (fabs(Ecart)>dt*V*V1) Ecart=(float)_copysign(dt*V*V1,Ecart);
-				b=Ecart/(dt*V1);
+				if (fabs(Ecart)>TheGame.StepSeconds*V*V1) Ecart=(float)_copysign(TheGame.StepSeconds*V*V1,Ecart);
+				b=Ecart/(TheGame.StepSeconds*V1);
 				a=0;
 			}
 		}
@@ -4026,8 +4025,8 @@ void DeplaceBomber(int Num,float a,float b)
 			if(int(lrintf(Bombers[Num].X))!=i*32+16)
 			{
 				Ecart=(float)i*32+16-Bombers[Num].X;
-				if (fabs(Ecart)>dt*V*V1) Ecart=(float)_copysign(dt*V*V1,Ecart);
-				a=Ecart/(dt*V1);
+				if (fabs(Ecart)>TheGame.StepSeconds*V*V1) Ecart=(float)_copysign(TheGame.StepSeconds*V*V1,Ecart);
+				a=Ecart/(TheGame.StepSeconds*V1);
 				b=0;
 			}
 		}
@@ -4035,8 +4034,8 @@ void DeplaceBomber(int Num,float a,float b)
 			b=0;
 	}
 
-	float mx=float(a*dt*V1);
-	float my=float(b*dt*V1);
+	float mx=float(a*TheGame.StepSeconds*V1);
+	float my=float(b*TheGame.StepSeconds*V1);
 	if(fabs(mx)>16.) mx=(float)_copysign(16.,mx);
 	if(fabs(my)>16.) my=(float)_copysign(16.,my);
 
@@ -4048,7 +4047,8 @@ void DeplaceBomber(int Num,float a,float b)
 	if(Bombers[Num].Y>480.-16.) Bombers[Num].Y=480.-16.;
 
 
-	TakeBonus(TheGame,Num,TickCount(),GetBonusRules());
+	TheGame.Now=TickCount();
+	TakeBonus(TheGame,Num,GetBonusRules());
 	HandleEvents();
 	return;
 }
@@ -4138,14 +4138,16 @@ void UpdateScreen(RECT upds)
 
 void PoseBomb(int Num,int Mode)
 {
-	PlaceBomb(TheGame,Num,Mode,TickCount());
+	TheGame.Now=TickCount();
+	PlaceBomb(TheGame,Num,Mode);
 	HandleEvents();
 	return;
 }
 
 void GereBombs(void)
 {
-	BurnBombs(TheGame,TickCount());
+	TheGame.Now=TickCount();
+	BurnBombs(TheGame);
 	HandleEvents();
 	for(int p=0;p<NumPlayers;p++)
 		for(int b=0;Bombers[p].InGame&&(b<NumBombs[p]);b++)
@@ -4181,14 +4183,16 @@ void BltBomb(int a,int b)
 
 void ExploseBomb(int a,int b)
 {
-	ExplodeBomb(TheGame,a,b,TickCount());
+	TheGame.Now=TickCount();
+	ExplodeBomb(TheGame,a,b);
 	HandleEvents();
 	return;
 }
 
 void GereBlasts(void)
 {
-	BurnBlasts(TheGame,TickCount());
+	TheGame.Now=TickCount();
+	BurnBlasts(TheGame);
 	HandleEvents();
 	for(int p=0;p<NumPlayers;p++)
 		for(int b=0;Bombers[p].InGame&&(b<NumBlasts[p]);b++)
@@ -4227,6 +4231,7 @@ void GereBombers(void)
 	BOOL	AK;
 
 	RealGere=0;
+	TheGame.Now=TickCount();
 	for(n=0;n<NumPlayers;n++)
 	{
 		if(!Bombers[n].InGame) 
@@ -4339,7 +4344,7 @@ void GereBombers(void)
 		}
 		else if(F2lck[Bombers[n].Keys])
 		{
-			if(UseDetonator(TheGame,n,TickCount()))
+			if(UseDetonator(TheGame,n))
 				HandleEvents();
 			else if(Bombers[n].MinesLeft>0)
 				PoseBomb(n,BOMB_MINE);
@@ -6633,7 +6638,8 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 
 void ProcheMine(int Num)
 {
-	TriggerMines(TheGame,Num,TickCount());
+	TheGame.Now=TickCount();
+	TriggerMines(TheGame,Num);
 	HandleEvents();
 	return;
 }

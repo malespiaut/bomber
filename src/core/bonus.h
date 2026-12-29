@@ -32,7 +32,7 @@ struct BonusRules
 struct Game;
 struct Bomber;
 
-void TakeBonus(Game& G,int Num,uint32_t Now,const BonusRules& Rules); //If the player stands on one
+void TakeBonus(Game& G,int Num,const BonusRules& Rules); //If the player stands on one
 void EndBonuses(Bomber& P,uint32_t Now,const BonusRules& Rules); //Whose time is over
 
 //Effects that also come from other computers

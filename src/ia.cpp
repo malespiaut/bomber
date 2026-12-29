@@ -804,7 +804,7 @@ BOOL FindBombe(int xc,int yc,int* pXB,int* pYB)
 
 BOOL PeutFaireExploser(int nb)
 {
-	const int P=OldestRemoteBomb(TheGame,nb,TickCount());
+	const int P=OldestRemoteBomb(TheGame,nb);
 	int scr=0;
 	BOOL ak=FALSE;
 	if(P<0)
@@ -1145,7 +1145,7 @@ void DirAleat(int XB,int YB,int* pdx,int* pdy)
 void FaitExploser(int nb,int NrT)
 {
 	F2lck[NrT]=TRUE;
-	const int P=OldestRemoteBomb(TheGame,nb,TickCount());
+	const int P=OldestRemoteBomb(TheGame,nb);
 	if(P<0)
 		return;
 

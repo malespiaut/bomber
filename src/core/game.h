@@ -21,6 +21,9 @@ struct Game
 	struct Bomber Bombers[MAX_PLAYERS];
 	int NumPlayers;
 
+	uint32_t Now; //In milliseconds. The caller sets it before each rule that needs it
+	float StepSeconds; //Since the last step
+
 	struct Random Dice;
 	std::vector<Event> Events; //The caller empties it
 };

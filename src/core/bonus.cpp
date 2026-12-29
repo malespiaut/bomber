@@ -115,7 +115,7 @@ static void Teleport(Game& G,int Num,const BonusRules& Rules)
 	G.Events.push_back({EventType::Teleported,Num,X,Y,0,p});
 }
 
-static void ExplodeAll(Game& G,uint32_t Now)
+static void ExplodeAll(Game& G)
 {
 	for(int p=0;p<G.NumPlayers;p++)
 	{
@@ -123,14 +123,14 @@ static void ExplodeAll(Game& G,uint32_t Now)
 		{
 			if(G.Bombs[p][b].InUse)
 			{
-				ExplodeBomb(G,p,b,Now);
+				ExplodeBomb(G,p,b);
 			}
 		}
 	}
 }
 
 //The bonuses that hit an enemy. Nothing happens without one
-static void HitVictim(Game& G,int Num,uint8_t Bonus,uint32_t Now,const BonusRules& Rules)
+static void HitVictim(Game& G,int Num,uint8_t Bonus,const BonusRules& Rules)
 {
 	const int p=ChooseVictim(G,Num,Rules);
 	if(p==NOBODY)
@@ -141,17 +141,17 @@ static void HitVictim(Game& G,int Num,uint8_t Bonus,uint32_t Now,const BonusRule
 	EventType Type;
 	if(Bonus==BONUS_REVERSED_KEYS)
 	{
-		ReverseKeys(G.Bombers[p],Now,Now,Rules);
+		ReverseKeys(G.Bombers[p],G.Now,G.Now,Rules);
 		Type=EventType::KeysReversed;
 	}
 	else if(Bonus==BONUS_LONG_FUSE)
 	{
-		SetFuse(G.Bombers[p],BOMB_LONG,Now);
+		SetFuse(G.Bombers[p],BOMB_LONG,G.Now);
 		Type=EventType::LongFuseGiven;
 	}
 	else
 	{
-		SetFuse(G.Bombers[p],BOMB_SHORT,Now);
+		SetFuse(G.Bombers[p],BOMB_SHORT,G.Now);
 		Type=EventType::ShortFuseGiven;
 	}
 	G.Events.push_back({Type,Num,0,0,0,p});
@@ -208,7 +208,7 @@ static bool ChangeKit(Bomber& P,uint8_t Bonus,const BonusRules& Rules)
 	return false;
 }
 
-static void UseBonus(Game& G,int Num,uint8_t Bonus,uint32_t Now,const BonusRules& Rules)
+static void UseBonus(Game& G,int Num,uint8_t Bonus,const BonusRules& Rules)
 {
 	if(ChangeKit(G.Bombers[Num],Bonus,Rules))
 	{
@@ -226,11 +226,11 @@ static void UseBonus(Game& G,int Num,uint8_t Bonus,uint32_t Now,const BonusRules
 	case BONUS_SHORT_FUSE:
 	case BONUS_LONG_FUSE:
 	case BONUS_REVERSED_KEYS:
-		HitVictim(G,Num,Bonus,Now,Rules);
+		HitVictim(G,Num,Bonus,Rules);
 		break;
 
 	case BONUS_BLOW_UP_ALL:
-		ExplodeAll(G,Now);
+		ExplodeAll(G);
 		G.Events.push_back({EventType::AllBlownUp,Num,0,0,0,NOBODY});
 		G.Events.push_back({EventType::CowHeard,Num,0,0,0,NOBODY});
 		break;
@@ -243,7 +243,7 @@ static void UseBonus(Game& G,int Num,uint8_t Bonus,uint32_t Now,const BonusRules
 	}
 }
 
-void TakeBonus(Game& G,int Num,uint32_t Now,const BonusRules& Rules)
+void TakeBonus(Game& G,int Num,const BonusRules& Rules)
 {
 	const int X=TileOf(G.Bombers[Num].X);
 	const int Y=TileOf(G.Bombers[Num].Y);
@@ -252,7 +252,7 @@ void TakeBonus(Game& G,int Num,uint32_t Now,const BonusRules& Rules)
 	{
 		return;
 	}
-	UseBonus(G,Num,T.Bonus,Now,Rules);
+	UseBonus(G,Num,T.Bonus,Rules);
 	T.Bonus=0;
 	G.Events.push_back({EventType::BonusGone,Num,X,Y,0,NOBODY});
 	G.Events.push_back({EventType::TileChanged,Num,X,Y,0,NOBODY});

@@ -11,7 +11,6 @@
 
 extern struct SETTINGS Settings;
 extern BYTE Keyboard[256];
-extern float dt;
 extern int XperScore,YperScore,AffScoreX;
 extern LPDIRECTDRAW7 lpDD;
 extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSScore;
@@ -158,7 +157,7 @@ struct Picture DrawScorePanel(void)
 	//It slides in while the key is down
 	UpdateScreen(WHOLE_SCREEN);
 	Keyboard[DIK_TAB]=0x80;
-	dt=0.1f;
+	TheGame.StepSeconds=0.1f;
 	while(AffScoreX<XperScore)
 		GereAffScore();
 	return Take(lpDDSBack,XperScore+CELL_SIZE,WHOLE_SCREEN.bottom);

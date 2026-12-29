@@ -18,7 +18,8 @@ static void Take(uint8_t Bonus,const struct BonusRules& Rules)
 	MoveTo(0,10,7);
 	G.Tiles[10][7].Bonus=Bonus;
 	G.Events.clear();
-	TakeBonus(G,0,NOW,Rules);
+	G.Now=NOW;
+	TakeBonus(G,0,Rules);
 	CHECK(G.Tiles[10][7].Bonus==0);
 	CHECK((CountEvents(EventType::BonusGone)==1)&&(CountEvents(EventType::TileChanged)>=1));
 }
@@ -33,9 +34,9 @@ static bool HasEvent(EventType Type,int Player,int Other)
 
 static void TestNothingToTake(void)
 {
-	TakeBonus(G,0,NOW,GetRules());
+	TakeBonus(G,0,GetRules());
 	G.Tiles[0][0]={TILE_CRATE,BONUS_LONGER_BLAST,0,0};
-	TakeBonus(G,0,NOW,GetRules());
+	TakeBonus(G,0,GetRules());
 	CHECK(G.Events.empty()&&(G.Bombers[0].Reach==2)&&(G.Tiles[0][0].Bonus==BONUS_LONGER_BLAST));
 
 	//A number without bonus goes away without a sound
@@ -197,9 +198,10 @@ static void TestEndOfBonuses(void)
 static void TestBlowUpAll(void)
 {
 	MoveTo(1,5,5);
-	PlaceBomb(G,1,BOMB_NORMAL,NOW);
+	G.Now=NOW;
+	PlaceBomb(G,1,BOMB_NORMAL);
 	MoveTo(2,15,10);
-	PlaceBomb(G,2,BOMB_REMOTE,NOW);
+	PlaceBomb(G,2,BOMB_REMOTE);
 	Take(BONUS_BLOW_UP_ALL,GetRules());
 	CHECK(!G.Bombs[1][0].InUse&&!G.Bombs[2][0].InUse);
 	CHECK((G.NumBlasts[1]==9)&&(G.NumBlasts[2]==9));

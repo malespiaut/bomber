@@ -30,7 +30,6 @@ extern struct BomberScore Score[MAX_SCORES];
 extern BOOL bConnected,bDedicated,bDemoMode,bPause;
 extern int NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
-extern float dt;
 extern HINSTANCE hInst;
 extern BOOL bConsole;
 extern HWND hWndCon;
@@ -100,7 +99,8 @@ static void Setup(void)
 	for(int x=0;x<20;x++)
 		for(int y=0;y<15;y++)
 			Blocs[x][y].Type=TILE_FLOOR;
-	dt=0.01f;
+	TheGame.Now=TickCount();
+	TheGame.StepSeconds=0.01f;
 	NumPlayers=2;
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
@@ -580,7 +580,7 @@ static void TestDedicatedVSync(void)
 	bDedicated=Settings.VSYNC=TRUE;
 	GereDT(TRUE);
 	GereDT(FALSE);
-	CHECK(dt>0);
+	CHECK(TheGame.StepSeconds>0);
 }
 
 static void TestCommandLine(void)
