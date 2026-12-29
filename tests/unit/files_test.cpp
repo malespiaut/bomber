@@ -95,6 +95,18 @@ static void Make(const std::string& Path)
 	CHECK(SaveFileData(Path,Path));
 }
 
+static void TestFolderOf(void)
+{
+	CHECK(FolderOf("/games/bomber/bomber.exe")=="/games/bomber/");
+	CHECK(FolderOf("/games/bomber/")=="/games/bomber/");
+	CHECK(FolderOf("/bomber.exe")=="/");
+	CHECK(FolderOf("bomber.exe").empty());
+#ifdef _WIN32
+	CHECK(FolderOf("C:\\games\\bomber.exe")=="C:/games/");
+	CHECK(FolderOf("C:\\bomber.exe")=="C:/");
+#endif
+}
+
 static void TestSkinFile(void)
 {
 	Make(FOLDER+"game/bonus.wav");
@@ -198,6 +210,7 @@ int main(int argc,char** argv)
 	RUN(TestSaveAndLoad);
 	RUN(TestNoFile);
 	RUN(TestNotReplaced);
+	RUN(TestFolderOf);
 	RUN(TestSkinFile);
 	RUN(TestLists);
 #ifdef _WIN32

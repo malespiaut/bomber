@@ -3,7 +3,6 @@
 #include "softddraw.h"
 #include "bomber.h"
 #include "core/bonus.h"
-#include "loadfile.h"
 #include "skins.h"
 #include "picturedriver.h"
 #include <dinput.h>
@@ -14,7 +13,6 @@ extern struct SETTINGS Settings;
 extern BYTE Keyboard[256];
 extern float dt;
 extern int XperScore,YperScore,AffScoreX;
-extern char szWorkingDirectory[MAX_PATH];
 extern LPDIRECTDRAW7 lpDD;
 extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSScore;
 
@@ -56,7 +54,7 @@ static struct Picture Take(LPDIRECTDRAWSURFACE7 pFrom,int Width,int Height)
 //Does what MainGame does before its loop
 void OpenScreen(const std::string& Skin)
 {
-	EnumSkins((std::string(szWorkingDirectory)+"Skins\\").c_str());
+	EnumSkins("skins/");
 	if(!DoesSkinExist(Skin.c_str()))
 		throw std::runtime_error("no skin "+Skin);
 	strcpy(Settings.szSelSkin,Skin.c_str());

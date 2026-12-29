@@ -3,7 +3,6 @@
 #include "core/bonus.h"
 #include "multi.h"
 #include "debug.h"
-#include "loadfile.h"
 #include "check.h"
 #include "fakedplay.h"
 #include "miniz.h"
@@ -16,8 +15,6 @@ extern BOOL bReset;
 extern BOOL bConnected,bSpectator,bDedicated,IsHost;
 extern DPID MulticastGrp[MAX_PLAYERS];
 extern DPID SpectatorID,MulticastID,OtherGrp;
-extern char szWorkingDirectory[MAX_PATH];
-extern char szSkinsDir[MAX_PATH],szMapsDir[MAX_PATH];
 extern BOOL bConsole;
 extern char ChatText[BMAX_PATH];
 extern struct SndGlobals Sons;
@@ -55,7 +52,8 @@ static void Join(int NbLocals,int NbRemotes)
 
 static void Setup(void)
 {
-	_chdir(szTestDir);
+	char szFolder[MAX_PATH];
+	CHECK((_getcwd(szFolder,MAX_PATH)!=NULL)&&(strcmp(szFolder,szTestDir)==0)); //The game never changes it
 	SetDefaultOptions(&Settings);
 	Settings.ENABLESON=FALSE;
 	DP.Clear();
@@ -163,6 +161,8 @@ static void TestReceivedFilesStayInSkins(void)
 	remove("victim.bmp");
 
 	Receive(Text(MSG_CREATEDIR,"","evil"));
+	CHECK(!Exists("evil"));
+	Receive(Text(MSG_CREATEDIR,"","Skins\\..\\evil"));
 	CHECK(!Exists("evil"));
 	Receive(Text(MSG_CREATEDIR,"","Skins\\new"));
 	CHECK(Exists("Skins\\new"));
@@ -647,12 +647,12 @@ static size_t LargestMessage(int Size,DWORD BlockSize)
 	std::string Data;
 	for(int c=0;c<Size;c++)
 		Data+=(char)(rand()>>4);
-	WriteAll("big.bmp",Data);
+	WriteAll("Skins\\big.bmp",Data);
 	IsHost=TRUE;
 	Settings.FILE_BLOCK_SIZE=BlockSize;
 	DP.Sent.clear();
-	SendFile(1,"big.bmp");
-	remove("big.bmp");
+	SendFile(1,"Skins\\big.bmp");
+	remove("Skins\\big.bmp");
 
 	size_t Largest=0;
 	for(size_t s=0;s<DP.Sent.size();s++)
@@ -1142,7 +1142,6 @@ static void WriteSounds(void)
 
 static void RemoveSounds(void)
 {
-	_chdir(szTestDir);
 	for(int f=0;f<NUM_SOUNDS;f++)
 		remove(SoundFile[f]);
 }
@@ -1150,7 +1149,6 @@ static void RemoveSounds(void)
 static void TestBeepOption(void)
 {
 	WriteSounds();
-	InitFileLoader(szWorkingDirectory,szWorkingDirectory);
 
 	//The host turns Sudden Death on after this computer loaded the sounds
 	Sons.SndBeep=0;
@@ -1180,7 +1178,6 @@ static void TestUpdatedSkin(void)
 	CHECK(IsSkinLoaded());
 	CHECK(!IsSkinLoaded());
 
-	_chdir(szTestDir);
 	CHECK(ReadAll(szReceived)=="new");
 	remove(szReceived);
 	CHECK(_rmdir("Skins\\got")==0);
@@ -1321,13 +1318,8 @@ int main(int argc,char** argv)
 	InitChecks(argc,argv);
 	_mkdir("net_test.tmp");
 	_chdir("net_test.tmp");
-	_mkdir("Skins");
-	_mkdir("Maps");
-	_mkdir("Configs");
 	_getcwd(szTestDir,MAX_PATH);
-	sprintf(szWorkingDirectory,"%s\\",szTestDir);
-	sprintf(szSkinsDir,"%s\\Skins\\",szTestDir);
-	sprintf(szMapsDir,"%s\\Maps\\",szTestDir);
+	InitFolders(FolderOf(std::string(szTestDir)+"\\"));
 
 	RUN(TestReceivedPaths);
 	RUN(TestReceivedFilesStayInSkins);

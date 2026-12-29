@@ -1,5 +1,6 @@
 #include "general.h"
 #include <new>
+#include <algorithm>
 #include "bomber.h"
 #include "multi.h"
 #include "debug.h"
@@ -18,7 +19,6 @@ extern	struct	ControlBomber	BCtrl[MAX_PLAYERS];
 extern	struct	SndGlobals		Sons;
 extern	struct	SETTINGS		Settings;
 extern	BOOL	IsHost;
-extern	char	szWorkingDirectory[MAX_PATH];
 extern	DPID	SpectatorID;
 extern	DPID	MulticastID;
 extern	BOOL	bConnected,bSpectator,bMustReset;
@@ -140,7 +140,7 @@ static BOOL IsPathPart(const char* szPart,int Len)
 	return TRUE;
 }
 
-const char szSkinsPrefix[]="Skins\\";
+const char szSkinsPrefix[]="Skins\\"; //In messages, as older versions send it
 
 //"Skins\folder", the only folder another player may create
 static BOOL IsSkinDir(const char* szPath)
@@ -152,7 +152,7 @@ static BOOL IsSkinDir(const char* szPath)
 }
 
 //"Skins\folder\file", the only file another player may read or write.
-//Only types that skins use: the game makes this folder its working directory, a DLL there could be loaded
+//Only types that skins use
 static BOOL IsSkinFile(const char* szPath)
 {
 	const char* szFile=strrchr(szPath,'\\');
@@ -166,6 +166,14 @@ static BOOL IsSkinFile(const char* szPath)
 	strcpy(szDir,szPath);
 	szDir[szFile-szPath]='\0';
 	return IsSkinDir(szDir)&&IsPathPart(szFile+1,strlen(szFile+1));
+}
+
+//Where a file or folder of a message is on this computer. Check it with IsSkinFile or IsSkinDir before
+std::string SkinPath(const char* szPath)
+{
+	std::string Path=szPath+strlen(szSkinsPrefix);
+	std::replace(Path.begin(),Path.end(),'\\','/');
+	return Folders.Data+"skins/"+Path;
 }
 
 //A cell of the map
@@ -256,13 +264,18 @@ static BYTE ValidBonus(BYTE Bonus)
 	return Bonus<=NUM_BONUS?Bonus:0;
 }
 
-const char szRcvTmp[]="Skins\\~recv.tmp"; //Compressed data of szRcvFile, until all of it has arrived
+//Compressed data of szRcvFile, until all of it has arrived
+static std::string RcvTmpPath(void)
+{
+	return Folders.Data+"skins/~recv.tmp";
+}
+
 BOOL bSkinReceived; //LoadSkin must read the files again
 const DWORD MAX_RCVFILE=16*1024*1024;
 
 static BOOL AppendRcvFile(const char* lpData,DWORD dwSize)
 {
-	FILE* F=fopen(szRcvTmp,"ab");
+	FILE* F=fopen(RcvTmpPath().c_str(),"ab");
 	if(F==NULL)
 		return FALSE;
 	fseek(F,0,SEEK_END);
@@ -275,7 +288,7 @@ static BOOL FinishRcvFile(DWORD dwPackedSize,DWORD dwSize)
 {
 	if((dwPackedSize>MAX_RCVFILE)||(dwSize>MAX_RCVFILE))
 		return FALSE;
-	FILE* F=fopen(szRcvTmp,"rb");
+	FILE* F=fopen(RcvTmpPath().c_str(),"rb");
 	if(F==NULL)
 		return FALSE;
 
@@ -287,14 +300,14 @@ static BOOL FinishRcvFile(DWORD dwPackedSize,DWORD dwSize)
 	fclose(F);
 	bOK=bOK&&(mz_uncompress(dst,&dstsze,src,dwPackedSize)==MZ_OK)&&(dstsze==dwSize);
 
-	if(bOK&&((F=fopen(szRcvTmp,"wb"))!=NULL))
+	if(bOK&&((F=fopen(RcvTmpPath().c_str(),"wb"))!=NULL))
 	{
 		bOK=fwrite(dst,1,dwSize,F)==dwSize;
 		bOK=(fclose(F)==0)&&bOK;
 		if(bOK)
 		{
-			remove(szRcvFile);
-			bOK=rename(szRcvTmp,szRcvFile)==0;
+			remove(SkinPath(szRcvFile).c_str());
+			bOK=rename(RcvTmpPath().c_str(),SkinPath(szRcvFile).c_str())==0;
 		}
 	}
 	else
@@ -1173,13 +1186,11 @@ int	ReceiveGameMessage(int To,int From)
 	DPID	idFrom,idTo;
 	int		Num;
 	struct	BlocUpdate*	lpBlUpd;
-	char	szDir[MAX_PATH];
 	DWORD	dwF;
 	int hr;
 
 	if(!bConnected) return -1;
 	if(lpDP==NULL) return -1;
-	_getcwd(szDir,MAX_PATH);
 
 	if(To!=-1)
 		idTo=BCtrl[To].dpid;
@@ -1406,8 +1417,7 @@ int	ReceiveGameMessage(int To,int From)
 			break;
 		}
 		strcpy(szRcvFile,&Buffer[5]);
-		_chdir(szWorkingDirectory);
-		remove(szRcvTmp);
+		remove(RcvTmpPath().c_str());
 		break;
 
 	case	MSG_FILEBLOCK:
@@ -1415,11 +1425,10 @@ int	ReceiveGameMessage(int To,int From)
 		OutFile("FileBlock recv");
 		if(!Settings.TELCLNT)
 			break;
-		_chdir(szWorkingDirectory);
 		if((szRcvFile[0]!='\0')&&((FILE_BLOCK_SIZE>BufLen-1)||!AppendRcvFile(&Buffer[1],FILE_BLOCK_SIZE)))
 		{
 			szRcvFile[0]='\0';
-			remove(szRcvTmp);
+			remove(RcvTmpPath().c_str());
 		}
 		break;
 
@@ -1428,14 +1437,13 @@ int	ReceiveGameMessage(int To,int From)
 		OutFile("EndFile recv");
 		if(!Settings.TELCLNT)
 			break;
-		_chdir(szWorkingDirectory);
 		memcpy(&sze,&Buffer[1],4);
 		memcpy(&srcsze,&Buffer[5],4);
 		memcpy(&dstsze,&Buffer[9],4);
 		if((szRcvFile[0]!='\0')&&(sze<=BufLen-13)&&AppendRcvFile(&Buffer[13],sze))
 			if(FinishRcvFile(srcsze,dstsze))
 				bSkinReceived=TRUE;
-		remove(szRcvTmp);
+		remove(RcvTmpPath().c_str());
 		memset(szRcvFile,0,BMAX_PATH);
 		OutFile("EndFile ok");
 		break;
@@ -1456,8 +1464,7 @@ int	ReceiveGameMessage(int To,int From)
 		TRAITERCV(break;)
 		if(!Settings.TELCLNT||!IsSkinDir(&Buffer[1]))
 			break;
-		_chdir(szWorkingDirectory);
-		_mkdir(&Buffer[1]);
+		_mkdir(SkinPath(&Buffer[1]).c_str());
 		OutFile("CreateDir recv");
 		break;
 
@@ -1480,8 +1487,7 @@ int	ReceiveGameMessage(int To,int From)
 
 		OutFileEx2("Filename %s",&Buffer[5]);
 		CRCsrcval=*(DWORD*)&Buffer[1];
-		_chdir(szWorkingDirectory);
-		F=fopen(&Buffer[5],"rb");
+		F=fopen(SkinPath(&Buffer[5]).c_str(),"rb");
 
 		if(F!=0)
 		{
@@ -1820,7 +1826,6 @@ int	ReceiveGameMessage(int To,int From)
 		break;
 
 	}
-	_chdir(szDir);
 
 	return M;
 }

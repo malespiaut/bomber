@@ -11,6 +11,7 @@ struct GameFolders
 	std::string Skin; //Its files come before the default ones. Empty for the default skin
 };
 
+std::string FolderOf(const std::string& Path); //With a slash at the end
 std::string FindSkinFile(const GameFolders& Folders,const std::string& Name); //Empty if there is none
 //The folder of the game, else the one of the user if the game may not write into its own
 std::string ChooseSaveFolder(const std::string& Game,const std::string& User);

@@ -6,7 +6,6 @@
 #include "core/crates.h"
 #include "core/scorefile.h"
 #include "debug.h"
-#include "loadfile.h"
 #include "maps.h"
 #include "font.h"
 #include "ia.h"
@@ -60,28 +59,12 @@ extern BOOL bLockedSessionName;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern BOOL bScoreRedraw;
 extern int XperScore,YperScore;
-extern char szWorkingDirectory[MAX_PATH];
-extern char szSkinsDir[MAX_PATH],szMapsDir[MAX_PATH],szConfigDir[MAX_PATH];
 extern LPDIRECTDRAW7 lpDD;
 extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSBuffer,lpDDSprites,lpDDSScore;
 
 static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
 static int NbRefused;
-
-//The folders of a game installed in szDir
-static void SetFolders(const char* szDir)
-{
-	_chdir(szDir);
-	_mkdir("Skins");
-	_mkdir("Maps");
-	_mkdir("Configs");
-	sprintf(szWorkingDirectory,"%s\\",szDir);
-	sprintf(szSkinsDir,"%s\\Skins\\",szDir);
-	sprintf(szMapsDir,"%s\\Maps\\",szDir);
-	sprintf(szConfigDir,"%s\\Configs\\",szDir);
-	InitFileLoader(szWorkingDirectory,szWorkingDirectory);
-}
 
 //Message boxes fail at once instead of waiting for the user
 static LRESULT CALLBACK RefuseWindows(int Code,WPARAM wParam,LPARAM lParam)
@@ -97,7 +80,8 @@ static LRESULT CALLBACK RefuseWindows(int Code,WPARAM wParam,LPARAM lParam)
 //A local game of two players, far from each other on an empty map
 static void Setup(void)
 {
-	_chdir(szTestDir);
+	char szFolder[MAX_PATH];
+	CHECK((_getcwd(szFolder,MAX_PATH)!=NULL)&&(strcmp(szFolder,szTestDir)==0)); //The game never changes it
 	bRefuseWindows=TRUE;
 	SetDefaultOptions(&Settings);
 	Settings.ENABLESON=FALSE;
@@ -324,17 +308,22 @@ static void TestSameMatchTwice(void)
 	ResetGame();
 }
 
+static void RemoveFolders(void)
+{
+	_rmdir((Folders.Data+"skins").c_str());
+	_rmdir((Folders.Data+"maps").c_str());
+	_rmdir((Folders.Saves+"configs").c_str());
+}
+
 //The board of the first match, for a game started at that time
 static std::string FirstBoard(LONGLONG StartMs)
 {
 	NowMs=StartMs;
 	CHECK(InitStartup("-CFG\"none\""));
-	remove("settings.txt");
-	remove("Bomber.dat");
-	_rmdir("Skins");
-	_rmdir("Maps");
-	_rmdir("Configs");
-	SetFolders(szTestDir);
+	remove((Folders.Saves+"settings.txt").c_str());
+	remove((Folders.Saves+"Bomber.dat").c_str());
+	RemoveFolders();
+	InitFolders(FolderOf(std::string(szTestDir)+"\\"));
 	InitBlocs(Settings.GO.BLOC_COND);
 	return std::string((char*)Blocs,sizeof(Blocs));
 }
@@ -378,14 +367,14 @@ static void TestMapWithoutFile(void)
 	_mkdir("Maps\\bbc");
 	MakeMap("bbb","");
 	MakeMap("ccc","");
-	CHECK(EnumMaps(szMapsDir)==2);
+	CHECK(EnumMaps("maps/")==2);
 	CHECK(DoesMapExist("bbb")&&DoesMapExist("ccc"));
 	RemoveMap("bbb");
 	RemoveMap("ccc");
-	CHECK(EnumMaps(szMapsDir)==0);
+	CHECK(EnumMaps("maps/")==0);
 	RemoveMap("aaa");
 	RemoveMap("bbc");
-	CHECK(EnumMaps(szMapsDir)==0);
+	CHECK(EnumMaps("maps/")==0);
 }
 
 static BOOL IsLoaded(const char* szCfg,struct SETTINGS* pSettings)
@@ -393,39 +382,46 @@ static BOOL IsLoaded(const char* szCfg,struct SETTINGS* pSettings)
 	return LoadConfigFile(szCfg,pSettings)==ConfigState::Good;
 }
 
+//Not the working folder: the game looks for nothing there
 static void TestLongFolder(void)
 {
-	const std::string Folder=std::string(szTestDir)+"\\"+std::string(200-strlen(szTestDir),'l');
+	const std::string Folder=std::string(szTestDir)+"\\"+std::string(200-strlen(szTestDir),'l')+"\\";
+	const std::string Map=Folder+"Maps\\m",Skin=Folder+"Skins\\s";
 	_mkdir(Folder.c_str());
-	SetFolders(Folder.c_str());
-	MakeMap("m","");
-	_mkdir("Skins\\s");
-	WriteFile("Skins\\s\\a.wav","");
-	WriteFile("Configs\\c.txt","");
+	InitFolders(FolderOf(Folder));
+	_mkdir(Map.c_str());
+	WriteFile((Map+"\\BMap.txt").c_str(),std::string(20*15,'x'));
+	_mkdir(Skin.c_str());
+	WriteFile((Skin+"\\a.wav").c_str(),"");
+	WriteFile((Folder+"b.wav").c_str(),"");
+	WriteFile((Folder+"Configs\\c.txt").c_str(),"");
 
 	EnumAll();
 	CHECK((NbSkins==1)&&(NbMaps==1)&&(NbConfigs==1));
 	strcpy(Settings.szSelSkin,"s");
 	InitFileSystem();
 	CHECK(strcmp(Settings.szSelSkin,"s")==0);
-	CHECK(LoadFile("a.wav"));
+	CHECK(!FindSkinFile(Folders,"a.wav").empty()&&!FindSkinFile(Folders,"b.wav").empty());
+	LoadMapFile("m");
+	CHECK((Blocs[0][0].Type==TILE_WALL)&&!txtMsg[0].Valide);
 
 	Settings.MAPDELAY=42;
 	SaveConfigFile("",&Settings);
 	Settings.MAPDELAY=0;
 	CHECK(IsLoaded("",&Settings)&&(Settings.MAPDELAY==42));
+	FillScores();
+	ShowScores();
+	CHECK(GetFileLength(Folders.Saves+szScoreFile)>0);
+	CHECK(!DoesFileExist("settings.txt")&&!DoesFileExist(szScoreFile));
 
-	_chdir(Folder.c_str());
-	RemoveMap("m");
-	remove("Skins\\s\\a.wav");
-	_rmdir("Skins\\s");
-	remove("Configs\\c.txt");
-	remove("settings.txt");
-	remove("Bomber.dat");
-	_rmdir("Skins");
-	_rmdir("Maps");
-	_rmdir("Configs");
-	SetFolders(szTestDir);
+	remove((Map+"\\BMap.txt").c_str());
+	_rmdir(Map.c_str());
+	remove((Skin+"\\a.wav").c_str());
+	_rmdir(Skin.c_str());
+	for(const char* szFile: {"b.wav","Configs\\c.txt","settings.txt","Bomber.dat",szScoreFile})
+		remove((Folder+szFile).c_str());
+	RemoveFolders();
+	InitFolders(FolderOf(std::string(szTestDir)+"\\"));
 	CHECK(_rmdir(Folder.c_str())==0);
 }
 
@@ -554,8 +550,7 @@ static void TestLongConfigName(void)
 	CHECK(strlen(szCurConfig)==BMAX_PATH-5);
 	EnumAll();
 	CHECK(NbConfigs==1);
-	SetCurrentDirectory(szConfigDir);
-	CHECK(remove((std::string(szCurConfig)+".txt").c_str())==0);
+	CHECK(remove((std::string("Configs\\")+szCurConfig+".txt").c_str())==0);
 }
 
 static void TestDedicatedVSync(void)
@@ -650,8 +645,7 @@ static void TestNewConfig(void)
 	CHECK(CreateNewConfigFile("new"));
 	CHECK(IsLoaded("new",&Settings));
 	CHECK(strcmp(Settings.szConfigName,"new")==0);
-	_chdir(szConfigDir);
-	CHECK(remove("new.txt")==0);
+	CHECK(remove("Configs\\new.txt")==0);
 }
 
 static std::string ReadWholeFile(const char* szFile)
@@ -795,8 +789,7 @@ static void TestDamagedConfigChosen(void)
 	CHECK(CreateNewConfigFile("a"));
 	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,SelectSecondConfig);
 	CHECK(strcmp(szCurConfig,"a")==0);
-	_chdir(szConfigDir);
-	remove("a.txt");
+	remove("Configs\\a.txt");
 }
 
 static void TestResetInPause(void)
@@ -1192,7 +1185,6 @@ static void TestMapFiles(void)
 	CHECK(!txtMsg[0].Valide);
 
 	//Position 1 would be in a wall of the default map
-	_chdir(szTestDir);
 	MakeMap("m",Floor+"\n.1");
 	LoadMapFile("m");
 	CHECK(Blocs[1][1].Type==TILE_WALL);
@@ -1205,7 +1197,6 @@ static void TestMapFiles(void)
 	CHECK(Settings.GO.StartPos[0]==0);
 	DeleteDC(hDC);
 
-	_chdir(szTestDir);
 	RemoveMap("m");
 }
 
@@ -1296,8 +1287,7 @@ static void TestCancelledOptions(void)
 	SaveConfigFile("mine",&Settings);
 	RunDialog(IDD_OPTIONS,(DLGPROC)DlgProcOptions,OpenManager);
 
-	_chdir(szConfigDir);
-	remove("other.txt");
+	remove("Configs\\other.txt");
 	CreateNewConfigFile("a");
 	const int NbMine=Settings.GO.NBMINE;
 	CHECK(NbMine!=7);
@@ -1306,10 +1296,8 @@ static void TestCancelledOptions(void)
 	struct SETTINGS Loaded;
 	CHECK(IsLoaded("mine",&Loaded)&&(Loaded.GO.NBMINE==NbMine));
 
-	_chdir(szConfigDir);
-	remove("a.txt");
-	remove("mine.txt");
-	_chdir(szWorkingDirectory);
+	remove("Configs\\a.txt");
+	remove("Configs\\mine.txt");
 	remove("settings.txt");
 	remove("Bomber.dat");
 }
@@ -1428,9 +1416,7 @@ static void TestDoubleClick(void)
 	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,DoubleClickConfig);
 	CHECK(strcmp(szCurConfig,"a")==0);
 
-	_chdir(szConfigDir);
-	remove("a.txt");
-	_chdir(szTestDir);
+	remove("Configs\\a.txt");
 	_rmdir("Skins\\s");
 	EnumAll();
 	Settings.szSelSkin[0]='\0';
@@ -1529,14 +1515,12 @@ static void TestFullLists(void)
 		{
 			EnumAll();
 			CHECK((NbMaps==min(n,64))&&(NbSkins==min(n,64))&&(NbConfigs==min(n,64)));
-			_chdir(szTestDir);
 		}
 		sprintf(szName,"n%d",n);
 		MakeMap(szName,"");
 		_mkdir((std::string("Skins\\")+szName).c_str());
 		WriteFile((std::string("Configs\\")+szName+".txt").c_str(),"");
 	}
-	_chdir(szTestDir);
 	for(n=0;n<70;n++)
 	{
 		sprintf(szName,"n%d",n);
@@ -1555,7 +1539,7 @@ int main(int argc,char** argv)
 	_mkdir("game_test.tmp");
 	_chdir("game_test.tmp");
 	_getcwd(szTestDir,MAX_PATH);
-	SetFolders(szTestDir);
+	InitFolders(FolderOf(std::string(szTestDir)+"\\"));
 
 	RUN(TestFullScores);
 	RUN(TestScorePanel);

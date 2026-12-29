@@ -7,6 +7,12 @@
 
 namespace fs=std::filesystem;
 
+std::string FolderOf(const std::string& Path)
+{
+	const std::string Folder=fs::path(Path).parent_path().generic_string();
+	return Folder.empty()||(Folder.back()=='/')?Folder:Folder+"/";
+}
+
 std::string FindSkinFile(const GameFolders& Folders,const std::string& Name)
 {
 	if(!Folders.Skin.empty()&&DoesFileExist(Folders.Skin+Name))

@@ -72,6 +72,7 @@ const DWORD DP_BUFSIZE=8192;
 int FindLocalPlayer(void);
 BOOL IsLocalPlayer(int);
 void GereSysMsg(void);
+std::string SkinPath(const char*);
 void InitMulti(void);
 int DPIDtoIDX(DPID);
 int allDPIDtoIDX(DPID);

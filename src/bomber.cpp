@@ -7,6 +7,7 @@
 #include <dinput.h>
 #include <dplobby.h>
 #include <string>
+#include <algorithm>
 
 #include "bomber.h"
 #include "ibomber.h"
@@ -23,7 +24,6 @@
 #include "skins.h"
 #include "maps.h"
 #include "configs.h"
-#include "loadfile.h"
 #include "ia.h"
 #include "font.h"
 
@@ -63,7 +63,7 @@ const int FRAME_SLEEP_TIME=5;
 const DWORD SPR_SIZEX=512;
 const DWORD SPR_SIZEY=512;
 
-const char* szSprFile="Sprites.bmp";
+const char* szSprFile="sprites.bmp";
 const char* szScoreFile="Scores.dat";
 
 const char* TeamName[NUM_TEAMS+1]={LSZ_NOTEAM,LSZ_REDTEAM,LSZ_BLUETEAM};
@@ -71,7 +71,7 @@ const char szAppName[]="Bomber";
 const char szTitle[]="Bomber";
 char szSessionName[BMAX_NAME]="Session";
 
-char szWorkingDirectory[MAX_PATH];
+struct GameFolders Folders;
 struct SETTINGS Settings;
 struct GameOptions	TmpGO,TmpGO1;
 struct TextMessages	TmpTM,TmpTM1;
@@ -214,14 +214,11 @@ char	szCmdLine[1024];
 
 char	SkinDir[MAX_SKINS][BMAX_PATH];
 int		NbSkins;
-char	szSkinsDir[MAX_PATH];
 
 char	MapDir[MAX_MAPS][BMAX_PATH];
 int		NbMaps;
-char	szMapsDir[MAX_PATH];
 
 char	ConfigName[MAX_CONFIGS][BMAX_PATH];
-char	szConfigDir[MAX_PATH];
 int		NbConfigs;
 char	szCurConfig[BMAX_PATH];
 
@@ -1089,24 +1086,14 @@ BOOL InitStartup(const char* lpCmdLine)
 
 	InitVersionInfo();
 	Temporize();
+	char szProgram[MAX_PATH];
 #ifdef _DEBUG
-	_getcwd(szWorkingDirectory,MAX_PATH);
+	_getcwd(szProgram,MAX_PATH-1);
+	strcat(szProgram,"\\");
 #else
-	GetModuleFileName(GetModuleHandle(0),szWorkingDirectory,MAX_PATH);
-	for(i=strlen(szWorkingDirectory)-1;i>=0;i--)
-		if(szWorkingDirectory[i]=='\\')
-			{szWorkingDirectory[i+1]=0;break;}
+	GetModuleFileName(GetModuleHandle(0),szProgram,MAX_PATH);
 #endif
-	if(szWorkingDirectory[strlen(szWorkingDirectory)-1]!='\\')
-		strcat(szWorkingDirectory,"\\");
-	_chdir(szWorkingDirectory);
-	_mkdir("Skins");
-	_mkdir("Configs");
-	_mkdir("Maps");
-	strcpy(szSkinsDir,szWorkingDirectory);
-	strcat(szSkinsDir,"Skins\\");
-	strcpy(szMapsDir,szWorkingDirectory);
-	strcat(szMapsDir,"Maps\\");
+	InitFolders(FolderOf(szProgram));
 	EnumAll();
 	Temporize();
 
@@ -1153,7 +1140,7 @@ BOOL InitStartup(const char* lpCmdLine)
 		if(!bWin_NT)
 		{
 			FILE *F=0;
-			F=fopen("Bomber.dat","rt");
+			F=fopen((Folders.Saves+"Bomber.dat").c_str(),"rt");
 			if(F!=0)
 			{
 				fgets(szCurConfig,BMAX_PATH,F);
@@ -1182,7 +1169,7 @@ BOOL InitStartup(const char* lpCmdLine)
 #endif
 
 	if(!Settings.DEBUG)
-		remove("Debug.txt");
+		remove((Folders.Saves+"debug.txt").c_str());
 
 	if(strstr(szCmdLine,"-CHECKDX"))
 		if(!CheckOSAndDX())
@@ -1195,14 +1182,16 @@ BOOL InitStartup(const char* lpCmdLine)
 		if(lpDPL)
 		{
 			DPAPPLICATIONDESC dpad;
+			std::string szFolder=Folders.Data;
+			std::replace(szFolder.begin(),szFolder.end(),'/','\\');
 			dpad.dwSize=sizeof(DPAPPLICATIONDESC);
 			dpad.dwFlags=0;
 			dpad.lpszApplicationNameA="Bomber";
 			dpad.guidApplication=BOMBER_GUID;
 			dpad.lpszFilenameA="Bomber.exe";
 			dpad.lpszCommandLineA=NULL;
-			dpad.lpszPathA=szWorkingDirectory;
-			dpad.lpszCurrentDirectoryA=szWorkingDirectory;
+			dpad.lpszPathA=&szFolder[0];
+			dpad.lpszCurrentDirectoryA=&szFolder[0];
 			dpad.lpszDescriptionA="Bomber";
 			dpad.lpszDescriptionW=NULL;
 			lpDPL->RegisterApplication(0,&dpad);
@@ -1222,22 +1211,30 @@ BOOL InitStartup(const char* lpCmdLine)
 	return TRUE;
 }
 
+//The folder of the game
+void InitFolders(const std::string& Data)
+{
+	Folders.Data=Folders.Saves=Data;
+	Folders.Skin.clear();
+	_mkdir((Folders.Data+"skins").c_str());
+	_mkdir((Folders.Data+"maps").c_str());
+	_mkdir((Folders.Saves+"configs").c_str());
+	return;
+}
+
 void EnumAll()
 {
-	_chdir(szWorkingDirectory);
-	EnumSkins(szSkinsDir);
+	EnumSkins((Folders.Data+"skins/").c_str());
 	NbSkins=GetSkinCount();
 	for(i=0;i<NbSkins;i++)
 		GetSkinName(i,SkinDir[i]);
 
-	EnumMaps(szMapsDir);
+	EnumMaps((Folders.Data+"maps/").c_str());
 	NbMaps=GetMapCount();
 	for(i=0;i<NbMaps;i++)
 		GetMapName(i,MapDir[i]);
 
-	strcpy(szConfigDir,szWorkingDirectory);
-	strcat(szConfigDir,"Configs\\");
-	EnumConfigs(szConfigDir);
+	EnumConfigs((Folders.Saves+"configs/").c_str());
 	NbConfigs=GetConfigCount();
 	for(i=0;i<NbConfigs;i++)
 	{
@@ -1252,16 +1249,11 @@ void InitFileSystem()
 	if((strlen(Settings.szSelSkin)==0)||(!DoesSkinExist(Settings.szSelSkin)))
 	{
 		memset(Settings.szSelSkin,0,BMAX_PATH);
-		InitFileLoader(szWorkingDirectory,szWorkingDirectory);
+		Folders.Skin.clear();
 	}
 	else
-	{
-		char szD[MAX_PATH];
-		FormatText(szD,MAX_PATH,"%sSkins\\%s",szWorkingDirectory,Settings.szSelSkin);
-		InitFileLoader(szWorkingDirectory,szD);
-	}
-
-return;
+		Folders.Skin=Folders.Data+"skins/"+Settings.szSelSkin+"/";
+	return;
 }
 
 //What a host replaces when this computer joins its game
@@ -2201,16 +2193,16 @@ void DisableConsole(void)
 static std::string ConfigPath(const char* szCfg)
 {
 	if(szCfg[0]=='\0')
-		return std::string(szWorkingDirectory)+"settings.txt";
-	return std::string(szConfigDir)+szCfg+".txt";
+		return Folders.Saves+"settings.txt";
+	return Folders.Saves+"configs/"+szCfg+".txt";
 }
 
 //The same in the versions that wrote binary files
 static std::string OldConfigPath(const char* szCfg)
 {
 	if(szCfg[0]=='\0')
-		return std::string(szWorkingDirectory)+"Bomber";
-	return std::string(szConfigDir)+szCfg+".cfg";
+		return Folders.Data+"Bomber";
+	return Folders.Data+"configs/"+szCfg+".cfg";
 }
 
 void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
@@ -2220,8 +2212,7 @@ void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 	if(szCfg[0]!='\0')
 		WriteConfigFile(ConfigPath(szCfg),pSettings);
 
-	_chdir(szWorkingDirectory);
-	F=fopen("Bomber.dat","wt");
+	F=fopen((Folders.Saves+"Bomber.dat").c_str(),"wt");
 	if(F!=0)
 	{
 		fprintf(F,"%s",szCurConfig);
@@ -2235,15 +2226,15 @@ BOOL CreateNewConfigFile(const char* szFN)
 	struct SETTINGS stmp;
 	SetDefaultOptions(&stmp);
 	strcpy(stmp.szConfigName,szFN);
-	if(DoesFileExist(ConfigPath(szFN).c_str()))
+	if(DoesFileExist(ConfigPath(szFN)))
 		return 0;
 	return WriteConfigFile(ConfigPath(szFN),&stmp);
 }
 
 ConfigState LoadConfigFile(const char* szCfg,struct SETTINGS* pSettings)
 {
-	if(!DoesFileExist(ConfigPath(szCfg).c_str()))
-		return DoesFileExist(OldConfigPath(szCfg).c_str())?ConfigState::Old:ConfigState::Missing;
+	if(!DoesFileExist(ConfigPath(szCfg)))
+		return DoesFileExist(OldConfigPath(szCfg))?ConfigState::Old:ConfigState::Missing;
 
 	struct SETTINGS sSettings;
 	SetDefaultOptions(&sSettings);
@@ -3338,7 +3329,7 @@ void GereStats(void)
 	if(TickCount()-LastGereStats<STATS_TOUT)
 		return;
 	LastGereStats=TickCount();
-	FILE* Freq=fopen("req","rt");
+	FILE* Freq=fopen((Folders.Saves+"req").c_str(),"rt");
 
 	if(Freq==NULL)
 		return;
@@ -3355,8 +3346,8 @@ void GereStats(void)
 	if(strstr(sname,szSessionName)==0)
 		return;
 
-	remove("req");
-	FILE* Fans=fopen("ans","wt");
+	remove((Folders.Saves+"req").c_str());
+	FILE* Fans=fopen((Folders.Saves+"ans").c_str(),"wt");
 	if(Fans==NULL)
 		return;
 	fprintf(Fans,"Nom de la Session: %s\n",szSessionName);
@@ -3375,8 +3366,8 @@ void GereStats(void)
 void CleanUp(BOOL shwScores)
 {
 	OutFile("Cleaning up...");
-	remove("req");
-	remove("ans");
+	remove((Folders.Saves+"req").c_str());
+	remove((Folders.Saves+"ans").c_str());
 	DisableConsole();
 	OutFile("FinSon...");
 	FinSon();
@@ -3476,18 +3467,6 @@ void ClearSurface(const void* vpdds,DWORD color)
 return;
 }
 
-static BOOL ReadWholeFile(const char* szFile,std::string* pText)
-{
-	FILE* F=fopen(szFile,"rb");
-	if(F==NULL)
-		return FALSE;
-	int c;
-	while((c=fgetc(F))!=EOF)
-		*pText+=(char)c;
-	fclose(F);
-	return TRUE;
-}
-
 //szError has a %s for the name of the map
 static void ShowMapError(const char* szMap,const char* szError,const char* szDefaultMapError)
 {
@@ -3499,18 +3478,17 @@ static void ShowMapError(const char* szMap,const char* szError,const char* szDef
 	return;
 }
 
+//Without a name: the default map
+static std::string MapPath(const char* szMap)
+{
+	return Folders.Data+(szMap[0]!='\0'?std::string("maps/")+szMap+"/":"")+"bmap.txt";
+}
+
 void LoadMapFile(const char* szCMap)
 {
-	char dn[MAX_PATH];
-	if(szCMap[0]!='\0')
-		sprintf(dn,"Maps\\%s\\BMap.txt",szCMap);
-	else
-		strcpy(dn,"BMap.txt");
-
-	LoadRootFile(dn);
 	std::string Text;
 	struct MapPlan Plan=DefaultMap();
-	if(!ReadWholeFile(dn,&Text))
+	if(!LoadFileData(MapPath(szCMap),Text))
 		ShowMapError(szCMap,LSZ_CANTOPENsMAP,LSZ_CANTOPENDEFMAP);
 	else if(!ReadMap(Text,Plan))
 		ShowMapError(szCMap,LSZ_ERRINsMAP,LSZ_ERRINDEFMAP);
@@ -4761,7 +4739,7 @@ return;
 //After Cancel. The file may have been deleted since
 static void RestoreCurConfig(const char* szOldConfig)
 {
-	strcpy(szCurConfig,DoesFileExist(ConfigPath(szOldConfig).c_str())?szOldConfig:"");
+	strcpy(szCurConfig,DoesFileExist(ConfigPath(szOldConfig))?szOldConfig:"");
 	return;
 }
 
@@ -6043,17 +6021,14 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 {
 	const int XBLOC=4;
 	const int YBLOC=4;
-	char dn[MAX_PATH];
 	HBRUSH hb;
 	RECT r;
 
-	_chdir(szWorkingDirectory);
 	std::string Text;
 	struct MapPlan Plan=DefaultMap();
 	if(szMapFile[0]!='\0')
 	{
-		sprintf(dn,"Maps\\%s\\BMap.txt",szMapFile);
-		if(ReadWholeFile(dn,&Text))
+		if(LoadFileData(MapPath(szMapFile),Text))
 			ReadMap(Text,Plan);
 	}
 	memcpy(Settings.GO.StartPos,Plan.Starts,sizeof(Plan.Starts));
@@ -6285,8 +6260,7 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	switch (msg)
 	{
 	case WM_INITDIALOG:
-		_chdir(szWorkingDirectory);
-		EnumConfigs(szConfigDir);
+		EnumConfigs((Folders.Saves+"configs/").c_str());
 		NbConfigs=GetConfigCount();
 		for(i=0;i<NbConfigs;i++)
 		{
@@ -6923,36 +6897,22 @@ void SendDir(int player,const char* szDir)
 	char cFileName[BMAX_PATH];
 	FILE* F;
 	DWORD sz=0;
-	BOOL rt;
 	int pl;
-	HANDLE hFind;
-	WIN32_FIND_DATA wfd;
-	char szSearchDir[BMAX_PATH];
 	const DPID idPlayer=BCtrl[player].dpid; //Its number changes when another player leaves
 
-	if(strlen(szDir)+5>=BMAX_PATH) //No room for "\\*.*"
+	if(strlen(szDir)+5>=BMAX_PATH) //No room for a file, or already cut
 		return;
-	_chdir(szWorkingDirectory);
 	SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_CREATEDIR,(int)szDir,0,0,0);
-	strcpy(szSearchDir,szDir);
-	if(szSearchDir[strlen(szSearchDir)-1]!='\\')
-		strcat(szSearchDir,"\\");
-	strcat(szSearchDir,"*.*");
-	hFind=FindFirstFile(szSearchDir,&wfd);
-	if(hFind==INVALID_HANDLE_VALUE)
-		return;
-
-	do
+	for(const std::string& Name: ListFiles(SkinPath(szDir)+"/"))
 	{
 	//A longer path does not fit here, nor on the other computer
-	if(((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)&&(strlen(szDir)+1+strlen(wfd.cFileName)<BMAX_PATH))
+	if(strlen(szDir)+1+Name.size()<BMAX_PATH)
 	{
 		strcpy(cFileName,szDir);
-		if(cFileName[strlen(cFileName)-1]!='\\')
-			strcat(cFileName,"\\");
-		strcat(cFileName,wfd.cFileName);
+		strcat(cFileName,"\\");
+		strcat(cFileName,Name.c_str());
 		sz=0;
-		F=fopen(cFileName,"rb");
+		F=fopen(SkinPath(cFileName).c_str(),"rb");
 		if(F!=0)
 		{
 			sz=FileCRC(F);
@@ -6976,10 +6936,7 @@ void SendDir(int player,const char* szDir)
 		if(player<0)
 			break;
 	}
-	rt=FindNextFile(hFind,&wfd);
-	}while(rt);
-
-	FindClose(hFind);
+	}
 	return;
 }
 
@@ -7003,7 +6960,7 @@ void SendFile(int player,const char* szFileName)
 		if((player!=pl)&&(BCtrl[pl].Control==CTRL_NET)&&BCtrl[pl].Connected)
 			SendGameMessage(FROM_FIRSTLOCALPLAYER,pl,MSG_FILEWAIT,0,0,0,0);
 
-	F=fopen(szFileName,"rb");
+	F=fopen(SkinPath(szFileName).c_str(),"rb");
 	if(F==0) 
 	{
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_FILESENT,0,0,0,0);
@@ -7218,35 +7175,35 @@ void InitDSound(void)
 	else
 		Num=MAX_PLAYERS;
 
-	if(!LoadFile("Bomber.wav")) ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	InitSon("Bomber.wav",Settings.Volume-10000,Settings.HISOUND);
+	if(FindSkinFile(Folders,"bomber.wav").empty()) ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
+	InitSon("bomber.wav",Settings.Volume-10000,Settings.HISOUND);
 
 	Temporize();
 	//Always: the options of a host can turn Sudden Death on later
-	if(!LoadFile("Beep.wav")) 
+	if(FindSkinFile(Folders,"beep.wav").empty()) 
 		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(!LoadFile("Explosion.wav")) 
+	if(FindSkinFile(Folders,"explosion.wav").empty()) 
 		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(!LoadFile("Bonus.wav")) 
+	if(FindSkinFile(Folders,"bonus.wav").empty()) 
 		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(!LoadFile("Vache.wav")) 
+	if(FindSkinFile(Folders,"vache.wav").empty()) 
 		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(!LoadFile("Mort.wav")) 
+	if(FindSkinFile(Folders,"mort.wav").empty()) 
 		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(!LoadFile("Suicide.wav")) 
+	if(FindSkinFile(Folders,"suicide.wav").empty()) 
 		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(!LoadFile("Teleport.wav")) 
+	if(FindSkinFile(Folders,"teleport.wav").empty()) 
 		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	Temporize();
 
 	if(Settings.DUPSBUFF)
 	{
-		CreateWaveBuffer(Bombers[0].SndExplose=cnt++,"Explosion.wav");
-		CreateWaveBuffer(Bombers[0].SndBonus=cnt++,"Bonus.wav");
-		CreateWaveBuffer(Bombers[0].SndVache=cnt++,"Vache.wav");
-		CreateWaveBuffer(Bombers[0].SndMort=cnt++,"Mort.wav");
-		CreateWaveBuffer(Bombers[0].SndAK=cnt++,"Suicide.wav");
-		CreateWaveBuffer(Bombers[0].SndTeleport=cnt++,"Teleport.wav");
+		CreateWaveBuffer(Bombers[0].SndExplose=cnt++,"explosion.wav");
+		CreateWaveBuffer(Bombers[0].SndBonus=cnt++,"bonus.wav");
+		CreateWaveBuffer(Bombers[0].SndVache=cnt++,"vache.wav");
+		CreateWaveBuffer(Bombers[0].SndMort=cnt++,"mort.wav");
+		CreateWaveBuffer(Bombers[0].SndAK=cnt++,"suicide.wav");
+		CreateWaveBuffer(Bombers[0].SndTeleport=cnt++,"teleport.wav");
 		for(int p=1;p<Num;p++)
 		{
 			Bombers[p].SndExplose=DupliqueSon(Bombers[0].SndExplose,cnt++);
@@ -7262,16 +7219,16 @@ void InitDSound(void)
 		for(int p=0;p<Num;p++)
 		{
 			Temporize();
-			CreateWaveBuffer(Bombers[p].SndExplose=cnt++,"Explosion.wav");
-			CreateWaveBuffer(Bombers[p].SndBonus=cnt++,"Bonus.wav");
-			CreateWaveBuffer(Bombers[p].SndVache=cnt++,"Vache.wav");
-			CreateWaveBuffer(Bombers[p].SndMort=cnt++,"Mort.wav");
-			CreateWaveBuffer(Bombers[p].SndAK=cnt++,"Suicide.wav");
-			CreateWaveBuffer(Bombers[p].SndTeleport=cnt++,"Teleport.wav");
+			CreateWaveBuffer(Bombers[p].SndExplose=cnt++,"explosion.wav");
+			CreateWaveBuffer(Bombers[p].SndBonus=cnt++,"bonus.wav");
+			CreateWaveBuffer(Bombers[p].SndVache=cnt++,"vache.wav");
+			CreateWaveBuffer(Bombers[p].SndMort=cnt++,"mort.wav");
+			CreateWaveBuffer(Bombers[p].SndAK=cnt++,"suicide.wav");
+			CreateWaveBuffer(Bombers[p].SndTeleport=cnt++,"teleport.wav");
 		}
 	}
 	
-	CreateWaveBuffer(Sons.SndBeep=cnt++,"Beep.wav");
+	CreateWaveBuffer(Sons.SndBeep=cnt++,"beep.wav");
 
 	Temporize();
   return;
@@ -7299,10 +7256,10 @@ void LoadSprites(void)
 
 	if(lpDDSprites==0) 
 		return;
-	if(!LoadFile(szSprFile))
+	const std::string Path=FindSkinFile(Folders,szSprFile);
+	if(Path.empty())
 		{ErrorMsg("Fichier des sprites introuvable","Erreur");}
-	//LoadImage searches the program's folder first: ".\\" forces the working directory
-	if(DDReLoadBitmap(lpDDSprites,".\\Sprites.bmp")!=DD_OK) 
+	if(DDReLoadBitmap(lpDDSprites,Path.c_str())!=DD_OK) 
 		ErrorMsg(LSZ_DD_CANTLOADSPR,LSZ_DD_INIT);
 
 	memset(&ddsd,0,sizeof(ddsd));
@@ -7464,6 +7421,11 @@ void AddTeamToScores(int Num)
 	return;
 }
 
+static std::string ScorePath(void)
+{
+	return Folders.Saves+szScoreFile;
+}
+
 void ShowScores(void)
 {
 	DWORD RunTime;
@@ -7538,9 +7500,8 @@ void ShowScores(void)
 
 	if(Settings.SAVESCORES&&!bDemoMode)
 	{
-		_chdir(szWorkingDirectory);
 		BOOL bOK=TRUE;
-		F=fopen(szScoreFile,"r+b");
+		F=fopen(ScorePath().c_str(),"r+b");
 		if(F!=0)
 		{
 			DWORD s,s1;
@@ -7589,13 +7550,13 @@ void ShowScores(void)
 
 		if(!bOK)
 			if(IDYES==MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
-				remove(szScoreFile);
+				remove(ScorePath().c_str());
 
-		int t=GetFileLength(szScoreFile);
-		F=fopen(szScoreFile,"a+b");
+		int t=GetFileLength(ScorePath());
+		F=fopen(ScorePath().c_str(),"a+b");
 		if(F!=0)
 			fclose(F);
-		F=fopen(szScoreFile,"r+b");
+		F=fopen(ScorePath().c_str(),"r+b");
 		if(F!=0)
 		{
 			fseek(F,0,SEEK_SET);
@@ -7621,9 +7582,9 @@ void ShowScores(void)
 	return;
 }
 
-int GetFileLength(const char* file)
+int GetFileLength(const std::string& Path)
 {
-	FILE* F=fopen(file,"rb");
+	FILE* F=fopen(Path.c_str(),"rb");
 	int t;
 	if(F!=0)
 	{
@@ -7645,8 +7606,7 @@ int		iidx=0;
 FILE*	F=0;
 BYTE	dwS[4];
 
-	_chdir(szWorkingDirectory);
-	F=fopen(szScoreFile,"rb");
+	F=fopen(ScorePath().c_str(),"rb");
 	if(F==0) goto Fail;
 	fread(dwS,4,1,F);
 	if(memcmp(dwS,dwSign,4)!=0)
@@ -7775,7 +7735,7 @@ BYTE	dwS[4];
 
 	MessageBox(0,String,LSZ_BESTRSCORES,MB_OK);
 	if(IDYES==MessageBox(0,LSZ_DELSCF,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON2))
-		remove(szScoreFile);
+		remove(ScorePath().c_str());
 	return;
 
 Fail:
@@ -7783,7 +7743,7 @@ Fail:
 	return;
 Fail1:
 	if(IDYES==MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
-		remove(szScoreFile);
+		remove(ScorePath().c_str());
 	return;
 }
 

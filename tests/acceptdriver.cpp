@@ -3,7 +3,6 @@
 #include "bomber.h"
 #include "core/bonus.h"
 #include "clock.h"
-#include "loadfile.h"
 #include "maps.h"
 #include "check.h"
 #include "acceptdriver.h"
@@ -16,7 +15,6 @@ extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern DWORD RefreshRate,NetSendTime;
 extern LPDIRECTINPUTDEVICE lpDIDevice;
 extern char szCurMap[BMAX_PATH];
-extern char szWorkingDirectory[MAX_PATH],szMapsDir[MAX_PATH];
 
 static const int COLUMNS=20;
 static const int ROWS=15;
@@ -102,14 +100,9 @@ static BYTE BonusType(const std::string& Bonus)
 //The game reads its files in the current folder
 static void FindFiles(const std::string& Map)
 {
-	if(_getcwd(szWorkingDirectory,MAX_PATH-10)==NULL)
-		throw std::runtime_error("no current folder");
-	strcat(szWorkingDirectory,"\\");
-	sprintf(szMapsDir,"%sMaps\\",szWorkingDirectory);
-	InitFileLoader(szWorkingDirectory,szWorkingDirectory);
-	if(!DoesFileExist("BMap.txt"))
+	if(!DoesFileExist("bmap.txt"))
 		throw std::runtime_error("the current folder does not hold the data of the game");
-	EnumMaps(szMapsDir);
+	EnumMaps("maps/");
 	if(!Map.empty()&&!DoesMapExist(Map.c_str()))
 		throw std::runtime_error("no map "+Map);
 }
