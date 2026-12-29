@@ -1827,7 +1827,6 @@ int InitDemoSession()
 	strcpy(Bombers[1].Nom,LSZ_DP_IANAME2);
 	strcpy(Bombers[2].Nom,LSZ_DP_IANAME3);
 	strcpy(Bombers[3].Nom,LSZ_DP_IANAME4);
-	Settings.SAVESCORES=FALSE;
 	switchDemo=bDemoMode=TRUE;
 	LastDemo=TickCount();
 return 1;
@@ -8622,7 +8621,7 @@ void ShowScores(void)
 
 	MessageBox(0,szScores,Title,MB_OK);
 
-	if(Settings.SAVESCORES)
+	if(Settings.SAVESCORES&&!bDemoMode)
 	{
 		_chdir(szWorkingDirectory);
 		BOOL bOK=TRUE;

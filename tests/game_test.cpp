@@ -28,6 +28,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern const char* szScoreFile;
 extern int LastXDir[],LastYDir[];
 extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
@@ -569,6 +570,21 @@ static void TestLastDirection(void)
 	CHECK((Bombers[1].X>5*32+16)&&(Bombers[1].Y==5*32+16));
 }
 
+static void TestScoresAfterDemo(void)
+{
+	remove(szScoreFile);
+	InitDemoSession();
+	FillScores();
+	ShowScores();
+	CHECK(GetFileLength(szScoreFile)==0);
+
+	bDemoMode=FALSE;
+	FillScores();
+	ShowScores();
+	CHECK(GetFileLength(szScoreFile)==4+MAX_SCORES*sizeof(struct EncRegScore));
+	remove(szScoreFile);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -597,6 +613,7 @@ int main(int argc,char** argv)
 	RUN(TestDamagedConfigChosen);
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);
+	RUN(TestScoresAfterDemo);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
