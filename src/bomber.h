@@ -44,6 +44,7 @@ int DirectDist(int,int,int,int);
 void PurgeKeyboard(void);
 int ChooseBonus(void);
 void ClearSurface(const void*,DWORD);
+DWORD CounterToMs(LONGLONG,LONGLONG);
 DWORD TickCount(void);
 DWORD fTickCount(void);
 void AddPlayerToScores(int);

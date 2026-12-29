@@ -189,6 +189,21 @@ static void TestNoBonusWeight(void)
 	CHECK(ChooseBonus()==0);
 }
 
+static void TestClock(void)
+{
+	const LONGLONG F=10000000;
+	const LONGLONG Wrap=(LONGLONG)1<<32;
+	CHECK(CounterToMs(5*F,F)==5000);
+	CHECK(CounterToMs(Wrap+F,F)-CounterToMs(Wrap-F,F)==2000);
+
+	//After 2^32 ms, the differences are still right
+	CHECK(CounterToMs(Wrap*10000+F,F)-CounterToMs(Wrap*10000-F,F)==2000);
+
+	const LONGLONG Fast=3000000000LL;
+	const LONGLONG Late=(LONGLONG)1<<62;
+	CHECK(CounterToMs(Late+Fast,Fast)-CounterToMs(Late,Fast)==1000);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -211,6 +226,7 @@ int main(int argc,char** argv)
 	RUN(TestReturnHeld);
 	RUN(TestTooManyBombs);
 	RUN(TestNoBonusWeight);
+	RUN(TestClock);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

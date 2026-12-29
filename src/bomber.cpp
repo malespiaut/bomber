@@ -8354,13 +8354,19 @@ void LoadSprites(void)
 	return;
 }
 
+//The product Count*1000 could overflow
+DWORD CounterToMs(LONGLONG Count,LONGLONG Freq)
+{
+	return (DWORD)(Count/Freq*1000+Count%Freq*1000/Freq);
+}
+
 DWORD TickCount(void)
 {
 
 	LARGE_INTEGER lgi1,lgi2;
 	QueryPerformanceFrequency(&lgi1);
 	QueryPerformanceCounter(&lgi2);
-	return int(lrintf(1000*float(lgi2.LowPart)/float(lgi1.LowPart)))-StartTick;
+	return CounterToMs(lgi2.QuadPart,lgi1.QuadPart)-StartTick;
 
 //	return GetTickCount()-StartTick;
 }
