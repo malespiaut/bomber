@@ -71,7 +71,7 @@ The game lists them by folder name.
 | `docs/` | Manual |
 | `tests/` | Test programs, run by `ctest` |
 | `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
-| `tests/reference/` | [Matches](tests/reference/README.md) that must always go the same way |
+| `tests/reference/` | [Matches and pictures](tests/reference/README.md) that must not change |
 | `cmake/` | Zig toolchain file |
 
 ## Original release

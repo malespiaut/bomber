@@ -32,9 +32,11 @@ int main(int argc,char** argv)
 		const std::string Reference=FullPath(argv[bRecord?2:1]);
 		const std::string File=Reference.substr(Reference.rfind('\\')+1);
 		const std::string Name=File.substr(0,File.rfind('.'));
-		if(bRecord)
-			return DoMatch(Name,"",Reference)?EXIT_SUCCESS:EXIT_DIFFERENT;
-		return DoMatch(Name,Reference,FullPath(std::string(argv[2])+"\\actual_"+File))?EXIT_SUCCESS:EXIT_DIFFERENT;
+		const std::string Expected=bRecord?"":Reference;
+		const std::string Written=bRecord?Reference:FullPath(std::string(argv[2])+"\\actual_"+File);
+		const bool bPicture=File.substr(Name.size())==".png";
+		const bool bSame=bPicture?DoPicture(Name,Expected,Written):DoMatch(Name,Expected,Written);
+		return bSame?EXIT_SUCCESS:EXIT_DIFFERENT;
 	}
 	catch(const std::exception& e)
 	{

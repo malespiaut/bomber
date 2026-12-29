@@ -14,6 +14,8 @@
 //                                +-> acceptdriver.cpp -> game
 // match  -> referencematch.cpp --+
 //
+//Pictures are in picturedriver.h
+//
 //Players, columns and rows count from 1, from the top left corner. Impossible
 //requests throw std::runtime_error.
 

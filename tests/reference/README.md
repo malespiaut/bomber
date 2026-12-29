@@ -9,8 +9,9 @@ ctest --test-dir build -R reference --output-on-failure
 ```
 
 A test never changes the files here. When it fails, it names the first
-difference and writes what the game does now to
-`build/tests/actual_match_circus.txt`. `diff` shows the rest.
+difference and writes what the game does now to `build/tests/`, for example
+`actual_match_circus.txt` or `actual_fight.png`. `diff` or your eyes show the
+rest.
 
 ## Matches
 
@@ -63,6 +64,50 @@ back. The comparison is exact: today's debug and release builds agree. A 64-bit
 build, or another compiler, may round differently. If it does, first look for
 the calculation that differs. A small tolerance on `x` and `y` alone will not
 be enough: bots decide by position, so one rounding can change the whole match.
+
+## Pictures
+
+Real pixels of the real game, drawn on a DirectDraw screen in memory
+([softddraw.h](../softddraw.h)). The comparison is exact and names the first
+different pixel. The scenes are defined in
+[referencepicture.cpp](../referencepicture.cpp).
+
+| File | Scene |
+|---|---|
+| `board_default.png`, `board_circus.png`, `board_oldmap.png` | Start of a match on each map |
+| `fight.png` | `match_four` after 15340 ms: bombs, blasts, burning crates and running players |
+| `fight_teams.png` | `match_teams` after 22780 ms: team colours on bombs |
+| `sudden_death.png` | `match_sudden_death` after 20080 ms: walls close in |
+| `score_panel.png` | Panel of four players over the left of the board, without text |
+| `skin_default.png` and one for each skin | All its sprites, in the order below |
+
+Rows of a skin picture. The first two are on floor, the others on a plain colour:
+
+1. The 16 floors, the wall, the crate
+2. The bonuses, in the order of the [manual](../../docs/manual.fr.md). The
+   empty place is a number without bonus
+3. The bombs: 12 pictures of the fuse, the remote bomb, the mine before and
+   after it is ready
+4. The blast (4 pictures), then the burning crate (6)
+5. Player 1: 5 steps left, right, up, down
+6. Player 2
+7. Player 3
+8. Player 4
+9. The four dead players, then a bomb and a player with the mark of each team
+
+Text is not in the pictures, because the fonts will change:
+
+- The scenes are taken when no message is on the screen.
+- The text of the score panel is drawn outside of the picture. Its size depends
+  on the font, so the panel has the size that the game uses without a font.
+
+The colours have 32 bits. The game uses 16 bits by default, where colours very
+close to the transparent one (255, 0, 255) also disappear.
+
+The files are PNG, but the test only reads those that it wrote itself. Do not
+save them with another program.
+
+A new skin needs a picture: record it.
 
 ## Record again
 

@@ -1,18 +1,10 @@
 //Bot matches that must always go the same way: see reference/README.md
-#include "acceptdriver.h"
 #include "reference.h"
 #include <cstdio>
 #include <fstream>
 #include <stdexcept>
 
 typedef std::map<std::string,std::string> State;
-
-struct ReferenceMatch
-{
-	struct Match Rules;
-	int Seconds;
-	std::vector<int> StepsMs; //Repeated until the end
-};
 
 static const std::vector<int> EVEN={20};
 static const std::vector<int> FAST={10};
@@ -30,7 +22,7 @@ static struct Match Bots(int NbPlayers,int Level,unsigned int Seed,const std::st
 	return M;
 }
 
-static struct ReferenceMatch FindMatch(const std::string& Name)
+struct ReferenceMatch FindMatch(const std::string& Name)
 {
 	if(Name=="match_default")
 		return {Bots(2,3,2),60,EVEN};
