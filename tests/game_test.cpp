@@ -5,6 +5,8 @@
 #include "crypte.h"
 #include "loadfile.h"
 #include "maps.h"
+#include "ia.h"
+#include "iia.h"
 #include "skins.h"
 #include "configs.h"
 #include "check.h"
@@ -28,6 +30,8 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern struct IACase Case[20][15];
+extern BOOL F2lck[];
 extern const char* szScoreFile;
 extern int LastXDir[],LastYDir[];
 extern DWORD GameStartTime;
@@ -650,6 +654,48 @@ static void TestMineRange(void)
 	}
 }
 
+static void LayBomb(int Num,int b,int x,int y,int Spr,int Blast)
+{
+	Bombs[Num][b].Etat=B_PLAYING;
+	Bombs[Num][b].BSpr=Bombs[Num][b].NSpr=Spr;
+	Bombs[Num][b].X=x;
+	Bombs[Num][b].Y=y;
+	Bombs[Num][b].Blast=Blast;
+	Bombs[Num][b].LastGTC=0;
+	Blocs[x][y].Bloque|=BLQ_BOMB;
+	UpdateBombCount();
+}
+
+static void TestBombCluster(void)
+{
+	const int SIDE=7;
+	for(int b=0;b<SIDE*SIDE;b++)
+		LayBomb(0,b,5+b%SIDE,5+b/SIDE,b==0?BB_RETSPR:BB_STDSPR,3);
+	GenereCase(0);
+	const DWORD Start=TickCount();
+	FaitExploser(0,0);
+	CHECK(TickCount()-Start<100);
+	for(int c=0;c<SIDE*SIDE;c++)
+		CHECK(Case[5+c%SIDE][5+c/SIDE].Blast&&Case[5+c%SIDE][5+c/SIDE].Bombe);
+	CHECK(Case[2][5].Blast&&!Case[1][5].Blast&&Case[14][11].Blast&&!Case[15][11].Blast);
+}
+
+//The second bomb is of another player, and a wall stops it below
+static void TestBombChain(void)
+{
+	LayBomb(0,0,5,5,BB_RETSPR,2);
+	LayBomb(1,0,7,5,BB_STDSPR,1);
+	Blocs[7][6].Type=MUR;
+	GenereCase(0);
+	FaitExploser(0,0);
+	int NbBlasts=0;
+	for(int x=0;x<20;x++)
+		for(int y=0;y<15;y++)
+			NbBlasts+=Case[x][y].Blast!=0;
+	CHECK(NbBlasts==8+4); //7,6 is counted: the wall itself is hit
+	CHECK((Case[8][5].BlastOwner==1)&&(Case[3][5].BlastOwner==0));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -684,6 +730,8 @@ int main(int argc,char** argv)
 	RUN(TestRandomMapWithoutMaps);
 	RUN(TestManyMines);
 	RUN(TestMineRange);
+	RUN(TestBombCluster);
+	RUN(TestBombChain);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

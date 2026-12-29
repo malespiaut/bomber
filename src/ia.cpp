@@ -580,6 +580,7 @@ void BougeAleat(int n,int XB,int YB,int NrT)
 	return;
 }
 
+//The bombs that explode lose their Bombe mark: the caller sets it again
 void SimulExplosion(int a,int b)
 {
 	int k,l,m;
@@ -685,7 +686,6 @@ void SimulExplosion(int a,int b)
 			break;
 	}
 
- 	Case[Bombs[a][b].X][Bombs[a][b].Y].Bombe=TRUE;
 	return;
 }
 
@@ -1259,5 +1259,9 @@ void FaitExploser(int nb,int NrT)
 		return;
 
 	SimulExplosion(nb,P);
+	for(int pl=0;pl<NumPlayers;pl++)
+		for(int bidx=0;bidx<NumBombs[pl];bidx++)
+			if(Bombs[pl][bidx].Etat==B_PLAYING)
+				Case[Bombs[pl][bidx].X][Bombs[pl][bidx].Y].Bombe=TRUE;
 	return;
 }
