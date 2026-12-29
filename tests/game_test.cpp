@@ -11,6 +11,7 @@
 #include "configs.h"
 #include "check.h"
 #include "fakeddraw.h"
+#include "ddutil.h"
 #include "ibomber.h"
 #include "resource.h"
 #include <dinput.h>
@@ -763,6 +764,46 @@ static void TestRandomMove(void)
 	ResetIA();
 }
 
+static void WriteBitmap(const char* szFile,int Side=1)
+{
+	BITMAPFILEHEADER File;
+	BITMAPINFOHEADER Info;
+	memset(&File,0,sizeof(File));
+	memset(&Info,0,sizeof(Info));
+	File.bfType='B'|('M'<<8);
+	File.bfOffBits=sizeof(File)+sizeof(Info);
+	const std::string Bits((Side*3+3)/4*4*Side,'\0');
+	File.bfSize=File.bfOffBits+Bits.size();
+	Info.biSize=sizeof(Info);
+	Info.biWidth=Info.biHeight=Side;
+	Info.biPlanes=1;
+	Info.biBitCount=24;
+	WriteFile(szFile,std::string((char*)&File,sizeof(File))+std::string((char*)&Info,sizeof(Info))+Bits);
+}
+
+static size_t GetFreeAddresses(void)
+{
+	size_t Free=0;
+	MEMORY_BASIC_INFORMATION Info;
+	for(char* ptr=0;VirtualQuery(ptr,&Info,sizeof(Info))!=0;ptr+=Info.RegionSize)
+		if(Info.State==MEM_FREE)
+			Free+=Info.RegionSize;
+	return Free;
+}
+
+static void TestBitmapFreed(void)
+{
+	static FakeSurface Sprites;
+	Sprites.Init(16,16,32,16*4);
+	WriteBitmap("test.bmp",1000); //3 MB
+	CHECK(DDReLoadBitmap(&Sprites,".\\test.bmp")==DD_OK);
+	const size_t Before=GetFreeAddresses();
+	for(int b=0;b<20;b++)
+		CHECK(DDReLoadBitmap(&Sprites,".\\test.bmp")==DD_OK);
+	CHECK(GetFreeAddresses()+10000000>Before);
+	remove("test.bmp");
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -802,6 +843,7 @@ int main(int argc,char** argv)
 	RUN(TestBotTargets);
 	RUN(TestBotSparesItself);
 	RUN(TestRandomMove);
+	RUN(TestBitmapFreed);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

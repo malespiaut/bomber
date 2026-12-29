@@ -71,7 +71,6 @@ DDReLoadBitmap(IDirectDrawSurface* pdds, LPCSTR szBitmap)
         return E_FAIL;
 
     hr = DDCopyBitmap(pdds, hbm, 0, 0, 0, 0);
-    if (hr != DD_OK)
     DeleteObject(hbm);
     return hr;
 }
