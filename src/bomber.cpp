@@ -2401,6 +2401,8 @@ BOOL CreateNewConfigFile(const char* szFN)
 	_chdir(szConfigDir);
 	SetDefaultOptions(&stmp);
 	strcpy(stmp.szConfigName,szFN);
+	stmp.cksum=127;
+	stmp.cksum=CheckSumSettings(&stmp);
 	strcpy(FileName,szFN);
 	strcat(FileName,".cfg");
 	if(DoesFileExist(FileName))

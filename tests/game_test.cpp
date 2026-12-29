@@ -462,6 +462,15 @@ static void TestConfigOption(void)
 	remove("Bomber.dat");
 }
 
+static void TestNewConfig(void)
+{
+	CHECK(CreateNewConfigFile("new"));
+	CHECK(LoadConfigFile("new",&Settings));
+	CHECK(strcmp(Settings.szConfigName,"new")==0);
+	_chdir(szConfigDir);
+	CHECK(remove("new.cfg")==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -485,6 +494,7 @@ int main(int argc,char** argv)
 	RUN(TestDedicatedVSync);
 	RUN(TestCommandLine);
 	RUN(TestConfigOption);
+	RUN(TestNewConfig);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
