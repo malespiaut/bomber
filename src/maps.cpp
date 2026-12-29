@@ -1,5 +1,6 @@
 #include "general.h"
 #include "maps.h"
+#include "loadfile.h"
 HANDLE hFindMap=0;
 char Map[MAX_MAPS][BMAX_PATH];
 int MapCount;
@@ -40,10 +41,19 @@ BOOL DoesMapExist(const char* szMap)
 	return 0;
 }
 
+//A folder that contains BMap.txt
+static BOOL IsMapDir(const WIN32_FIND_DATA* pwfd)
+{
+	if(((pwfd->dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)||(pwfd->cFileName[0]=='.'))
+		return FALSE;
+	char sd[BMAX_PATH];
+	sprintf(sd,"Maps\\%s\\BMap.txt",pwfd->cFileName);
+	return DoesFileExist(sd);
+}
+
 BOOL FindFirstMap(const char* szDir,char* szFirstMapDir)
 {
 	WIN32_FIND_DATA wfd;
-	BOOL rt=TRUE;
 	char szSearchDir[BMAX_PATH];
 
 	strcpy(szSearchDir,szDir);
@@ -61,72 +71,26 @@ BOOL FindFirstMap(const char* szDir,char* szFirstMapDir)
 		return FALSE;
 	}
 
-	char sd[BMAX_PATH];
-	FILE* F;
-	do
-	{
-		F=0;
-		while((rt&&((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0))||(wfd.cFileName[0]=='.'))
-		{
-			memset(&wfd,0,sizeof(WIN32_FIND_DATA));
-			rt=FindNextFile(hFindMap,&wfd);
-			if(rt==0) break;
-		}
-		if(rt)
-		{
-			sprintf(sd,"Maps\\%s\\BMap.txt",wfd.cFileName);
-			F=fopen(sd,"rb");
-		}
-	}
-	while(rt&&(F==0));
-
-	if(F!=0)
-		fclose(F);
-	else
-		rt=0;
-
-	if(rt)
-		strcpy(szFirstMapDir,wfd.cFileName);
-	else
-		return FALSE;
+	if(!IsMapDir(&wfd))
+		return FindNextMap(szFirstMapDir);
+	strcpy(szFirstMapDir,wfd.cFileName);
 	return TRUE;
 }
 
 BOOL FindNextMap(char* szNextMapDir)
 {
 	WIN32_FIND_DATA wfd;
-	BOOL rt;
 	if(hFindMap==0)
 		return FALSE;
 
-	char sd[BMAX_PATH];
-	FILE* F;
 	do
 	{
-		F=0;
-		do
-		{
-			memset(&wfd,0,sizeof(WIN32_FIND_DATA));
-			rt=FindNextFile(hFindMap,&wfd);
-			if(rt==0) break;
-		}while((rt&&((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0))||(wfd.cFileName[0]=='.'));
-
-		if(rt)
-		{
-			sprintf(sd,"Maps\\%s\\BMap.txt",wfd.cFileName);
-			F=fopen(sd,"rb");
-		}
-	}while(rt&&(F==0));
-
-	if(F!=0)
-		fclose(F);
-	else
-		rt=0;
-
-	if(rt)
-		strcpy(szNextMapDir,wfd.cFileName);
-	else
-		return FALSE;
+		memset(&wfd,0,sizeof(WIN32_FIND_DATA));
+		if(!FindNextFile(hFindMap,&wfd))
+			return FALSE;
+	}
+	while(!IsMapDir(&wfd));
+	strcpy(szNextMapDir,wfd.cFileName);
 	return TRUE;
 }
 

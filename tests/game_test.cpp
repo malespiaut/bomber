@@ -204,6 +204,43 @@ static void TestClock(void)
 	CHECK(CounterToMs(Late+Fast,Fast)-CounterToMs(Late,Fast)==1000);
 }
 
+static void WriteFile(const char* szFile,const std::string& Data)
+{
+	FILE* F=fopen(szFile,"wb");
+	fwrite(Data.data(),1,Data.size(),F);
+	fclose(F);
+}
+
+static void MakeMap(const char* szName,const std::string& Data)
+{
+	const std::string Dir=std::string("Maps\\")+szName;
+	_mkdir(Dir.c_str());
+	WriteFile((Dir+"\\BMap.txt").c_str(),Data);
+}
+
+static void RemoveMap(const char* szName)
+{
+	const std::string Dir=std::string("Maps\\")+szName;
+	remove((Dir+"\\BMap.txt").c_str());
+	_rmdir(Dir.c_str());
+}
+
+static void TestMapWithoutFile(void)
+{
+	_mkdir("Maps\\aaa");
+	_mkdir("Maps\\bbc");
+	MakeMap("bbb","");
+	MakeMap("ccc","");
+	CHECK(EnumMaps(szMapsDir)==2);
+	CHECK(DoesMapExist("bbb")&&DoesMapExist("ccc"));
+	RemoveMap("bbb");
+	RemoveMap("ccc");
+	CHECK(EnumMaps(szMapsDir)==0);
+	RemoveMap("aaa");
+	RemoveMap("bbc");
+	CHECK(EnumMaps(szMapsDir)==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -227,6 +264,7 @@ int main(int argc,char** argv)
 	RUN(TestTooManyBombs);
 	RUN(TestNoBonusWeight);
 	RUN(TestClock);
+	RUN(TestMapWithoutFile);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
