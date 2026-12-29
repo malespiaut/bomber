@@ -19,6 +19,8 @@
 #include "ibomber.h"
 #include "resource.h"
 #include <dinput.h>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 extern struct SETTINGS Settings;
@@ -863,6 +865,42 @@ static void TestScoresAfterDemo(void)
 	remove(szScoreFile);
 }
 
+static void AddScore(int s,const char* szName,DWORD Frag,DWORD AK,DWORD Parties)
+{
+	Score[s].bSet=TRUE;
+	strcpy(Score[s].Nom,szName);
+	Score[s].Frag=Frag;
+	Score[s].AK=AK;
+	Score[s].Parties=Parties;
+}
+
+static std::string ReadWholeFile(const char* szFile)
+{
+	std::ifstream F(szFile,std::ios::binary);
+	return std::string(std::istreambuf_iterator<char>(F),std::istreambuf_iterator<char>());
+}
+
+//Two sessions give the file that the game wrote in December 2026
+static void TestScoreFileBytes(void)
+{
+	remove(szScoreFile);
+	AddScore(0,"Player 1",300,20,100);
+	AddScore(1,"\xC9milie",0x01020304,0x05060708,0x090a0b0c);
+	AddScore(2,"a name of thirty-one characters",2,1,3);
+	ShowScores();
+	AddScore(0,"Player 1",7,5,1);
+	AddScore(1,"",0,0,1);
+	ShowScores();
+
+	const std::string Expected=ReadWholeFile("..\\scores.dat");
+	const std::string Written=ReadWholeFile(szScoreFile);
+	CHECK((Expected.size()==4+4*48)&&(Written.size()==Expected.size()));
+	CHECK(Written.substr(0,4)==Expected.substr(0,4));
+	for(size_t c=4;c<Written.size();c+=48) //The last 3 bytes of a score mean nothing
+		CHECK(Written.substr(c,45)==Expected.substr(c,45));
+	remove(szScoreFile);
+}
+
 static void TestDamagedScores(void)
 {
 	WriteFile(szScoreFile,"not scores");
@@ -1575,6 +1613,7 @@ int main(int argc,char** argv)
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);
 	RUN(TestScoresAfterDemo);
+	RUN(TestScoreFileBytes);
 	RUN(TestDamagedScores);
 	RUN(TestScoresNotWritable);
 	RUN(TestRandomMapWithoutMaps);

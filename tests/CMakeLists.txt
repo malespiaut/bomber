@@ -8,6 +8,7 @@ endforeach()
 
 # It opens the dialogs of the game.
 target_sources(game_test PRIVATE ${PROJECT_SOURCE_DIR}/src/bomber.rc)
+configure_file(unit/scores.dat scores.dat COPYONLY)
 
 # One test for each acceptance script: see acceptance/README.md
 add_executable(bomber_accept bomber_accept.cpp acceptdriver.cpp)
