@@ -6271,6 +6271,8 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			{
 				Settings=SAVSettings;
 				RestoreCurConfig(szOldConfig);
+				//The configuration manager may have saved the cancelled options
+				SaveConfigFile(szCurConfig,&Settings);
 			}
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			SetTimer(hDlg,1,DEMO_TOUT,NULL);

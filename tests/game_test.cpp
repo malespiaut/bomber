@@ -1056,6 +1056,7 @@ static void OpenManager(HWND hDlg)
 
 static void ChooseThenCancelOptions(HWND hDlg)
 {
+	TmpGO.NBMINE=7; //The manager saves it in "mine"
 	NextStep(SelectSecondConfig,20);
 	Click(hDlg,IDB_CFGMGR);
 	CHECK(strcmp(szCurConfig,"mine")!=0);
@@ -1078,8 +1079,12 @@ static void TestCancelledOptions(void)
 	_chdir(szConfigDir);
 	remove("other.cfg");
 	CreateNewConfigFile("a");
+	const int NbMine=Settings.GO.NBMINE;
+	CHECK(NbMine!=7);
 	RunDialog(IDD_START,(DLGPROC)DlgProcStart,OpenOptions);
 	CHECK(strcmp(szCurConfig,"mine")==0);
+	struct SETTINGS Loaded;
+	CHECK(LoadConfigFile("mine",&Loaded)&&(Loaded.GO.NBMINE==NbMine));
 
 	_chdir(szConfigDir);
 	remove("a.cfg");
