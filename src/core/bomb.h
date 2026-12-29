@@ -54,6 +54,8 @@ struct Blast
 struct Game;
 
 void PlaceBomb(Game& G,int Num,uint8_t Kind,uint32_t Now); //Under the player, if he may
+bool AddBomb(Game& G,int Num,int Index,const Bomb& New); //From another computer. False without room
+int FindBomb(const Game& G,int Num,int X,int Y); //-1 without one
 void ExplodeBomb(Game& G,int Num,int Index,uint32_t Now);
 int OldestRemoteBomb(const Game& G,int Num,uint32_t Now); //-1 without one
 bool UseDetonator(Game& G,int Num,uint32_t Now); //False without a remote bomb

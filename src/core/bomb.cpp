@@ -118,6 +118,33 @@ void CountBlasts(Game& G)
 	}
 }
 
+bool AddBomb(Game& G,int Num,int Index,const Bomb& New)
+{
+	const int b=G.Bombs[Num][Index].InUse?FreeBomb(G,Num):Index;
+	if(b==NONE)
+	{
+		return false;
+	}
+	G.Bombs[Num][b]=New;
+	G.Bombs[Num][b].InUse=true;
+	G.Tiles[New.X][New.Y].Blocked=BLOCKED_BY_BOMB;
+	CountBombs(G);
+	return true;
+}
+
+int FindBomb(const Game& G,int Num,int X,int Y)
+{
+	for(int b=0;b<G.NumBombs[Num];b++)
+	{
+		const Bomb& B=G.Bombs[Num][b];
+		if(B.InUse&&(B.X==X)&&(B.Y==Y))
+		{
+			return b;
+		}
+	}
+	return NONE;
+}
+
 //Already burning for this player, else a free one
 static int FindBlast(const Game& G,int Num,int X,int Y)
 {

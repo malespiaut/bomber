@@ -1587,15 +1587,12 @@ int	ReceiveGameMessage(int To,int From)
 		o1=Buffer[1];
 		x=Buffer[2];
 		y=Buffer[3];
-		int bbidx;
-		for(bbidx=0;bbidx<NumBombs[o1];bbidx++)
-			if(Bombs[o1][bbidx].InUse)
-				if((Bombs[o1][bbidx].X==x)&&(Bombs[o1][bbidx].Y==y))
-				{
-					ExploseBomb(o1,bbidx);
-					OutFile("ExpBomb recv OK");
-					break;
-				}
+		x=FindBomb(TheGame,o1,x,y);
+		if(x>=0)
+		{
+			ExploseBomb(o1,x);
+			OutFile("ExpBomb recv OK");
+		}
 		OutFile("ExpBomb recv");
 		break;
 
@@ -1620,21 +1617,13 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_BN_ALLEXPL:
 		TRAITERCV(break;)
 		for(x=0;x<NumPlayers;x++)
-			if(!IsLocalPlayer(x))
-			{
-				for(y=0;y<NumBombs[x];y++)
-					if(Bombs[x][y].InUse)
-						ExploseBomb(x,y);
-			}
-			else
-			{
-				for(y=0;y<NumBombs[x];y++)
-					if(Bombs[x][y].InUse)
-					{
-						ExploseBomb(x,y);
+			for(y=0;y<NumBombs[x];y++)
+				if(Bombs[x][y].InUse)
+				{
+					ExploseBomb(x,y);
+					if(IsLocalPlayer(x))
 						SendGameMessage(x,-1,MSG_EXPBOMB,x,Bombs[x][y].X,Bombs[x][y].Y,0);
-					}
-			}
+				}
 		OutFile("BN_ALLEXPL recv");
 		break;
 
@@ -1722,22 +1711,13 @@ int	ReceiveGameMessage(int To,int From)
 		TRAITERCV(break;)
 		o1=Buffer[1];
 		o2=Buffer[2];
-		if(Bombs[Num][o1].InUse)
-		{
-			o1=0;
-			while((o1<MAX_BOMBS)&&(Bombs[Num][o1].InUse))
-				o1++;
-			if(o1==MAX_BOMBS)
-				break;
-		}
-		memcpy(&Bombs[Num][o1],&Buffer[3],sizeof(Bomb));
-		Bombs[Num][o1].InUse=TRUE;
-		Blocs[Bombs[Num][o1].X][Bombs[Num][o1].Y].Blocked=1;
+		struct Bomb NewBomb;
+		memcpy(&NewBomb,&Buffer[3],sizeof(NewBomb));
 		if(Synchro.bActive&&o2)
-			Bombs[Num][o1].LitAt+=Synchro.TckBias;
+			NewBomb.LitAt+=Synchro.TckBias;
 		else
-			Bombs[Num][o1].LitAt=TickCount()-dwLatency[Num];
-		CountBombs(TheGame);
+			NewBomb.LitAt=TickCount()-dwLatency[Num];
+		AddBomb(TheGame,Num,o1,NewBomb);
 
 		//OutFile("Bombe recv");
 		break;

@@ -397,6 +397,26 @@ static void TestOwnMine(void)
 	CHECK(!G.Bombs[0][0].InUse);
 }
 
+static void TestAddBomb(void)
+{
+	struct Bomb New={};
+	New.X=19;
+	New.Y=14;
+	New.PictureMs=500;
+	CHECK(AddBomb(G,1,3,New));
+	CHECK(G.Bombs[1][3].InUse&&(G.NumBombs[1]==4)&&IsBlocked(G,19,14)&&G.Events.empty());
+	CHECK((FindBomb(G,1,19,14)==3)&&(FindBomb(G,1,18,14)==-1)&&(FindBomb(G,0,19,14)==-1));
+
+	//This place is taken here
+	New.X=18;
+	CHECK(AddBomb(G,1,3,New)&&(FindBomb(G,1,18,14)==0)&&(FindBomb(G,1,19,14)==3));
+
+	for(struct Bomb& B: G.Bombs[1])
+		B.InUse=true;
+	New.X=17;
+	CHECK(!AddBomb(G,1,3,New)&&!IsBlocked(G,17,14));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -422,6 +442,7 @@ int main(int argc,char** argv)
 	RUN(TestFreeDistance);
 	RUN(TestMines);
 	RUN(TestOwnMine);
+	RUN(TestAddBomb);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
