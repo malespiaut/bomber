@@ -36,11 +36,9 @@ target_compile_definitions(bomber_objects PUBLIC LANG_FR WIN32 _WINDOWS
 	MINIZ_NO_ZLIB_COMPATIBLE_NAMES
 )
 
-# The code was written for VC6: MSVC inline assembly, pointer aliasing and
-# wrapping integers. Zig debug builds enable UBSan, which would abort the game.
+# The code was written for VC6: pointer aliasing and wrapping integers. Zig
+# debug builds enable UBSan, which would abort the game.
 target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
-	-fms-extensions
-	-fasm-blocks
 	-fno-strict-aliasing
 	-fwrapv
 	-fno-sanitize=undefined
