@@ -1,6 +1,7 @@
 #ifndef _BOMBER_H_
 #define _BOMBER_H_
 #include "platform/files.h"
+#include "core/rules.h"
 
 #define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
 
@@ -47,7 +48,7 @@ void InitBomber(int);
 void SetBomberName(int,const char*);
 void ResetBomber(int);
 void DeplaceBomber(int,float,float);
-struct BonusRules GetBonusRules(void);
+struct GameRules GetRules(void);
 void NuclearEffect(void);
 void ExtrapoleBomber(int,float,float);
 void GetKeys(int);

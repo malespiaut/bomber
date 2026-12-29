@@ -1649,7 +1649,7 @@ int	ReceiveGameMessage(int To,int From)
 		break;
 
 	case	MSG_BN_REVERSE:
-		ReverseKeys(Bombers[To],ReadStartTime(Num),TickCount(),GetBonusRules());
+		ReverseKeys(Bombers[To],ReadStartTime(Num),TickCount(),GetRules());
 		OutFile("BN_REV recv");
 		break;
 

@@ -3904,10 +3904,10 @@ static void HandleEvents(void)
 	return;
 }
 
-struct BonusRules GetBonusRules(void)
+struct GameRules GetRules(void)
 {
 	const struct GameOptions& GO=Settings.GO;
-	struct BonusRules Rules;
+	struct GameRules Rules;
 	Rules.MostBombs=GO.SIMULBOMB;
 	Rules.NuclearTakesRemote=GO.RETNUCL!=0;
 	Rules.NuclearRemovesRemote=GO.DISPRETNUCL!=0;
@@ -3923,7 +3923,7 @@ struct BonusRules GetBonusRules(void)
 //The same on every computer
 void NuclearEffect(void)
 {
-	BlowUpNuclear(TheGame,GetBonusRules());
+	BlowUpNuclear(TheGame,GetRules());
 	HandleEvents();
 	return;
 }
@@ -4048,7 +4048,7 @@ void DeplaceBomber(int Num,float a,float b)
 
 
 	TheGame.Now=TickCount();
-	TakeBonus(TheGame,Num,GetBonusRules());
+	TakeBonus(TheGame,Num,GetRules());
 	HandleEvents();
 	return;
 }
@@ -4332,7 +4332,7 @@ void GereBombers(void)
 			ControleIA(n);
 
 		RealGere++;
-		EndBonuses(Bombers[n],TickCount(),GetBonusRules());
+		EndBonuses(Bombers[n],TickCount(),GetRules());
 
 		if(F1lck[Bombers[n].Keys]) 
 		{

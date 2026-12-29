@@ -1,11 +1,12 @@
 #include "core/bonus.h"
+#include "core/rules.h"
 #include "testgame.h"
 
 static const uint32_t NOW=50000;
 
-static struct BonusRules GetRules(void)
+static struct GameRules GetRules(void)
 {
-	struct BonusRules Rules={};
+	struct GameRules Rules={};
 	Rules.MostBombs=5;
 	Rules.ReversedMs=10000;
 	Rules.FuseMs=15000;
@@ -13,7 +14,7 @@ static struct BonusRules GetRules(void)
 }
 
 //Player 1 finds it in the middle
-static void Take(uint8_t Bonus,const struct BonusRules& Rules)
+static void Take(uint8_t Bonus,const struct GameRules& Rules)
 {
 	MoveTo(0,10,7);
 	G.Tiles[10][7].Bonus=Bonus;
@@ -82,7 +83,7 @@ static void TestKit(void)
 
 static void TestNormalFuse(void)
 {
-	struct BonusRules Rules=GetRules();
+	struct GameRules Rules=GetRules();
 	G.Bombers[0].FuseType=BOMB_LONG;
 	G.Bombers[0].Steering=-1;
 	Take(BONUS_NORMAL_FUSE,Rules);
@@ -134,7 +135,7 @@ static void TestVictims(void)
 
 static void TestSparesTeam(void)
 {
-	struct BonusRules Rules=GetRules();
+	struct GameRules Rules=GetRules();
 	Rules.IsTeamPlay=true;
 	G.Bombers[0].Team=G.Bombers[1].Team=G.Bombers[2].Team=RED_TEAM;
 	G.Bombers[3].Team=BLUE_TEAM;
@@ -231,7 +232,7 @@ static void TestNuclear(void)
 	CHECK((G.Bombers[0].BombsLeft==5)&&(G.Bombers[1].BombsLeft==3)&&G.Bombers[1].HasRemote);
 	CHECK((CountEvents(EventType::NuclearTaken)==1)&&(CountEvents(EventType::BoardChanged)==1));
 
-	struct BonusRules Rules=GetRules();
+	struct GameRules Rules=GetRules();
 	Rules.NuclearTakesRemote=Rules.NuclearRemovesRemote=true;
 	SetNuclearBoard();
 	Take(BONUS_NUCLEAR,Rules);
@@ -273,7 +274,7 @@ static void TestTeleport(void)
 
 static void TestTeleportOther(void)
 {
-	struct BonusRules Rules=GetRules();
+	struct GameRules Rules=GetRules();
 	G.NumPlayers=2;
 	G.Bombers[0].Look=LOOK_DEAD; //So the other one is chosen
 	Rules.IsRemote[1]=true;
