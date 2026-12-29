@@ -39,7 +39,6 @@
 #else
 #error Pas de compresseur !!
 #endif
-//#include <seer.h>
 
 #define	PLAYSON(From,Pan,Num,Loop)	{SendGameMessage(From,-1,MSG_SNDFORME,Num,0,0,0);PlaySon(Pan,Num,Loop);}
 #define SCPOINTS(a)	(Settings.GO.MORTPNT*int(Score[a].Frag)-Settings.GO.AKPNT*int(Score[a].AK))
@@ -1088,7 +1087,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
 	wsDP=new WSDPlay();
 
-	//scInit_SeeR();
 	InitIA();
 	Temporize();
 	FT_Start((long*)&FtCSize,(long*)&FtDSize);
