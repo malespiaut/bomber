@@ -399,15 +399,4 @@ struct SndGlobals
 	int SndBeep;
 };
 
-struct PipeUpdate
-{
-	DWORD dwSize;
-	char szSessionName[BMAX_NAME];
-	DWORD NumPlayers;
-	char Nom[MAX_PLAYERS][BMAX_NAME];
-	DWORD Frag[MAX_PLAYERS];
-	DWORD AK[MAX_PLAYERS];
-	DWORD Score[MAX_PLAYERS];
-};
-
 #endif

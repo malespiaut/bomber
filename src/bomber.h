@@ -1,6 +1,5 @@
 #ifndef _BOMBER_H_
 #define _BOMBER_H_
-#define MAKE_VER(o1,o2,o3,o4) ((DWORD)(((o1&255)<<24)|((o2&255)<<16)|((o3&255)<<8)|(o4&255)))
 
 int InitLobbySession(DPLCONNECTION*);
 void GereLobby(void);
@@ -202,7 +201,6 @@ const int SLEEP_TIME=50;
 
 const int	HIT_DIST=24;
 const int	SDDEATH_PITCH=25;
-const int	SDDEATH_SWITCH=500;
 
 const int X_PER_SCORE=96;
 const int Y_PER_SCORE=64;
@@ -210,8 +208,6 @@ const int Y_PER_SCORE=64;
 const int CTRL_KB=1;
 const int CTRL_NET=2;
 const int MAX_DIST=10000;
-
-const int CST_SND=5;
 
 const int BN_BLAST=3;
 const int BN_SIMUL=4;
@@ -264,9 +260,6 @@ const int BB_MINE=16;
 const int BB_MINESPR=13;
 
 const int BB_RIG=32;
-
-const int B_REALX=24;
-const int B_REALY=28;
 
 const int B_DISABLED=0;
 const int B_PLAYING=1;
