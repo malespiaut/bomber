@@ -31,6 +31,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern BOOL bChat;
 extern int bUpdateRow[15],bUpdateCase[20][15];
 extern DWORD RefreshRate;
 extern BOOL bAleat[];
@@ -894,6 +895,20 @@ static void TestMessagesMoveUp(void)
 	CHECK((bUpdateRow[0]!=0)&&(bUpdateRow[1]!=0));
 }
 
+static void TestChatOnLostScreen(void)
+{
+	DDraw.Surface.Init(640,480,32,640*4);
+	DDraw.Surface.hrGetDC=DDERR_SURFACELOST;
+	lpDDSBack=&DDraw.Surface;
+	bChat=TRUE;
+	ShowChatText();
+	CHECK(DDraw.Surface.NbReleasedDC==0);
+	DDraw.Surface.hrGetDC=DD_OK;
+	ShowChatText();
+	CHECK(DDraw.Surface.NbReleasedDC==1);
+	bChat=FALSE;
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -939,6 +954,7 @@ int main(int argc,char** argv)
 	RUN(TestSpriteBits);
 	RUN(TestBlastRedraw);
 	RUN(TestMessagesMoveUp);
+	RUN(TestChatOnLostScreen);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

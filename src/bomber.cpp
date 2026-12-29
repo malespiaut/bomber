@@ -3272,7 +3272,8 @@ void ShowChatText(void)
 	DWORD len=strlen(szChatText);
 
 	HDC hDC;
-	lpDDSBack->GetDC(&hDC);
+	if(lpDDSBack->GetDC(&hDC)!=DD_OK)
+		return;
 	SetBkMode(hDC,TRANSPARENT);
 	SetBkColor(hDC, RGB(0,0,0));
 	AttachFont(hDC,DEFAULT_FONT);
