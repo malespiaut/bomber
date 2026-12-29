@@ -2,6 +2,7 @@
 #include "bomber.h"
 #include "multi.h"
 #include "debug.h"
+#include "loadfile.h"
 #include "check.h"
 #include "fakedplay.h"
 #include "miniz.h"
@@ -22,6 +23,7 @@ extern char szWorkingDirectory[BMAX_PATH];
 extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH];
 extern BOOL bConsole;
 extern char ChatText[BMAX_PATH];
+extern struct SndGlobals Sons;
 extern int i;
 extern DWORD GameStartTime;
 extern BOOL Gar; //DirectPlay can guarantee delivery
@@ -1058,6 +1060,25 @@ static void TestLongSkinNames(void)
 	CHECK(_rmdir("Skins\\s")==0);
 }
 
+const char* const SoundFile[]={"Bomber.wav","Beep.wav","Explosion.wav","Bonus.wav","Vache.wav","Mort.wav","Suicide.wav","Teleport.wav"};
+const int NUM_SOUNDS=sizeof(SoundFile)/sizeof(SoundFile[0]);
+
+static void TestBeepOption(void)
+{
+	for(int f=0;f<NUM_SOUNDS;f++)
+		WriteAll(SoundFile[f],"");
+	InitFileLoader(szWorkingDirectory,szWorkingDirectory);
+
+	//The host turns Sudden Death on after this computer loaded the sounds
+	Sons.SndBeep=0;
+	Settings.GO.SDDEATH_TOUT=0;
+	InitDSound();
+	CHECK(Sons.SndBeep!=Bombers[0].SndExplose);
+
+	for(int r=0;r<NUM_SOUNDS;r++)
+		remove(SoundFile[r]);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1105,6 +1126,7 @@ int main(int argc,char** argv)
 	RUN(TestPlayerLeavesDuringTransfer);
 	RUN(TestFakeRelay);
 	RUN(TestLongSkinNames);
+	RUN(TestBeepOption);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

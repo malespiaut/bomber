@@ -8235,9 +8235,9 @@ void InitDSound(void)
 	InitSon("Bomber.wav",Settings.Volume-10000,Settings.HISOUND);
 
 	Temporize();
-	if(Settings.GO.SDDEATH_TOUT!=0)
-		if(!LoadFile("Beep.wav")) 
-			ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
+	//Always: the options of a host can turn Sudden Death on later
+	if(!LoadFile("Beep.wav")) 
+		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Explosion.wav")) 
 		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Bonus.wav")) 
@@ -8284,10 +8284,7 @@ void InitDSound(void)
 		}
 	}
 	
-	if(Settings.GO.SDDEATH_TOUT!=0)
-	{
-		CreateWaveBuffer(Sons.SndBeep=cnt++,"Beep.wav");
-	}
+	CreateWaveBuffer(Sons.SndBeep=cnt++,"Beep.wav");
 
 	Temporize();
   return;
