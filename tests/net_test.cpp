@@ -774,17 +774,21 @@ static void TestFileCRC(void)
 static void Crush(int Num)
 {
 	DP.Sent.clear();
+	memset(txtMsg,0,sizeof(txtMsg));
 	SuddenAdd((int)Bombers[Num].X/32,(int)Bombers[Num].Y/32,TRUE);
-	CHECK(Bombers[Num].Sens==B_MORT);
 }
 
 static void TestCrushedPlayer(void)
 {
 	Crush(0);
+	CHECK(Bombers[0].Sens==B_MORT);
 	CHECK((DP.CountSent(MSG_GETAK)==1)&&(DP.CountSent(MSG_SNDFORME)==1));
+
 	//The computer of this player tells the others
 	Crush(1);
-	CHECK(DP.Sent.empty());
+	CHECK(DP.Sent.empty()&&!txtMsg[0].Valide&&(Bombers[1].AK==0));
+	Receive(Bytes(1,MSG_GETAK));
+	CHECK(txtMsg[0].Valide&&!txtMsg[1].Valide);
 
 	Join(0,2);
 	RunDedicated();
@@ -1247,6 +1251,8 @@ static void TestUnknownBonus(void)
 	CHECK((Blocs[3][4].Type==CAISSE)&&(Blocs[3][4].TypeBonus==BN_REVERSE));
 }
 
+
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1283,7 +1289,6 @@ int main(int argc,char** argv)
 	RUN(TestDedicatedCountdown);
 	RUN(TestTypedChat);
 	RUN(TestFileCRC);
-	RUN(TestCrushedPlayer);
 	RUN(TestTeleportSecondPlayer);
 	RUN(TestNuclearOptions);
 	RUN(TestOwnSettings);
@@ -1303,6 +1308,7 @@ int main(int argc,char** argv)
 	RUN(TestFileRoundTrip);
 	RUN(TestUnreadableSkinFile);
 	RUN(TestUnknownBonus);
+	RUN(TestCrushedPlayer);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
