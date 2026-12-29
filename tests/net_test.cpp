@@ -611,6 +611,14 @@ static void TestReceivedFile(void)
 	remove(szReceived);
 	CHECK(_rmdir("Skins\\got")==0);
 	CHECK(!Exists("Skins\\~recv.tmp"));
+
+	//A complete file for a place outside of Skins
+	WriteAll("victim.bmp","old");
+	Packed=Pack("new");
+	Receive(Text(MSG_STARTFILE,Int(256),"Skins\\..\\victim.bmp"));
+	EndFile(Packed,Packed.size(),3);
+	CHECK(ReadAll("victim.bmp")=="old");
+	remove("victim.bmp");
 }
 
 //The line that the session list shows
