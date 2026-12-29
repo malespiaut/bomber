@@ -20,6 +20,7 @@ extern int NumPlayers;
 extern char szWorkingDirectory[BMAX_PATH];
 extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH];
 extern BOOL bConsole;
+extern DWORD GameStartTime;
 extern BOOL Gar; //DirectPlay can guarantee delivery
 
 BOOL FAR PASCAL EnumSessionsCallback(LPCDPSESSIONDESC2,LPDWORD,DWORD,LPVOID);
@@ -701,6 +702,21 @@ static void TestRelayGuarantee(void)
 	Gar=FALSE;
 }
 
+static void RunDedicated(void)
+{
+	IsHost=bDedicated=TRUE;
+	SpectatorID=MulticastID=SPECTATOR_DPID;
+}
+
+static void TestDedicatedCountdown(void)
+{
+	Join(0,2);
+	RunDedicated();
+	Settings.GO.SDDEATH_TOUT=1000;
+	GameStartTime=TickCount();
+	GereSuddenDeath();
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -734,6 +750,7 @@ int main(int argc,char** argv)
 	RUN(TestPlayerCountAfterReset);
 	RUN(TestHugeMessage);
 	RUN(TestRelayGuarantee);
+	RUN(TestDedicatedCountdown);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

@@ -778,7 +778,8 @@ void GereSuddenDeath(void)
 				else
 					sprintf(Buff,LSZ_ldSEC,delta);
 				HDC hdc;
-				if(DD_OK==lpDDSBack->GetDC(&hdc))
+				//A dedicated server draws nothing
+				if((lpDDSBack!=NULL)&&(DD_OK==lpDDSBack->GetDC(&hdc)))
 				{
 					ShowText(hdc,Buff,320,240,DEFAULT_FONT,RGB(240,0,0));
 					lpDDSBack->ReleaseDC(hdc);
