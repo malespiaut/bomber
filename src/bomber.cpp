@@ -6240,6 +6240,12 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		EndDialog(hDlg,2);
 		break;
 
+	case WM_DESTROY:
+		SelectObject(hDCLogo,hBmpOldLogo);
+		DeleteObject(hBmpLogo);
+		DeleteDC(hDCLogo);
+		break;
+
 	case WM_COMMAND:
 		KillTimer(hDlg,1);
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_SCORES))
@@ -6271,10 +6277,6 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		switch(wParam)
 		{
 			case IDOK:
-				SelectObject(hDCLogo,hBmpOldLogo);
-				DeleteObject(hBmpLogo);
-				DeleteDC(hDCLogo);
-
 				if(IsDlgButtonChecked(hDlg,IDC_RADIO1)==BST_CHECKED)
 					EndDialog(hDlg,0);
 				else
@@ -6285,9 +6287,6 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			break;
 
 			case IDCANCEL:
-				SelectObject(hDCLogo,hBmpOldLogo);
-				DeleteObject(hBmpLogo);
-				DeleteDC(hDCLogo);
 				EndDialog(hDlg,-1);
 			break;
 

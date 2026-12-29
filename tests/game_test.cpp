@@ -33,6 +33,8 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern HDC hDCLogo;
+extern HBITMAP hBmpLogo;
 extern LPDIRECTPLAY4A lpDP;
 extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
@@ -1125,6 +1127,21 @@ static void TestMouseIsNoKey(void)
 	CHECK(((Result>>8)&0xff)=='A');
 }
 
+static void StartDemo(HWND hDlg)
+{
+	CHECK(GetObjectType(hBmpLogo)==OBJ_BITMAP);
+	SendMessage(hDlg,WM_TIMER,1,0);
+}
+
+static void TestLogoFreed(void)
+{
+	hInst=GetModuleHandle(NULL);
+	CHECK(RunDialog(IDD_START,(DLGPROC)DlgProcStart,StartDemo)==2);
+	CHECK((GetObjectType(hBmpLogo)==0)&&(GetObjectType(hDCLogo)==0));
+	CHECK(RunDialog(IDD_START,(DLGPROC)DlgProcStart,Cancel)==-1);
+	CHECK((GetObjectType(hBmpLogo)==0)&&(GetObjectType(hDCLogo)==0));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1178,6 +1195,7 @@ int main(int argc,char** argv)
 	RUN(TestNoSessionChosen);
 	RUN(TestLostSession);
 	RUN(TestMouseIsNoKey);
+	RUN(TestLogoFreed);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
