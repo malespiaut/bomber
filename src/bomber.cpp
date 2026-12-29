@@ -2691,7 +2691,7 @@ void InitDDraw()
 		ddsd.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;// | DDSD_PIXELFORMAT;
 		ddsd.dwWidth=SPR_SIZEX;
 		ddsd.dwHeight=SPR_SIZEY;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | Settings.SPRVIDEO? 0:DDSCAPS_SYSTEMMEMORY;
+		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | (Settings.SPRVIDEO? 0:DDSCAPS_SYSTEMMEMORY);
 		lpDD->CreateSurface( &ddsd, &lpDDSprites, NULL );
 		if(lpDDSprites==0)
 			ErrorMsg(LSZ_DD_CANTCREATESPR,LSZ_DD_INIT);

@@ -823,6 +823,17 @@ static void TestRefreshRate(void)
 	CHECK(RefreshRate==75);
 }
 
+static void TestSpriteMemory(void)
+{
+	const int SPRITES=2; //After the screen and its back buffer
+	Settings.SPRVIDEO=FALSE;
+	InitFakeDDraw();
+	CHECK(DDraw.Caps[SPRITES]==(DDSCAPS_OFFSCREENPLAIN|DDSCAPS_SYSTEMMEMORY));
+	Settings.SPRVIDEO=TRUE;
+	InitFakeDDraw();
+	CHECK(DDraw.Caps[SPRITES]==DDSCAPS_OFFSCREENPLAIN);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -864,6 +875,7 @@ int main(int argc,char** argv)
 	RUN(TestRandomMove);
 	RUN(TestBitmapFreed);
 	RUN(TestRefreshRate);
+	RUN(TestSpriteMemory);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
