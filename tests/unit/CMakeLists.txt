@@ -10,6 +10,7 @@ endforeach()
 # In the build folder: it writes files
 add_executable(files_test files_test.cpp)
 target_include_directories(files_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_compile_definitions(files_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
 target_link_libraries(files_test PRIVATE bomber_platform)
 add_test(NAME files_test COMMAND files_test)
 set_tests_properties(files_test PROPERTIES TIMEOUT 120)

@@ -1,8 +1,103 @@
 #include "platform/files.h"
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 
 namespace fs=std::filesystem;
+
+std::string FindSkinFile(const GameFolders& Folders,const std::string& Name)
+{
+	if(!Folders.Skin.empty()&&DoesFileExist(Folders.Skin+Name))
+		return Folders.Skin+Name;
+	return DoesFileExist(Folders.Data+Name)?Folders.Data+Name:"";
+}
+
+std::string ChooseSaveFolder(const std::string& Game,const std::string& User)
+{
+	const std::string Trial=Game+"~write.tmp"; //The system may also refuse for other reasons than the attributes
+	FILE* F=fopen(Trial.c_str(),"wb");
+	std::error_code Error;
+	if(F!=NULL)
+	{
+		fclose(F);
+		fs::remove(Trial,Error);
+		return Game;
+	}
+	fs::create_directories(User,Error);
+	return fs::is_directory(User,Error)?User:Game;
+}
+
+static bool IsBefore(const std::string& A,const std::string& B)
+{
+	const auto IsLower=[](unsigned char a,unsigned char b) {return tolower(a)<tolower(b);};
+	if(std::lexicographical_compare(A.begin(),A.end(),B.begin(),B.end(),IsLower))
+		return true;
+	if(std::lexicographical_compare(B.begin(),B.end(),A.begin(),A.end(),IsLower))
+		return false;
+	return A<B;
+}
+
+template<class Filter>
+static std::vector<std::string> List(const std::string& Folder,Filter IsWanted)
+{
+	std::vector<std::string> Names;
+	std::error_code Error;
+	for(fs::directory_iterator Entry(Folder,Error),End;!Error&&(Entry!=End);Entry.increment(Error))
+	{
+		std::string Name;
+		try
+		{
+			Name=Entry->path().filename().string();
+		}
+		catch(const fs::filesystem_error&) //Windows: letters outside of its code page. The game can not open it
+		{
+			continue;
+		}
+		if(IsWanted(*Entry,Name))
+			Names.push_back(Name);
+	}
+	std::sort(Names.begin(),Names.end(),IsBefore);
+	return Names;
+}
+
+std::vector<std::string> ListFolders(const std::string& Folder,const std::string& Needed)
+{
+	return List(Folder,[&](const fs::directory_entry& Entry,const std::string& Name)
+	{
+		std::error_code Error;
+		return Entry.is_directory(Error)&&(Name[0]!='.')&&(Needed.empty()||DoesFileExist(Folder+Name+"/"+Needed));
+	});
+}
+
+//As the system compares names when it opens a file
+static bool HasExtension(const std::string& Name,const std::string& Extension)
+{
+	if(Name.size()<Extension.size())
+		return false;
+	const char* szEnd=Name.c_str()+Name.size()-Extension.size();
+#ifdef _WIN32
+	return _stricmp(szEnd,Extension.c_str())==0;
+#else
+	return szEnd==Extension;
+#endif
+}
+
+std::vector<std::string> ListFiles(const std::string& Folder,const std::string& Extension)
+{
+	return List(Folder,[&](const fs::directory_entry& Entry,const std::string& Name)
+	{
+		std::error_code Error;
+		return !Entry.is_directory(Error)&&HasExtension(Name,Extension);
+	});
+}
+
+bool DoesFileExist(const std::string& Path)
+{
+	std::error_code Error;
+	return fs::is_regular_file(Path,Error);
+}
 
 bool LoadFileData(const std::string& Path,std::string& Data)
 {
