@@ -1690,6 +1690,8 @@ int	ReceiveGameMessage(int To,int From)
 		Bombers[To].RevGTC=Int+Synchro.TckBias;
 	else
 		Bombers[To].RevGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
+		if(Bombers[To].CmdCtrl>=4) //Shorter for a bot, as in DeplaceBomber
+			Bombers[To].RevGTC=BOT_REVTIME+TickCount()-Settings.GO.REV_TOUT;
 		OutFile("BN_REV recv");
 		break;
 

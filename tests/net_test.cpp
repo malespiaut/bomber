@@ -1133,6 +1133,23 @@ static void TestRelayToHostPlayers(void)
 	CHECK((DP.Sent.size()==1)&&(DP.Sent[0].idTo==BCtrl[3].dpid));
 }
 
+//How long the controls of player 0 stay reversed
+static int ReversedTime(void)
+{
+	Receive(Bytes(2,MSG_BN_REVERSE,0)+Int(0));
+	return (int)(Bombers[0].RevGTC+Settings.GO.REV_TOUT-TickCount());
+}
+
+static void TestReversedBot(void)
+{
+	Settings.GO.REV_TOUT=15000;
+	Bombers[0].CmdCtrl=0;
+	CHECK(ReversedTime()>14000);
+	Bombers[0].CmdCtrl=4; //Played by the computer
+	int Time=ReversedTime();
+	CHECK((Time>1000)&&(Time<=2000));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1183,6 +1200,7 @@ int main(int argc,char** argv)
 	RUN(TestBeepOption);
 	RUN(TestUpdatedSkin);
 	RUN(TestRelayToHostPlayers);
+	RUN(TestReversedBot);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
