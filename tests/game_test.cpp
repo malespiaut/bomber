@@ -1074,6 +1074,30 @@ static void TestNoSessionChosen(void)
 	lpDP=NULL;
 }
 
+class FakeLostSession: public FakeDPlay
+{
+	STDMETHODIMP GetSessionDesc(LPVOID,LPDWORD) {return DPERR_NOCONNECTION;}
+};
+
+static void GiveUp(HWND hDlg)
+{
+	EndDialog(hDlg,-5);
+}
+
+static void WaitForClose(HWND)
+{
+	NextStep(GiveUp,2000);
+}
+
+static void TestLostSession(void)
+{
+	static FakeLostSession DPlay;
+	lpDP=&DPlay;
+	CHECK(RunDialog(IDD_WAITSESSION,(DLGPROC)DlgProcWaitSession,WaitForClose)==0);
+	CHECK(RunDialog(IDD_WAITSPLAYING,(DLGPROC)DlgProcWaitSPlaying,WaitForClose)==0);
+	lpDP=NULL;
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1125,6 +1149,7 @@ int main(int argc,char** argv)
 	RUN(TestSoundsInLoop);
 	RUN(TestCancelledOptions);
 	RUN(TestNoSessionChosen);
+	RUN(TestLostSession);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

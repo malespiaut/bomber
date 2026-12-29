@@ -6332,7 +6332,6 @@ BOOL CALLBACK DlgProcConsole(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 BOOL CALLBACK DlgProcWaitSession(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	DPSESSIONDESC2	dpdesc;
-	DWORD*			sDesc;
 
 	switch (msg)
 	{
@@ -6344,13 +6343,12 @@ BOOL CALLBACK DlgProcWaitSession(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 		break;
 
 	case WM_TIMER:
-		dpdesc.dwSize=sizeof(DPSESSIONDESC2);
-		lpDP->GetSessionDesc(0,&dpdesc.dwSize);
-		sDesc=new DWORD[dpdesc.dwSize];
-		sDesc[0]=dpdesc.dwSize;
-		lpDP->GetSessionDesc(sDesc,&dpdesc.dwSize);
-		dpdesc=*(DPSESSIONDESC2*)sDesc;
-		SAFE_DELETE_ARRAY(sDesc)
+		if(ReadSessionDesc(&dpdesc)!=DP_OK)
+		{
+			KillTimer(hDlg,1);
+			EndDialog(hDlg,0);
+			break;
+		}
 		if(dpdesc.dwUser3&BS_PLAYING)
 		{
 			KillTimer(hDlg,1);
@@ -6369,7 +6367,6 @@ BOOL CALLBACK DlgProcWaitSession(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 BOOL CALLBACK DlgProcWaitSPlaying(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	DPSESSIONDESC2	dpdesc;
-	DWORD*			sDesc;
 
 	switch (msg)
 	{
@@ -6389,13 +6386,12 @@ BOOL CALLBACK DlgProcWaitSPlaying(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 	case WM_TIMER:
 		KillTimer(hDlg,1);
-		dpdesc.dwSize=sizeof(DPSESSIONDESC2);
-		lpDP->GetSessionDesc(0,&dpdesc.dwSize);
-		sDesc=new DWORD[dpdesc.dwSize];
-		sDesc[0]=dpdesc.dwSize;
-		lpDP->GetSessionDesc(sDesc,&dpdesc.dwSize);
-		dpdesc=*(DPSESSIONDESC2*)sDesc;
-		SAFE_DELETE_ARRAY(sDesc);
+		if(ReadSessionDesc(&dpdesc)!=DP_OK)
+		{
+			KillTimer(hDlg,1);
+			EndDialog(hDlg,0);
+			break;
+		}
 		if(dpdesc.dwUser1!=dwPlayingSession)
 		{
 			KillTimer(hDlg,1);
