@@ -6,6 +6,7 @@
 #include <ddraw.h>
 #include <dinput.h>
 #include <dplobby.h>
+#include <string>
 
 #include "bomber.h"
 #include "ibomber.h"
@@ -14,6 +15,7 @@
 #include "debug.h"
 #include "ddutil.h"
 #include "getdxver.h"
+#include "core/mapfile.h"
 #include "core/random.h"
 #include "core/scorefile.h"
 #include "clock.h"
@@ -3528,106 +3530,52 @@ void ClearSurface(const void* vpdds,DWORD color)
 return;
 }
 
-void SetDefaultBlocs(void)
+static BOOL ReadWholeFile(const char* szFile,std::string* pText)
 {
-	for(i=0;i<20;i++)
-		for(j=0;j<15;j++)
-			Blocs[i][j].Type=TILE_FLOOR;
-		
-	for(i=1;i<10;i+=2)
-		for(j=1;j<15;j+=2)
-			Blocs[i][j].Type=TILE_WALL;
-			
-	for(i=10;i<20;i+=2)
-		for(j=1;j<15;j+=2)
-			Blocs[i][j].Type=TILE_WALL;
-				return;
+	FILE* F=fopen(szFile,"rb");
+	if(F==NULL)
+		return FALSE;
+	int c;
+	while((c=fgetc(F))!=EOF)
+		*pText+=(char)c;
+	fclose(F);
+	return TRUE;
 }
 
-static void SkipLine(FILE* F)
+//szError has a %s for the name of the map
+static void ShowMapError(const char* szMap,const char* szError,const char* szDefaultMapError)
 {
-	int c;
-	do
-		c=fgetc(F);
-	while((c!='\n')&&(c!=EOF));
+	if(szMap[0]!='\0')
+		FormatText(Buff,BMAX_PATH,szError,szMap);
+	else
+		strcpy(Buff,szDefaultMapError);
+	AddMessage(Buff,2500,RGB(0,0,200));
 	return;
 }
 
 void LoadMapFile(const char* szCMap)
 {
 	char dn[MAX_PATH];
-	SetDefaultStartPos(&Settings.GO);
-
 	if(szCMap[0]!='\0')
 		sprintf(dn,"Maps\\%s\\BMap.txt",szCMap);
 	else
 		strcpy(dn,"BMap.txt");
 
 	LoadRootFile(dn);
-	FILE*F=fopen(dn,"rt");
-	if(F!=0)
-	{
-		char c=0;
-		BOOL br=0;
-		for(j=0;j<15;j++)
-			for(i=0;i<20;i++)
-			{
-				if(c==EOF)
-				{
-					if(!br)
-					{
-						br=TRUE;
-						SetDefaultBlocs();
-						SetDefaultStartPos(&Settings.GO);
-					}
+	std::string Text;
+	struct MapPlan Plan=DefaultMap();
+	if(!ReadWholeFile(dn,&Text))
+		ShowMapError(szCMap,LSZ_CANTOPENsMAP,LSZ_CANTOPENDEFMAP);
+	else if(!ReadMap(Text,Plan))
+		ShowMapError(szCMap,LSZ_ERRINsMAP,LSZ_ERRINDEFMAP);
 
-					if(szCMap[0]!='\0')
-						FormatText(Buff,BMAX_PATH,LSZ_ERRINsMAP,szCMap);
-					else
-						strcpy(Buff,LSZ_ERRINDEFMAP);
-					AddMessage(Buff,2500,RGB(0,0,200));
-				}
-				else
-				{
-					do
-					{
-						c=fgetc(F);
-						if(c==';')
-							SkipLine(F);
-					}
-					while((c==10)||(c==13)||(c==';'));
-					Blocs[i][j].Type=((c=='x')||(c=='X'))?TILE_WALL:TILE_FLOOR;
-					if((c>='1')&&(c<='0'+MAX_PLAYERS))
-					{
-						Settings.GO.StartPos[2*(c-'1')]=i;
-						Settings.GO.StartPos[2*(c-'1')+1]=j;
-					}
-				}
-			}
-
-		fclose(F);
-	}
-	else
-	{
-		if(szCMap[0]!='\0')
-			FormatText(Buff,BMAX_PATH,LSZ_CANTOPENsMAP,szCMap);
-		else
-			strcpy(Buff,LSZ_CANTOPENDEFMAP);
-		AddMessage(Buff,2500,RGB(0,0,200));
-		SetDefaultBlocs();
-	}
+	LayMap(TheGame,Plan);
+	memcpy(Settings.GO.StartPos,Plan.Starts,sizeof(Plan.Starts));
 	return;
 }
 
 void InitBlocs(int NBl)
 {
-	for(i=0;i<20;i++)
-		for(j=0;j<15;j++)
-		{
-			Blocs[i][j].Bonus=0;
-			Blocs[i][j].Type=TILE_FLOOR;
-		}
-
 	LoadMapFile(szCurMap);
 	for(i=0;i<20;i++)
 		for(j=0;j<15;j++)
@@ -3643,13 +3591,8 @@ void InitBlocs(int NBl)
 					Blocs[i][j].Type=TILE_CRATE;
 					Blocs[i][j].Bonus=ChooseBonus();
 				}
-				else
-					Blocs[i][j].Type=TILE_FLOOR;
-
-				Blocs[i][j].Blocked=0;
 			}
 
-	SetFloorPictures(TheGame);
 	return;
 }
 
@@ -6652,54 +6595,16 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 	HBRUSH hb;
 	RECT r;
 
-	SetDefaultStartPos(&Settings.GO);
-	if(szMapFile[0]!='\0')
-		sprintf(dn,"Maps\\%s\\BMap.txt",szMapFile);
-	else
-		strcpy(dn,"\0");
-
 	_chdir(szWorkingDirectory);
-	FILE*F=0;
-	if(dn[0]!='\0')
-		F=fopen(dn,"rt");
-	if(F!=0)
+	std::string Text;
+	struct MapPlan Plan=DefaultMap();
+	if(szMapFile[0]!='\0')
 	{
-		char c=0;
-		BOOL br=0;
-		for(j=0;j<15;j++)
-			for(i=0;i<20;i++)
-			{
-				if(c==EOF)
-				{
-					if(!br)
-					{
-						br=TRUE;
-						SetDefaultBlocs();
-						SetDefaultStartPos(&Settings.GO);
-					}
-				}
-				else
-				{
-					do
-					{
-						c=fgetc(F);
-						if(c==';')
-							SkipLine(F);
-					}
-					while((c==10)||(c==13)||(c==';'));
-					Blocs[i][j].Type=((c=='x')||(c=='X'))?TILE_WALL:TILE_FLOOR;
-					if((c>='1')&&(c<='0'+MAX_PLAYERS))
-					{
-						Settings.GO.StartPos[2*(c-'1')]=i;
-						Settings.GO.StartPos[2*(c-'1')+1]=j;
-					}
-				}
-			}
-
-		fclose(F);
+		sprintf(dn,"Maps\\%s\\BMap.txt",szMapFile);
+		if(ReadWholeFile(dn,&Text))
+			ReadMap(Text,Plan);
 	}
-	else
-		SetDefaultBlocs();
+	memcpy(Settings.GO.StartPos,Plan.Starts,sizeof(Plan.Starts));
 
 	for(j=0;j<15;j++)
 		for(i=0;i<20;i++)
@@ -6708,7 +6613,7 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 			r.left=XBLOC*i;
 			r.bottom=r.top+YBLOC+1;
 			r.right=r.left+XBLOC+1;
-			if(Blocs[i][j].Type==TILE_WALL)
+			if(Plan.IsWall[i][j])
 				FillRect(hDC,&r,(HBRUSH)GetStockObject(BLACK_BRUSH));
 			else
 				FillRect(hDC,&r,(HBRUSH)GetStockObject(GRAY_BRUSH));
@@ -8501,7 +8406,7 @@ BYTE BonusRepart[NUM_BONUS+1]=
 
 	memset(GO,0,sizeof(struct GameOptions));
 	memcpy(GO->BonusRepart,BonusRepart,NUM_BONUS+1);
-	SetDefaultStartPos(GO);
+	memcpy(GO->StartPos,DefaultMap().Starts,sizeof(GO->StartPos));
 	GO->BLOC_COND=50;
 	GO->SIMULBOMB=10;
 	GO->NBBOMB=1;
@@ -8529,18 +8434,6 @@ void SetDefaultTextMessages(struct TextMessages* pTM)
 	strcpy(pTM->F6TxtMsg,LSZ_NOF6MSG);
 	strcpy(pTM->F7TxtMsg,LSZ_NOF7MSG);
 	strcpy(pTM->F8TxtMsg,LSZ_NOF8MSG);
-	return;
-}
-
-void SetDefaultStartPos(struct GameOptions* GO)
-{
-BYTE	StartPos[]={
-		0,0,
-		19,14,
-		19,0,
-		0,14
-};
-	memcpy(GO->StartPos,StartPos,2*MAX_PLAYERS);
 	return;
 }
 

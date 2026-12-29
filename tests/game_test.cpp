@@ -1232,6 +1232,7 @@ static void TestMapFiles(void)
 	LoadMapFile("m");
 	CHECK(Blocs[1][1].Type==TILE_WALL);
 	CHECK((Settings.GO.StartPos[0]==0)&&(Settings.GO.StartPos[1]==0));
+	CHECK((strstr(txtMsg[0].Text,"m\\BMap.txt")!=NULL)&&!txtMsg[1].Valide); //Told once
 
 	HDC hDC=CreateCompatibleDC(NULL);
 	Settings.GO.StartPos[0]=5;

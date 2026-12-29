@@ -16,7 +16,6 @@ const int BMAX_NAME=32;
 const int BMAX_PATH=128;
 
 const int MAX_VIDMODES=8;
-const int MAX_PLAYERS=4;
 const int MAX_SESSION_PLAYERS=0;
 const int MAX_SCORES=8;
 

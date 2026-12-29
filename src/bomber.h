@@ -143,8 +143,6 @@ int GetNbEntities(void);
 void AfficheTeams(HWND,BYTE,BYTE,BYTE);
 int GetTeamPop(BYTE);
 void DrawMapPreview(HDC,const char*);
-void SetDefaultBlocs(void);
-void SetDefaultStartPos(struct GameOptions*);
 void GereChatMessages(void);
 void DeleteChatChar(void);
 void AddChatChar(int);
