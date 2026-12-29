@@ -31,6 +31,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern int bUpdateRow[15],bUpdateCase[20][15];
 extern DWORD RefreshRate;
 extern BOOL bAleat[];
 extern int LastXAleat[],LastYAleat[];
@@ -864,6 +865,21 @@ static void TestSpriteBits(void)
 	remove("Sprites.bmp");
 }
 
+static void TestBlastRedraw(void)
+{
+	Blasts[1][0].Etat=B_PLAYING;
+	Blasts[1][0].Type=CAISSE;
+	Blasts[1][0].X=7;
+	Blasts[1][0].Y=8;
+	Blasts[1][0].TOut=1;
+	Blasts[1][0].LastGTC=TickCount()-10000;
+	UpdateBlastCount();
+	memset(bUpdateCase,0,sizeof(bUpdateCase));
+	GereBlasts();
+	CHECK(Blasts[1][0].Etat==B_DISABLED);
+	CHECK((bUpdateCase[7][8]!=0)&&(bUpdateCase[1][0]==0));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -907,6 +923,7 @@ int main(int argc,char** argv)
 	RUN(TestRefreshRate);
 	RUN(TestSpriteMemory);
 	RUN(TestSpriteBits);
+	RUN(TestBlastRedraw);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

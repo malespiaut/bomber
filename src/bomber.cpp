@@ -4966,7 +4966,7 @@ void NewBlast(int Num,int a,int b,BOOL bBombBlast)
 			}
 
 	t=0;
-	while((Blasts[Num][t].Etat==B_PLAYING)&&(t<TOT_BLAST))
+	while((t<TOT_BLAST)&&(Blasts[Num][t].Etat==B_PLAYING))
 		t++;
 
 	if(t>=TOT_BLAST)
@@ -5050,7 +5050,7 @@ void GereBlasts(void)
 								rect.bottom=rect.top+32;
 								UpdateScreen(rect);
 								*/
-								bUpdateCase[i][j]=GetUpdateCount();
+								bUpdateCase[Blasts[i][j].X][Blasts[i][j].Y]=GetUpdateCount();
 							}
 	//						else
 	//							Blasts[i][j].NSpr++;
