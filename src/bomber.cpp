@@ -5524,7 +5524,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		CheckDlgButton(hDlg,IDC_MIGRATEHOST,pSettings->MIGRATEHOST? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_BOMBTCOLOR,pSettings->BOMBTCOLOR? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_PLAYERTCOLOR,pSettings->PLAYERTCOLOR? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_VOICE,pSettings->VOICE? BST_CHECKED:BST_UNCHECKED);
 
 		CheckRadioButton(hDlg,IDC_RADIO1,IDC_RADIO2,pSettings->USEFLIP? IDC_RADIO1:IDC_RADIO2);
 
@@ -5690,7 +5689,6 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 	pSettings->MIGRATEHOST=(IsDlgButtonChecked(hDlg,IDC_MIGRATEHOST)==BST_CHECKED);
 	pSettings->BOMBTCOLOR=(IsDlgButtonChecked(hDlg,IDC_BOMBTCOLOR)==BST_CHECKED);
 	pSettings->PLAYERTCOLOR=(IsDlgButtonChecked(hDlg,IDC_PLAYERTCOLOR)==BST_CHECKED);
-	pSettings->VOICE=(IsDlgButtonChecked(hDlg,IDC_VOICE)==BST_CHECKED);
 
 	GetWindowText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),Buff,6);
 	pSettings->FILE_BLOCK_SIZE=atodw(Buff);
@@ -5841,7 +5839,6 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				EnableWindow(GetDlgItem(hDlg,IDC_DUPSBUFF),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),SettingsL.ENABLESON);
-				EnableWindow(GetDlgItem(hDlg,IDC_VOICE),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),!SettingsL.DBGMODE);
 				EnableWindow(GetDlgItem(hDlg,IDC_CONTRASTSLIDER),!SettingsL.DBGMODE);
 			break;
@@ -9021,7 +9018,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	pSettings->SAVESCORES=TRUE;
 	pSettings->BOMBTCOLOR=TRUE;
 	pSettings->PLAYERTCOLOR=FALSE;
-	pSettings->VOICE=FALSE;
 	pSettings->SERVER_TYPE=ST_NORMAL;
 	strcpy(pSettings->szConfigName,LSZ_DEFAULT);
 	pSettings->szSelMap[0]='\0';
@@ -9075,7 +9071,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	pSettings->SAVESCORES=TRUE;
 	pSettings->BOMBTCOLOR=TRUE;
 	pSettings->PLAYERTCOLOR=FALSE;
-	pSettings->VOICE=FALSE;
 	pSettings->DEDICATED=ST_NORMAL;
 	strcpy(pSettings->szConfigName,LSZ_DEFAULT);
 	pSettings->szSelMap[0]='\0';

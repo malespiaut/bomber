@@ -418,6 +418,22 @@ static void ReadTitle(HWND hDlg)
 	Click(hDlg,IDCANCEL);
 }
 
+const int OLD_IDC_VOICE=1038;
+static BOOL bVoiceOffered;
+
+static void FindVoiceOption(HWND hDlg)
+{
+	bVoiceOffered=GetDlgItem(hDlg,OLD_IDC_VOICE)!=NULL;
+	Click(hDlg,IDCANCEL);
+}
+
+static void TestNoVoiceOption(void)
+{
+	bVoiceOffered=TRUE;
+	RunDialog(IDD_OPTIONS,(DLGPROC)DlgProcOptions,FindVoiceOption);
+	CHECK(!bVoiceOffered);
+}
+
 static void TypeLongName(HWND hDlg)
 {
 	HWND hEdit=GetDlgItem(hDlg,IDC_CFGNAME);
@@ -1448,6 +1464,7 @@ int main(int argc,char** argv)
 	RUN(TestMapWithoutFile);
 	RUN(TestLongFolder);
 	RUN(TestLongNames);
+	RUN(TestNoVoiceOption);
 	RUN(TestLongConfigName);
 	RUN(TestDedicatedVSync);
 	RUN(TestCommandLine);

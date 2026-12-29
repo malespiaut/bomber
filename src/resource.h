@@ -77,7 +77,6 @@
 #define IDC_ENUMEVERY                   1036
 #define IDC_TEVERY                      1037
 #define IDC_CTRL1                       1038
-#define IDC_VOICE                       1038
 #define IDC_CTRL2                       1039
 #define IDC_CTRL3                       1040
 #define IDC_CTRL4                       1041
