@@ -227,7 +227,7 @@ int	bUpdateCol[20];
 int	bUpdateRow[15];
 int	bUpdateCase[20][15];
 BOOL bLobby;
-DWORD NetSendTime,LastNSTBias;
+DWORD NetSendTime;
 DWORD cl_id;
 DWORD dwPlayingSession;
 
@@ -459,26 +459,6 @@ void GereUpdateScreen()
 
 void GereMulti()
 {
-	/*
-	if(bConnected)
-		if(TickCount()-LastNSTBias>NSTBIAS_TOUT)
-		{
-			LastNSTBias=TickCount();
-			DWORD dec_value=(DWORD)(NST_DEC_BIAS*(NSTBIAS_TOUT/1000.0));
-			if(dec_value<NetSendTime)
-			{
-				NetSendTime-=dec_value;
-				OutFileEx("NST dec a ",NetSendTime);
-			}
-			else
-				if(NetSendTime!=0)
-				{
-					NetSendTime=0;
-					OutFile("NST dec a zero");
-				}
-		}
-	*/
-
 	if(IsHost&&bConnected)
 		if(TickCount()-LastNPCheck>NPCHECK_TOUT)
 		{

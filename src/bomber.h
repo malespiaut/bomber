@@ -232,7 +232,6 @@ const int BN_MINE=15;
 const int BN_REVERSE=16;
 
 const int STATS_TOUT=1500;
-const int NSTBIAS_TOUT=500;
 const int LOBBY_TOUT=0;
 const int NPCHECK_TOUT=5000;
 const int DEMO_TOUT=60000;

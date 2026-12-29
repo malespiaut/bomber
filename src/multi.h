@@ -66,9 +66,6 @@ const int MSG_SYSDPLAY=127;
 const int NUM_MULTICAST=-2; //Joueur Multicast
 
 const int MAX_SENDMSG=8;
-const int AVERAGE_SENDMSG=3;
-const int NST_MAX_BIAS=100;
-const int NST_DEC_BIAS=10;
 
 const DWORD DP_BUFSIZE=8192;
 const DWORD MIN_FILE_BLOCK=64;
@@ -95,6 +92,5 @@ BOOL IsCriticalMessage(int);
 void InitMulti(void);
 void CloseMulti(void);
 void UpdateSessionDesc(void);
-void CheckNST(DWORD,DWORD);
 void UpdateOtherGroup(void);
 #endif

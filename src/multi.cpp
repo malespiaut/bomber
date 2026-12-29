@@ -39,7 +39,6 @@ extern	BOOL	bSudden;
 extern	DWORD	xSudden;
 extern	char	szSessionName[BMAX_NAME];
 extern	DWORD	LastNPCheck;
-extern	DWORD	NetSendTime;
 extern	DWORD	cl_id;
 
 DWORD cl_ids[MAX_PLAYERS];
@@ -47,7 +46,6 @@ DWORD cl_ids[MAX_PLAYERS];
 DPID MulticastGrp[MAX_PLAYERS];
 DPID OtherGrp;
 BOOL OneOtherPlayer;
-DWORD NbSends,Overruns;
 
 struct
 {
@@ -373,7 +371,6 @@ void InitMulti(void)
 	if(lpDP==0) return;
 	if(!bConnected) return;
 
-	NbSends=Overruns=0;
 	nongar.dwSize=gar.dwSize=sizeof(DPCAPS);
 	lpDP->GetCaps(&nongar,0);
 	lpDP->GetCaps(&gar,DPGETCAPS_GUARANTEED);
@@ -1983,7 +1980,6 @@ void SendID(DPID idFrom,DPID idTo,LPVOID lpData,DWORD dwSize)
 	}
 	else
 	{
-		NbSends++;
 		DWORD messcount,octcount;
 		messcount=octcount=0;
 		hr=lpDP->GetMessageQueue(0,0,DPMESSAGEQUEUE_SEND,&messcount,&octcount);
@@ -1991,8 +1987,6 @@ void SendID(DPID idFrom,DPID idTo,LPVOID lpData,DWORD dwSize)
 			hr=lpDP->SendEx(idFrom,idTo,  nAsync? DPSEND_ASYNC|DPSEND_NOSENDCOMPLETEMSG:0 ,  lpData,  dwSize, nPrio?dwPriority:0,  nTimeOut?dwTimeOut:0,   0,   0);
 		else
 			OutFile("No send (saturation)");
-		if(messcount>AVERAGE_SENDMSG)
-			Overruns++;
 	}
 
 	if((hr!=DP_OK)&&(hr!=DPERR_PENDING))
@@ -2003,35 +1997,7 @@ void SendID(DPID idFrom,DPID idTo,LPVOID lpData,DWORD dwSize)
 	}
 
 	//SAFE_DELETE_ARRAY(SendBuffer);
-	if(NbSends>=32)
-	{
-		CheckNST(NbSends,Overruns);
-		NbSends=Overruns=0;
-	}
 	return;
-}
-
-void CheckNST(DWORD snd,DWORD over)
-{
-	return;
-	/*
-	float overprop=float(2*float(over)/snd-1.0);
-	OutFileEx("Sends ",snd);
-	OutFileEx("Over ",over);
-	int add_value=int(overprop*NST_MAX_BIAS);
-	if(-add_value<=int(NetSendTime))
-	{
-		NetSendTime+=add_value;
-		OutFileEx2("NetSendTime=%ld apres un inc de %ld (%ld)",NetSendTime,add_value,int(overprop*100));
-	}
-	else
-		if(NetSendTime!=0)
-		{
-			NetSendTime=0;
-			OutFile("NetSendTime=0");
-		}
-	return;
-	*/
 }
 
 void Send(int SendNum,int Num,LPVOID lpData,DWORD dwSize)
