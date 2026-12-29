@@ -33,6 +33,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern HANDLE hFindMap,hFind,hFindConfig;
 extern BOOL bConsole;
 extern HWND hWndCon;
 extern HDC hDCLogo;
@@ -1254,6 +1255,12 @@ static void TestConsoleSize(void)
 	remove("debug.txt");
 }
 
+static void TestSearchHandles(void)
+{
+	EnumAll();
+	CHECK((hFindMap==0)&&(hFind==0)&&(hFindConfig==0));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1313,6 +1320,7 @@ int main(int argc,char** argv)
 	RUN(TestLogNotWritable);
 	RUN(TestLongLogText);
 	RUN(TestConsoleSize);
+	RUN(TestSearchHandles);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

@@ -105,6 +105,8 @@ BOOL FindNextSkin(char* szNextSkinDir)
 
 void FindSkinClose()
 {
-	FindClose(hFind);
+	if(hFind)
+		FindClose(hFind);
+	hFind=0;
 	return;
 }

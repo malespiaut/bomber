@@ -98,6 +98,8 @@ BOOL FindNextMap(char* szNextMapDir)
 
 void FindMapClose()
 {
-	FindClose(hFindMap);
+	if(hFindMap)
+		FindClose(hFindMap);
+	hFindMap=0;
 	return;
 }

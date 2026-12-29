@@ -101,6 +101,8 @@ BOOL FindNextConfig(char* szNextConfig)
 
 void FindConfigClose()
 {
-	FindClose(hFindConfig);
+	if(hFindConfig)
+		FindClose(hFindConfig);
+	hFindConfig=0;
 	return;
 }
