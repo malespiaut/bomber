@@ -8242,6 +8242,8 @@ void ResetGame(void)
 	   ResetBomber(n);
 
 	ResetIA();
+	if(bPause) //Only the rest of the pause does not count
+		StartPauseTick=TickCount();
 	return;
 }
 

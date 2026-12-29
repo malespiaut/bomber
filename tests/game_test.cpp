@@ -28,6 +28,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
@@ -545,6 +546,15 @@ static void TestDamagedConfigChosen(void)
 	remove("a.cfg");
 }
 
+static void TestResetInPause(void)
+{
+	SetPause();
+	Sleep(100);
+	ResetGame();
+	ResetPause();
+	CHECK(TickCount()-GameStartTime<50);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -571,6 +581,7 @@ int main(int argc,char** argv)
 	RUN(TestNewConfig);
 	RUN(TestInvalidConfig);
 	RUN(TestDamagedConfigChosen);
+	RUN(TestResetInPause);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
