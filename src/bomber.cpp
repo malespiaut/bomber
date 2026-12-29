@@ -8375,7 +8375,8 @@ int GetAsyncKState(BYTE touche)
 
 void AddPlayerToScores(int Num)
 {
-	for(int scnt=0;scnt<MAX_SCORES;scnt++)
+	int scnt;
+	for(scnt=0;scnt<MAX_SCORES;scnt++)
 		if(!Score[scnt].bSet||(strcmp(Score[scnt].Nom,Bombers[Num].Nom)==0))
 		{
 			Score[scnt].bSet=TRUE;
@@ -8404,7 +8405,8 @@ void AddPlayerToScores(int Num)
 
 void AddTeamToScores(int Num)
 {
-	for(int scnt=0;scnt<MAX_SCORES;scnt++)
+	int scnt;
+	for(scnt=0;scnt<MAX_SCORES;scnt++)
 		if(!Score[scnt].bSet||(strcmp(Score[scnt].Nom,TeamName[Num])==0))
 		{
 			Score[scnt].bSet=TRUE;

@@ -20,7 +20,8 @@ WSDPlay::WSDPlay()
 	u_long u=1;
 	ioctlsocket(udp,FIONBIO,&u);
 
-	for(DWORD i=0;i<WSDP_MAXPLAYERS;i++)
+	DWORD i;
+	for(i=0;i<WSDP_MAXPLAYERS;i++)
 		memset(&player[i],0,sizeof(struct WSDP_Player));
 	for(i=0;i<WSDP_MAXGROUPS;i++)
 		memset(&group[i],0,sizeof(struct WSDP_Group));
