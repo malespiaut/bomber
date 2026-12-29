@@ -94,6 +94,8 @@ void SendFile(int,const char*);
 void EnumAll(void);
 void LoadSprites(void);
 BOOL InitStartup(const char*);
+void GetCmdLineConfig(char*);
+void ReadSessionOptions(void);
 void GameLoop(void);
 BYTE atob(const char*);
 DWORD atodw(const char*);

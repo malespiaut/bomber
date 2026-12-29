@@ -255,7 +255,7 @@ int		VORM,VORM1;
 extern BOOL bSkinReceived;
 BOOL	bReset,bMustReset,bReseted;
 BOOL	bResetReady[MAX_PLAYERS];
-char	szCmdLine[BMAX_PATH];
+char	szCmdLine[1024];
 
 char	SkinDir[MAX_SKINS][BMAX_PATH];
 int		NbSkins;
@@ -1074,6 +1074,48 @@ void InitVersionInfo(void)
 	return;
 }
 
+//-CFG"name" gives the name of the settings file. Empty if there is none
+void GetCmdLineConfig(char* szCfg)
+{
+	szCfg[0]='\0';
+	const char* szName=strstr(szCmdLine,"-CFG\"");
+	if(szName==NULL)
+		return;
+	szName+=strlen("-CFG\"");
+	const char* szEnd=strchr(szName,'"');
+	if((szEnd==NULL)||(szEnd-szName>=BMAX_PATH))
+		return;
+	memcpy(szCfg,szName,szEnd-szName);
+	szCfg[szEnd-szName]='\0';
+	return;
+}
+
+//-S5 waits 5 ms between frames, -SNAME"name" gives the name of the session
+void ReadSessionOptions(void)
+{
+	SleepTime=FRAME_SLEEP_TIME;
+	for(const char* ptr=strstr(szCmdLine,"-S");ptr!=NULL;ptr=strstr(ptr+2,"-S"))
+		if(isdigit((BYTE)ptr[2]))
+		{
+			SleepTime=atoi(ptr+2);
+			break;
+		}
+
+	bLockedSessionName=FALSE;
+	const char* szName=strstr(szCmdLine,"-SNAME\"");
+	if(szName==NULL)
+		return;
+	szName+=strlen("-SNAME\"");
+	const char* szEnd=strchr(szName,'"');
+	if(szEnd==NULL)
+		return;
+	const int Length=min(int(szEnd-szName),BMAX_NAME-1);
+	memcpy(szSessionName,szName,Length);
+	szSessionName[Length]='\0';
+	bLockedSessionName=TRUE;
+	return;
+}
+
 BOOL InitStartup(const char* lpCmdLine)
 {
 	/*
@@ -1128,7 +1170,7 @@ BOOL InitStartup(const char* lpCmdLine)
 		GetKeyNameText(i<<16,tszName[i],BMAX_PATH);
 
 	sprintf(Buff,"Bomber v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
-	strcpy(szCmdLine,lpCmdLine);
+	FormatText(szCmdLine,sizeof(szCmdLine),"%s",lpCmdLine);
 	strtoupper(szCmdLine);
 
 	LARGE_INTEGER lgi;
@@ -1162,23 +1204,10 @@ BOOL InitStartup(const char* lpCmdLine)
 
 	Temporize();
 	ClearOutFile();
-	{
-		i=j=-1;
-		char *ptr=0,*ptr1=0;
-		ptr=strstr(szCmdLine,"-CFG\"");
-		if(ptr!=0)
-			i=int(ptr-szCmdLine);
-		if(i>=0)
-			ptr1=strstr(&szCmdLine[i+5],"\"");
-		if(ptr1!=0)
-			j=int(ptr1-ptr);
-	}
-
-	if(j>0)
+	GetCmdLineConfig(szCurConfig);
+	if(szCurConfig[0]!='\0')
 	{
 		BOOL bS;
-		memset(szCurConfig,0,BMAX_PATH);
-		memcpy(szCurConfig,&szCmdLine[i+5],j-5);
 		bS=LoadConfigFile(szCurConfig,&Settings);
 		if(!bS)
 		{
@@ -1232,23 +1261,7 @@ BOOL InitStartup(const char* lpCmdLine)
 			}
 		}
 
-	SleepTime=FRAME_SLEEP_TIME;
-	if(i=(int)strstr(szCmdLine,"-S"))
-		if(isdigit(*(2+(char*)i)))
-			SleepTime=atoi(2+(char*)i);
-
-
-	bLockedSessionName=FALSE;
-	if(i=(int)strstr(szCmdLine,"-SNAME\""))
-	{
-		j=(int)strstr(7+(char*)i,"\"");
-		if(j!=0)
-		{
-			memcpy(szSessionName,7+(char*)i,j-(i+7));
-			szSessionName[1+j-(i+7)]='\0';
-			bLockedSessionName=TRUE;
-		}
-	}
+	ReadSessionOptions();
 
 	if(strstr(szCmdLine,"-DEBUG"))
 		Settings.DEBUG=TRUE;

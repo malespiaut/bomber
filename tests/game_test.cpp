@@ -27,6 +27,9 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern char szCmdLine[],szSessionName[BMAX_NAME];
+extern DWORD SleepTime;
+extern BOOL bLockedSessionName;
 extern DWORD PerfFreq;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern BOOL bScoreRedraw;
@@ -402,6 +405,36 @@ static void TestDedicatedVSync(void)
 	CHECK(dt>0);
 }
 
+static void TestCommandLine(void)
+{
+	char szCfg[BMAX_PATH];
+
+	strcpy(szCmdLine,"-SNAME\"My game\" -S12 -CFG\"mine\"");
+	ReadSessionOptions();
+	CHECK((strcmp(szSessionName,"My game")==0)&&bLockedSessionName);
+	CHECK(SleepTime==12);
+	GetCmdLineConfig(szCfg);
+	CHECK(strcmp(szCfg,"mine")==0);
+
+	sprintf(szCmdLine,"-SNAME\"%s\"",std::string(60,'n').c_str());
+	ReadSessionOptions();
+	CHECK(strlen(szSessionName)==BMAX_NAME-1);
+
+	strcpy(szCmdLine,(std::string("-CFG\"")+std::string(200,'c')+"\"").c_str());
+	GetCmdLineConfig(szCfg);
+	CHECK(strlen(szCfg)<BMAX_PATH);
+
+	strcpy(szCmdLine,"-SNAME\"open -CFG\"");
+	ReadSessionOptions();
+	CHECK(bLockedSessionName);
+	strcpy(szCmdLine,"-DEDICATED");
+	ReadSessionOptions();
+	CHECK(!bLockedSessionName);
+	GetCmdLineConfig(szCfg);
+	CHECK(szCfg[0]=='\0');
+	strcpy(szSessionName,"Session");
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -423,6 +456,7 @@ int main(int argc,char** argv)
 	RUN(TestLongNames);
 	RUN(TestLongConfigName);
 	RUN(TestDedicatedVSync);
+	RUN(TestCommandLine);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
