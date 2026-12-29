@@ -132,9 +132,9 @@ __asm
 
 		//mov Compteur,eax
 
-		fld [edi]
+		fld float ptr [edi]
 		mov ecx,MAXIF
-		fld [edi+4]
+		fld float ptr [edi+4]
 		fxch
 
 		xor esi,esi
@@ -280,9 +280,9 @@ __asm
 
 		//mov Compteur,eax
 
-		fld [edi]
+		fld float ptr [edi]
 		mov ecx,MAXIF
-		fld [edi+4]
+		fld float ptr [edi+4]
 		fxch
 
 		xor esi,esi
@@ -607,7 +607,7 @@ ReBcl:
 			fadd
 			fsqrt					//m im re //2.0n 1 1/dpi
 			
-			fidiv int ptr [ebx]
+			fidiv dword ptr [ebx]
 			add ebx,4
 
 			fstp float ptr [eax]
