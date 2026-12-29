@@ -82,6 +82,7 @@ The game lists them by folder name.
 |---|---|
 | `src/` | Game code and resources |
 | `src/core/` | Rules of the game, for every system |
+| `src/platform/` | What depends on the system |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |

@@ -21,6 +21,11 @@ target_compile_options(bomber_core
 	PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:-ffp-contract=off>
 )
 
+# Files, and later the rest that depends on the system.
+add_library(bomber_platform STATIC src/platform/files.cpp)
+target_compile_options(bomber_platform PRIVATE -Wall -Wextra)
+target_link_libraries(bomber_platform PUBLIC bomber_core)
+
 if(NOT WIN32)
 	option(SANITIZE "Stop at bad memory access and undefined behaviour" ON)
 	if(SANITIZE)
@@ -76,7 +81,7 @@ target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
 >)
 
 target_link_libraries(bomber_objects PUBLIC
-	bomber_core
+	bomber_platform
 	shell32 dinput version winmm comctl32 dxguid
 	advapi32 ole32 kernel32 user32 gdi32
 )

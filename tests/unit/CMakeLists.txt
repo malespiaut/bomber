@@ -1,4 +1,4 @@
-# Tests of the core. They also run without Windows
+# These tests also run without Windows
 foreach(test random_test scorefile_test settings_test)
 	add_executable(${test} ${test}.cpp)
 	target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
@@ -6,6 +6,13 @@ foreach(test random_test scorefile_test settings_test)
 	add_test(NAME ${test} COMMAND ${test} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 	set_tests_properties(${test} PROPERTIES TIMEOUT 120)
 endforeach()
+
+# In the build folder: it writes files
+add_executable(files_test files_test.cpp)
+target_include_directories(files_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_link_libraries(files_test PRIVATE bomber_platform)
+add_test(NAME files_test COMMAND files_test)
+set_tests_properties(files_test PROPERTIES TIMEOUT 120)
 
 add_test(NAME core_includes
 	COMMAND ${CMAKE_COMMAND} -DFOLDER=${PROJECT_SOURCE_DIR}/src/core -P ${CMAKE_CURRENT_SOURCE_DIR}/check_includes.cmake
