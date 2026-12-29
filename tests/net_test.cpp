@@ -1227,6 +1227,26 @@ static void TestUnreadableSkinFile(void)
 	CHECK(_rmdir("Skins\\s")==0);
 }
 
+static void TestUnknownBonus(void)
+{
+	struct BlocUpdate Unknown;
+	Unknown.TypeBType=((NUM_BONUS+1)<<2)|SOL;
+	std::string One((char*)&Unknown,sizeof(Unknown)),All;
+	for(int b=0;b<20*15;b++)
+		All+=One;
+
+	Blocs[3][4].TypeBonus=BN_NUCL;
+	Receive(Bytes(3,MSG_BLOC,3,4)+One);
+	CHECK((Blocs[3][4].Type==SOL)&&(Blocs[3][4].TypeBonus==0));
+	Blocs[3][4].TypeBonus=BN_NUCL;
+	Receive(Bytes(1,MSG_ALLBLOCS)+All);
+	CHECK((Blocs[3][4].TypeBonus==0)&&(Blocs[19][14].TypeBonus==0));
+
+	Unknown.TypeBType=(BN_REVERSE<<2)|CAISSE;
+	Receive(Bytes(3,MSG_BLOC,3,4)+std::string((char*)&Unknown,sizeof(Unknown)));
+	CHECK((Blocs[3][4].Type==CAISSE)&&(Blocs[3][4].TypeBonus==BN_REVERSE));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1282,6 +1302,7 @@ int main(int argc,char** argv)
 	RUN(TestGroupsKeptAtStart);
 	RUN(TestFileRoundTrip);
 	RUN(TestUnreadableSkinFile);
+	RUN(TestUnknownBonus);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

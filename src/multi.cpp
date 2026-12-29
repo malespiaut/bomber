@@ -274,6 +274,11 @@ static BOOL IsValidMsg(int Num,int To)
 	return TRUE;
 }
 
+static BYTE ValidBonus(BYTE Bonus)
+{
+	return Bonus<=NUM_BONUS?Bonus:0;
+}
+
 BYTE ValidTeam(BYTE Team)
 {
 	return Team<=NUM_TEAMS?Team:VOID_TEAM;
@@ -1829,7 +1834,7 @@ int	ReceiveGameMessage(int To,int From)
 			for(t2=0;t2<15;t2++)
 			{
 				Blocs[t1][t2].Type=lpBlUpd->TypeBType&3;
-				Blocs[t1][t2].TypeBonus=lpBlUpd->TypeBType>>2;
+				Blocs[t1][t2].TypeBonus=ValidBonus(lpBlUpd->TypeBType>>2);
 				Blocs[t1][t2].Bloque=0;
 				Blocs[t1][t2].ExplLevel=0;
 				Blocs[t1][t2].TypeSol=GetTypeSol(t1,t2);
@@ -1852,7 +1857,7 @@ int	ReceiveGameMessage(int To,int From)
 		o2=Buffer[2];
 		lpBlUpd=(struct BlocUpdate*)&Buffer[3];
 		Blocs[o1][o2].Type=lpBlUpd->TypeBType&3;
-		Blocs[o1][o2].TypeBonus=lpBlUpd->TypeBType>>2;
+		Blocs[o1][o2].TypeBonus=ValidBonus(lpBlUpd->TypeBType>>2);
 		Blocs[o1][o2].Bloque=0;
 		Blocs[o1][o2].ExplLevel=0;
 		Blocs[o1][o2].TypeSol=GetTypeSol(o1,o2);
