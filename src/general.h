@@ -136,6 +136,7 @@ const int BS_DEDICATED=1<<3;
 
 #include "resource.h"
 #include "lstrings.h"
+#include "core/game.h"
 
 #define While(c) while((c)&&((GetAsyncKeyState(VK_RETURN)&0x80000000)==0))
 
@@ -204,15 +205,6 @@ struct	BlocUpdate
 {
 	BYTE	TypeBType;
 };//Taille : 1
-
-struct	Bloc
-{
-	BYTE	Type;
-	BYTE	TypeBonus;
-	BYTE	ExplLevel;
-	BYTE	TypeSol;
-	BYTE	Bloque;
-};//Taille : 5
 
 struct	Bomber
 {

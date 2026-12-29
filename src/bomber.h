@@ -3,6 +3,9 @@
 
 #define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
 
+extern struct Game TheGame;
+extern struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]; //Those of TheGame
+
 int InitLobbySession(DPLCONNECTION*);
 void GereLobby(void);
 void SendLobbyScores(DWORD);
@@ -34,7 +37,6 @@ void ExtrapoleBomber(int,float,float);
 void GetKeys(int);
 void InitBlocs(int);
 void SetAllBlocsSol(void);
-//void BltBlocs(void);
 void CleanUp(BOOL);
 BOOL InitApplication(void);
 BOOL InitInstance(int);
@@ -273,15 +275,7 @@ const int B_HAUT=3;
 const int B_BAS=4;
 const int B_MORT=5;
 
-const int RIEN=0;
-const int MUR=1;
-const int CAISSE=2;
-const int SOL=3;
-
 const int Y_SCORE_BIAS=4;
-
-const int BLQ_BOMB=1;
-const int BLQ_BLAST=2;
 
 const int MAX_AFFMSG=3;
 
