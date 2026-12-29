@@ -17,6 +17,7 @@ extern BOOL bConnected,bSpectator,bDedicated,IsHost;
 extern DPID SpectatorID,MulticastID,OtherGrp;
 extern int NumPlayers;
 extern char szWorkingDirectory[BMAX_PATH];
+extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH];
 extern BOOL bConsole;
 
 const DPID FIRST_DPID=100;
@@ -223,20 +224,215 @@ static void TestRelaySizes(void)
 	ReceiveGameMessage(-1,-1);
 }
 
-int main(void)
+//Everything a message may change
+struct GameState
 {
-	InitChecks();
+	struct Bomber Bombers[MAX_PLAYERS];
+	struct ControlBomber BCtrl[MAX_PLAYERS];
+	struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
+	struct Bloc Blocs[20][15];
+	struct SETTINGS Settings;
+};
+
+static void CopyState(struct GameState* pState)
+{
+	memset(pState,0,sizeof(*pState));
+	memcpy(pState->Bombers,Bombers,sizeof(Bombers));
+	memcpy(pState->BCtrl,BCtrl,sizeof(BCtrl));
+	memcpy(pState->Bombs,Bombs,sizeof(Bombs));
+	memcpy(pState->Blocs,Blocs,sizeof(Blocs));
+	memcpy(&pState->Settings,&Settings,sizeof(Settings));
+}
+
+static struct GameState Before,After;
+
+static BOOL IsIgnored(DPID idFrom,const std::string& Data)
+{
+	CopyState(&Before);
+	DP.Push(idFrom,BCtrl[0].dpid,Data);
+	int M=ReceiveGameMessage(-1,-1);
+	CopyState(&After);
+	return (M==MSG_INVALID)&&(memcmp(&Before,&After,sizeof(Before))==0)&&!txtMsg[0].Valide;
+}
+
+static std::string Bytes(int n,int b0,int b1=0,int b2=0,int b3=0)
+{
+	char b[4]={(char)b0,(char)b1,(char)b2,(char)b3};
+	return std::string(b,n);
+}
+
+static std::string NewBomb(int Index,int X,int Y,int TOut)
+{
+	struct Bomb b;
+	memset(&b,0,sizeof(b));
+	b.X=X;
+	b.Y=Y;
+	b.TOut=TOut;
+	b.Etat=B_PLAYING;
+	return Bytes(3,MSG_NEWBOMB,Index)+std::string((char*)&b,sizeof(b));
+}
+
+static std::string Update(int X,int Y,int Etat,int Sens,int Sprite)
+{
+	struct BomberUpdate u;
+	memset(&u,0,sizeof(u));
+	u.X=X;
+	u.Y=Y;
+	u.EtatSens=(Etat<<4)|Sens;
+	u.Spritedxdy=Sprite<<4;
+	return std::string(1,MSG_UPDATE)+std::string((char*)&u,sizeof(u));
+}
+
+static void TestBadNumbers(void)
+{
+	DPID Peer=BCtrl[1].dpid;
+	CHECK(IsIgnored(Peer,Bytes(4,MSG_EXPBOMB,2,0,0)));
+	CHECK(IsIgnored(Peer,Bytes(4,MSG_EXPBOMB,-1,0,0)));
+	CHECK(IsIgnored(Peer,Bytes(3,MSG_BN_TELEPORT,20,0)));
+	CHECK(IsIgnored(Peer,Bytes(3,MSG_BN_TELEPORT,0,15)));
+	CHECK(IsIgnored(Peer,Bytes(3,MSG_BN_TELEPORT,-1,0)));
+	CHECK(IsIgnored(Peer,Bytes(3,MSG_ERASEBONUS,20,0)));
+	CHECK(IsIgnored(Peer,Bytes(3,MSG_ERASEBONUS,0,-1)));
+	CHECK(IsIgnored(Peer,Bytes(4,MSG_BLOC,100,100,MUR)));
+	CHECK(IsIgnored(Peer,Bytes(2,MSG_GETFRAG,2)));
+	CHECK(IsIgnored(Peer,Bytes(2,MSG_GETFRAG,0x80)));
+	CHECK(IsIgnored(Peer,NewBomb(-56,1,1,500)));
+	CHECK(IsIgnored(Peer,NewBomb(TOT_BOMB,1,1,500)));
+	CHECK(IsIgnored(Peer,NewBomb(0,20,1,500)));
+	CHECK(IsIgnored(Peer,NewBomb(0,1,15,500)));
+	CHECK(IsIgnored(Peer,NewBomb(0,1,1,0)));
+	CHECK(IsIgnored(Peer,Update(640,100,B_PLAYING,B_BAS,0)));
+	CHECK(IsIgnored(Peer,Update(100,480,B_PLAYING,B_BAS,0)));
+	CHECK(IsIgnored(Peer,Update(100,100,B_DISABLED,B_BAS,0)));
+	CHECK(IsIgnored(Peer,Update(100,100,B_PLAYING,0,0)));
+	CHECK(IsIgnored(Peer,Update(100,100,B_PLAYING,6,0)));
+	CHECK(IsIgnored(Peer,Update(100,100,B_PLAYING,B_BAS,5)));
+
+	//The effects of these bonuses only go to a player of this computer
+	DP.Push(Peer,Peer,Bytes(2,MSG_BN_CRT)+Int(0));
+	CHECK(ReceiveGameMessage(-1,-1)==MSG_INVALID);
+	DP.Push(Peer,UNKNOWN_DPID,Bytes(2,MSG_BN_REVERSE)+Int(0));
+	CHECK(ReceiveGameMessage(-1,-1)==MSG_INVALID);
+}
+
+static void TestShortMessages(void)
+{
+	for(int M=1;M<=MSG_VOICE;M++)
+		Receive(std::string(1,(char)M));
+	memset(txtMsg,0,sizeof(txtMsg));
+	CHECK(IsIgnored(BCtrl[1].dpid,std::string(1,MSG_GAMEOPTIONS)));
+	CHECK(IsIgnored(BCtrl[1].dpid,std::string(1,MSG_ALLBLOCS)));
+	CHECK(IsIgnored(BCtrl[1].dpid,NewBomb(0,1,1,500).substr(0,10)));
+	CHECK(IsIgnored(BCtrl[1].dpid,Update(100,100,B_PLAYING,B_BAS,0).substr(0,6)));
+}
+
+static void TestUnknownSender(void)
+{
+	CHECK(IsIgnored(UNKNOWN_DPID,Text(MSG_CHAT,"","hello")));
+	CHECK(IsIgnored(UNKNOWN_DPID,NewBomb(0,1,1,500)));
+	CHECK(IsIgnored(UNKNOWN_DPID,Update(100,100,B_PLAYING,B_BAS,0)));
+	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(2,MSG_GETFRAG,0)));
+	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_GETAK)));
+	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_SNDFORME)+Int(0)));
+	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_VOICE)+Int(0)));
+	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_PINGREPLY)+Int(0)));
+	IsHost=TRUE;
+	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_RESETREADY)));
+	CHECK(IsIgnored(UNKNOWN_DPID,Bytes(1,MSG_OTHERGROUP)+Int(0)));
+	IsHost=FALSE;
+
+	//A dedicated server is not a player, but it sends these
+	MulticastID=SPECTATOR_DPID;
+	DP.Push(SPECTATOR_DPID,BCtrl[0].dpid,Bytes(1,MSG_PING)+Int(0));
+	CHECK(ReceiveGameMessage(-1,-1)==MSG_PING);
+	DP.Push(SPECTATOR_DPID,BCtrl[0].dpid,Bytes(3,MSG_ERASEBONUS,19,14));
+	CHECK(ReceiveGameMessage(-1,-1)==MSG_ERASEBONUS);
+	DP.Push(SPECTATOR_DPID,BCtrl[0].dpid,Bytes(2,MSG_BN_REVERSE)+Int(0));
+	CHECK(ReceiveGameMessage(-1,-1)==MSG_BN_REVERSE);
+}
+
+static void TestGoodMessages(void)
+{
+	Receive(NewBomb(3,19,14,500));
+	CHECK(Bombs[1][3].Etat==B_PLAYING);
+	CHECK(Blocs[19][14].Bloque==1);
+	Receive(NewBomb(3,18,14,500));
+	CHECK((Bombs[1][0].Etat==B_PLAYING)&&(Bombs[1][0].X==18));
+	Receive(Bytes(4,MSG_EXPBOMB,1,19,14));
+	CHECK(Bombs[1][3].Etat==B_DISABLED);
+
+	Receive(Update(624,464,B_PLAYING,B_MORT,4));
+	CHECK((Bombers[1].X==624)&&(Bombers[1].Y==464));
+	CHECK((Bombers[1].Sens==B_MORT)&&(Bombers[1].Sprite==4));
+
+	Receive(Bytes(3,MSG_BN_TELEPORT,19,14));
+	CHECK((Bombers[0].X==19*32+16)&&(Bombers[0].Y==14*32+16));
+	Receive(Bytes(2,MSG_BN_CRT)+Int(0));
+	CHECK(Bombers[0].BType==BB_CRT);
+	Receive(Bytes(4,MSG_BLOC,19,14,MUR));
+	CHECK(Blocs[19][14].Type==MUR);
+	Receive(Bytes(2,MSG_GETFRAG,0));
+	CHECK(Bombers[0].Frag==1);
+}
+
+static void TestNoRoomForBomb(void)
+{
+	for(int b=0;b<TOT_BOMB;b++)
+		Bombs[1][b].Etat=B_PLAYING;
+	CopyState(&Before);
+	Receive(NewBomb(0,1,1,500));
+	CopyState(&After);
+	CHECK(memcmp(&Before,&After,sizeof(Before))==0);
+}
+
+static void TestBadOptions(void)
+{
+	struct GameOptions GO=Settings.GO;
+	GO.StartPos[0]=GO.StartPos[1]=255;
+	Receive(std::string(1,MSG_GAMEOPTIONS)+std::string((char*)&GO,sizeof(GO)));
+	CHECK((Settings.GO.StartPos[0]==19)&&(Settings.GO.StartPos[1]==14));
+
+	struct RemotePlayerData RD;
+	memset(&RD,0,sizeof(RD));
+	RD.Team=NUM_TEAMS+1;
+	DPMSG_SETPLAYERORGROUPDATA Msg;
+	memset(&Msg,0,sizeof(Msg));
+	Msg.dwType=DPSYS_SETPLAYERORGROUPDATA;
+	Msg.dwPlayerType=DPPLAYERTYPE_PLAYER;
+	Msg.dpId=BCtrl[1].dpid;
+	Msg.lpData=&RD;
+	Msg.dwDataSize=sizeof(RD);
+	ReceiveSystem(&Msg,sizeof(Msg));
+	CHECK(Bombers[1].Team==VOID_TEAM);
+	RD.Team=NUM_TEAMS;
+	ReceiveSystem(&Msg,sizeof(Msg));
+	CHECK(Bombers[1].Team==NUM_TEAMS);
+}
+
+int main(int argc,char** argv)
+{
+	InitChecks(argc,argv);
 	_mkdir("net_test.tmp");
 	_chdir("net_test.tmp");
 	_mkdir("Skins");
+	_mkdir("Maps");
+	_mkdir("Configs");
 	_getcwd(szTestDir,BMAX_PATH);
 	sprintf(szWorkingDirectory,"%s\\",szTestDir);
+	sprintf(szSkinsDir,"%s\\Skins\\",szTestDir);
+	sprintf(szMapsDir,"%s\\Maps\\",szTestDir);
 
 	RUN(TestReceivedPaths);
 	RUN(TestReceivedFilesStayInSkins);
 
 	RUN(TestLongTexts);
 	RUN(TestRelaySizes);
+	RUN(TestBadNumbers);
+	RUN(TestShortMessages);
+	RUN(TestUnknownSender);
+	RUN(TestGoodMessages);
+	RUN(TestNoRoomForBomb);
+	RUN(TestBadOptions);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

@@ -1505,7 +1505,7 @@ int InitClientSession()
 		Bombers[DPlayer[s].Num].Etat=B_PLAYING;
 		Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
 		Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
-		Bombers[DPlayer[s].Num].Team=RemoteData[s].Team;
+		Bombers[DPlayer[s].Num].Team=ValidTeam(RemoteData[s].Team);
 		if(Bombers[DPlayer[s].Num].Team!=VOID_TEAM)
 			Settings.GO.TEAMPLAY=TRUE;
 		BCtrl[DPlayer[s].Num].dpid=DPlayer[s].dpid;
@@ -1959,7 +1959,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 			Bombers[DPlayer[s].Num].Etat=B_PLAYING;
 			Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
 			Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
-			Bombers[DPlayer[s].Num].Team=RemoteData[s].Team;
+			Bombers[DPlayer[s].Num].Team=ValidTeam(RemoteData[s].Team);
 			if(Bombers[DPlayer[s].Num].Team!=VOID_TEAM)
 				Settings.GO.TEAMPLAY=TRUE;
 			BCtrl[DPlayer[s].Num].dpid=DPlayer[s].dpid;

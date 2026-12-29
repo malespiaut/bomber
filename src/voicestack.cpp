@@ -97,7 +97,7 @@ void DestroyAllVoiceStacks(void)
 
 void PushVoiceStack(int Num,void* lpBlock,DWORD dwSize)
 {
-	if(Num>=MAX_PLAYERS)
+	if((Num<0)||(Num>=MAX_PLAYERS))
 		return;
 //	if(IsLocalPlayer(Num))
 //		return;

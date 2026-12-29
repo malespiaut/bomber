@@ -153,6 +153,97 @@ static BOOL IsSkinFile(const char* szPath)
 	return IsSkinDir(szDir)&&IsPathPart(szFile+1,strlen(szFile+1));
 }
 
+//A cell of the map
+static BOOL IsCell(int x,int y)
+{
+	return (x>=0)&&(x<20)&&(y>=0)&&(y<15);
+}
+
+//FALSE when the message in Buffer is too short, or holds a number that the game cannot use.
+//Num: sender, negative when it is not a player. To: recipient
+static BOOL IsValidMsg(int Num,int To)
+{
+	const BYTE* b=(const BYTE*)Buffer;
+	const BOOL bPlayer=(Num>=0)&&(Num<NumPlayers);
+	const BOOL bToLocal=(To>=0)&&(To<NumPlayers)&&IsLocalPlayer(To);
+	const struct Bomb* lpBomb;
+	const struct BomberUpdate* lpBUpd;
+	int Sens;
+
+	switch(Buffer[0])
+	{
+	case MSG_RESETREADY:
+	case MSG_GETAK:
+	case MSG_CHAT:
+		return bPlayer;
+
+	case MSG_OTHERGROUP:
+	case MSG_PINGREPLY:
+		return bPlayer&&(BufLen>=5);
+
+	case MSG_MULTICASTID:
+	case MSG_PING:
+		return BufLen>=5;
+
+	case MSG_SNDFORME:
+		return bPlayer&&(BufLen>=5)&&(*(int*)&b[1]>=0);
+
+	case MSG_VOICE:
+		return bPlayer&&(BufLen>=5)&&(*(DWORD*)&b[1]<=BufLen-5);
+
+	case MSG_GAMEOPTIONS:
+		return BufLen>=1+sizeof(struct GameOptions);
+
+	case MSG_ALLBLOCS:
+		return BufLen>=1+20*15*sizeof(BlocUpdate);
+
+	case MSG_BLOC:
+		return (BufLen>=3+sizeof(BlocUpdate))&&IsCell(b[1],b[2]);
+
+	case MSG_ERASEBONUS:
+		return (BufLen>=3)&&IsCell(b[1],b[2]);
+
+	case MSG_STARTFILE:
+	case MSG_FILENAME:
+		return BufLen>=6;
+
+	case MSG_ENDFILE:
+		return BufLen>=13;
+
+	case MSG_GETFRAG:
+		return bPlayer&&(BufLen>=2)&&(b[1]<NumPlayers);
+
+	case MSG_EXPBOMB:
+		return (BufLen>=4)&&(b[1]<NumPlayers)&&IsCell(b[2],b[3]);
+
+	case MSG_BN_TELEPORT:
+		return bToLocal&&(BufLen>=3)&&IsCell(b[1],b[2]);
+
+	case MSG_BN_CRT:
+	case MSG_BN_LNG:
+	case MSG_BN_REVERSE:
+		return bToLocal&&(BufLen>=6);
+
+	case MSG_NEWBOMB:
+		lpBomb=(const struct Bomb*)&b[3];
+		return bPlayer&&(BufLen>=3+sizeof(struct Bomb))&&(b[1]<TOT_BOMB)
+			&&IsCell(lpBomb->X,lpBomb->Y)&&(lpBomb->TOut!=0);
+
+	case MSG_UPDATE:
+		lpBUpd=(const struct BomberUpdate*)&b[1];
+		Sens=lpBUpd->EtatSens&0xf;
+		return bPlayer&&(BufLen>=1+sizeof(struct BomberUpdate))
+			&&(lpBUpd->X<640)&&(lpBUpd->Y<480)&&((lpBUpd->EtatSens>>4)==B_PLAYING)
+			&&(Sens>=B_GAUCHE)&&(Sens<=B_MORT)&&((lpBUpd->Spritedxdy>>4)<=4);
+	}
+	return TRUE;
+}
+
+BYTE ValidTeam(BYTE Team)
+{
+	return Team<=NUM_TEAMS?Team:VOID_TEAM;
+}
+
 int DPIDtoIDX(DPID dpId)
 {
 	int dpidx=0;
@@ -354,7 +445,7 @@ void GereSysMsg()
 		RD=(struct RemotePlayerData*)dpSetData->lpData;
 		Bombers[v].Frag=RD->Frag;
 		Bombers[v].AK=RD->AK;
-		Bombers[v].Team=RD->Team;
+		Bombers[v].Team=ValidTeam(RD->Team);
 		BCtrl[v].cl_id=RD->cl_id;
 		bScoreRedraw=TRUE;
 		break;
@@ -394,7 +485,7 @@ void GereSysMsg()
 
 			Bombers[NumPlayers].Etat=B_PLAYING;
 			Bombers[NumPlayers].StartTime=TickCount();
-			Bombers[NumPlayers].Team=((struct RemotePlayerData*)(dpCreate->lpData))->Team;
+			Bombers[NumPlayers].Team=ValidTeam(((struct RemotePlayerData*)(dpCreate->lpData))->Team);
 			BCtrl[NumPlayers].cl_id=((struct RemotePlayerData*)(dpCreate->lpData))->cl_id;
 
 			if(Bombers[NumPlayers].Team!=VOID_TEAM)
@@ -1129,6 +1220,12 @@ int	ReceiveGameMessage(int To,int From)
 				return MSG_INVALID;
 		}
 
+	if(!IsValidMsg(Num,To))
+	{
+		OutFileEx2("Message %ld invalide",M);
+		return MSG_INVALID;
+	}
+
 	switch(M)
 	{
 	case	MSG_DOMULTICAST:
@@ -1202,6 +1299,11 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_GAMEOPTIONS:
 		TRAITERCV(break;)
 		Settings.GO=*((struct GameOptions*)&Buffer[1]);
+		for(x=0;x<MAX_PLAYERS;x++)
+		{
+			Settings.GO.StartPos[2*x]=min(Settings.GO.StartPos[2*x],19);
+			Settings.GO.StartPos[2*x+1]=min(Settings.GO.StartPos[2*x+1],14);
+		}
 		/*
 		Bombers[0].Team=Settings.GO.TEAM1;
 		Bombers[1].Team=Settings.GO.TEAM2;
@@ -1500,7 +1602,7 @@ int	ReceiveGameMessage(int To,int From)
 	if(Synchro.bActive&&o1)
 		Bombers[To].TpsGTC=Int+Synchro.TckBias;
 	else
-		Bombers[To].TpsGTC=TickCount()-dwLatency[Num];
+		Bombers[To].TpsGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
 		OutFile("BN_CRT recv");
 		break;
 
@@ -1511,7 +1613,7 @@ int	ReceiveGameMessage(int To,int From)
 	if(Synchro.bActive&&o1)
 		Bombers[To].TpsGTC=Int+Synchro.TckBias;
 	else
-		Bombers[To].TpsGTC=TickCount()-dwLatency[Num];
+		Bombers[To].TpsGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
 		OutFile("BN_LNG recv");
 		break;
 
@@ -1522,7 +1624,7 @@ int	ReceiveGameMessage(int To,int From)
 	if(Synchro.bActive&&o1)
 		Bombers[To].RevGTC=Int+Synchro.TckBias;
 	else
-		Bombers[To].RevGTC=TickCount()-dwLatency[Num];
+		Bombers[To].RevGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
 		OutFile("BN_REV recv");
 		break;
 
@@ -1599,10 +1701,13 @@ int	ReceiveGameMessage(int To,int From)
 		if(Bombs[Num][o1].Etat==B_PLAYING)
 		{
 			o1=0;
-			While((Bombs[Num][o1].Etat==B_PLAYING)&&(o1<TOT_BOMB))
+			while((o1<TOT_BOMB)&&(Bombs[Num][o1].Etat==B_PLAYING))
 				o1++;
+			if(o1==TOT_BOMB)
+				break;
 		}
 		memcpy(&Bombs[Num][o1],&Buffer[3],sizeof(Bomb));
+		Bombs[Num][o1].Etat=B_PLAYING;
 		Blocs[Bombs[Num][o1].X][Bombs[Num][o1].Y].Bloque=1;
 		if(Synchro.bActive&&o2)
 			Bombs[Num][o1].LastGTC+=Synchro.TckBias;
@@ -1916,10 +2021,10 @@ void Send(int SendNum,int Num,LPVOID lpData,DWORD dwSize)
 	if(Num==-1) 
 		idTo=DPID_ALLPLAYERS;
 	else
-		idTo=BCtrl[Num].dpid;
-
 	if(Num==NUM_MULTICAST)
 		idTo=MulticastID;
+	else
+		idTo=BCtrl[Num].dpid;
 
 	if(bDedicated)
 	{

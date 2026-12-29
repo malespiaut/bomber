@@ -248,7 +248,7 @@ void PlaySon(double Pan,int Num,BOOL Looping)
 	DWORD	dwStatus;
 	if(!Settings.ENABLESON||bDedicated)
 		return;
-	if(Num>=N_BUFF)
+	if((Num<0)||(Num>=N_BUFF))
 		return;
 	if (lpDSBuffer[Num]==0) return;
 	lpDSBuffer[Num]->GetStatus(&dwStatus);
@@ -281,7 +281,7 @@ void StopSon(int Num)
 {
 	if(!Settings.ENABLESON||bDedicated)
 		return;
-	if(Num>=N_BUFF)
+	if((Num<0)||(Num>=N_BUFF))
 		return;
 	if (lpDSBuffer[Num]==0) return;
 	lpDSBuffer[Num]->Stop();
