@@ -1177,6 +1177,28 @@ static void TestGroupsKeptAtStart(void)
 	OtherGrp=MulticastGrp[1]=0;
 }
 
+//What SendFile writes, the other computer can read
+static void TestFileRoundTrip(void)
+{
+	std::string Data;
+	for(int c=0;c<9000;c++)
+		Data+=(char)((c%3)?(rand()>>4):'a');
+	_mkdir("Skins\\got");
+	WriteAll(szReceived,Data);
+	IsHost=TRUE;
+	Settings.FILE_BLOCK_SIZE=1024;
+	SendFile(1,szReceived);
+	CHECK(remove(szReceived)==0);
+
+	std::vector<FakeMsg> Sent=DP.Sent;
+	IsHost=FALSE;
+	for(size_t s=0;s<Sent.size();s++)
+		Receive(Sent[s].Data);
+	CHECK(ReadAll(szReceived)==Data);
+	remove(szReceived);
+	CHECK(_rmdir("Skins\\got")==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1230,6 +1252,7 @@ int main(int argc,char** argv)
 	RUN(TestReversedBot);
 	RUN(TestNameAfterHostMigration);
 	RUN(TestGroupsKeptAtStart);
+	RUN(TestFileRoundTrip);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
