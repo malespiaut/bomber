@@ -526,7 +526,7 @@ void BougeAleat(int n,int XB,int YB,int NrT)
 
 	int dx,dy;
 
-	if(!bAleat||((LastXAleat[n]==0)&&(LastYAleat[n]==0))||(TickCount()-LastTickAleat[n]>TICK_ALEAT))
+	if(!bAleat[n]||((LastXAleat[n]==0)&&(LastYAleat[n]==0))||(TickCount()-LastTickAleat[n]>TICK_ALEAT))
 	{
 		LastTickAleat[n]=TickCount();
 		dx=rand()%3-1;

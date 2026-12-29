@@ -30,6 +30,9 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern BOOL bAleat[];
+extern int LastXAleat[],LastYAleat[];
+extern DWORD LastTickAleat[];
 extern struct IACase Case[20][15];
 extern BOOL F2lck[];
 extern const char* szScoreFile;
@@ -735,6 +738,31 @@ static void TestBotSparesItself(void)
 	CHECK(!PeutFaireExploser(0));
 }
 
+static void TestRandomMove(void)
+{
+	int NbOther=0;
+	MoveTo(0,5,5);
+	EraseData(5,5);
+	for(int t=0;t<50;t++)
+	{
+		bAleat[0]=FALSE;
+		LastXAleat[0]=1;
+		LastYAleat[0]=0;
+		LastTickAleat[0]=TickCount();
+		BougeAleat(0,5,5,4);
+		NbOther+=(LastXAleat[0]!=1);
+	}
+	CHECK(NbOther>0);
+
+	//The direction is kept once the bot wanders
+	LastXAleat[0]=1;
+	LastYAleat[0]=0;
+	LastTickAleat[0]=TickCount();
+	BougeAleat(0,5,5,4);
+	CHECK((LastXAleat[0]==1)&&(LastYAleat[0]==0));
+	ResetIA();
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -773,6 +801,7 @@ int main(int argc,char** argv)
 	RUN(TestBombChain);
 	RUN(TestBotTargets);
 	RUN(TestBotSparesItself);
+	RUN(TestRandomMove);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
