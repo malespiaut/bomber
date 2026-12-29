@@ -25,6 +25,20 @@ Run the tests with `tools/test-wine.sh build`, which needs
 [Wine](https://www.winehq.org) and `xvfb-run`. On Windows, use
 `ctest --test-dir build --output-on-failure`.
 
+### Core only, on Linux
+
+The rules of the game are moving to `src/core/`, which needs no Windows. Without
+the toolchain file, only this library and its tests are built, by GCC or Clang:
+
+```sh
+cmake -B build/native
+cmake --build build/native
+ctest --test-dir build/native --output-on-failure
+```
+
+The address and undefined-behaviour sanitizers are on. `-DSANITIZE=OFF` turns
+them off, and `-DCMAKE_CXX_COMPILER=clang++` chooses Clang.
+
 ## Run
 
 The game looks for its data in the folder that contains the exe, and writes its
@@ -67,10 +81,12 @@ The game lists them by folder name.
 | Path | Contents |
 |---|---|
 | `src/` | Game code and resources |
+| `src/core/` | Rules of the game, for every system |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
 | `tests/` | Test programs, run by `ctest` |
+| `tests/unit/` | Tests of `src/core/` |
 | `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
 | `tests/reference/` | [Matches and pictures](tests/reference/README.md) that must not change |
 | `cmake/` | Zig toolchain file |

@@ -2,7 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "clock.h"
-#include "aleat.h"
+#include "core/random.h"
 #include "debug.h"
 #include "crypte.h"
 #include "loadfile.h"
@@ -24,6 +24,7 @@
 #include <string>
 
 extern struct SETTINGS Settings;
+extern struct Random Dice;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct Bloc Blocs[20][15];
@@ -275,9 +276,9 @@ static void TestRandAsWindows(void)
 	{
 		int NbWrong=0;
 		srand(SEEDS[s]);
-		SeedRand(SEEDS[s]);
+		Dice.State=SEEDS[s];
 		for(int d=0;d<100000;d++)
-			NbWrong+=(Rand()!=rand());
+			NbWrong+=(NextRandom(Dice)!=rand());
 		CHECK(NbWrong==0);
 	}
 }
@@ -288,7 +289,7 @@ static std::vector<DWORD> PlayMatch(unsigned int Seed)
 	const int FRAME=20;
 	std::vector<DWORD> Trace;
 	NowMs=5000;
-	SeedRand(Seed);
+	Dice.State=Seed;
 	bDedicated=TRUE; //Reads no keyboard
 	memset(Bombers,0,sizeof(Bombers));
 	LastIAMove=0; //Left by the last match

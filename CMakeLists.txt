@@ -1,15 +1,45 @@
 cmake_minimum_required(VERSION 3.20)
-project(bomber LANGUAGES C CXX RC)
+project(bomber LANGUAGES C CXX)
 
 if(NOT CMAKE_BUILD_TYPE)
 	set(CMAKE_BUILD_TYPE Release)
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
+include(CTest)
+
+# The rules of the game, without Windows. Builds on every system.
+add_library(bomber_core STATIC
+	src/core/random.cpp
+)
+target_include_directories(bomber_core PUBLIC src)
+target_compile_options(bomber_core
+	PRIVATE -Wall -Wextra
+	# Joining a product and a sum changes the last bits of a position.
+	PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:-ffp-contract=off>
+)
+
+if(NOT WIN32)
+	option(SANITIZE "Stop at bad memory access and undefined behaviour" ON)
+	if(SANITIZE)
+		set(sanitizers -fsanitize=address,undefined -fno-sanitize-recover=all)
+		target_compile_options(bomber_core PUBLIC ${sanitizers})
+		target_link_options(bomber_core PUBLIC ${sanitizers})
+	endif()
+endif()
+
+if(BUILD_TESTING)
+	add_subdirectory(tests/unit)
+endif()
+
+# The rest is the Windows game.
+if(NOT WIN32)
+	return()
+endif()
+enable_language(RC)
 
 # Shared by the game and its tests.
 add_library(bomber_objects OBJECT
-	src/aleat.cpp
 	src/bomber.cpp
 	src/clock.cpp
 	src/configs.cpp
@@ -45,6 +75,7 @@ target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
 >)
 
 target_link_libraries(bomber_objects PUBLIC
+	bomber_core
 	shell32 dinput version winmm comctl32 dxguid
 	advapi32 ole32 kernel32 user32 gdi32
 )
@@ -55,7 +86,6 @@ target_link_libraries(bomber PRIVATE bomber_objects)
 # zig c++ ignores the -mwindows that WIN32 adds.
 target_link_options(bomber PRIVATE -Wl,--subsystem,windows)
 
-include(CTest)
 if(BUILD_TESTING)
 	add_subdirectory(tests)
 endif()

@@ -14,7 +14,7 @@
 #include "debug.h"
 #include "ddutil.h"
 #include "getdxver.h"
-#include "aleat.h"
+#include "core/random.h"
 #include "clock.h"
 #include "skins.h"
 #include "maps.h"
@@ -199,6 +199,7 @@ char	szLastFirst[BMAX_NAME];
 RECT	rect;
 RECT	updBuff;
 int		i,j,k,l,m;
+struct Random Dice;
 BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
 int		VORM,VORM1;
@@ -1054,7 +1055,7 @@ BOOL InitStartup(const char* lpCmdLine)
 	Temporize();
 	bLobby=FALSE;
 
-	SeedRand(TickCount());
+	Dice.State=TickCount();
 	InitCommonControls();
 	Temporize();
 	CoInitialize(NULL);
@@ -1585,7 +1586,7 @@ int InitMulticastSession(void)
 	DPNAME dpName;
 	int r;
 
-	cl_id=Rand();
+	cl_id=NextRandom(Dice);
 	bReseted=TRUE;
 	for(int ct=0;ct<MAX_PLAYERS;ct++)
 		bResetReady[ct]=TRUE;
@@ -1716,7 +1717,7 @@ return 1;
 int InitDemoSession()
 {
 	int r;
-	NumPlayers=randInt(2,4);
+	NumPlayers=RandomBetween(Dice,2,4);
 	for(r=0;r<NumPlayers;r++)
 	{
 		BCtrl[r].Control=CTRL_KB;
@@ -1974,7 +1975,7 @@ int InitGameSession(void)
 		Score[i].bSet=0;
 	for(i=0;i<TOT_TXTMSG;i++)
 		txtMsg[i].Valide=0;
-	cl_id=Rand();
+	cl_id=NextRandom(Dice);
 
 	DWORD dwCSSize=0;
 	char *connSettings;
@@ -2063,7 +2064,7 @@ int InitGameSession(void)
 		}
 
 //		if(!bLockedSessionName)
-//			sprintf(szSessionName,"Session #%ld",Rand()%30000);
+//			sprintf(szSessionName,"Session #%ld",NextRandom(Dice)%30000);
 
 		NumPlayers=0;
 		IsHost=bDedicated=bConnected=TRUE;
@@ -3658,7 +3659,7 @@ void InitBlocs(int NBl)
 					if(abs(i-Settings.GO.StartPos[2*p])+abs(j-Settings.GO.StartPos[2*p+1])<C_LIBRE)
 						tp=TRUE;
 
-				if((Rand()%99<=NBl-1)&&!tp)
+				if((NextRandom(Dice)%99<=NBl-1)&&!tp)
 				{
 					Blocs[i][j].Type=CAISSE;
 					Blocs[i][j].TypeBonus=ChooseBonus();
@@ -4221,14 +4222,14 @@ void DeplaceBomber(int Num,float a,float b)
 			int t,u;
 		case BN_TELEPORT:
 			do
-				p=Rand()%NumPlayers;
+				p=NextRandom(Dice)%NumPlayers;
 			while(Bombers[p].Sens==B_MORT);
 
 			BYTE px,py;
 			do
 			{
-				px=randInt(0,19);
-				py=randInt(0,14);
+				px=RandomBetween(Dice,0,19);
+				py=RandomBetween(Dice,0,14);
 			}
 			while(EstBloque(px,py)!=0);
 
@@ -4284,13 +4285,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -4317,13 +4318,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -4350,13 +4351,13 @@ void DeplaceBomber(int Num,float a,float b)
 			if(!Settings.GO.TEAMPLAY)
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||(Bombers[p].Sens==B_MORT));
 			}
 			else
 			{
 				do
-					p=Rand()%NumPlayers;
+					p=NextRandom(Dice)%NumPlayers;
 				while((p==Num)||MemeTeam(p,Num)||(Bombers[p].Sens==B_MORT));
 			}
 
@@ -5166,7 +5167,7 @@ void ResetAll(void)
 			dwPlays=0;
 			char szNewMap[BMAX_PATH];
 			do
-			strcpy(szNewMap,MapDir[Rand()%NbMaps]);
+			strcpy(szNewMap,MapDir[NextRandom(Dice)%NbMaps]);
 			while((NbMaps>1)&&!strcmp(szNewMap,szCurMap));
 			strcpy(szCurMap,szNewMap);
 			FormatText(Buff,BMAX_PATH,LSZ_NEWMAPs,szCurMap);
@@ -8003,7 +8004,7 @@ int ChooseBonus(void)
 	if(total==0)
 		return 0;
 
-	random=randInt(1,total);
+	random=RandomBetween(Dice,1,total);
 	for(tct=0;tct<NUM_BONUS+1;tct++)
 	{
 		if (random<=Settings.GO.BonusRepart[tct]) 

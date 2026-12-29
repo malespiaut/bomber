@@ -1,6 +1,5 @@
 #include "general.h"
 #include "crypte.h"
-#include "aleat.h"
 
 const char szCryptKey[17]="BombSCRCryptKey!";
 
