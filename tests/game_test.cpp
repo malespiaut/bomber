@@ -36,7 +36,6 @@ extern HINSTANCE hInst;
 extern HANDLE hFindMap,hFind,hFindConfig;
 extern BOOL bConsole;
 extern HWND hWndCon;
-extern HDC hDCLogo;
 extern HBITMAP hBmpLogo;
 extern LPDIRECTPLAY4A lpDP;
 extern struct GameOptions TmpGO;
@@ -1181,6 +1180,7 @@ static void TestMouseIsNoKey(void)
 static void StartDemo(HWND hDlg)
 {
 	CHECK(GetObjectType(hBmpLogo)==OBJ_BITMAP);
+	CHECK((HBITMAP)SendDlgItemMessage(hDlg,IDC_LOGO,STM_GETIMAGE,IMAGE_BITMAP,0)==hBmpLogo);
 	SendMessage(hDlg,WM_TIMER,1,0);
 }
 
@@ -1188,9 +1188,9 @@ static void TestLogoFreed(void)
 {
 	hInst=GetModuleHandle(NULL);
 	CHECK(RunDialog(IDD_START,(DLGPROC)DlgProcStart,StartDemo)==2);
-	CHECK((GetObjectType(hBmpLogo)==0)&&(GetObjectType(hDCLogo)==0));
+	CHECK(GetObjectType(hBmpLogo)==0);
 	CHECK(RunDialog(IDD_START,(DLGPROC)DlgProcStart,Cancel)==-1);
-	CHECK((GetObjectType(hBmpLogo)==0)&&(GetObjectType(hDCLogo)==0));
+	CHECK(GetObjectType(hBmpLogo)==0);
 }
 
 static void DoubleClick(HWND hDlg,int IdList)

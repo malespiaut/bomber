@@ -89,9 +89,7 @@ DWORD LastGereStats;
 class WSDPlay* wsDP;
 
 int	Depth[MAX_VIDMODES],NumModes;
-HDC hDCLogo;
 HBITMAP hBmpLogo;
-HBITMAP hBmpOldLogo;
 
 /*
 const int	NumSysColors=9;
@@ -6217,19 +6215,9 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	switch (msg)
 	{
-	case WM_PAINT:
-		HDC hDC;
-		SIZE bmpsze;
-		hDC=GetDC(GetDlgItem(hDlg,IDC_LOGO));
-		GetBitmapDimensionEx(hBmpLogo,&bmpsze);
-		BitBlt(hDC,0,0,bmpsze.cx,bmpsze.cy,hDCLogo,0,0,SRCCOPY);
-		ReleaseDC(GetDlgItem(hDlg,IDC_LOGO),hDC);
-		break;
-
 	case WM_INITDIALOG:
-		hDCLogo=CreateCompatibleDC(NULL);
 		hBmpLogo=(HBITMAP)LoadImage(hInst,(LPCSTR)IDBMP_LOGO,IMAGE_BITMAP,0,0,0);
-		hBmpOldLogo=(HBITMAP)SelectObject(hDCLogo,hBmpLogo);
+		SendDlgItemMessage(hDlg,IDC_LOGO,STM_SETIMAGE,IMAGE_BITMAP,(LPARAM)hBmpLogo);
 
 		CheckRadioButton(hDlg,IDC_RADIO1,IDC_RADIO2,IDC_RADIO1);
 		sprintf(Buff,"BOMBER                        v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
@@ -6244,9 +6232,7 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case WM_DESTROY:
-		SelectObject(hDCLogo,hBmpOldLogo);
 		DeleteObject(hBmpLogo);
-		DeleteDC(hDCLogo);
 		break;
 
 	case WM_COMMAND:
