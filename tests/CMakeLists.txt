@@ -48,3 +48,40 @@ foreach(script ${scripts})
 		set_tests_properties(accept.${name} PROPERTIES LABELS not_delivered)
 	endif()
 endforeach()
+
+# Matches and pictures that must stay as they are: see reference/README.md
+add_executable(bomber_reference bomber_reference.cpp referencematch.cpp acceptdriver.cpp)
+set_target_properties(bomber_reference PROPERTIES CXX_STANDARD 17)
+target_include_directories(bomber_reference PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(bomber_reference PRIVATE bomber_objects)
+
+# It changes copies of the references: the comparison must fail
+add_executable(reference_test reference_test.cpp)
+target_include_directories(reference_test PRIVATE ${PROJECT_SOURCE_DIR}/src)
+add_dependencies(reference_test bomber_reference)
+add_test(NAME reference_test COMMAND reference_test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/data)
+set_tests_properties(reference_test PROPERTIES TIMEOUT 120)
+
+set(REFERENCES
+	match_circus.txt
+	match_default.txt
+	match_four.txt
+	match_oldmap.txt
+	match_sudden_death.txt
+	match_teams.txt
+	match_uneven_steps.txt
+)
+
+set(record)
+foreach(file ${REFERENCES})
+	get_filename_component(name ${file} NAME_WE)
+	add_test(NAME reference.${name}
+		COMMAND bomber_reference ../tests/reference/${file} ${CMAKE_CURRENT_BINARY_DIR}
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/data
+	)
+	set_tests_properties(reference.${name} PROPERTIES TIMEOUT 120)
+	list(APPEND record COMMAND bomber_reference --record ../tests/reference/${file})
+endforeach()
+
+# Replaces the files in reference/. Only on request, never in a build or test
+add_custom_target(record_references ${record} WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/data VERBATIM)

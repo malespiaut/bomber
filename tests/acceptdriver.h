@@ -6,10 +6,13 @@
 #include <utility>
 #include <vector>
 
-//All that the acceptance scripts need from the game. Only acceptdriver.cpp
-//knows how the game is made: the port replaces that file, not the scripts.
+//All that the acceptance scripts and reference matches need from the game. Only
+//acceptdriver.cpp knows how the game is made: the port replaces that file, not
+//the scripts and references.
 //
-// script -> bomber_accept.cpp -> acceptdriver.cpp -> game
+// script -> bomber_accept.cpp ---+
+//                                +-> acceptdriver.cpp -> game
+// match  -> referencematch.cpp --+
 //
 //Players, columns and rows count from 1, from the top left corner. Impossible
 //requests throw std::runtime_error.
@@ -62,6 +65,7 @@ struct Match
 	int NbMines=0;
 	int SuddenDeathMs=0; //0 for never
 	bool NormalFuseEndsReversed=false;
+	std::optional<int> BotLevel; //0 to 3. When set, all players are bots
 	std::map<Cell,Placed> Board; //For the first round only
 	std::map<int,Cell> Starts;   //For the first round only
 	std::map<int,Team> Teams;
@@ -82,4 +86,8 @@ int GetTeamPoints(Team T);
 int GetRound(void); //From 1
 int CountCrates(void);
 std::vector<std::string> LookAt(Cell C); //All it holds
+
+//All that a replayed match must give again: see reference/README.md. The names
+//are always the same ones. Positions keep every bit
+std::map<std::string,std::string> DescribeAll(void);
 #endif
