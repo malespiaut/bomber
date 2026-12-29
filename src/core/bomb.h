@@ -49,4 +49,9 @@ struct Blast
 	bool IsCentre; //Where the bomb was
 	uint8_t Type; //TILE_CRATE when a crate burns, else TILE_FLOOR
 };
+
+struct Game;
+
+void PlaceBomb(Game& G,int Num,uint8_t Kind,uint32_t Now); //Under the player, if he may
+void CountBombs(Game& G); //After a change of InUse
 #endif

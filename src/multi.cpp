@@ -586,7 +586,7 @@ void GereSysMsg()
 			sprintf(tcb,LSZ_DP_sENTERED,Bombers[NumPlayers].Nom);
 			AddMessage(tcb,2500,GetBomberColor(NumPlayers));
 			NumPlayers++;
-			UpdateBombCount();
+			CountBombs(TheGame);
 			UpdateBlastCount();
 		}
 		else
@@ -1353,7 +1353,7 @@ int	ReceiveGameMessage(int To,int From)
 			for(nb=0;nb<NumPlayers;nb++)
 				for(int bl=0;bl<MAX_BOMBS;bl++)
 					Bombs[nb][bl].InUse=FALSE;
-			UpdateBombCount();
+			CountBombs(TheGame);
 
 			for(nb=0;nb<NumPlayers;nb++)
 				for(int bl=0;bl<MAX_BLASTS;bl++)
@@ -1737,7 +1737,7 @@ int	ReceiveGameMessage(int To,int From)
 			Bombs[Num][o1].LitAt+=Synchro.TckBias;
 		else
 			Bombs[Num][o1].LitAt=TickCount()-dwLatency[Num];
-		UpdateBombCount();
+		CountBombs(TheGame);
 
 		//OutFile("Bombe recv");
 		break;

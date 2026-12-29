@@ -930,7 +930,7 @@ static void LayMine(int Num,int b,int x,int y)
 	Bombs[Num][b].X=x;
 	Bombs[Num][b].Y=y;
 	Blocs[x][y].Blocked|=BLOCKED_BY_BOMB;
-	UpdateBombCount();
+	CountBombs(TheGame);
 }
 
 static void TestManyMines(void)
@@ -970,7 +970,7 @@ static void LayBomb(int Num,int b,int x,int y,int Spr,int Blast)
 	Bombs[Num][b].Reach=Blast;
 	Bombs[Num][b].LitAt=0;
 	Blocs[x][y].Blocked|=BLOCKED_BY_BOMB;
-	UpdateBombCount();
+	CountBombs(TheGame);
 }
 
 static void TestBombCluster(void)

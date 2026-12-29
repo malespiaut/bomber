@@ -153,7 +153,6 @@ void GereChatMessages(void);
 void DeleteChatChar(void);
 void AddChatChar(int);
 void ShowChatText(void);
-void UpdateBombCount(void);
 void UpdateBlastCount(void);
 int TPOINTS(BYTE);
 int TFRAGS(BYTE);

@@ -667,7 +667,7 @@ void GereSuddenDeath(void)
 			for(nb=0;nb<NumPlayers;nb++)
 				for(int bl=0;bl<MAX_BOMBS;bl++)
 					Bombs[nb][bl].InUse=FALSE;
-			UpdateBombCount();
+			CountBombs(TheGame);
 
 			for(nb=0;nb<NumPlayers;nb++)
 				for(int bl=0;bl<MAX_BLASTS;bl++)
@@ -4329,51 +4329,24 @@ void UpdateScreen(RECT upds)
 	return;
 }
 
+//Shows, plays and sends what the rules did
+static void HandleEvents(void)
+{
+	for(const struct Event& E: TheGame.Events)
+		switch(E.Type)
+		{
+		case EventType::BombPlaced:
+			SendGameMessage(E.Player,-1,MSG_NEWBOMB,E.Index,0,0,0);
+			break;
+		}
+	TheGame.Events.clear();
+	return;
+}
+
 void PoseBomb(int Num,int Mode)
 {
-	if(Blocs[(int)lrintf(Bombers[Num].X)/32][(int)lrintf(Bombers[Num].Y)/32].Blocked) return;;
-	if ((Bombers[Num].BombsLeft==0)&&(Mode!=BOMB_MINE)&&(Mode!=BOMB_FAKE)) return;
-	i=0;
-	while((i<MAX_BOMBS)&&(Bombs[Num][i].InUse))
-		i++;
-	if(i==MAX_BOMBS)
-		return;
-
-	if(((Mode&BOMB_MINE)==0)&&((Mode&BOMB_FAKE)==0)) 
-		Bombers[Num].BombsLeft--;
-	Bombs[Num][i].X=(int)lrintf(Bombers[Num].X)/32;
-	Bombs[Num][i].MustExplode=0;
-	Bombs[Num][i].Y=(int)lrintf(Bombers[Num].Y)/32;
-	Blocs[Bombs[Num][i].X][Bombs[Num][i].Y].Blocked|=BLOCKED_BY_BOMB;
-
-	Bombs[Num][i].PictureMs=500; //ms entre chaque sprite
-	Bombs[Num][i].LitAt=TickCount();
-	Bombs[Num][i].InUse=TRUE;
-	Bombs[Num][i].Reach=Bombers[Num].Reach;
-
-	if (Mode&BOMB_NORMAL)
-		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_NORMAL;
-	else if (Mode&BOMB_LONG)
-		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_LONG;
-	else if (Mode&BOMB_SHORT)
-		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_SHORT;
-	else if (Mode&BOMB_REMOTE)
-		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_REMOTE;
-	else if (Mode&BOMB_MINE)
-	{
-		Bombers[Num].MinesLeft--;
-		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_MINE;
-		Bombs[Num][i].TriggerReach=4;
-		Bombs[Num][i].Reach=20;
-	}
-	else if(Mode&BOMB_FAKE)
-	{
-		Bombs[Num][i].FirstPicture=Bombs[Num][i].Picture=PICTURE_NORMAL;
-		Bombs[Num][i].Reach=0;
-	}
-
-	UpdateBombCount();
-	SendGameMessage(Num,-1,MSG_NEWBOMB,i,0,0,0);
+	PlaceBomb(TheGame,Num,Mode,TickCount());
+	HandleEvents();
 	return;
 }
 
@@ -4534,7 +4507,7 @@ void ExploseBomb(int a,int b)
 		if(IsBlocked(TheGame,Bombs[a][b].X,l))
 			break;
 	}
-	UpdateBombCount();
+	CountBombs(TheGame);
 	return;
 }
 
@@ -7742,7 +7715,7 @@ void ResetGame(void)
 	for(n=0;n<MAX_PLAYERS;n++)
 	   for(o=0;o<MAX_BOMBS;o++)
 		   Bombs[n][o].InUse=FALSE;
-	UpdateBombCount();
+	CountBombs(TheGame);
 
 	for(n=0;n<MAX_PLAYERS;n++)
 	   ResetBomber(n);
@@ -8565,15 +8538,6 @@ BOOL MemeTeam(int n1,int n2)
 		return (Bombers[n1].Team==Bombers[n2].Team);
 	else
 		return FALSE;
-}
-
-void UpdateBombCount(void)
-{
-	for(int ipl=0;ipl<NumPlayers;ipl++)
-		for(int iplb=0;iplb<MAX_BOMBS;iplb++)
-			if(Bombs[ipl][iplb].InUse)
-				NumBombs[ipl]=iplb+1;
-	return;
 }
 
 void UpdateBlastCount(void)

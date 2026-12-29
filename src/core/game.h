@@ -1,7 +1,9 @@
 #ifndef _CORE_GAME_H_
 #define _CORE_GAME_H_
+#include <vector>
 #include "core/board.h"
 #include "core/bomb.h"
+#include "core/event.h"
 #include "core/player.h"
 #include "core/random.h"
 
@@ -20,5 +22,6 @@ struct Game
 	int NumPlayers;
 
 	struct Random Dice;
+	std::vector<Event> Events; //The caller empties it
 };
 #endif
