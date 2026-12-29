@@ -8321,27 +8321,27 @@ void InitDSound(void)
 		CreateWaveBuffer(Bombers[0].SndMort=cnt++,"Mort.wav");
 		CreateWaveBuffer(Bombers[0].SndAK=cnt++,"Suicide.wav");
 		CreateWaveBuffer(Bombers[0].SndTeleport=cnt++,"Teleport.wav");
-		for(i=1;i<Num;i++)
+		for(int p=1;p<Num;p++)
 		{
-			Bombers[i].SndExplose=DupliqueSon(Bombers[0].SndExplose,cnt++);
-			Bombers[i].SndBonus=DupliqueSon(Bombers[0].SndBonus,cnt++);
-			Bombers[i].SndVache=DupliqueSon(Bombers[0].SndVache,cnt++);
-			Bombers[i].SndMort=DupliqueSon(Bombers[0].SndMort,cnt++);
-			Bombers[i].SndAK=DupliqueSon(Bombers[0].SndAK,cnt++);
-			Bombers[i].SndTeleport=DupliqueSon(Bombers[0].SndTeleport,cnt++);
+			Bombers[p].SndExplose=DupliqueSon(Bombers[0].SndExplose,cnt++);
+			Bombers[p].SndBonus=DupliqueSon(Bombers[0].SndBonus,cnt++);
+			Bombers[p].SndVache=DupliqueSon(Bombers[0].SndVache,cnt++);
+			Bombers[p].SndMort=DupliqueSon(Bombers[0].SndMort,cnt++);
+			Bombers[p].SndAK=DupliqueSon(Bombers[0].SndAK,cnt++);
+			Bombers[p].SndTeleport=DupliqueSon(Bombers[0].SndTeleport,cnt++);
 		}
 	}
 	else
 	{
-		for(i=0;i<Num;i++)
+		for(int p=0;p<Num;p++)
 		{
 			Temporize();
-			CreateWaveBuffer(Bombers[i].SndExplose=cnt++,"Explosion.wav");
-			CreateWaveBuffer(Bombers[i].SndBonus=cnt++,"Bonus.wav");
-			CreateWaveBuffer(Bombers[i].SndVache=cnt++,"Vache.wav");
-			CreateWaveBuffer(Bombers[i].SndMort=cnt++,"Mort.wav");
-			CreateWaveBuffer(Bombers[i].SndAK=cnt++,"Suicide.wav");
-			CreateWaveBuffer(Bombers[i].SndTeleport=cnt++,"Teleport.wav");
+			CreateWaveBuffer(Bombers[p].SndExplose=cnt++,"Explosion.wav");
+			CreateWaveBuffer(Bombers[p].SndBonus=cnt++,"Bonus.wav");
+			CreateWaveBuffer(Bombers[p].SndVache=cnt++,"Vache.wav");
+			CreateWaveBuffer(Bombers[p].SndMort=cnt++,"Mort.wav");
+			CreateWaveBuffer(Bombers[p].SndAK=cnt++,"Suicide.wav");
+			CreateWaveBuffer(Bombers[p].SndTeleport=cnt++,"Teleport.wav");
 		}
 	}
 	

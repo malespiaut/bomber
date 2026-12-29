@@ -32,6 +32,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern int i;
 extern int DEFAULT_FONT,DEFAULT_SCORE_FONT;
 extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
@@ -970,6 +971,24 @@ static void TestFonts(void)
 	DeleteDC(hDC);
 }
 
+static void TestSoundsInLoop(void)
+{
+	const char* Files[]={"Bomber.wav","Beep.wav","Explosion.wav","Bonus.wav","Vache.wav","Mort.wav","Suicide.wav","Teleport.wav"};
+	int f;
+	InitFileSystem();
+	for(f=0;f<8;f++)
+		WriteFile(Files[f],"");
+	for(int Dup=0;Dup<2;Dup++)
+	{
+		Settings.DUPSBUFF=Dup;
+		i=0;
+		InitDSound();
+		CHECK(i==0);
+	}
+	for(f=0;f<8;f++)
+		remove(Files[f]);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1018,6 +1037,7 @@ int main(int argc,char** argv)
 	RUN(TestChatOnLostScreen);
 	RUN(TestMapFiles);
 	RUN(TestFonts);
+	RUN(TestSoundsInLoop);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
