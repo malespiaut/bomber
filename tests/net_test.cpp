@@ -643,6 +643,27 @@ static void TestBlockSize(void)
 	CHECK(LargestMessage(200,0)==1+64);
 }
 
+static void TestRoomInSession(void)
+{
+	CHECK(HasRoom(3,1));
+	CHECK(HasRoom(1,3));
+	CHECK(!HasRoom(4,1));
+	CHECK(!HasRoom(2,3));
+	CHECK(!HasRoom(0xffffffff,1));
+	//Spectators bring no player
+	CHECK(HasRoom(4,0));
+	CHECK(!HasRoom(5,0));
+}
+
+static void TestPlayerCountAfterReset(void)
+{
+	Join(1,0);
+	IsHost=TRUE;
+	DP.Desc.dwUser4=3;
+	ResetMulti();
+	CHECK(DP.Desc.dwUser4==1);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -672,6 +693,8 @@ int main(int argc,char** argv)
 	RUN(TestReceivedFile);
 	RUN(TestSessionNames);
 	RUN(TestBlockSize);
+	RUN(TestRoomInSession);
+	RUN(TestPlayerCountAfterReset);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

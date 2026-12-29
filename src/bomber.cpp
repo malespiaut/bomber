@@ -1338,6 +1338,28 @@ void InitFileSystem()
 return;
 }
 
+//The session name is not kept
+static HRESULT ReadSessionDesc(DPSESSIONDESC2* pDesc)
+{
+	DWORD dwSize=0;
+	lpDP->GetSessionDesc(0,&dwSize);
+	DWORD* sDesc=new DWORD[dwSize/4+1];
+	HRESULT hr=lpDP->GetSessionDesc(sDesc,&dwSize);
+	if(hr==DP_OK)
+	{
+		*pDesc=*(DPSESSIONDESC2*)sDesc;
+		pDesc->lpszSessionNameA=NULL;
+	}
+	SAFE_DELETE_ARRAY(sDesc);
+	return hr;
+}
+
+//dwPlayers comes from the network: adding to it could overflow
+BOOL HasRoom(DWORD dwPlayers,int NbNewPlayers)
+{
+	return dwPlayers<=(DWORD)(MAX_PLAYERS-NbNewPlayers);
+}
+
 //Fills the slots of the players already in the session. Returns the text of the error, NULL if none
 const char* LoadRemotePlayers(const DPSESSIONDESC2* pDesc)
 {
@@ -1424,7 +1446,7 @@ int InitClientSession()
 
 	if(!bSpectator)
 	{
-		if(sessionDesc.dwUser4+NumLocalPlayers>MAX_PLAYERS)
+		if(!HasRoom(sessionDesc.dwUser4,NumLocalPlayers))
 		{
 			WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
 			return 0;
@@ -1442,12 +1464,7 @@ int InitClientSession()
 		}
 	}
 
-	hr=lpDP->GetSessionDesc(0,&sessionDesc.dwSize); 
-	sDesc=new DWORD[sessionDesc.dwSize];
-	sDesc[0]=sessionDesc.dwSize;
-	hr=lpDP->GetSessionDesc(sDesc,&sessionDesc.dwSize);
-	sessionDesc=*(DPSESSIONDESC2*)sDesc;
-	SAFE_DELETE_ARRAY(sDesc);
+	hr=ReadSessionDesc(&sessionDesc);
 
 	if((sessionDesc.dwUser3&BS_PLAYING)==0)
 	{
@@ -1457,6 +1474,19 @@ int InitClientSession()
 			WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
 			return 0;
 		}
+	}
+
+	//Others may have joined during the waits
+	hr=ReadSessionDesc(&sessionDesc);
+	if(hr!=DP_OK)
+	{
+		WarningMsg(LSZ_DP_CANTRETINFO,LSZ_DP_INIT);
+		return 0;
+	}
+	if(!HasRoom(sessionDesc.dwUser4,bSpectator?0:NumLocalPlayers))
+	{
+		WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
+		return 0;
 	}
 
 	if(!bSpectator)
@@ -1853,7 +1883,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 
 		if(!bSpectator)
 		{
-			if(sessionDesc.dwUser4+NumLocalPlayers>MAX_PLAYERS)
+			if(!HasRoom(sessionDesc.dwUser4,NumLocalPlayers))
 			{
 				WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
 				return 0;
@@ -1871,12 +1901,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 			}
 		}
 
-		hr=lpDP->GetSessionDesc(0,&sessionDesc.dwSize); 
-		sDesc=new DWORD[sessionDesc.dwSize];
-		sDesc[0]=sessionDesc.dwSize;
-		hr=lpDP->GetSessionDesc(sDesc,&sessionDesc.dwSize);
-		sessionDesc=*(DPSESSIONDESC2*)sDesc;
-		SAFE_DELETE_ARRAY(sDesc);
+		hr=ReadSessionDesc(&sessionDesc);
 
 		if((sessionDesc.dwUser3&BS_PLAYING)==0)
 		{
@@ -1886,6 +1911,19 @@ int InitLobbySession(DPLCONNECTION* conn)
 				WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
 				return 0;
 			}
+		}
+
+		//Others may have joined during the waits
+		hr=ReadSessionDesc(&sessionDesc);
+		if(hr!=DP_OK)
+		{
+			WarningMsg(LSZ_DP_CANTRETINFO,LSZ_DP_INIT);
+			return 0;
+		}
+		if(!HasRoom(sessionDesc.dwUser4,bSpectator?0:NumLocalPlayers))
+		{
+			WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
+			return 0;
 		}
 
 		if(!bSpectator)
@@ -7729,6 +7767,7 @@ void ResetMulti(void)
 		if(lpDP!=0)
 		{
 			dpsdesc.dwUser3|=BS_PLAYING;
+			dpsdesc.dwUser4=GetRealNumPlayers(); //Someone may have left during the reset
 			lpDP->SetSessionDesc(&dpsdesc,0);
 		}
 
