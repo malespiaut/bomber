@@ -17,7 +17,7 @@ static void TestRulesTooHigh(void)
 	LimitGameOptions(&GO);
 	CHECK((GO.MORTPNT==32)&&(GO.AKPNT==32));
 	CHECK((GO.SIMULBOMB==50)&&(GO.NBBOMB==50)&&(GO.NBMINE==8)&&(GO.NBBLAST==20));
-	CHECK((GO.BLOC_COND==100)&&(GO.SDDEATH_TOUT==1000000));
+	CHECK((GO.BLOC_COND==100)&&(GO.SDDEATH_TOUT==1000000)&&(GO.BOTLEVEL==3));
 	CHECK((GO.TEAM1==VOID_TEAM)&&(GO.TEAM2==VOID_TEAM)&&(GO.TEAM3==VOID_TEAM)&&(GO.TEAM4==VOID_TEAM));
 	for(int p=0;p<MAX_PLAYERS;p++)
 		CHECK((GO.StartPos[2*p]==19)&&(GO.StartPos[2*p+1]==14));
@@ -172,10 +172,10 @@ static void TestOutOfRange(void)
 {
 	struct SETTINGS S=MakeSettings();
 	CHECK(SettingsFromText(HEADER+"mines at start = 300\nreach at start = -1\nvolume = -99999999999999999999\n"
-		"time of reversed keys = 5000000000\nplayer 1 key up = 256\nplayer 1 team = 9\n"
+		"time of reversed keys = 5000000000\nplayer 1 key up = 256\nplayer 1 team = 9\nlevel of computer players = 4\n"
 		"player 1 name = "+std::string(100,'n')+"\nskin = "+std::string(300,'s')+"\nmap = circus\n",S));
 	CHECK((S.GO.NBMINE==8)&&(S.GO.NBBLAST==1)&&(S.Volume==8500));
-	CHECK((S.GO.REV_TOUT==0xffffffff)&&(S.C.Key_UP[0]==255)&&(S.GO.TEAM1==VOID_TEAM));
+	CHECK((S.GO.REV_TOUT==0xffffffff)&&(S.C.Key_UP[0]==255)&&(S.GO.TEAM1==VOID_TEAM)&&(S.GO.BOTLEVEL==3));
 	CHECK((strlen(S.Nom[0])==BMAX_NAME-1)&&(strlen(S.szSelSkin)==BMAX_PATH-1)&&(strcmp(S.szSelMap,"circus")==0));
 }
 

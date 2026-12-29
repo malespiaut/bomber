@@ -24,6 +24,7 @@ void LimitGameOptions(struct GameOptions* GO)
 	const uint8_t MAX_BOMBS=50;
 	const uint8_t PERCENT=100;
 	const uint32_t MAX_SUDDEN_DEATH=1000*1000;
+	const uint32_t EXPERT=3;
 
 	GO->MORTPNT=std::min(GO->MORTPNT,MAX_POINTS);
 	GO->AKPNT=std::min(GO->AKPNT,MAX_POINTS);
@@ -33,6 +34,7 @@ void LimitGameOptions(struct GameOptions* GO)
 	GO->NBBOMB=std::min(GO->NBBOMB,GO->SIMULBOMB);
 	GO->BLOC_COND=std::min(GO->BLOC_COND,PERCENT);
 	GO->SDDEATH_TOUT=std::min(GO->SDDEATH_TOUT,MAX_SUDDEN_DEATH);
+	GO->BOTLEVEL=std::min(GO->BOTLEVEL,EXPERT);
 	GO->TEAM1=ValidTeam(GO->TEAM1);
 	GO->TEAM2=ValidTeam(GO->TEAM2);
 	GO->TEAM3=ValidTeam(GO->TEAM3);
