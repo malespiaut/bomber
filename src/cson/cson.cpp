@@ -293,7 +293,7 @@ long FT_Decomp(char * BufferFTSrc,char * BufferWAVDst)
 		else if (TFFT[N].re<-32768)
 			*(short int*)(BufferWAVDst+2*((1+STER)*N))=-32768;
 		else
-			*(short int*)(BufferWAVDst+2*((1+STER)*N))=(short int)(TFFT[N].re);
+			*(short int*)(BufferWAVDst+2*((1+STER)*N))=(short int)lrintf(TFFT[N].re);
 	}
 	return 8+((WPOS+7)/8);//lecture vraie dans le buffer ft (octets)
 }
@@ -461,7 +461,7 @@ void FT_CutAtRatio(short * BuffIn, short * BuffOut, int NumSamples, float ratio)
 			else if (sum<-32768)
 				BuffOut[i]=-32768;
 			else
-				BuffOut[i]=(short)sum;
+				BuffOut[i]=(short)lrintf(sum);
 			
 		}
 	}
@@ -483,7 +483,7 @@ void FT_CutAtRatio(short * BuffIn, short * BuffOut, int NumSamples, float ratio)
 			else if (sum<-32768)
 				BuffOut[i]=-32768;
 			else
-				BuffOut[i]=(short)sum;
+				BuffOut[i]=(short)lrintf(sum);
 		}
 		
 		for(i=QualiteSampling;i<(NumSamples-QualiteSampling);i++)
@@ -502,7 +502,7 @@ void FT_CutAtRatio(short * BuffIn, short * BuffOut, int NumSamples, float ratio)
 			else if (sum<-32768)
 				BuffOut[i]=-32768;
 			else
-				BuffOut[i]=(short)sum;
+				BuffOut[i]=(short)lrintf(sum);
 		}
 		
 		for(i=(NumSamples-QualiteSampling);i<NumSamples;i++)
@@ -521,7 +521,7 @@ void FT_CutAtRatio(short * BuffIn, short * BuffOut, int NumSamples, float ratio)
 			else if (sum<-32768)
 				BuffOut[i]=-32768;
 			else
-				BuffOut[i]=(short)sum;
+				BuffOut[i]=(short)lrintf(sum);
 		}
 	}
 #endif

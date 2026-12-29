@@ -808,7 +808,7 @@ void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
 	{
 		if((Bombers[pl].Etat!=B_PLAYING)||(Bombers[pl].Sens==B_MORT))
 			continue;
-		if((xSudden==(DWORD)Bombers[pl].X/32)&&(ySudden==(DWORD)Bombers[pl].Y/32))
+		if((xSudden==(DWORD)lrintf(Bombers[pl].X)/32)&&(ySudden==(DWORD)lrintf(Bombers[pl].Y)/32))
 		{
 			Bombers[pl].AK++;
 			SendGameMessage(pl,-1,MSG_GETAK,0,0,0,0);
@@ -1020,7 +1020,7 @@ void GereDT(BOOL bJustCalc)
 		{
 			TCount=TickCount()-TCount;
 			//OutFileEx("Fps : ",(int)(1000/(TCount/(float)FCount)));
-			OutFileEx2("Fps: %ld",(int)(1000/(TCount/(float)FCount)));
+			OutFileEx2("Fps: %ld",(int)lrintf(1000/(TCount/(float)FCount)));
 			TCount=TickCount();
 			FCount=0;
 		}
@@ -2957,7 +2957,7 @@ void GereAffScore()
 	{
 		bScoring=TRUE;
 		bUpdateCol[0]=GetUpdateCount();
-		int sc=int(400.0*dt);
+		int sc=int(lrint(400.0*dt));
 		if(AffScoreX<XperScore-sc)
 			AffScoreX+=sc;
 		else
@@ -2970,7 +2970,7 @@ void GereAffScore()
 				bUpdateCol[c]=GetUpdateCount();
 		if(!bScoring)
 		{
-			int sc=int(400.0*dt);
+			int sc=int(lrint(400.0*dt));
 			if(AffScoreX>=sc)
 				AffScoreX-=sc;
 			else
@@ -4123,8 +4123,8 @@ void ExtrapoleBomber(int Num,float a,float b)
 	if (Bombers[Num].Etat!=B_PLAYING) return;
 	if(Bombers[Num].Sens==B_MORT) return;
 
-	i=(int)Bombers[Num].X/32;
-	j=(int)Bombers[Num].Y/32;
+	i=(int)lrintf(Bombers[Num].X)/32;
+	j=(int)lrintf(Bombers[Num].Y)/32;
 
 	if(a>0)
 		if(Bombers[Num].Sens==B_DROITE) 
@@ -4182,9 +4182,9 @@ void ExtrapoleBomber(int Num,float a,float b)
 if (a)
 {
 	k=(int)_copysign(1.,a);
-	if ((EstBloque(i+k,j)==0)||(int(Bombers[Num].X)*k<k*(i*32+16)))
+	if ((EstBloque(i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
 	{
-		if(int(Bombers[Num].Y)!=j*32+16)
+		if(int(lrintf(Bombers[Num].Y))!=j*32+16)
 		{
 			Ecart=(float)j*32+16-Bombers[Num].Y;
 			if (fabs(Ecart)>dt*V*V1) Ecart=(float)_copysign(dt*V*V1,Ecart);
@@ -4199,9 +4199,9 @@ if (a)
 if (b)
 {
 	k=(int)_copysign(1.,b);
-	if ((EstBloque(i,j+k)==0)||(int(Bombers[Num].Y)*k<k*(j*32+16)))
+	if ((EstBloque(i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
 	{
-		if(int(Bombers[Num].X)!=i*32+16)
+		if(int(lrintf(Bombers[Num].X))!=i*32+16)
 		{
 			Ecart=(float)i*32+16-Bombers[Num].X;
 			if (fabs(Ecart)>dt*V*V1) Ecart=(float)_copysign(dt*V*V1,Ecart);
@@ -4234,8 +4234,8 @@ void DeplaceBomber(int Num,float a,float b)
 	if (Bombers[Num].Etat!=B_PLAYING) return;
 	if(Bombers[Num].Sens==B_MORT) return;
 
-	i=(int)Bombers[Num].X/32;
-	j=(int)Bombers[Num].Y/32;
+	i=(int)lrintf(Bombers[Num].X)/32;
+	j=(int)lrintf(Bombers[Num].Y)/32;
 
 	if((a!=0)&&(b!=0))
 	{
@@ -4303,9 +4303,9 @@ void DeplaceBomber(int Num,float a,float b)
 	{
 		k=(int)_copysign(1.,a);
 		Ecart=(float)j*32+16-Bombers[Num].Y;
-		if ((EstBloque(i+k,j)==0)||(int(Bombers[Num].X)*k<k*(i*32+16)))
+		if ((EstBloque(i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
 		{
-			if(int(Bombers[Num].Y)!=j*32+16)
+			if(int(lrintf(Bombers[Num].Y))!=j*32+16)
 			{
 				Ecart=(float)j*32+16-Bombers[Num].Y;
 				if (fabs(Ecart)>dt*V*V1) Ecart=(float)_copysign(dt*V*V1,Ecart);
@@ -4320,9 +4320,9 @@ void DeplaceBomber(int Num,float a,float b)
 	if (b)
 	{
 		k=(int)_copysign(1.,b);
-		if ((EstBloque(i,j+k)==0)||(int(Bombers[Num].Y)*k<k*(j*32+16)))
+		if ((EstBloque(i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
 		{
-			if(int(Bombers[Num].X)!=i*32+16)
+			if(int(lrintf(Bombers[Num].X))!=i*32+16)
 			{
 				Ecart=(float)i*32+16-Bombers[Num].X;
 				if (fabs(Ecart)>dt*V*V1) Ecart=(float)_copysign(dt*V*V1,Ecart);
@@ -4347,8 +4347,8 @@ void DeplaceBomber(int Num,float a,float b)
 	if(Bombers[Num].Y>480.-16.) Bombers[Num].Y=480.-16.;
 
 
-	i=(int)Bombers[Num].X/32;
-	j=(int)Bombers[Num].Y/32;
+	i=(int)lrintf(Bombers[Num].X)/32;
+	j=(int)lrintf(Bombers[Num].Y)/32;
 	if((Blocs[i][j].Type==SOL)&&(Blocs[i][j].TypeBonus!=0))
 	{
 		switch(Blocs[i][j].TypeBonus)
@@ -4595,8 +4595,8 @@ void BltBomber(int Num)
 		return;
 	if (Bombers[Num].Etat!=B_PLAYING) return;
 
-	int col=int(Bombers[Num].X+16)/32;
-	int row=int(Bombers[Num].Y+16)/32;
+	int col=int(lrintf(Bombers[Num].X+16))/32;
+	int row=int(lrintf(Bombers[Num].Y+16))/32;
 	for(int c=col-2;c<col+1;c++)
 		for(int r=row-2;r<row+1;r++)
 			if((c>=0)&&(r>=0)&&(c<20)&&(r<15))
@@ -4611,7 +4611,7 @@ void BltBomber(int Num)
 		rect.top=B_DROITEY+64*Bombers[Num].Color;
 		rect.bottom=B_DROITEY+32+64*Bombers[Num].Color;
 
-		lpDDSBack->BltFast((int)Bombers[Num].X-16,(int)Bombers[Num].Y-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
+		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 		break;
 
 	case B_GAUCHE:
@@ -4619,7 +4619,7 @@ void BltBomber(int Num)
 		rect.right=i*32+B_GAUCHEX+32;
 		rect.top=B_GAUCHEY+64*Bombers[Num].Color;;
 		rect.bottom=B_GAUCHEY+32+64*Bombers[Num].Color;;
-		lpDDSBack->BltFast((int)Bombers[Num].X-16,(int)Bombers[Num].Y-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
+		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 		break;
 
 	case B_HAUT:
@@ -4627,7 +4627,7 @@ void BltBomber(int Num)
 		rect.right=i*32+B_HAUTX+32;
 		rect.top=B_HAUTY+64*Bombers[Num].Color;;
 		rect.bottom=B_HAUTY+32+64*Bombers[Num].Color;;
-		lpDDSBack->BltFast((int)Bombers[Num].X-16,(int)Bombers[Num].Y-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
+		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 		break;
 
 	case B_BAS:
@@ -4635,7 +4635,7 @@ void BltBomber(int Num)
 		rect.right=i*32+B_BASX+32;
 		rect.top=B_BASY+64*Bombers[Num].Color;;
 		rect.bottom=B_BASY+32+64*Bombers[Num].Color;;
-		lpDDSBack->BltFast((int)Bombers[Num].X-16,(int)Bombers[Num].Y-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
+		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 		break;
 
 	case B_MORT:
@@ -4643,7 +4643,7 @@ void BltBomber(int Num)
 		rect.right=5*32+B_HAUTX+32;
 		rect.top=B_HAUTY+64*Bombers[Num].Color;;
 		rect.bottom=B_HAUTY+32+64*Bombers[Num].Color;;
-		lpDDSBack->BltFast((int)Bombers[Num].X-16,(int)Bombers[Num].Y-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
+		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 		break;
 
 	default:
@@ -4655,7 +4655,7 @@ void BltBomber(int Num)
 		rect.bottom=rect.top+32;
 		rect.left=BB_TEAMCOLORX+32*(Bombers[Num].Team-1);
 		rect.right=rect.left+32;
-		lpDDSBack->BltFast((int)Bombers[Num].X-16,(int)Bombers[Num].Y-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
+		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 	}
 	return;
 }
@@ -4680,7 +4680,7 @@ BOOL EstBloque(int x,int y)
 
 void PoseBomb(int Num,int Mode)
 {
-	if(Blocs[(int)Bombers[Num].X/32][(int)Bombers[Num].Y/32].Bloque) return;;
+	if(Blocs[(int)lrintf(Bombers[Num].X)/32][(int)lrintf(Bombers[Num].Y)/32].Bloque) return;;
 	if ((Bombers[Num].NbBomb==0)&&(Mode!=BB_MINE)&&(Mode!=BB_RIG)) return;
 	i=0;
 	While((Bombs[Num][i].Etat==B_PLAYING)&&(i<TOT_BOMB))
@@ -4688,9 +4688,9 @@ void PoseBomb(int Num,int Mode)
 
 	if(((Mode&BB_MINE)==0)&&((Mode&BB_RIG)==0)) 
 		Bombers[Num].NbBomb--;
-	Bombs[Num][i].X=(int)Bombers[Num].X/32;
+	Bombs[Num][i].X=(int)lrintf(Bombers[Num].X)/32;
 	Bombs[Num][i].MustExpl=0;
-	Bombs[Num][i].Y=(int)Bombers[Num].Y/32;
+	Bombs[Num][i].Y=(int)lrintf(Bombers[Num].Y)/32;
 	Blocs[Bombs[Num][i].X][Bombs[Num][i].Y].Bloque|=BLQ_BOMB;
 
 	Bombs[Num][i].TOut=500; //ms entre chaque sprite
@@ -5072,7 +5072,7 @@ void GereBombers(void)
 				for(x=0;x<NumPlayers;x++)
 					for(y=0;y<NumBlasts[x];y++)
 						if(Blasts[x][y].Etat==B_PLAYING)
-							if(Dist((int)Bombers[n].X,(int)Bombers[n].Y,Blasts[x][y].X*32+16,Blasts[x][y].Y*32+16)<HIT_DIST)
+							if(Dist((int)lrintf(Bombers[n].X),(int)lrintf(Bombers[n].Y),Blasts[x][y].X*32+16,Blasts[x][y].Y*32+16)<HIT_DIST)
 							{
 								if(x!=n)
 								{
@@ -5091,7 +5091,7 @@ void GereBombers(void)
 					{
 						for(y=0;y<NumBlasts[x];y++)
 							if(Blasts[x][y].Etat==B_PLAYING)
-								if(Dist((int)Bombers[n].X,(int)Bombers[n].Y,Blasts[x][y].X*32+16,Blasts[x][y].Y*32+16)<HIT_DIST)
+								if(Dist((int)lrintf(Bombers[n].X),(int)lrintf(Bombers[n].Y),Blasts[x][y].X*32+16,Blasts[x][y].Y*32+16)<HIT_DIST)
 								{
 									if(x!=n)
 									{
@@ -5368,7 +5368,7 @@ void UpdateAll(void)
 
 int Dist(int x1,int y1,int x2,int y2)
 {
-	return (int)sqrt(pow(x1-x2,2)+pow(y1-y2,2));
+	return (int)lrint(sqrt(pow(x1-x2,2)+pow(y1-y2,2)));
 }
 
 BOOL CALLBACK DlgProcTxtMsg(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -7581,7 +7581,7 @@ int a,b;
 		for(b=0;b<16;b++)
 			if(Bombs[a][b].Etat==B_PLAYING)
 				if(Bombs[a][b].NSpr==BB_MINESPR+1)
-					if (DirectDist((int)Bombers[Num].X/32,(int)Bombers[Num].Y/32,Bombs[a][b].X,Bombs[a][b].Y)<=Bombs[a][b].Sens)
+					if (DirectDist((int)lrintf(Bombers[Num].X)/32,(int)lrintf(Bombers[Num].Y)/32,Bombs[a][b].X,Bombs[a][b].Y)<=Bombs[a][b].Sens)
 					{
 						SendGameMessage(Num,-1,MSG_EXPBOMB,a,Bombs[a][b].X,Bombs[a][b].Y,0);
 						ExploseBomb(a,b);
@@ -8307,7 +8307,7 @@ DWORD TickCount(void)
 	LARGE_INTEGER lgi1,lgi2;
 	QueryPerformanceFrequency(&lgi1);
 	QueryPerformanceCounter(&lgi2);
-	return int(1000*float(lgi2.LowPart)/float(lgi1.LowPart))-StartTick;
+	return int(lrintf(1000*float(lgi2.LowPart)/float(lgi1.LowPart)))-StartTick;
 
 //	return GetTickCount()-StartTick;
 }

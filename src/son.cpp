@@ -260,7 +260,7 @@ void PlaySon(double Pan,int Num,BOOL Looping)
 
 	Pan=Pan*Pan*Pan;
 
-	int hr=lpDSBuffer[Num]->SetPan(int(DSBPAN_RIGHT*0.5*Pan));
+	int hr=lpDSBuffer[Num]->SetPan(int(lrint(DSBPAN_RIGHT*0.5*Pan)));
 
 	lpDSBuffer[Num]->Play(0,0,Looping?DSBPLAY_LOOPING:0);
 	return;

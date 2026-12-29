@@ -787,8 +787,8 @@ void	SendGameMessage(int MeNum,int Num,int Msg,int p1,int p2,int p3,int p4)
 	case	MSG_UPDATE:
 		Buffer[0]=MSG_UPDATE;
 		lpBUpd=(struct	BomberUpdate*)&Buffer[1];
-		lpBUpd->X=(WORD)Bombers[p1].X;
-		lpBUpd->Y=(WORD)Bombers[p1].Y;
+		lpBUpd->X=(WORD)lrintf(Bombers[p1].X);
+		lpBUpd->Y=(WORD)lrintf(Bombers[p1].Y);
 		lpBUpd->EtatSens=(Bombers[p1].Etat<<4)|Bombers[p1].Sens;
 		if(p2>0)
 			p2=1;
