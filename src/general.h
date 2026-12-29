@@ -12,9 +12,6 @@
 #undef DX3
 #define DX7
 
-#undef WSDP
-//#define WSDP
-
 #undef min
 #undef max
 #define min(a,b) (((a)<(b))?(a):(b))
@@ -139,7 +136,6 @@ const int BS_DEDICATED=1<<3;
 #define DIRECTDRAW_VERSION 0x0300
 #endif
 
-#include <winsock2.h>
 #include <windows.h>
 #include <cstdio>
 #include <cmath>

@@ -23,7 +23,6 @@ add_library(bomber_objects OBJECT
 	src/multi.cpp
 	src/skins.cpp
 	src/son.cpp
-	src/wsdplay.cpp
 	third_party/miniz/miniz.c
 )
 
@@ -45,7 +44,7 @@ target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
 >)
 
 target_link_libraries(bomber_objects PUBLIC
-	ws2_32 shell32 dinput version winmm comctl32 dxguid
+	shell32 dinput version winmm comctl32 dxguid
 	advapi32 ole32 kernel32 user32 gdi32
 )
 

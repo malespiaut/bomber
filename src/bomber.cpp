@@ -25,7 +25,6 @@
 #include "crypte.h"
 #include "ia.h"
 #include "font.h"
-#include "wsdplay.h"
 
 #include "miniz.h"
 
@@ -84,7 +83,6 @@ int LastF1,LastF2,LastF3,LastF4;
 int LastF5,LastF6,LastF7,LastF8;
 
 DWORD LastGereStats;
-class WSDPlay* wsDP;
 
 int	Depth[MAX_VIDMODES],NumModes;
 HBITMAP hBmpLogo;
@@ -190,9 +188,7 @@ LPDIRECTDRAWSURFACE7	lpDDSBack;
 LPDIRECTDRAWSURFACE7	lpDDSBuffer;
 LPDIRECTDRAWSURFACE7	lpDDSprites;
 LPDIRECTDRAWSURFACE7	lpDDSScore;
-#ifndef WSDP
 LPDIRECTPLAY4A			lpDP;
-#endif
 LPDIRECTPLAYLOBBY3A		lpDPL;
 
 #elif defined(DX5)
@@ -208,9 +204,7 @@ LPDIRECTDRAWSURFACE4	lpDDSBack;
 LPDIRECTDRAWSURFACE4	lpDDSBuffer;
 LPDIRECTDRAWSURFACE4	lpDDSprites;
 LPDIRECTDRAWSURFACE4	lpDDSScore;
-#ifndef WSDP
 LPDIRECTPLAY4A			lpDP;
-#endif
 LPDIRECTPLAYLOBBY3A		lpDPL;
 
 #else
@@ -224,12 +218,7 @@ LPDIRECTDRAWSURFACE		lpDDSBack;
 LPDIRECTDRAWSURFACE		lpDDSBuffer;
 LPDIRECTDRAWSURFACE		lpDDSprites;
 LPDIRECTDRAWSURFACE		lpDDSScore;
-#ifndef WSDP
 LPDIRECTPLAY3A			lpDP;
-#endif
-#endif
-#ifdef WSDP
-#define lpDP wsDP
 #endif
 
 int		AffScoreX;
@@ -505,9 +494,6 @@ void GereUpdateScreen()
 
 void GereMulti()
 {
-#ifdef WSDP
-	wsDP->Update();
-#endif
 	/*
 	if(bConnected)
 		if(TickCount()-LastNSTBias>NSTBIAS_TOUT)
@@ -1126,7 +1112,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	SetSysColors(NumSysColors,SysID,SysColors);
 	*/
 	SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
-	wsDP=new WSDPlay();
 
 	InitIA();
 	Temporize();
@@ -2111,16 +2096,12 @@ int InitGameSession(void)
 
 		if(lpDP==NULL)
 		{
-#ifdef WSDP
-			wsDP=new WSDPlay();
-#else
 #ifndef DX3
 			CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER,
 							 IID_IDirectPlay4A, (LPVOID*)&lpDP);
 #else
 			CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
 							 IID_IDirectPlay3A, (LPVOID*)&lpDP);
-#endif
 #endif
 		}
 
@@ -3733,7 +3714,6 @@ void FinalShutdown(void)
 	OutFileLF();
 	EndOutFile();
 	CoUninitialize();
-//	delete wsDP;
 	return;
 }
 
@@ -6549,16 +6529,12 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		}
 		if(lpDP==NULL)
 		{
-#ifdef WSDP
-			wsDP=new WSDPlay();
-#else
 #ifndef DX3
 		CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
 						 IID_IDirectPlay4A, (LPVOID*)&lpDP);
 #else
 		CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
 						 IID_IDirectPlay3A, (LPVOID*)&lpDP);
-#endif
 #endif
 		}
 

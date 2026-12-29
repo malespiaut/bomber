@@ -4,21 +4,15 @@
 #include "multi.h"
 #include "debug.h"
 #include "son.h"
-#include "wsdplay.h"
 
 #include "miniz.h"
 
 #define	TRAITERCV(op) {if((idTo!=MulticastID)&&(!bDedicated||(idTo!=SpectatorID))&&(To!=FindLocalPlayer())) {M=-1;op}}
 
-#ifdef WSDP
-extern class WSDPlay* wsDP;
-#define lpDP wsDP
-#else
 #ifndef DX3
 extern	LPDIRECTPLAY4A	lpDP;
 #else
 extern	LPDIRECTPLAY3A	lpDP;
-#endif
 #endif
 
 extern	HWND	hWndWin;
