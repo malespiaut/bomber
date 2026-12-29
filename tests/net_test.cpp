@@ -1063,10 +1063,22 @@ static void TestLongSkinNames(void)
 const char* const SoundFile[]={"Bomber.wav","Beep.wav","Explosion.wav","Bonus.wav","Vache.wav","Mort.wav","Suicide.wav","Teleport.wav"};
 const int NUM_SOUNDS=sizeof(SoundFile)/sizeof(SoundFile[0]);
 
-static void TestBeepOption(void)
+static void WriteSounds(void)
 {
 	for(int f=0;f<NUM_SOUNDS;f++)
 		WriteAll(SoundFile[f],"");
+}
+
+static void RemoveSounds(void)
+{
+	_chdir(szTestDir);
+	for(int f=0;f<NUM_SOUNDS;f++)
+		remove(SoundFile[f]);
+}
+
+static void TestBeepOption(void)
+{
+	WriteSounds();
 	InitFileLoader(szWorkingDirectory,szWorkingDirectory);
 
 	//The host turns Sudden Death on after this computer loaded the sounds
@@ -1074,9 +1086,34 @@ static void TestBeepOption(void)
 	Settings.GO.SDDEATH_TOUT=0;
 	InitDSound();
 	CHECK(Sons.SndBeep!=Bombers[0].SndExplose);
+	RemoveSounds();
+}
 
-	for(int r=0;r<NUM_SOUNDS;r++)
-		remove(SoundFile[r]);
+//LoadSkin numbers the sounds again
+static BOOL IsSkinLoaded(void)
+{
+	Sons.SndBeep=-1;
+	Receive(Text(MSG_LOADSKIN,"","got"));
+	return Sons.SndBeep!=-1;
+}
+
+static void TestUpdatedSkin(void)
+{
+	WriteSounds();
+	_mkdir("Skins\\got");
+	CHECK(IsSkinLoaded());
+	CHECK(!IsSkinLoaded());
+
+	//The host changed its skin, and sends it again under the same name
+	SendPacked(Pack("new"),256,3);
+	CHECK(IsSkinLoaded());
+	CHECK(!IsSkinLoaded());
+
+	_chdir(szTestDir);
+	CHECK(ReadAll(szReceived)=="new");
+	remove(szReceived);
+	CHECK(_rmdir("Skins\\got")==0);
+	RemoveSounds();
 }
 
 int main(int argc,char** argv)
@@ -1127,6 +1164,7 @@ int main(int argc,char** argv)
 	RUN(TestFakeRelay);
 	RUN(TestLongSkinNames);
 	RUN(TestBeepOption);
+	RUN(TestUpdatedSkin);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

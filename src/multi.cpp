@@ -280,6 +280,7 @@ BYTE ValidTeam(BYTE Team)
 }
 
 const char szRcvTmp[]="Skins\\~recv.tmp"; //Compressed data of szRcvFile, until all of it has arrived
+BOOL bSkinReceived; //LoadSkin must read the files again
 const DWORD MAX_RCVFILE=16*1024*1024;
 
 static BOOL AppendRcvFile(const char* lpData,DWORD dwSize)
@@ -1439,7 +1440,8 @@ int	ReceiveGameMessage(int To,int From)
 		memcpy(&srcsze,&Buffer[5],4);
 		memcpy(&dstsze,&Buffer[9],4);
 		if((szRcvFile[0]!='\0')&&(sze<=BufLen-13)&&AppendRcvFile(&Buffer[13],sze))
-			FinishRcvFile(srcsze,dstsze);
+			if(FinishRcvFile(srcsze,dstsze))
+				bSkinReceived=TRUE;
 		remove(szRcvTmp);
 		memset(szRcvFile,0,BMAX_PATH);
 		OutFile("EndFile ok");

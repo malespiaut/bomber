@@ -251,6 +251,7 @@ BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
 DWORD	PerfFreq;
 int		VORM,VORM1;
+extern BOOL bSkinReceived;
 BOOL	bReset,bMustReset,bReseted;
 BOOL	bResetReady[MAX_PLAYERS];
 char	szCmdLine[BMAX_PATH];
@@ -8295,8 +8296,9 @@ void LoadSkin(const char* szSkin)
 	EnumAll();
 	if(!DoesSkinExist(szSkin))
 		return;
-	if(strcmp(Settings.szSelSkin,szSkin)==0)
+	if(!bSkinReceived&&(strcmp(Settings.szSelSkin,szSkin)==0))
 		return;
+	bSkinReceived=FALSE;
 	strcpy(Settings.szSelSkin,szSkin);
 	FinSon();
 	InitFileSystem();
