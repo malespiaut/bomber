@@ -616,6 +616,33 @@ static void TestSessionNames(void)
 	CHECK(SessionLine(NULL,2).find(" (Multicast): 2 joueurs")==0);
 }
 
+//Sends Size bytes that do not compress to player 1, and returns the size of the largest message
+static size_t LargestMessage(int Size,DWORD BlockSize)
+{
+	std::string Data;
+	for(int c=0;c<Size;c++)
+		Data+=(char)(rand()>>4);
+	WriteAll("big.bmp",Data);
+	IsHost=TRUE;
+	Settings.FILE_BLOCK_SIZE=BlockSize;
+	DP.Sent.clear();
+	SendFile(1,"big.bmp");
+	remove("big.bmp");
+
+	size_t Largest=0;
+	for(size_t s=0;s<DP.Sent.size();s++)
+		Largest=max(Largest,DP.Sent[s].Data.size());
+	CHECK(DP.CountSent(MSG_ENDFILE)==1);
+	return Largest;
+}
+
+static void TestBlockSize(void)
+{
+	CHECK(LargestMessage(3000,1024)==1+1024);
+	CHECK(LargestMessage(40000,32768)==1+4096);
+	CHECK(LargestMessage(200,0)==1+64);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -644,6 +671,7 @@ int main(int argc,char** argv)
 	RUN(TestPlayersOfJoinedSession);
 	RUN(TestReceivedFile);
 	RUN(TestSessionNames);
+	RUN(TestBlockSize);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

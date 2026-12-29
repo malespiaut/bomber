@@ -94,6 +94,7 @@ DWORD atodw(const char*);
 void ShowNow(const char*);
 void SetOptionsDialog(HWND,const struct SETTINGS*);
 void GetOptionsDialog(HWND,struct SETTINGS*);
+void LimitBlockSize(struct SETTINGS*);
 DWORD GetBomberColor(BYTE);
 int MainGame(void);
 int	Dist(int,int,int,int);

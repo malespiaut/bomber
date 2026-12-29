@@ -71,6 +71,8 @@ const int NST_MAX_BIAS=100;
 const int NST_DEC_BIAS=10;
 
 const DWORD DP_BUFSIZE=8192;
+const DWORD MIN_FILE_BLOCK=64;
+const DWORD MAX_FILE_BLOCK=4096; //Must fit in DP_BUFSIZE with the headers
 
 int FindLocalPlayer(void);
 BOOL IsLocalPlayer(int);

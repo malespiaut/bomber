@@ -5491,6 +5491,12 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 return;
 }
 
+void LimitBlockSize(struct SETTINGS* pSettings)
+{
+	pSettings->FILE_BLOCK_SIZE=max(MIN_FILE_BLOCK,min(MAX_FILE_BLOCK,pSettings->FILE_BLOCK_SIZE));
+	return;
+}
+
 void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 {
 	int iIndex;
@@ -5551,10 +5557,7 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 
 	GetWindowText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),Buff,6);
 	pSettings->FILE_BLOCK_SIZE=atodw(Buff);
-	if(pSettings->FILE_BLOCK_SIZE>32768) 
-		pSettings->FILE_BLOCK_SIZE=32768;
-	if(pSettings->FILE_BLOCK_SIZE<64) 
-		pSettings->FILE_BLOCK_SIZE=64;
+	LimitBlockSize(pSettings);
 	GetWindowText(GetDlgItem(hDlg,IDC_TEVERY),Buff,6);
 	pSettings->TEVERY=atol(Buff);
 	if((pSettings->TEVERY<500)||(pSettings->TEVERY>=100000)) 
@@ -7876,6 +7879,9 @@ void SendFile(int player,const char* szFileName)
 	int pl;
 	DWORD cntsze;
 	char text[BMAX_PATH];
+
+	//The value may come from an old configuration file
+	LimitBlockSize(&Settings);
 
 	for(pl=0;pl<NumPlayers;pl++)
 		if((player!=pl)&&(BCtrl[pl].Control==CTRL_NET)&&BCtrl[pl].Connected)
