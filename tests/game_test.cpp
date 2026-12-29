@@ -33,7 +33,6 @@ extern int NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
-extern HANDLE hFindMap,hFind,hFindConfig;
 extern BOOL bConsole;
 extern HWND hWndCon;
 extern HBITMAP hBmpLogo;
@@ -1512,8 +1511,12 @@ static void TestConsoleSize(void)
 
 static void TestSearchHandles(void)
 {
+	DWORD Before,After;
 	EnumAll();
-	CHECK((hFindMap==0)&&(hFind==0)&&(hFindConfig==0));
+	CHECK(GetProcessHandleCount(GetCurrentProcess(),&Before));
+	for(int e=0;e<10;e++)
+		EnumAll();
+	CHECK(GetProcessHandleCount(GetCurrentProcess(),&After)&&(After==Before));
 }
 
 static void TestFullLists(void)
