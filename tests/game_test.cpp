@@ -834,6 +834,36 @@ static void TestSpriteMemory(void)
 	CHECK(DDraw.Caps[SPRITES]==DDSCAPS_OFFSCREENPLAIN);
 }
 
+static void TestSpriteBits(void)
+{
+	const int SIDE=512,PITCH=SIDE*4+32;
+	static FakeSurface Sprites;
+	WriteBitmap("Sprites.bmp");
+	lpDDSPrimary=&DDraw.Surface;
+	lpDDSprites=&Sprites;
+	Settings.DBGMODE=TRUE;
+	Settings.Depth=32;
+
+	Sprites.Init(SIDE,SIDE,32,PITCH);
+	DDraw.Surface.Init(640,480,32,640*4);
+	LoadSprites();
+	const BYTE* pLastLine=&Sprites.Bits[(SIDE-1)*PITCH];
+	CHECK((Sprites.Bits[3]==0)&&(Sprites.Bits[2]==0xff));
+	CHECK((pLastLine[SIDE*4-1]==0)&&(pLastLine[SIDE*4+3]==0xff));
+
+	//A window on a 16-bit screen
+	Sprites.Init(SIDE,SIDE,16,SIDE*2);
+	DDraw.Surface.Init(640,480,16,640*2);
+	LoadSprites();
+	CHECK(Sprites.Bits==std::vector<BYTE>(SIDE*SIDE*2,0xff));
+
+	Sprites.Init(SIDE,SIDE,32,PITCH);
+	Sprites.hrLock=DDERR_SURFACELOST;
+	LoadSprites();
+	CHECK(Sprites.Bits[3]==0xff);
+	remove("Sprites.bmp");
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -876,6 +906,7 @@ int main(int argc,char** argv)
 	RUN(TestBitmapFreed);
 	RUN(TestRefreshRate);
 	RUN(TestSpriteMemory);
+	RUN(TestSpriteBits);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

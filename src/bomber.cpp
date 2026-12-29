@@ -8369,19 +8369,17 @@ void LoadSprites(void)
 	if(DDReLoadBitmap(lpDDSprites,".\\Sprites.bmp")!=DD_OK) 
 		ErrorMsg(LSZ_DD_CANTLOADSPR,LSZ_DD_INIT);
 
+	memset(&ddsd,0,sizeof(ddsd));
 	ddsd.dwSize=sizeof(ddsd);
-	ddsd.ddpfPixelFormat.dwSize=sizeof(ddsd.ddpfPixelFormat);
-	ddsd.dwFlags=DDSD_PIXELFORMAT;
-	lpDDSPrimary->GetSurfaceDesc(&ddsd);
-
-	if((Settings.Depth==32)||(Settings.DBGMODE&&(ddsd.ddpfPixelFormat.dwRGBBitCount==32)))
+	if(lpDDSprites->Lock(0,&ddsd,DDLOCK_WAIT|DDLOCK_SURFACEMEMORYPTR,0)==DD_OK)
 	{
-		DWORD* ptr;
-		ddsd.dwSize=sizeof(ddsd);
-		lpDDSprites->Lock(0,&ddsd,DDLOCK_WAIT|DDLOCK_SURFACEMEMORYPTR,0);
-		ptr=(DWORD*)ddsd.lpSurface;
-		for(i=0;i<SPR_SIZEX*SPR_SIZEY;i++)
-			ptr[i]&=0xffffff;
+		if(ddsd.ddpfPixelFormat.dwRGBBitCount==32)
+			for(DWORD y=0;y<SPR_SIZEY;y++)
+			{
+				DWORD* ptr=(DWORD*)((BYTE*)ddsd.lpSurface+y*ddsd.lPitch);
+				for(DWORD x=0;x<SPR_SIZEX;x++)
+					ptr[x]&=0xffffff;
+			}
 		lpDDSprites->Unlock(0);
 	}
 
