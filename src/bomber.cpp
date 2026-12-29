@@ -1233,7 +1233,8 @@ BOOL InitStartup(const char* lpCmdLine)
 			{
 				char szCfgc[BMAX_PATH];
 				memset(szCfgc,0,BMAX_PATH);
-				fscanf(F,"%s",szCfgc);
+				fgets(szCfgc,BMAX_PATH,F);
+				szCfgc[strcspn(szCfgc,"\r\n")]='\0';
 				strcpy(szCurConfig,szCfgc);
 				bS=LoadConfigFile(szCfgc,&Settings);
 				fclose(F);
