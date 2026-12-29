@@ -1,0 +1,9 @@
+/build/
+
+# Written by the game when it runs from data/
+/data/bomber.exe
+/data/Bomber
+/data/Bomber.dat
+/data/Configs/
+/data/Scores.dat
+/data/debug.txt
