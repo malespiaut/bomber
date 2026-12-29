@@ -3071,11 +3071,12 @@ void GereAffScore()
 				while(Xchg);
 			}
 
-			memset(Buff,0,BMAX_PATH);
+			char szScores[(MAX_PLAYERS+NUM_TEAMS)*BMAX_PATH];
+			szScores[0]='\0';
 			for(i=0;i<ns;i++)
 			{
 				sprintf(Buff1,"%s\n%ld Points\n  %ld K/%ld AK\n\n",plt[i].Nom,SCSPOINTS(plt[i]),plt[i].Frag,plt[i].AK);
-				strcat(Buff,Buff1);
+				strcat(szScores,Buff1);
 			}
 			HDC		hdc;
 
@@ -3097,7 +3098,7 @@ void GereAffScore()
 				txtRect.top=Y_SCORE_BIAS;
 				txtRect.right=XperScore;
 				txtRect.bottom=YperScore*ns+Y_SCORE_BIAS;
-				DrawText(hdc,Buff,-1,&txtRect,DT_CENTER|DT_NOPREFIX);
+				DrawText(hdc,szScores,-1,&txtRect,DT_CENTER|DT_NOPREFIX);
 
 				lpDDSScore->ReleaseDC(hdc);
 				bScoreRedraw=0;
@@ -8546,20 +8547,21 @@ void ShowScores(void)
 	}
 	while(Xchg);
 
-	memset(Buff,0,BMAX_PATH);
+	char szScores[MAX_SCORES*BMAX_PATH];
+	szScores[0]='\0';
 	for(i=0;i<NumScores;i++)
 	{
 		sprintf(Buff1,"%s\n",Score[i].Nom);
-		strcat(Buff,Buff1);
+		strcat(szScores,Buff1);
 		sprintf(Buff1,"%ld Points\n",SCPOINTS(i));
-		strcat(Buff,Buff1);
+		strcat(szScores,Buff1);
 		sprintf(Buff1,LSZ_dVICTIMES,Score[i].Frag);
-		strcat(Buff,Buff1);
+		strcat(szScores,Buff1);
 		sprintf(Buff1,LSZ_ANDdAK,Score[i].AK);
-		strcat(Buff,Buff1);
+		strcat(szScores,Buff1);
 	}
 
-	MessageBox(0,Buff,Title,MB_OK);
+	MessageBox(0,szScores,Title,MB_OK);
 
 	if(Settings.SAVESCORES)
 	{

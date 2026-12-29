@@ -23,6 +23,8 @@ extern int NumPlayers;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern BOOL bScoreRedraw;
+extern int XperScore,YperScore;
 extern char szWorkingDirectory[BMAX_PATH];
 extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH],szConfigDir[BMAX_PATH];
 extern LPDIRECTDRAW7 lpDD;
@@ -103,6 +105,42 @@ static void TestFullScores(void)
 	CHECK(strcmp(Score[7].Nom,"left7")==0);
 }
 
+static void SetLongNames(void)
+{
+	NumPlayers=MAX_PLAYERS;
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		memset(Bombers[p].Nom,'a'+p,BMAX_NAME-1);
+		Bombers[p].Nom[BMAX_NAME-1]='\0';
+	}
+}
+
+static void TestScorePanel(void)
+{
+	static FakeSurface Back,Panel;
+	Back.Init(640,480,32,640*4);
+	Panel.Init(640,480,32,640*4);
+	lpDDSBack=&Back;
+	lpDDSScore=&Panel;
+	bScoreRedraw=TRUE;
+	XperScore=YperScore=X_PER_SCORE;
+	SetLongNames();
+	Keyboard[DIK_TAB]=0x80;
+	GereAffScore();
+	CHECK(!bScoreRedraw);
+}
+
+static void TestFinalScores(void)
+{
+	//Stored after the buffer that was too small
+	const HINSTANCE hOldInst=hInst;
+	Settings.SAVESCORES=FALSE;
+	FillScores();
+	ShowScores();
+	CHECK(hInst==hOldInst);
+	hInst=hOldInst;
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -120,6 +158,8 @@ int main(int argc,char** argv)
 	InitFileLoader(szWorkingDirectory,szWorkingDirectory);
 
 	RUN(TestFullScores);
+	RUN(TestScorePanel);
+	RUN(TestFinalScores);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
