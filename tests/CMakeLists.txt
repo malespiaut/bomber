@@ -1,4 +1,4 @@
-foreach(test net_test sound_test)
+foreach(test net_test sound_test game_test)
 	add_executable(${test} ${test}.cpp)
 	target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/src)
 	target_link_libraries(${test} PRIVATE bomber_objects)

@@ -8439,7 +8439,11 @@ void AddPlayerToScores(int Num)
 	int LeastScore=BPOINTS(Num);
 	int Least=-1;
 	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(SCPOINTS(scnt)<LeastScore) Least=scnt;
+		if(SCPOINTS(scnt)<LeastScore)
+		{
+			LeastScore=SCPOINTS(scnt);
+			Least=scnt;
+		}
 
 	if(Least>=0)
 	{
@@ -8469,15 +8473,19 @@ void AddTeamToScores(int Num)
 	int LeastScore=TPOINTS(Num);
 	int Least=-1;
 	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(SCPOINTS(scnt)<LeastScore) Least=scnt;
+		if(SCPOINTS(scnt)<LeastScore)
+		{
+			LeastScore=SCPOINTS(scnt);
+			Least=scnt;
+		}
 
 	if(Least>=0)
 	{
 		Score[Least].bSet=TRUE;
-		Score[scnt].Frag=TFRAGS(Num);
-		Score[scnt].AK=TAK(Num);
-		Score[scnt].Parties=TPARTIES(Num);
-		strcpy(Score[scnt].Nom,TeamName[Num]);
+		Score[Least].Frag=TFRAGS(Num);
+		Score[Least].AK=TAK(Num);
+		Score[Least].Parties=TPARTIES(Num);
+		strcpy(Score[Least].Nom,TeamName[Num]);
 	}
 	return;
 }

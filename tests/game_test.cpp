@@ -1,0 +1,126 @@
+#include <windows.h> //First: general.h leaves the hooks out
+#include "general.h"
+#include "bomber.h"
+#include "debug.h"
+#include "loadfile.h"
+#include "maps.h"
+#include "check.h"
+#include "fakeddraw.h"
+#include <dinput.h>
+#include <string>
+
+extern struct SETTINGS Settings;
+extern struct Bomber Bombers[MAX_PLAYERS];
+extern struct ControlBomber BCtrl[MAX_PLAYERS];
+extern struct Bloc Blocs[20][15];
+extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
+extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
+extern int NumBombs[MAX_PLAYERS],NumBlasts[MAX_PLAYERS];
+extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
+extern struct BomberScore Score[MAX_SCORES];
+extern BOOL bConnected,bDedicated,bDemoMode,bPause;
+extern int NumPlayers;
+extern BYTE Keyboard[256];
+extern float dt;
+extern HINSTANCE hInst;
+extern char szWorkingDirectory[BMAX_PATH];
+extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH],szConfigDir[BMAX_PATH];
+extern LPDIRECTDRAW7 lpDD;
+extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSBuffer,lpDDSprites,lpDDSScore;
+
+static char szTestDir[BMAX_PATH];
+static BOOL bRefuseWindows=TRUE;
+
+//Message boxes fail at once instead of waiting for the user
+static LRESULT CALLBACK RefuseWindows(int Code,WPARAM wParam,LPARAM lParam)
+{
+	if((Code==HCBT_CREATEWND)&&bRefuseWindows)
+		return 1;
+	return CallNextHookEx(NULL,Code,wParam,lParam);
+}
+
+//A local game of two players, far from each other on an empty map
+static void Setup(void)
+{
+	_chdir(szTestDir);
+	SetDefaultOptions(&Settings);
+	Settings.ENABLESON=FALSE;
+	bConnected=bDedicated=bDemoMode=bPause=FALSE;
+	lpDD=NULL;
+	lpDDSPrimary=lpDDSBack=lpDDSBuffer=lpDDSprites=lpDDSScore=NULL;
+	memset(Bombs,0,sizeof(Bombs));
+	memset(Blasts,0,sizeof(Blasts));
+	memset(NumBombs,0,sizeof(NumBombs));
+	memset(NumBlasts,0,sizeof(NumBlasts));
+	memset(Blocs,0,sizeof(Blocs));
+	memset(Score,0,sizeof(Score));
+	memset(txtMsg,0,sizeof(txtMsg));
+	memset(Keyboard,0,sizeof(Keyboard));
+	for(int x=0;x<20;x++)
+		for(int y=0;y<15;y++)
+			Blocs[x][y].Type=SOL;
+	dt=0.01f;
+	NumPlayers=2;
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		InitBomber(p);
+		Bombers[p].Etat=B_PLAYING;
+		Bombers[p].Team=VOID_TEAM;
+		BCtrl[p].Control=CTRL_KB;
+	}
+}
+
+static void MoveTo(int Num,int x,int y)
+{
+	Bombers[Num].X=float(x*32+16);
+	Bombers[Num].Y=float(y*32+16);
+}
+
+//Eight players have left. Number 2 has the lowest score, all are below 20 victims
+static void FillScores(void)
+{
+	for(int s=0;s<MAX_SCORES;s++)
+	{
+		Score[s].bSet=TRUE;
+		sprintf(Score[s].Nom,"left%d",s);
+		Score[s].Frag=s==2?1:5+s;
+	}
+	Bombers[0].Frag=20;
+}
+
+static void TestFullScores(void)
+{
+	FillScores();
+	AddPlayerToScores(0);
+	CHECK((strcmp(Score[2].Nom,Bombers[0].Nom)==0)&&(Score[2].Frag==20));
+	CHECK(strcmp(Score[7].Nom,"left7")==0);
+
+	FillScores();
+	Settings.GO.TEAMPLAY=TRUE;
+	Bombers[0].Team=RED_TEAM;
+	AddTeamToScores(RED_TEAM);
+	CHECK((strcmp(Score[2].Nom,LSZ_REDTEAM)==0)&&(Score[2].Frag==20));
+	CHECK(strcmp(Score[7].Nom,"left7")==0);
+}
+
+int main(int argc,char** argv)
+{
+	InitChecks(argc,argv);
+	SetWindowsHookEx(WH_CBT,RefuseWindows,NULL,GetCurrentThreadId());
+	_mkdir("game_test.tmp");
+	_chdir("game_test.tmp");
+	_mkdir("Skins");
+	_mkdir("Maps");
+	_mkdir("Configs");
+	_getcwd(szTestDir,BMAX_PATH);
+	sprintf(szWorkingDirectory,"%s\\",szTestDir);
+	sprintf(szSkinsDir,"%s\\Skins\\",szTestDir);
+	sprintf(szMapsDir,"%s\\Maps\\",szTestDir);
+	sprintf(szConfigDir,"%s\\Configs\\",szTestDir);
+	InitFileLoader(szWorkingDirectory,szWorkingDirectory);
+
+	RUN(TestFullScores);
+
+	printf("%d failed\n",NbFailed);
+	return NbFailed!=0;
+}
