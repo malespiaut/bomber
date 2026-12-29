@@ -2,6 +2,7 @@
 #include "debug.h"
 #include "ison.h"
 #include "son.h"
+#include "loadfile.h"
 #include "bomber.h"
 #include "voicestack.h"
 //#include <mmreg.h>
@@ -25,12 +26,9 @@ BOOL			bQuality;
 static HMMIO OpenWave(char* FileName)
 {
 	char szFile[BMAX_PATH];
-	HMMIO hmmio;
+	LoadFile(FileName); //Goes to the skin, or to the program's folder if it lacks this file
 	sprintf(szFile,".\\%s",FileName);
-	hmmio=mmioOpen(szFile,NULL,MMIO_READ|MMIO_ALLOCBUF);
-	if(hmmio==0)
-		hmmio=mmioOpen(FileName,NULL,MMIO_READ|MMIO_ALLOCBUF);
-	return hmmio;
+	return mmioOpen(szFile,NULL,MMIO_READ|MMIO_ALLOCBUF);
 }
 
 //Voices need 16 bits, one or two channels and at least 11025 Hz: a skin's sound can have less

@@ -56,8 +56,7 @@ The game lists them by folder name.
   [the default one](data/sprites.bmp). It can also hold its own sounds:
   `bomber.wav`, `bonus.wav`, `explosion.wav`, `mort.wav`, `suicide.wav`,
   `teleport.wav`, `vache.wav` and `beep.wav`. The game uses the default file for
-  anything missing. Without `teleport.wav`, however, it ignores all of the
-  skin's sounds except `bomber.wav`. `sdkskin` is the author's example.
+  anything missing. `sdkskin` is the author's example.
 - **Map:** `bmap.txt`, 15 lines of 20 characters. `x` is a wall, `1` to `4` are
   the starting positions, and anything else is floor. Spaces count, so keep the
   trailing ones. A line starting with `;` is a comment.
