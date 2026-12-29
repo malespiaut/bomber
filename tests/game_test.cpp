@@ -594,12 +594,29 @@ static void SelectSecondConfig(HWND hDlg)
 	Click(hDlg,IDOK);
 }
 
+static BOOL bWarned;
+
+static void CloseWarning(HWND hDlg)
+{
+	bWarned=GetDlgItem(hDlg,IDC_CFGLIST)==NULL;
+	Click(hDlg,bWarned?IDOK:IDCANCEL);
+}
+
+static void SelectDamagedConfig(HWND hDlg)
+{
+	NextStep(CloseWarning,20);
+	SelectSecondConfig(hDlg);
+	Click(hDlg,IDCANCEL);
+}
+
 static void TestDamagedConfigChosen(void)
 {
 	WriteFile("Configs\\a.cfg",std::string(sizeof(struct SETTINGS),'x'));
 	strcpy(szCurConfig,"mine");
 	const struct SETTINGS Before=Settings;
-	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,SelectSecondConfig);
+	bWarned=FALSE;
+	CHECK(RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,SelectDamagedConfig)==0); //Still open for Cancel
+	CHECK(bWarned);
 	CHECK(memcmp(&Settings,&Before,sizeof(Before))==0);
 	CHECK(strcmp(szCurConfig,"mine")==0);
 	_chdir(szTestDir);

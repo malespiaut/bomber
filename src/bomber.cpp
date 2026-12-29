@@ -7398,8 +7398,12 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			if(iIndex>0)
 			{
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETTEXT,iIndex,(int)szSel);
-				if(LoadConfigFile(szSel,&Settings))
-					strcpy(szCurConfig,szSel);
+				if(!LoadConfigFile(szSel,&Settings))
+				{
+					WarningMsg(LSZ_BADCONFIG,szSel);
+					break;
+				}
+				strcpy(szCurConfig,szSel);
 			}
 			else
 			{
