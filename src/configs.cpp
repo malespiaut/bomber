@@ -38,6 +38,11 @@ BOOL DoesConfigExist(const char* szConfig)
 	return 0;
 }
 
+static BOOL IsConfigFile(const WIN32_FIND_DATA* pwfd)
+{
+	return ((pwfd->dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)&&(strlen(pwfd->cFileName)<BMAX_PATH);
+}
+
 BOOL FindFirstConfig(const char* szConfigPath,char* szFirstConfig)
 {
 	WIN32_FIND_DATA wfd;
@@ -59,7 +64,7 @@ BOOL FindFirstConfig(const char* szConfigPath,char* szFirstConfig)
 		hFindConfig=0;
 		return FALSE;
 	}
-	while(rt&&((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)!=0))
+	while(!IsConfigFile(&wfd))
 	{
 		memset(&wfd,0,sizeof(WIN32_FIND_DATA));
 		rt=FindNextFile(hFindConfig,&wfd);
@@ -85,7 +90,7 @@ BOOL FindNextConfig(char* szNextConfig)
 		memset(&wfd,0,sizeof(WIN32_FIND_DATA));
 		rt=FindNextFile(hFindConfig,&wfd);
 		if(rt==0) break;
-	}while(rt&&((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)!=0));
+	}while(!IsConfigFile(&wfd));
 
 	if(rt)
 		strcpy(szNextConfig,wfd.cFileName);

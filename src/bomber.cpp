@@ -3773,7 +3773,7 @@ void SetDefaultBlocs(void)
 
 void LoadMapFile(const char* szCMap)
 {
-	char dn[BMAX_PATH];
+	char dn[MAX_PATH];
 	SetDefaultStartPos(&Settings.GO);
 
 	if(szCMap[0]!='\0')
@@ -3799,7 +3799,7 @@ void LoadMapFile(const char* szCMap)
 					}
 
 					if(szCMap[0]!='\0')
-						sprintf(Buff,LSZ_ERRINsMAP,szCMap);
+						FormatText(Buff,BMAX_PATH,LSZ_ERRINsMAP,szCMap);
 					else
 						strcpy(Buff,LSZ_ERRINDEFMAP);
 					AddMessage(Buff,2500,RGB(0,0,200));
@@ -3827,7 +3827,7 @@ void LoadMapFile(const char* szCMap)
 	else
 	{
 		if(szCMap[0]!='\0')
-			sprintf(Buff,LSZ_CANTOPENsMAP,szCMap);
+			FormatText(Buff,BMAX_PATH,LSZ_CANTOPENsMAP,szCMap);
 		else
 			strcpy(Buff,LSZ_CANTOPENDEFMAP);
 		AddMessage(Buff,2500,RGB(0,0,200));
@@ -5369,7 +5369,7 @@ void ResetAll(void)
 			strcpy(szNewMap,MapDir[rand()%NbMaps]);
 			while((NbMaps>1)&&!strcmp(szNewMap,szCurMap));
 			strcpy(szCurMap,szNewMap);
-			sprintf(Buff,LSZ_NEWMAPs,szCurMap);
+			FormatText(Buff,BMAX_PATH,LSZ_NEWMAPs,szCurMap);
 			AddMessage(Buff,2500,RGB(0,0,200));
 		}
 	}
@@ -6969,7 +6969,7 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 {
 	const int XBLOC=4;
 	const int YBLOC=4;
-	char dn[BMAX_PATH];
+	char dn[MAX_PATH];
 	HBRUSH hb;
 	RECT r;
 

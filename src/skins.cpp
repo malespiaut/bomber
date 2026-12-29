@@ -40,6 +40,13 @@ BOOL DoesSkinExist(const char* szSkin)
 	return 0;
 }
 
+static BOOL IsSkinDir(const WIN32_FIND_DATA* pwfd)
+{
+	if(((pwfd->dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)||(pwfd->cFileName[0]=='.'))
+		return FALSE;
+	return strlen(pwfd->cFileName)+strlen("Skins\\\\Explosion.wav")<BMAX_PATH; //Its longest file
+}
+
 BOOL FindFirstSkin(const char* szDir,char* szFirstSkinDir)
 {
 	WIN32_FIND_DATA wfd;
@@ -61,7 +68,7 @@ BOOL FindFirstSkin(const char* szDir,char* szFirstSkinDir)
 		return FALSE;
 	}
 
-	while((rt&&((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0))||(wfd.cFileName[0]=='.'))
+	while(!IsSkinDir(&wfd))
 	{
 		memset(&wfd,0,sizeof(WIN32_FIND_DATA));
 		rt=FindNextFile(hFind,&wfd);
@@ -87,7 +94,7 @@ BOOL FindNextSkin(char* szNextSkinDir)
 		memset(&wfd,0,sizeof(WIN32_FIND_DATA));
 		rt=FindNextFile(hFind,&wfd);
 		if(rt==0) break;
-	}while((rt&&((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0))||(wfd.cFileName[0]=='.'));
+	}while(!IsSkinDir(&wfd));
 
 	if(rt)
 		strcpy(szNextSkinDir,wfd.cFileName);

@@ -47,6 +47,8 @@ static BOOL IsMapDir(const WIN32_FIND_DATA* pwfd)
 	if(((pwfd->dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)||(pwfd->cFileName[0]=='.'))
 		return FALSE;
 	char sd[BMAX_PATH];
+	if(strlen(pwfd->cFileName)+strlen("Maps\\\\BMap.txt")>=BMAX_PATH)
+		return FALSE;
 	sprintf(sd,"Maps\\%s\\BMap.txt",pwfd->cFileName);
 	return DoesFileExist(sd);
 }

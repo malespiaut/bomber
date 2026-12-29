@@ -4,6 +4,8 @@
 #include "debug.h"
 #include "loadfile.h"
 #include "maps.h"
+#include "skins.h"
+#include "configs.h"
 #include "check.h"
 #include "fakeddraw.h"
 #include <dinput.h>
@@ -23,6 +25,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern char Buff[BMAX_PATH];
 extern BOOL bScoreRedraw;
 extern int XperScore,YperScore;
 extern char szWorkingDirectory[MAX_PATH];
@@ -291,6 +294,39 @@ static void TestLongFolder(void)
 	CHECK(_rmdir(Folder.c_str())==0);
 }
 
+static void TestLongNames(void)
+{
+	const std::string Map(BMAX_PATH-14,'m'); //"Maps\\...\\BMap.txt" has one character too many
+	const std::string Skin="Skins\\"+std::string(BMAX_PATH-10,'s');
+	const std::string Config="Configs\\"+std::string(BMAX_PATH-4,'c')+".cfg";
+	_mkdir((std::string("Maps\\")+Map).c_str());
+	WriteFile((std::string("Maps\\")+Map+"\\BMap.txt").c_str(),"");
+	_mkdir(Skin.c_str());
+	WriteFile(Config.c_str(),"");
+	MakeMap("ok","");
+	_mkdir("Skins\\ok");
+	WriteFile("Configs\\ok.cfg","");
+
+	EnumAll();
+	CHECK((NbMaps==1)&&DoesMapExist("ok"));
+	CHECK((NbSkins==1)&&DoesSkinExist("ok"));
+	CHECK((NbConfigs==1)&&DoesConfigExist("ok.cfg"));
+
+	//The name of a map can also come from a settings file
+	LoadMapFile(std::string(BMAX_PATH-1,'m').c_str());
+	CHECK(strlen(txtMsg[0].Text)==BMAX_PATH-1);
+	CHECK(strlen(Buff)<BMAX_PATH);
+
+	RemoveMap(Map.c_str());
+	RemoveMap("ok");
+	_rmdir(Skin.c_str());
+	_rmdir("Skins\\ok");
+	remove(Config.c_str());
+	remove("Configs\\ok.cfg");
+	EnumAll();
+	CHECK((NbMaps==0)&&(NbSkins==0)&&(NbConfigs==0));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -309,6 +345,7 @@ int main(int argc,char** argv)
 	RUN(TestClock);
 	RUN(TestMapWithoutFile);
 	RUN(TestLongFolder);
+	RUN(TestLongNames);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
