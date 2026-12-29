@@ -4,6 +4,7 @@
 #include "debug.h"
 #include "check.h"
 #include "fakedplay.h"
+#include "miniz.h"
 
 extern LPDIRECTPLAY4A lpDP;
 extern struct SETTINGS Settings;
@@ -497,6 +498,94 @@ static void TestPlayersOfJoinedSession(void)
 	CHECK(LoadRemotePlayers(&Desc)!=NULL);
 }
 
+static std::string ReadAll(const char* szFile)
+{
+	std::string Data;
+	char b[4096];
+	size_t n;
+	FILE* F=fopen(szFile,"rb");
+	if(F==NULL)
+		return "(no file)";
+	while((n=fread(b,1,sizeof(b),F))>0)
+		Data.append(b,n);
+	fclose(F);
+	return Data;
+}
+
+static std::string Pack(const std::string& Data)
+{
+	mz_ulong Size=mz_compressBound(Data.size());
+	std::string Packed(Size,'\0');
+	mz_compress((BYTE*)&Packed[0],&Size,(const BYTE*)Data.data(),Data.size());
+	return Packed.substr(0,Size);
+}
+
+const char szReceived[]="Skins\\got\\a.bmp";
+
+static void StartFile(int BlockSize)
+{
+	Receive(Text(MSG_STARTFILE,Int(BlockSize),szReceived));
+}
+
+static void EndFile(const std::string& Last,int PackedSize,int Size)
+{
+	Receive(std::string(1,MSG_ENDFILE)+Int(Last.size())+Int(PackedSize)+Int(Size)+Last);
+}
+
+//Sends Packed the way SendFile does
+static void SendPacked(const std::string& Packed,int BlockSize,int Size)
+{
+	size_t p=0;
+	StartFile(BlockSize);
+	for(;p+BlockSize<=Packed.size();p+=BlockSize)
+		Receive(std::string(1,MSG_FILEBLOCK)+Packed.substr(p,BlockSize));
+	EndFile(Packed.substr(p),Packed.size(),Size);
+}
+
+static void TestReceivedFile(void)
+{
+	std::string Data;
+	for(int c=0;c<20000;c++)
+		Data+=(char)(c*c/7);
+	std::string Packed=Pack(Data);
+	_mkdir("Skins\\got");
+	WriteAll(szReceived,"old");
+
+	//Nothing replaces the file until all of the new one has arrived
+	StartFile(256);
+	Receive(std::string(1,MSG_FILEBLOCK)+Packed.substr(0,256));
+	CHECK(ReadAll(szReceived)=="old");
+	SendPacked(Packed.substr(0,Packed.size()-9),256,Data.size());
+	CHECK(ReadAll(szReceived)=="old");
+	SendPacked(Packed,256,Data.size()-1);
+	CHECK(ReadAll(szReceived)=="old");
+	SendPacked(Packed,256,Data.size()+1);
+	CHECK(ReadAll(szReceived)=="old");
+
+	//Sizes that are larger than what was sent
+	StartFile(0x7fffffff);
+	Receive(std::string(1,MSG_FILEBLOCK)+Packed.substr(0,256));
+	Receive(std::string(1,MSG_ENDFILE)+Int(0x7fffffff)+Int(-1)+Int(-1));
+	StartFile(256);
+	EndFile("",-1,-1);
+	CHECK(ReadAll(szReceived)=="old");
+
+	SendPacked(Packed,256,Data.size());
+	CHECK(ReadAll(szReceived)==Data);
+	CHECK(remove(szReceived)==0);
+
+	//The last message is empty. The file must be closed all the same
+	SendPacked(Packed,Packed.size(),Data.size());
+	CHECK(ReadAll(szReceived)==Data);
+	CHECK(remove(szReceived)==0);
+
+	SendPacked(Pack(""),256,0);
+	CHECK(ReadAll(szReceived)=="");
+	remove(szReceived);
+	CHECK(_rmdir("Skins\\got")==0);
+	CHECK(!Exists("Skins\\~recv.tmp"));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -523,6 +612,7 @@ int main(int argc,char** argv)
 	RUN(TestBadOptions);
 	RUN(TestJoiningPlayer);
 	RUN(TestPlayersOfJoinedSession);
+	RUN(TestReceivedFile);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

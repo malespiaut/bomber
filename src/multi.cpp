@@ -244,6 +244,53 @@ BYTE ValidTeam(BYTE Team)
 	return Team<=NUM_TEAMS?Team:VOID_TEAM;
 }
 
+const char szRcvTmp[]="Skins\\~recv.tmp"; //Compressed data of szRcvFile, until all of it has arrived
+const DWORD MAX_RCVFILE=16*1024*1024;
+
+static BOOL AppendRcvFile(const char* lpData,DWORD dwSize)
+{
+	FILE* F=fopen(szRcvTmp,"ab");
+	if(F==NULL)
+		return FALSE;
+	fseek(F,0,SEEK_END);
+	BOOL bOK=(ftell(F)+dwSize<=MAX_RCVFILE)&&(fwrite(lpData,1,dwSize,F)==dwSize);
+	return (fclose(F)==0)&&bOK;
+}
+
+//Replaces szRcvFile by the received file, only if it is complete
+static BOOL FinishRcvFile(DWORD dwPackedSize,DWORD dwSize)
+{
+	if((dwPackedSize>MAX_RCVFILE)||(dwSize>MAX_RCVFILE))
+		return FALSE;
+	FILE* F=fopen(szRcvTmp,"rb");
+	if(F==NULL)
+		return FALSE;
+
+	//One more byte, to see a file that is too long
+	BYTE* src=new BYTE[dwPackedSize+1];
+	BYTE* dst=new BYTE[dwSize];
+	mz_ulong dstsze=dwSize;
+	BOOL bOK=fread(src,1,dwPackedSize+1,F)==dwPackedSize;
+	fclose(F);
+	bOK=bOK&&(mz_uncompress(dst,&dstsze,src,dwPackedSize)==MZ_OK)&&(dstsze==dwSize);
+
+	if(bOK&&((F=fopen(szRcvTmp,"wb"))!=NULL))
+	{
+		bOK=fwrite(dst,1,dwSize,F)==dwSize;
+		bOK=(fclose(F)==0)&&bOK;
+		if(bOK)
+		{
+			remove(szRcvFile);
+			bOK=rename(szRcvTmp,szRcvFile)==0;
+		}
+	}
+	else
+		bOK=FALSE;
+	SAFE_DELETE_ARRAY(dst);
+	SAFE_DELETE_ARRAY(src);
+	return bOK;
+}
+
 int DPIDtoIDX(DPID dpId)
 {
 	int dpidx=0;
@@ -1088,10 +1135,8 @@ void FlushSysMessageQueue(void)
 int	ReceiveGameMessage(int To,int From)
 {
 	DWORD CRCval,CRCsrcval;
-	mz_ulong srcsze;
-	mz_ulong dstsze;
-	BYTE* src;
-	BYTE* dst;
+	DWORD srcsze;
+	DWORD dstsze;
 
 	FILE*	F;
 	struct	BomberUpdate*	lpBUpd;
@@ -1335,7 +1380,7 @@ int	ReceiveGameMessage(int To,int From)
 		}
 		strcpy(szRcvFile,&Buffer[5]);
 		_chdir(szWorkingDirectory);
-		remove(szRcvFile);
+		remove(szRcvTmp);
 		break;
 
 	case	MSG_FILEBLOCK:
@@ -1344,12 +1389,10 @@ int	ReceiveGameMessage(int To,int From)
 		if(!Settings.TELCLNT)
 			break;
 		_chdir(szWorkingDirectory);
-		F=fopen(szRcvFile,"a+b");
-		if(F!=0)
+		if((szRcvFile[0]!='\0')&&((FILE_BLOCK_SIZE>BufLen-1)||!AppendRcvFile(&Buffer[1],FILE_BLOCK_SIZE)))
 		{
-			if(FILE_BLOCK_SIZE!=0)
-				fwrite(&Buffer[1],FILE_BLOCK_SIZE,1,F);
-			fclose(F);
+			szRcvFile[0]='\0';
+			remove(szRcvTmp);
 		}
 		break;
 
@@ -1358,42 +1401,13 @@ int	ReceiveGameMessage(int To,int From)
 		OutFile("EndFile recv");
 		if(!Settings.TELCLNT)
 			break;
-		FILE_BLOCK_SIZE=0;
 		_chdir(szWorkingDirectory);
 		memcpy(&sze,&Buffer[1],4);
 		memcpy(&srcsze,&Buffer[5],4);
 		memcpy(&dstsze,&Buffer[9],4);
-
-		F=fopen(szRcvFile,"a+b");
-		if((F!=0)&&(sze!=0))
-		{
-			fwrite(&Buffer[13],sze,1,F);
-			fclose(F);
-		}
-		sze=dstsze;
-		src=new BYTE[srcsze];
-		dst=new BYTE[dstsze];
-		F=fopen(szRcvFile,"rb");
-		if(F!=0)
-		{
-			fread(src,srcsze,1,F);
-			fclose(F);
-		}
-
-		x=mz_uncompress(dst,&dstsze,src,srcsze);
-
-		if((dstsze==sze)&&(x==MZ_OK)&&(F!=0))
-		{
-			F=fopen(szRcvFile,"wb");
-			if(F!=0)
-			{
-				fwrite(dst,dstsze,1,F);
-				fclose(F);
-			}
-		}
-
-		SAFE_DELETE_ARRAY(dst);
-		SAFE_DELETE_ARRAY(src);
+		if((szRcvFile[0]!='\0')&&(sze<=BufLen-13)&&AppendRcvFile(&Buffer[13],sze))
+			FinishRcvFile(srcsze,dstsze);
+		remove(szRcvTmp);
 		memset(szRcvFile,0,BMAX_PATH);
 		OutFile("EndFile ok");
 		break;
