@@ -3792,6 +3792,15 @@ void SetDefaultBlocs(void)
 				return;
 }
 
+static void SkipLine(FILE* F)
+{
+	int c;
+	do
+		c=fgetc(F);
+	while((c!='\n')&&(c!=EOF));
+	return;
+}
+
 void LoadMapFile(const char* szCMap)
 {
 	char dn[MAX_PATH];
@@ -3817,6 +3826,7 @@ void LoadMapFile(const char* szCMap)
 					{
 						br=TRUE;
 						SetDefaultBlocs();
+						SetDefaultStartPos(&Settings.GO);
 					}
 
 					if(szCMap[0]!='\0')
@@ -3831,7 +3841,7 @@ void LoadMapFile(const char* szCMap)
 					{
 						c=fgetc(F);
 						if(c==';')
-							fgets(Buff,BMAX_PATH,F);
+							SkipLine(F);
 					}
 					while((c==10)||(c==13)||(c==';'));
 					Blocs[i][j].Type=((c=='x')||(c=='X'))?MUR:SOL;
@@ -7057,6 +7067,7 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 					{
 						br=TRUE;
 						SetDefaultBlocs();
+						SetDefaultStartPos(&Settings.GO);
 					}
 				}
 				else
@@ -7065,7 +7076,7 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 					{
 						c=fgetc(F);
 						if(c==';')
-							fgets(Buff,BMAX_PATH,F);
+							SkipLine(F);
 					}
 					while((c==10)||(c==13)||(c==';'));
 					Blocs[i][j].Type=((c=='x')||(c=='X'))?MUR:SOL;

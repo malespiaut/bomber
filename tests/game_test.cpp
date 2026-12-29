@@ -31,6 +31,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
 extern int bUpdateRow[15],bUpdateCase[20][15];
 extern DWORD RefreshRate;
@@ -909,6 +910,35 @@ static void TestChatOnLostScreen(void)
 	bChat=FALSE;
 }
 
+static void TestMapFiles(void)
+{
+	const std::string Floor(20,'.');
+	std::string Map=";"+std::string(300,'x')+"\n1"+std::string(18,'.')+"x\n";
+	for(int y=1;y<14;y++)
+		Map+=Floor+"\n";
+	MakeMap("m",Map+std::string(18,'.')+"2x\n");
+	LoadMapFile("m");
+	CHECK((Blocs[0][0].Type==SOL)&&(Blocs[19][0].Type==MUR)&&(Blocs[1][1].Type==SOL)&&(Blocs[19][14].Type==MUR));
+	CHECK((Settings.GO.StartPos[2]==18)&&(Settings.GO.StartPos[3]==14));
+	CHECK(!txtMsg[0].Valide);
+
+	//Position 1 would be in a wall of the default map
+	_chdir(szTestDir);
+	MakeMap("m",Floor+"\n.1");
+	LoadMapFile("m");
+	CHECK(Blocs[1][1].Type==MUR);
+	CHECK((Settings.GO.StartPos[0]==0)&&(Settings.GO.StartPos[1]==0));
+
+	HDC hDC=CreateCompatibleDC(NULL);
+	Settings.GO.StartPos[0]=5;
+	DrawMapPreview(hDC,"m");
+	CHECK(Settings.GO.StartPos[0]==0);
+	DeleteDC(hDC);
+
+	_chdir(szTestDir);
+	RemoveMap("m");
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -955,6 +985,7 @@ int main(int argc,char** argv)
 	RUN(TestBlastRedraw);
 	RUN(TestMessagesMoveUp);
 	RUN(TestChatOnLostScreen);
+	RUN(TestMapFiles);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
