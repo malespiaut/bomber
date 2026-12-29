@@ -4,6 +4,7 @@
 #include "multi.h"
 #include "debug.h"
 #include "son.h"
+#include "core/bonus.h"
 
 #include "miniz.h"
 
@@ -1151,6 +1152,16 @@ void FlushSysMessageQueue(void)
 	return;
 }
 
+//When the effect in Buffer began: message, whether the clocks agree, time of the sender
+static DWORD ReadStartTime(int Num)
+{
+	DWORD Time;
+	memcpy(&Time,&Buffer[2],4);
+	if(Synchro.bActive&&Buffer[1])
+		return Time+Synchro.TckBias;
+	return TickCount()-(Num>=0?dwLatency[Num]:0);
+}
+
 int	ReceiveGameMessage(int To,int From)
 {
 	DWORD CRCval,CRCsrcval;
@@ -1609,8 +1620,7 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_BN_TELEPORT:
 		o1=Buffer[1];
 		o2=Buffer[2];
-		Bombers[To].X=float(o1*32+16);
-		Bombers[To].Y=float(o2*32+16);
+		MoveToTile(Bombers[To],o1,o2);
 		OutFile("Teleport recv");
 		break;
 
@@ -1628,37 +1638,17 @@ int	ReceiveGameMessage(int To,int From)
 		break;
 
 	case	MSG_BN_CRT:
-		o1=Buffer[1];
-		memcpy(&Int,&Buffer[2],4);
-		Bombers[To].FuseType=BOMB_SHORT;
-	if(Synchro.bActive&&o1)
-		Bombers[To].FuseAt=Int+Synchro.TckBias;
-	else
-		Bombers[To].FuseAt=TickCount()-(Num>=0?dwLatency[Num]:0);
+		SetFuse(Bombers[To],BOMB_SHORT,ReadStartTime(Num));
 		OutFile("BN_CRT recv");
 		break;
 
 	case	MSG_BN_LNG:
-		o1=Buffer[1];
-		memcpy(&Int,&Buffer[2],4);
-		Bombers[To].FuseType=BOMB_LONG;
-	if(Synchro.bActive&&o1)
-		Bombers[To].FuseAt=Int+Synchro.TckBias;
-	else
-		Bombers[To].FuseAt=TickCount()-(Num>=0?dwLatency[Num]:0);
+		SetFuse(Bombers[To],BOMB_LONG,ReadStartTime(Num));
 		OutFile("BN_LNG recv");
 		break;
 
 	case	MSG_BN_REVERSE:
-		o1=Buffer[1];
-		memcpy(&Int,&Buffer[2],4);
-		Bombers[To].Steering=-1;
-	if(Synchro.bActive&&o1)
-		Bombers[To].ReversedAt=Int+Synchro.TckBias;
-	else
-		Bombers[To].ReversedAt=TickCount()-(Num>=0?dwLatency[Num]:0);
-		if(Bombers[To].Keys>=4) //Shorter for a bot, as in DeplaceBomber
-			Bombers[To].ReversedAt=BOT_REVTIME+TickCount()-Settings.GO.REV_TOUT;
+		ReverseKeys(Bombers[To],ReadStartTime(Num),TickCount(),GetBonusRules());
 		OutFile("BN_REV recv");
 		break;
 

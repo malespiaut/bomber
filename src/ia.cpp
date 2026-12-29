@@ -1,5 +1,6 @@
 #include "general.h"
 #include "bomber.h"
+#include "core/bonus.h"
 #include "ia.h"
 #include "iia.h"
 #include "debug.h"
@@ -303,7 +304,7 @@ BOOL PeutAvancer(int n,int XB,int YB,int dx,int dy)
 		dx=(int)_copysign(1,dx);
 	if(dy!=0)
 		dy=(int)_copysign(1,dy);
-	if(Blocs[XB+dx][YB+dy].Bonus==BN_ALLEXPL)
+	if(Blocs[XB+dx][YB+dy].Bonus==BONUS_BLOW_UP_ALL)
 		if(!PeutToutFaireExploser(n))
 			return FALSE;
 
@@ -398,7 +399,7 @@ void GenereCase(int n)
 	for(i=0;i<NumPlayers;i++)
 	{
 		if((i==n)||(!Bombers[i].InGame)||(Bombers[i].Look==LOOK_DEAD)) continue;
-		if(Settings.GO.TEAMPLAY&&MemeTeam(n,i)) continue;
+		if(Settings.GO.TEAMPLAY&&IsSameTeam(Bombers[n],Bombers[i])) continue;
 		const int x=(int)lrintf(Bombers[i].X)/32;
 		const int y=(int)lrintf(Bombers[i].Y)/32;
 		for(k=x;k<=x+Bombers[n].Reach;k++)
@@ -453,7 +454,7 @@ void GenereCase(int n)
 				
 			case TILE_FLOOR:
 				Case[i][j].Interet+=InteretBonus[Blocs[i][j].Bonus];
-				if(Blocs[i][j].Bonus==BN_ALLEXPL)
+				if(Blocs[i][j].Bonus==BONUS_BLOW_UP_ALL)
 				{
 					bn_allexpl_present=TRUE;
 					if(!PTFE)
@@ -492,7 +493,7 @@ void GenereCase(int n)
 	{
 		for(i=0;i<NumPlayers;i++)
 		{
-			if((i!=n)&&MemeTeam(i,n))
+			if((i!=n)&&IsSameTeam(Bombers[i],Bombers[n]))
 				continue;
 			for(j=0;j<NumBlasts[i];j++)
 				if(Blasts[i][j].InUse)
@@ -679,7 +680,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 				Case[Bombs[a][b].X][Bombs[a][b].Y+1].Danger=DNG_MAX;
 	}
 
-	if(Settings.GO.TEAMPLAY&&MemeTeam(n,a)&&(n!=a))
+	if(Settings.GO.TEAMPLAY&&IsSameTeam(Bombers[n],Bombers[a])&&(n!=a))
 		m=DNG_LOW;
 	else
 	{
@@ -821,7 +822,7 @@ BOOL PeutFaireExploser(int nb)
 				if(Case[x][y].Blast)
 				{
 					const int Owner=Case[x][y].BlastOwner;
-					if(Settings.GO.TEAMPLAY&&(bidx!=Owner)&&MemeTeam(bidx,Owner))
+					if(Settings.GO.TEAMPLAY&&(bidx!=Owner)&&IsSameTeam(Bombers[bidx],Bombers[Owner]))
 						continue;
 					if(Dist((int)lrintf(Bombers[bidx].X),(int)lrintf(Bombers[bidx].Y),x*32+16,y*32+16)<HIT_DIST)
 					{

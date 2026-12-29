@@ -4,6 +4,7 @@
 
 const int MAX_BOMBS=96; //Of one player at once
 const int MAX_BLASTS=256;
+const uint8_t MAX_REACH=20; //The whole board
 const int NO_FREE_WAY=10000;
 
 //What a player can put down

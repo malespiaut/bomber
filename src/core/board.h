@@ -4,6 +4,7 @@
 
 const int BOARD_WIDTH=20;
 const int BOARD_HEIGHT=15;
+const int TILE_PIXELS=32;
 const int MAX_PLAYERS=4;
 const int NUM_BONUS=17; //Bonuses are numbered from 1
 

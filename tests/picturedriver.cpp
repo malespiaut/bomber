@@ -2,6 +2,7 @@
 #include "general.h"
 #include "softddraw.h"
 #include "bomber.h"
+#include "core/bonus.h"
 #include "loadfile.h"
 #include "skins.h"
 #include "picturedriver.h"
@@ -109,9 +110,9 @@ static void LayBoard(void)
 		Blocs[f][FLOOR_ROW].FloorPicture=f;
 	Blocs[NB_FLOORS][FLOOR_ROW].Type=TILE_WALL;
 	Blocs[NB_FLOORS+1][FLOOR_ROW].Type=TILE_CRATE;
-	for(int b=BN_BLAST;b<=BN_REVERSE;b++)
+	for(int b=BONUS_LONGER_BLAST;b<=BONUS_REVERSED_KEYS;b++)
 		if(b!=NO_BONUS)
-			Blocs[b-BN_BLAST][BONUS_ROW].Bonus=b;
+			Blocs[b-BONUS_LONGER_BLAST][BONUS_ROW].Bonus=b;
 	UpdateAll();
 	ClearSurface(lpDDSBack,PLAIN);
 	const RECT Laid={0,0,WHOLE_SCREEN.right,BOMB_ROW*CELL_SIZE};

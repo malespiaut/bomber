@@ -65,4 +65,7 @@ struct Bomber
 	int oldSensX;
 	int oldSensY;
 };
+
+int TileOf(float Position); //Column or row
+bool IsSameTeam(const Bomber& A,const Bomber& B);
 #endif

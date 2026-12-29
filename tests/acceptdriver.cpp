@@ -1,6 +1,7 @@
 //Drives the loop of the real game, without window, sound or keyboard
 #include "general.h"
 #include "bomber.h"
+#include "core/bonus.h"
 #include "clock.h"
 #include "loadfile.h"
 #include "maps.h"
@@ -22,8 +23,9 @@ static const int ROWS=15;
 static const int CELL_SIZE=32;
 
 //In the order of BONUSES
-static const int BONUS_TYPES[]={BN_BLAST,BN_SIMUL,BN_RAD,BN_CRT,BN_STD,BN_LNG,BN_RIG,BN_RET,
-	BN_NUCL,BN_ALLEXPL,BN_TELEPORT,BN_MINE,BN_REVERSE};
+static const int BONUS_TYPES[]={BONUS_LONGER_BLAST,BONUS_MORE_BOMBS,BONUS_LONGEST_BLAST,BONUS_SHORT_FUSE,
+	BONUS_NORMAL_FUSE,BONUS_LONG_FUSE,BONUS_FAKE_BOMBS,BONUS_REMOTE_BOMBS,BONUS_NUCLEAR,
+	BONUS_BLOW_UP_ALL,BONUS_TELEPORT,BONUS_MORE_MINES,BONUS_REVERSED_KEYS};
 static const int NB_BONUSES=sizeof(BONUS_TYPES)/sizeof(BONUS_TYPES[0]);
 static_assert(NB_BONUSES==sizeof(BONUSES)/sizeof(BONUSES[0]),"one type for each bonus");
 

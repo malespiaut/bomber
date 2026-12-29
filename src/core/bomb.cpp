@@ -1,10 +1,7 @@
 #include "core/game.h"
-#include <cmath>
 #include <cstdlib>
 
-static const int CELL_SIZE=32; //In pixels
 static const uint16_t FUSE_PICTURE_MS=500;
-static const uint8_t MAX_REACH=20;
 static const uint8_t MINE_TRIGGER_REACH=4;
 static const uint32_t MINE_READY_MS=4000;
 
@@ -14,11 +11,6 @@ static const int BLAST_PICTURES=4;
 static const int CRATE_PICTURES=6; //Of a crate that burns
 
 static const int NONE=-1;
-
-static int CellOf(float Position)
-{
-	return (int)lrintf(Position)/CELL_SIZE;
-}
 
 static uint8_t FirstPicture(uint8_t Kind)
 {
@@ -61,8 +53,8 @@ void CountBombs(Game& G)
 void PlaceBomb(Game& G,int Num,uint8_t Kind,uint32_t Now)
 {
 	Bomber& P=G.Bombers[Num];
-	const int X=CellOf(P.X);
-	const int Y=CellOf(P.Y);
+	const int X=TileOf(P.X);
+	const int Y=TileOf(P.Y);
 	const bool IsCounted=(Kind!=BOMB_MINE)&&(Kind!=BOMB_FAKE);
 	if((G.Tiles[X][Y].Blocked!=0)||(IsCounted&&(P.BombsLeft==0)))
 	{
@@ -202,7 +194,7 @@ static void AddBlast(Game& G,int Num,int X,int Y,bool IsCentre,uint32_t Now)
 	{
 		T.Bonus=0;
 		G.Events.push_back({EventType::TileChanged,Num,X,Y,b,NONE});
-		G.Events.push_back({EventType::BonusBurnt,Num,X,Y,b,NONE});
+		G.Events.push_back({EventType::BonusGone,Num,X,Y,b,NONE});
 	}
 }
 
@@ -322,8 +314,8 @@ int FreeDistance(const Game& G,int X1,int Y1,int X2,int Y2)
 
 void TriggerMines(Game& G,int Num,uint32_t Now)
 {
-	const int X=CellOf(G.Bombers[Num].X);
-	const int Y=CellOf(G.Bombers[Num].Y);
+	const int X=TileOf(G.Bombers[Num].X);
+	const int Y=TileOf(G.Bombers[Num].Y);
 	for(int p=0;p<G.NumPlayers;p++)
 	{
 		for(int b=0;b<G.NumBombs[p];b++)

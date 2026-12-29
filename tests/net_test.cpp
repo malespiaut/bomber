@@ -1,5 +1,6 @@
 #include "general.h"
 #include "bomber.h"
+#include "core/bonus.h"
 #include "multi.h"
 #include "debug.h"
 #include "loadfile.h"
@@ -833,7 +834,7 @@ static void ReceiveNuclear(int MaxBombs)
 	Bombers[0].BombsLeft=1; //Two are on the map
 	Bombers[0].HasRemote=1;
 	Blocs[1][1].Type=TILE_CRATE;
-	Blocs[2][2].Bonus=BN_RET;
+	Blocs[2][2].Bonus=BONUS_REMOTE_BOMBS;
 	Receive(Bytes(1,MSG_BN_NUCL));
 	CHECK((Bombers[0].MaxBombs==MaxBombs)&&(Bombers[0].BombsLeft==MaxBombs-2));
 	CHECK(Bombers[0].Reach==20);
@@ -852,7 +853,7 @@ static void TestNuclearOptions(void)
 	Settings.GO.DISPRETNUCL=FALSE;
 	ReceiveNuclear(20);
 	CHECK(Bombers[0].HasRemote==0);
-	CHECK(Blocs[2][2].Bonus==BN_RET);
+	CHECK(Blocs[2][2].Bonus==BONUS_REMOTE_BOMBS);
 }
 
 static void TestOwnSettings(void)
@@ -1261,16 +1262,16 @@ static void TestUnknownBonus(void)
 	for(int b=0;b<20*15;b++)
 		All+=One;
 
-	Blocs[3][4].Bonus=BN_NUCL;
+	Blocs[3][4].Bonus=BONUS_NUCLEAR;
 	Receive(Bytes(3,MSG_BLOC,3,4)+One);
 	CHECK((Blocs[3][4].Type==TILE_FLOOR)&&(Blocs[3][4].Bonus==0));
-	Blocs[3][4].Bonus=BN_NUCL;
+	Blocs[3][4].Bonus=BONUS_NUCLEAR;
 	Receive(Bytes(1,MSG_ALLBLOCS)+All);
 	CHECK((Blocs[3][4].Bonus==0)&&(Blocs[19][14].Bonus==0));
 
-	Unknown.TypeBType=(BN_REVERSE<<2)|TILE_CRATE;
+	Unknown.TypeBType=(BONUS_REVERSED_KEYS<<2)|TILE_CRATE;
 	Receive(Bytes(3,MSG_BLOC,3,4)+std::string((char*)&Unknown,sizeof(Unknown)));
-	CHECK((Blocs[3][4].Type==TILE_CRATE)&&(Blocs[3][4].Bonus==BN_REVERSE));
+	CHECK((Blocs[3][4].Type==TILE_CRATE)&&(Blocs[3][4].Bonus==BONUS_REVERSED_KEYS));
 }
 
 

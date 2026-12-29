@@ -7,14 +7,24 @@ enum class EventType
 	TileChanged, //X, Y: another floor, crate or bonus
 	TileMoved, //X, Y: something that stands on it
 	CrossMoved, //X, Y: something in the whole column and row
+	BoardChanged, //All of it
 
 	//For the ears
 	BombExploded, //Player, X
+	BonusHeard, //Player
+	CowHeard, //Player: a bonus for others
+	TeleportHeard, //Player
 
 	//For the other computers
 	BombSetOff, //Player, X, Y: by a detonator or near a mine. Other owns it. BombExploded follows
-	BonusBurnt, //Player, X, Y
+	BonusGone, //Player, X, Y: taken or burnt
 	BombPlaced, //Player, Index
+	LongFuseGiven, //By Player to Other
+	ShortFuseGiven,
+	KeysReversed,
+	Teleported, //Other goes to X, Y because of Player
+	AllBlownUp, //Player
+	NuclearTaken, //Player
 };
 
 //What a rule did, for the screen, the sound and the network

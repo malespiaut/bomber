@@ -1,6 +1,7 @@
 #include <windows.h> //First: general.h leaves the hooks out
 #include "general.h"
 #include "bomber.h"
+#include "core/bonus.h"
 #include "clock.h"
 #include "core/crates.h"
 #include "core/scorefile.h"
@@ -213,7 +214,7 @@ static void TestReturnHeld(void)
 	MoveTo(0,5,5);
 	for(int t=0;t<50;t++)
 	{
-		Blocs[5][5].Bonus=t%2?BN_LNG:BN_REVERSE;
+		Blocs[5][5].Bonus=t%2?BONUS_LONG_FUSE:BONUS_REVERSED_KEYS;
 		DeplaceBomber(0,0,0);
 	}
 	CHECK((Bombers[0].FuseType==BOMB_NORMAL)&&(Bombers[0].Steering==1));
