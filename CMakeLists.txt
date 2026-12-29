@@ -20,8 +20,6 @@ add_executable(bomber WIN32
 	src/loadfile.cpp
 	src/maps.cpp
 	src/multi.cpp
-	src/pak.cpp
-	src/pucl.cpp
 	src/skins.cpp
 	src/son.cpp
 	src/voice.cpp

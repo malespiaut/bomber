@@ -70,10 +70,8 @@ const int FRAME_SLEEP_TIME=5;
 const DWORD SPR_SIZEX=512;
 const DWORD SPR_SIZEY=512;
 
-const char* szPAKFile="Data.pak";
 const char* szSprFile="Sprites.bmp";
 const char* szScoreFile="Scores.dat";
-const char* szBPassword=NULL;
 
 const char* TeamName[NUM_TEAMS+1]={LSZ_NOTEAM,LSZ_REDTEAM,LSZ_BLUETEAM};
 const char szAppName[]="Bomber";
@@ -1334,8 +1332,7 @@ void InitFileSystem()
 	if((strlen(Settings.szSelSkin)==0)||(!DoesSkinExist(Settings.szSelSkin)))
 	{
 		memset(Settings.szSelSkin,0,BMAX_PATH);
-		if(!InitFileLoader(szWorkingDirectory,szWorkingDirectory,szPAKFile,szBPassword))
-			ErrorMsg(LSZ_CANTINITFS,LSZ_INIT);
+		InitFileLoader(szWorkingDirectory,szWorkingDirectory);
 	}
 	else
 	{
@@ -1343,8 +1340,7 @@ void InitFileSystem()
 		strcpy(szD,szWorkingDirectory);
 		strcat(szD,"Skins\\");
 		strcat(szD,Settings.szSelSkin);
-		if(!InitFileLoader(szWorkingDirectory,szD,szPAKFile,szBPassword))
-			ErrorMsg(LSZ_CANTINITFS,LSZ_INIT);
+		InitFileLoader(szWorkingDirectory,szD);
 	}
 
 return;
@@ -3607,9 +3603,6 @@ void CleanUp(BOOL shwScores)
 	OutFile("FinSon...");
 	FinSon();
 	Temporize();
-	OutFile("CloseFileLoader...");
-	CloseFileLoader();
-	Temporize();
 	OutFile("FinDPlay...");
 	FinDPlay();
 	Temporize();
@@ -3799,7 +3792,6 @@ void LoadMapFile(const char* szCMap)
 		AddMessage(Buff,2500,RGB(0,0,200));
 		SetDefaultBlocs();
 	}
-	UnloadFile(dn);
 	return;
 }
 
@@ -8157,26 +8149,25 @@ void InitDSound(void)
 	else
 		Num=MAX_PLAYERS;
 
-	if(!LoadFile("Bomber.wav")) {UnloadFile("Bomber.wav");ErrorMsg(LSZ_NOWAV,LSZ_ERROR);}
+	if(!LoadFile("Bomber.wav")) ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	InitSon("Bomber.wav",Settings.Volume-10000,Settings.HISOUND);
-	UnloadFile("Bomber.wav");
 
 	Temporize();
 	if(Settings.GO.SDDEATH_TOUT!=0)
 		if(!LoadFile("Beep.wav")) 
-			{UnloadFile("Beep.wav");ErrorMsg(LSZ_NOWAV,LSZ_ERROR);}
+			ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Explosion.wav")) 
-		{UnloadFile("Explosion.wav");ErrorMsg(LSZ_NOWAV,LSZ_ERROR);}
+		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Bonus.wav")) 
-		{UnloadFile("Bonus.wav");ErrorMsg(LSZ_NOWAV,LSZ_ERROR);}
+		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Vache.wav")) 
-		{UnloadFile("Vache.wav");ErrorMsg(LSZ_NOWAV,LSZ_ERROR);}
+		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Mort.wav")) 
-		{UnloadFile("Mort.wav");ErrorMsg(LSZ_NOWAV,LSZ_ERROR);}
+		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Suicide.wav")) 
-		{UnloadFile("Suicide.wav");ErrorMsg(LSZ_NOWAV,LSZ_ERROR);}
+		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	if(!LoadFile("Teleport.wav")) 
-		{UnloadFile("Teleport.wav");ErrorMsg(LSZ_NOWAV,LSZ_ERROR);}
+		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
 	Temporize();
 
 	if(Settings.DUPSBUFF)
@@ -8214,16 +8205,9 @@ void InitDSound(void)
 	if(Settings.GO.SDDEATH_TOUT!=0)
 	{
 		CreateWaveBuffer(Sons.SndBeep=cnt++,"Beep.wav");
-		UnloadFile("Beep.wav");
 	}
 
 	Temporize();
-	UnloadFile("Explosion.wav");
-	UnloadFile("Bonus.wav");
-	UnloadFile("Vache.wav");
-	UnloadFile("Mort.wav");
-	UnloadFile("Suicide.wav");
-	UnloadFile("Teleport.wav");
   return;
 }
 
@@ -8236,7 +8220,6 @@ void LoadSkin(const char* szSkin)
 		return;
 	strcpy(Settings.szSelSkin,szSkin);
 	FinSon();
-	CloseFileLoader();
 	InitFileSystem();
 	LoadSprites();
 	InitDSound();
@@ -8258,7 +8241,6 @@ void LoadSprites(void)
 	//LoadImage searches the program's folder first: ".\\" forces the working directory
 	if(DDReLoadBitmap(lpDDSprites,".\\Sprites.bmp")!=DD_OK) 
 		ErrorMsg(LSZ_DD_CANTLOADSPR,LSZ_DD_INIT);
-	UnloadFile(szSprFile);
 
 	ddsd.dwSize=sizeof(ddsd);
 	ddsd.ddpfPixelFormat.dwSize=sizeof(ddsd.ddpfPixelFormat);

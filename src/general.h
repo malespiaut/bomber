@@ -35,7 +35,6 @@ const int MAX_SCORES=8;
 const int MAX_MAPS=64;
 const int MAX_CONFIGS=64;
 const int MAX_SKINS=64;
-const int MAX_LOADEDFILES=16;
 
 const int TOT_TXTMSG=16;
 const int TOT_BOMB=96;
