@@ -21,8 +21,9 @@ cmake --build build
 
 This produces `build/bomber.exe`, a 32-bit Windows program.
 
-Run the tests with `ctest --test-dir build --output-on-failure`. On other
-systems than Windows, this needs [Wine](https://www.winehq.org).
+Run the tests with `tools/test-wine.sh build`, which needs
+[Wine](https://www.winehq.org) and `xvfb-run`. On Windows, use
+`ctest --test-dir build --output-on-failure`.
 
 ## Run
 
@@ -73,6 +74,7 @@ The game lists them by folder name.
 | `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
 | `tests/reference/` | [Matches and pictures](tests/reference/README.md) that must not change |
 | `cmake/` | Zig toolchain file |
+| `tools/` | Scripts to run the tests and to merge |
 
 ## Original release
 

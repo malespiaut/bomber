@@ -56,8 +56,7 @@ jobs:
           cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/zig-x86-windows.cmake
           cmake --build build -j"$(nproc)"
 
-      # Tests that open a window fail while Wine creates its folder.
       - name: Test
         env:
           WINEDEBUG: fixme-all
-        run: xvfb-run -a sh -c 'wineboot -i && ctest --test-dir build -j3 --output-on-failure'
+        run: tools/test-wine.sh build
