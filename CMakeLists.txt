@@ -29,18 +29,10 @@ add_executable(bomber WIN32
 	src/cson/cson.cpp
 	src/cson/fft4asm.cpp
 	src/cson/fourierfloat.cpp
-	src/ucl/src/alloc.c
-	src/ucl/src/n2d_99.c
-	src/ucl/src/n2d_d.c
-	src/ucl/src/n2d_ds.c
-	src/ucl/src/ucl_init.c
-	src/ucl/src/ucl_ptr.c
-	src/ucl/src/ucl_str.c
-	src/ucl/src/ucl_util.c
 	third_party/miniz/miniz.c
 )
 
-target_include_directories(bomber PRIVATE src/ucl/include third_party/miniz)
+target_include_directories(bomber PRIVATE third_party/miniz)
 
 target_compile_definitions(bomber PRIVATE LANG_FR WIN32 _WINDOWS
 	MINIZ_NO_ARCHIVE_APIS
@@ -57,7 +49,6 @@ target_compile_options(bomber PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:
 	-fno-strict-aliasing
 	-fwrapv
 	-fno-sanitize=undefined
-	-Wno-date-time
 >)
 
 target_link_libraries(bomber PRIVATE

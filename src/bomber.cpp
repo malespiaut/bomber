@@ -1254,7 +1254,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	if(!Settings.DEBUG)
 		remove("Debug.txt");
 
-	//OutFile((const char*)ucl_copyright());
 	if(strstr(szCmdLine,"-CHECKDX"))
 		if(!CheckOSAndDX())
 			return FALSE;;

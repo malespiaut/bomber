@@ -7,10 +7,6 @@
 #undef IDIRECTPLAY2_OR_GREATER
 #define IDIRECTPLAY2_OR_GREATER
 
-#undef GCOMP_UCL
-
-#define GCOMP_UCL
-
 #undef DX7
 #undef DX5
 #undef DX3
