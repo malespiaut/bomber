@@ -1488,7 +1488,10 @@ static void TestConsoleSize(void)
 	hWndCon=CreateWindow("STATIC","",0,0,0,100,100,NULL,NULL,NULL,NULL);
 	HWND hOut=CreateWindow("EDIT","",WS_CHILD|ES_MULTILINE,0,0,100,100,hWndCon,(HMENU)IDC_CONOUT,NULL,NULL);
 	bConsole=TRUE;
-	SetWindowText(hOut,std::string(29950,'x').c_str());
+	std::string Lines; //Wine is very slow with a single long line
+	while(Lines.size()<29950)
+		Lines+=std::string(48,'x')+"\r\n";
+	SetWindowText(hOut,Lines.c_str());
 	OutFile(std::string(100,'l').c_str());
 	CHECK(GetWindowTextLength(hOut)>30000);
 	OutFileEx2("%s","last");
