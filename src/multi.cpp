@@ -1199,6 +1199,8 @@ int	ReceiveGameMessage(int To,int From)
 
 		if (idFrom==DPID_SYSMSG)
 		{
+			if(To==-1)
+				To=allDPIDtoIDX(idTo);
 			TRAITERCV(return -1;)
 			if((bDedicated&&(idTo!=SpectatorID))||((MulticastID!=0)&&IsHost&&(idTo!=MulticastID)))
 				return -1;
@@ -1224,7 +1226,7 @@ int	ReceiveGameMessage(int To,int From)
 			dwF=DPRECEIVE_FROMPLAYER|DPRECEIVE_TOPLAYER;
 		else
 			dwF=DPRECEIVE_FROMPLAYER;
-		if((Bombers[From].Etat!=B_PLAYING)||(BCtrl[From].Control!=CTRL_NET))
+		if(!BCtrl[From].Connected||(BCtrl[From].Control!=CTRL_NET))
 			return -1;
 		idFrom=BCtrl[From].dpid;
 

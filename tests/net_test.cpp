@@ -14,6 +14,7 @@ extern struct Bloc Blocs[20][15];
 extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
 extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
+extern BOOL bReset;
 extern BOOL bConnected,bSpectator,bDedicated,IsHost;
 extern DPID SpectatorID,MulticastID,OtherGrp;
 extern int NumPlayers;
@@ -842,6 +843,84 @@ static void TestOwnSettings(void)
 	CHECK(Settings.GO.SIMULBOMB==8);
 }
 
+static void PushSystem(const void* lpMsg,DWORD dwSize)
+{
+	DP.Push(DPID_SYSMSG,BCtrl[0].dpid,std::string((const char*)lpMsg,dwSize));
+}
+
+static void PushRemote(int Num,int Msg)
+{
+	DP.Push(BCtrl[Num].dpid,bSpectator?SpectatorID:BCtrl[0].dpid,std::string(1,(char)Msg)+std::string(20*15,(char)SOL));
+}
+
+//DirectPlay makes this computer the new host
+static void PushHostMigration(void)
+{
+	DPMSG_HOST Msg;
+	memset(&Msg,0,sizeof(Msg));
+	Msg.dwType=DPSYS_HOST;
+	PushSystem(&Msg,sizeof(Msg));
+}
+
+static void TestHostCrashesDuringReset(void)
+{
+	PushHostMigration();
+	ResetAll();
+	CHECK(IsHost);
+	CHECK(bReset); //The new host starts the reset again
+
+	Join(1,1);
+	IsHost=FALSE;
+	PushRemote(1,MSG_ALLBLOCS);
+	PushHostMigration();
+	ResetAll();
+	CHECK(IsHost&&bReset);
+
+	//A spectator never becomes the host
+	Join(0,2);
+	bSpectator=TRUE;
+	SpectatorID=SPECTATOR_DPID;
+	IsHost=FALSE;
+	PushRemote(1,MSG_ALLBLOCS);
+	PushRemote(1,MSG_SYNC);
+	ResetAll();
+	CHECK(!bReset);
+	bSpectator=FALSE;
+}
+
+static void TestResetStartsAgain(void)
+{
+	//The new host does not know what the clients already received
+	PushRemote(1,MSG_RESET);
+	PushRemote(1,MSG_ALLBLOCS);
+	PushRemote(1,MSG_RESET);
+	PushRemote(1,MSG_ALLBLOCS);
+	PushRemote(1,MSG_SYNC);
+	ResetMulti();
+	CHECK(DP.Queue.empty());
+	CHECK(DP.CountSent(MSG_RESETREPLY)==5);
+	CHECK(DP.CountSent(MSG_PLAY)==1);
+}
+
+static void AnswerReset(const FakeMsg& m)
+{
+	if(m.Data[0]==MSG_ALLBLOCS)
+		PushRemote(1,MSG_RESETREPLY);
+	if(m.Data[0]==MSG_SYNC)
+		PushRemote(1,MSG_PLAY);
+}
+
+static void TestInactivePlayerInReset(void)
+{
+	//Etat comes from the network, a player can still be connected without playing
+	IsHost=TRUE;
+	Bombers[1].Etat=B_DISABLED;
+	PushRemote(1,MSG_RESETREPLY);
+	DP.OnSend=AnswerReset;
+	ResetMulti();
+	CHECK(DP.Queue.empty());
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -882,6 +961,9 @@ int main(int argc,char** argv)
 	RUN(TestTeleportSecondPlayer);
 	RUN(TestNuclearOptions);
 	RUN(TestOwnSettings);
+	RUN(TestHostCrashesDuringReset);
+	RUN(TestResetStartsAgain);
+	RUN(TestInactivePlayerInReset);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

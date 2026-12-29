@@ -5371,9 +5371,13 @@ void ResetAll(void)
 
 	if(IsHost||!bConnected)
 		InitBlocs(Settings.GO.BLOC_COND);
+	const BOOL bWasHost=IsHost;
 	ResetMulti();
 	SetAllBlocsSol();
 	ResetGame();
+	//The host is gone, and this computer replaces it: nobody else will finish the reset
+	if(IsHost&&!bWasHost)
+		bReset=TRUE;
 	ResetIA();
 	AllocScoreSurface();
 	UpdateAll();
@@ -7838,10 +7842,15 @@ void ResetMulti(void)
 				break;
 			}
 		}
-		While((M!=MSG_BLOC)&&(M!=MSG_ALLBLOCS)&&(M!=MSG_HOSTQUIT));
-		if(M==MSG_HOSTQUIT)
+		While((M!=MSG_BLOC)&&(M!=MSG_ALLBLOCS)&&(M!=MSG_HOSTQUIT)&&(M!=MSG_RESET)&&!IsHost);
+		if((M==MSG_HOSTQUIT)||IsHost)
 		{
 			SetWindowText(hWndWin,szTitle);
+			return;
+		}
+		if(M==MSG_RESET) //From a new host
+		{
+			ResetMulti();
 			return;
 		}
 
@@ -7853,10 +7862,15 @@ void ResetMulti(void)
 			FlushSysMessageQueue();
 			Sleep(SLEEP_TIME);
 		}
-		While((M!=MSG_SYNC)&&(M!=MSG_HOSTQUIT));
-		if(M==MSG_HOSTQUIT)
+		While((M!=MSG_SYNC)&&(M!=MSG_HOSTQUIT)&&(M!=MSG_RESET)&&!IsHost);
+		if((M==MSG_HOSTQUIT)||IsHost)
 		{
 			SetWindowText(hWndWin,szTitle);
+			return;
+		}
+		if(M==MSG_RESET) //From a new host
+		{
+			ResetMulti();
 			return;
 		}
 
@@ -7936,6 +7950,8 @@ void SendDir(int player,const char* szDir)
 		{
 		pl=ReceiveGameMessage(-1,player);
 		FlushSysMessageQueue();
+		if(pl==-1)
+			Sleep(1);
 		}
 		While((pl!=MSG_FILEOK)&&(pl!=MSG_FILEREQUEST)&&BCtrl[player].Connected);
 		if(pl==MSG_FILEREQUEST)
