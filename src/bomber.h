@@ -104,6 +104,8 @@ void ShowNow(const char*);
 void SetOptionsDialog(HWND,const struct SETTINGS*);
 void GetOptionsDialog(HWND,struct SETTINGS*);
 void LimitBlockSize(struct SETTINGS*);
+void LimitGameOptions(struct GameOptions*);
+void LimitSettings(struct SETTINGS*);
 DWORD GetBomberColor(BYTE);
 int MainGame(void);
 int	Dist(int,int,int,int);

@@ -2437,20 +2437,18 @@ BOOL LoadConfigFile(const char* szCfg,struct SETTINGS* pSettings)
 		if(F==0)
 			return 0;
 	}
-	if(fread(pSettings,sizeof(struct SETTINGS),1,F)==1)
-	{
-		fclose(F);
-		BYTE cksum=pSettings->cksum;
-		pSettings->cksum=127;
-		if(CheckSumSettings(pSettings)!=cksum)
-			return 0;
-		return TRUE;
-	}
-	else
-	{
-		fclose(F);
+	struct SETTINGS sSettings;
+	const BOOL bRead=(fread(&sSettings,sizeof(struct SETTINGS),1,F)==1);
+	fclose(F);
+	if(!bRead)
 		return 0;
-	}
+	const BYTE cksum=sSettings.cksum;
+	sSettings.cksum=127;
+	if(CheckSumSettings(&sSettings)!=cksum)
+		return 0;
+	LimitSettings(&sSettings);
+	*pSettings=sSettings;
+	return TRUE;
 }
 
 void InitDInput(void)
@@ -5606,6 +5604,50 @@ void LimitBlockSize(struct SETTINGS* pSettings)
 	return;
 }
 
+//The rules can come from a file or from a host: keep them in the ranges of the dialog
+void LimitGameOptions(struct GameOptions* GO)
+{
+	GO->MORTPNT=min(GO->MORTPNT,32);
+	GO->AKPNT=min(GO->AKPNT,32);
+	GO->NBMINE=min(GO->NBMINE,8);
+	GO->NBBLAST=max(1,min(GO->NBBLAST,20));
+	GO->SIMULBOMB=min(GO->SIMULBOMB,50);
+	GO->NBBOMB=min(GO->NBBOMB,GO->SIMULBOMB);
+	GO->BLOC_COND=min(GO->BLOC_COND,100);
+	GO->SDDEATH_TOUT=min(GO->SDDEATH_TOUT,1000*1000);
+	GO->TEAM1=ValidTeam(GO->TEAM1);
+	GO->TEAM2=ValidTeam(GO->TEAM2);
+	GO->TEAM3=ValidTeam(GO->TEAM3);
+	GO->TEAM4=ValidTeam(GO->TEAM4);
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		GO->StartPos[2*p]=min(GO->StartPos[2*p],19);
+		GO->StartPos[2*p+1]=min(GO->StartPos[2*p+1],14);
+	}
+	return;
+}
+
+//For settings read from a file
+void LimitSettings(struct SETTINGS* pSettings)
+{
+	char (*pTexts)[BMAX_PATH]=(char(*)[BMAX_PATH])&pSettings->TM;
+	for(int t=0;t<sizeof(pSettings->TM)/BMAX_PATH;t++)
+		pTexts[t][BMAX_PATH-1]='\0';
+	for(int p=0;p<MAX_PLAYERS;p++)
+		pSettings->Nom[p][BMAX_NAME-1]='\0';
+	pSettings->szConfigName[BMAX_PATH-1]='\0';
+	pSettings->szSelSkin[BMAX_PATH-1]='\0';
+	pSettings->szSelMap[BMAX_PATH-1]='\0';
+
+	if(pSettings->SERVER_TYPE>ST_NORMAL)
+		pSettings->SERVER_TYPE=ST_NORMAL;
+	if(pSettings->NET_TOUT>4) //One of the five connections of the dialog
+		pSettings->NET_TOUT=2;
+	LimitBlockSize(pSettings);
+	LimitGameOptions(&pSettings->GO);
+	return;
+}
+
 void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 {
 	int iIndex;
@@ -7222,8 +7264,6 @@ BOOL CALLBACK DlgProcGameOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 
 			GetWindowText(GetDlgItem(hDlg,IDC_SDDEATH_TOUT),szText,BMAX_PATH);
 			TmpGO.SDDEATH_TOUT=1000*atodw(szText);
-			if(TmpGO.SDDEATH_TOUT/1000>1000)
-				TmpGO.SDDEATH_TOUT=1000*1000;
 			GetWindowText(GetDlgItem(hDlg,IDC_REV_TOUT),szText,BMAX_PATH);
 			TmpGO.REV_TOUT=1000*atodw(szText);
 			GetWindowText(GetDlgItem(hDlg,IDC_MCH_TOUT),szText,BMAX_PATH);
@@ -7242,20 +7282,7 @@ BOOL CALLBACK DlgProcGameOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 			TmpGO.SIMULBOMB=atob(szText);
 			GetWindowText(GetDlgItem(hDlg,IDC_BLOC_COND),szText,BMAX_PATH);
 			TmpGO.BLOC_COND=atob(szText);
-			if(TmpGO.MORTPNT>32)
-				TmpGO.MORTPNT=32;
-			if(TmpGO.AKPNT>32)
-				TmpGO.AKPNT=32;
-			if(TmpGO.NBMINE>8)
-				TmpGO.NBMINE=8;
-			if(TmpGO.NBBLAST>20)
-				TmpGO.NBBLAST=20;
-			if(TmpGO.SIMULBOMB>50)
-				TmpGO.SIMULBOMB=50;
-			if(TmpGO.NBBOMB>TmpGO.SIMULBOMB)
-				TmpGO.NBBOMB=TmpGO.SIMULBOMB;
-			if(TmpGO.BLOC_COND>100)
-				TmpGO.BLOC_COND=100;
+			LimitGameOptions(&TmpGO);
 			EndDialog(hDlg,TRUE);
 		}
 		else
@@ -7341,8 +7368,8 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			if(iIndex>0)
 			{
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETTEXT,iIndex,(int)szSel);
-				strcpy(szCurConfig,szSel);
-				LoadConfigFile(szCurConfig,&Settings);
+				if(LoadConfigFile(szSel,&Settings))
+					strcpy(szCurConfig,szSel);
 			}
 			else
 			{

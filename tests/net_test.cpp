@@ -400,8 +400,11 @@ static void TestBadOptions(void)
 {
 	struct GameOptions GO=Settings.GO;
 	GO.StartPos[0]=GO.StartPos[1]=255;
+	GO.SIMULBOMB=255;
+	GO.TEAM1=NUM_TEAMS+1;
 	Receive(std::string(1,MSG_GAMEOPTIONS)+std::string((char*)&GO,sizeof(GO)));
 	CHECK((Settings.GO.StartPos[0]==19)&&(Settings.GO.StartPos[1]==14));
+	CHECK((Settings.GO.SIMULBOMB==50)&&(Settings.GO.TEAM1==VOID_TEAM));
 
 	struct RemotePlayerData RD;
 	memset(&RD,0,sizeof(RD));

@@ -2,6 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "debug.h"
+#include "crypte.h"
 #include "loadfile.h"
 #include "maps.h"
 #include "skins.h"
@@ -471,6 +472,79 @@ static void TestNewConfig(void)
 	CHECK(remove("new.cfg")==0);
 }
 
+//A file with a valid checksum, whatever it contains
+static void WriteConfig(const char* szFile,struct SETTINGS Written)
+{
+	Written.cksum=127;
+	Written.cksum=CheckSumSettings(&Written);
+	WriteFile(szFile,std::string((char*)&Written,sizeof(Written)));
+}
+
+static void TestInvalidConfig(void)
+{
+	struct SETTINGS Loaded,Before;
+	memset(&Loaded,'z',sizeof(Loaded));
+	Before=Loaded;
+
+	//A normal file does not change
+	WriteConfig("Configs\\a.cfg",Settings);
+	CHECK(LoadConfigFile("a",&Loaded));
+	Settings.cksum=Loaded.cksum;
+	CHECK(memcmp(&Loaded,&Settings,sizeof(Settings))==0);
+
+	//Damaged or cut files are refused
+	Loaded=Before;
+	_chdir(szTestDir);
+	WriteFile("Configs\\a.cfg",std::string(sizeof(struct SETTINGS),'x'));
+	CHECK(!LoadConfigFile("a",&Loaded));
+	CHECK(memcmp(&Loaded,&Before,sizeof(Before))==0);
+	_chdir(szTestDir);
+	WriteFile("Configs\\a.cfg","short");
+	CHECK(!LoadConfigFile("a",&Loaded));
+	CHECK(memcmp(&Loaded,&Before,sizeof(Before))==0);
+
+	//Impossible values, with a good checksum
+	_chdir(szTestDir);
+	struct SETTINGS Wrong;
+	memset(&Wrong,0xff,sizeof(Wrong));
+	WriteConfig("Configs\\a.cfg",Wrong);
+	CHECK(LoadConfigFile("a",&Loaded));
+	CHECK((strlen(Loaded.szSelSkin)==BMAX_PATH-1)&&(strlen(Loaded.Nom[3])==BMAX_NAME-1)&&(strlen(Loaded.TM.F8TxtMsg)==BMAX_PATH-1));
+	CHECK((Loaded.GO.SIMULBOMB==50)&&(Loaded.GO.NBBOMB==50)&&(Loaded.GO.NBMINE==8)&&(Loaded.GO.NBBLAST==20));
+	CHECK((Loaded.GO.StartPos[6]==19)&&(Loaded.GO.StartPos[7]==14)&&(Loaded.GO.TEAM4==VOID_TEAM));
+	CHECK((Loaded.FILE_BLOCK_SIZE==4096)&&(Loaded.SERVER_TYPE==ST_NORMAL)&&(Loaded.NET_TOUT==2));
+
+	memset(&Wrong,0,sizeof(Wrong));
+	_chdir(szTestDir);
+	WriteConfig("Configs\\a.cfg",Wrong);
+	CHECK(LoadConfigFile("a",&Loaded));
+	CHECK((Loaded.GO.NBBLAST==1)&&(Loaded.FILE_BLOCK_SIZE==64));
+	_chdir(szConfigDir);
+	remove("a.cfg");
+}
+
+static void SelectSecondConfig(HWND hDlg)
+{
+	SendDlgItemMessage(hDlg,IDC_CFGLIST,LB_SETCURSEL,1,0);
+	Click(hDlg,IDOK);
+}
+
+static void TestDamagedConfigChosen(void)
+{
+	WriteFile("Configs\\a.cfg",std::string(sizeof(struct SETTINGS),'x'));
+	strcpy(szCurConfig,"mine");
+	const struct SETTINGS Before=Settings;
+	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,SelectSecondConfig);
+	CHECK(memcmp(&Settings,&Before,sizeof(Before))==0);
+	CHECK(strcmp(szCurConfig,"mine")==0);
+	_chdir(szTestDir);
+	WriteConfig("Configs\\a.cfg",Settings);
+	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,SelectSecondConfig);
+	CHECK(strcmp(szCurConfig,"a")==0);
+	_chdir(szConfigDir);
+	remove("a.cfg");
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -495,6 +569,8 @@ int main(int argc,char** argv)
 	RUN(TestCommandLine);
 	RUN(TestConfigOption);
 	RUN(TestNewConfig);
+	RUN(TestInvalidConfig);
+	RUN(TestDamagedConfigChosen);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

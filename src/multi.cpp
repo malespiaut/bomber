@@ -1408,11 +1408,7 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_GAMEOPTIONS:
 		TRAITERCV(break;)
 		Settings.GO=*((struct GameOptions*)&Buffer[1]);
-		for(x=0;x<MAX_PLAYERS;x++)
-		{
-			Settings.GO.StartPos[2*x]=min(Settings.GO.StartPos[2*x],19);
-			Settings.GO.StartPos[2*x+1]=min(Settings.GO.StartPos[2*x+1],14);
-		}
+		LimitGameOptions(&Settings.GO);
 		/*
 		Bombers[0].Team=Settings.GO.TEAM1;
 		Bombers[1].Team=Settings.GO.TEAM2;
