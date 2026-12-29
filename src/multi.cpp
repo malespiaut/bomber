@@ -4,6 +4,7 @@
 #include "multi.h"
 #include "debug.h"
 #include "son.h"
+#include "core/bonus.h"
 
 #include "miniz.h"
 
@@ -12,17 +13,11 @@
 extern	LPDIRECTPLAY4A	lpDP;
 
 extern	HWND	hWndWin;
-extern	struct	Blast	Blasts[MAX_PLAYERS][TOT_BLAST];
-extern	int		NumBlasts[MAX_PLAYERS];
-extern	struct	Bomber	Bombers[MAX_PLAYERS];
-extern	struct	Bomb	Bombs[MAX_PLAYERS][TOT_BOMB];
-extern	int		NumBombs[MAX_PLAYERS];
 
 extern	struct	ControlBomber	BCtrl[MAX_PLAYERS];
 extern	struct	SndGlobals		Sons;
 extern	struct	SETTINGS		Settings;
 extern	BOOL	IsHost;
-extern	int NumPlayers;
 extern	char	szWorkingDirectory[MAX_PATH];
 extern	DPID	SpectatorID;
 extern	DPID	MulticastID;
@@ -243,15 +238,15 @@ static BOOL IsValidMsg(int Num,int To)
 
 	case MSG_NEWBOMB:
 		lpBomb=(const struct Bomb*)&b[3];
-		return bPlayer&&(BufLen>=3+sizeof(struct Bomb))&&(b[1]<TOT_BOMB)
-			&&IsCell(lpBomb->X,lpBomb->Y)&&(lpBomb->TOut!=0);
+		return bPlayer&&(BufLen>=3+sizeof(struct Bomb))&&(b[1]<MAX_BOMBS)
+			&&IsCell(lpBomb->X,lpBomb->Y)&&(lpBomb->PictureMs!=0);
 
 	case MSG_UPDATE:
 		lpBUpd=(const struct BomberUpdate*)&b[1];
 		Sens=lpBUpd->EtatSens&0xf;
 		return bPlayer&&(BufLen>=1+sizeof(struct BomberUpdate))
 			&&(lpBUpd->X<640)&&(lpBUpd->Y<480)&&((lpBUpd->EtatSens>>4)==B_PLAYING)
-			&&(Sens>=B_GAUCHE)&&(Sens<=B_MORT)&&((lpBUpd->Spritedxdy>>4)<=4);
+			&&(Sens>=LOOK_LEFT)&&(Sens<=LOOK_DEAD)&&((lpBUpd->Spritedxdy>>4)<=4);
 	}
 	return TRUE;
 }
@@ -561,12 +556,12 @@ void GereSysMsg()
 			BCtrl[NumPlayers].Control=CTRL_NET;
 			BCtrl[NumPlayers].Connected=B_PLAYING;
 			BCtrl[NumPlayers].dpid=dpCreate->dpId;
-			for(int ipla0=0;ipla0<TOT_BOMB;ipla0++)
-				Bombs[NumPlayers][ipla0].Etat=B_DISABLED;
-			for(int ipla1=0;ipla1<TOT_BLAST;ipla1++)
-				Blasts[NumPlayers][ipla1].Etat=B_DISABLED;
+			for(int ipla0=0;ipla0<MAX_BOMBS;ipla0++)
+				Bombs[NumPlayers][ipla0].InUse=FALSE;
+			for(int ipla1=0;ipla1<MAX_BLASTS;ipla1++)
+				Blasts[NumPlayers][ipla1].InUse=FALSE;
 
-			Bombers[NumPlayers].Etat=B_PLAYING;
+			Bombers[NumPlayers].InGame=TRUE;
 			Bombers[NumPlayers].StartTime=TickCount();
 			Bombers[NumPlayers].Team=ValidTeam(((struct RemotePlayerData*)(dpCreate->lpData))->Team);
 			BCtrl[NumPlayers].cl_id=((struct RemotePlayerData*)(dpCreate->lpData))->cl_id;
@@ -587,8 +582,8 @@ void GereSysMsg()
 			sprintf(tcb,LSZ_DP_sENTERED,Bombers[NumPlayers].Nom);
 			AddMessage(tcb,2500,GetBomberColor(NumPlayers));
 			NumPlayers++;
-			UpdateBombCount();
-			UpdateBlastCount();
+			CountBombs(TheGame);
+			CountBlasts(TheGame);
 		}
 		else
 			if(!IsHost||Settings.ALLOWSPECTATORS)
@@ -634,10 +629,10 @@ void GereSysMsg()
 			NumPlayers--;
 			for(ct=idx+1;ct<MAX_PLAYERS;ct++)
 			{
-				for(ct1=0;ct1<TOT_BOMB;ct1++)
+				for(ct1=0;ct1<MAX_BOMBS;ct1++)
 					Bombs[ct-1][ct1]=Bombs[ct][ct1];
 
-				for(ct1=0;ct1<TOT_BLAST;ct1++)
+				for(ct1=0;ct1<MAX_BLASTS;ct1++)
 					Blasts[ct-1][ct1]=Blasts[ct][ct1];
 
 				NumBombs[ct-1]=NumBombs[ct];
@@ -651,7 +646,7 @@ void GereSysMsg()
 			MulticastGrp[MAX_PLAYERS-1]=0;
 			bResetReady[MAX_PLAYERS-1]=TRUE;
 			BCtrl[MAX_PLAYERS-1].Connected=B_DISABLED;
-			Bombers[MAX_PLAYERS-1].Etat=B_DISABLED;
+			Bombers[MAX_PLAYERS-1].InGame=FALSE;
 
 			Settings.GO.TEAMPLAY=FALSE;
 			for(int pltidx=0;pltidx<NumPlayers;pltidx++)
@@ -1018,7 +1013,7 @@ void	SendGameMessage(int MeNum,int Num,int Msg,int p1,int p2,int p3,int p4)
 		*lpBomb=Bombs[MeNum][p1];
 		if(Synchro.bActive)
 		{
-			lpBomb->LastGTC-=Synchro.TckBias;
+			lpBomb->LitAt-=Synchro.TckBias;
 			Buffer[2]=TRUE;
 		}
 		else
@@ -1033,7 +1028,7 @@ void	SendGameMessage(int MeNum,int Num,int Msg,int p1,int p2,int p3,int p4)
 		lpBUpd=(struct	BomberUpdate*)&Buffer[1];
 		lpBUpd->X=(WORD)lrintf(Bombers[p1].X);
 		lpBUpd->Y=(WORD)lrintf(Bombers[p1].Y);
-		lpBUpd->EtatSens=(Bombers[p1].Etat<<4)|Bombers[p1].Sens;
+		lpBUpd->EtatSens=(Bombers[p1].InGame<<4)|Bombers[p1].Look;
 		if(p2>0)
 			p2=1;
 			else
@@ -1150,6 +1145,16 @@ void FlushSysMessageQueue(void)
 		GereSysMsg();
 	}
 	return;
+}
+
+//When the effect in Buffer began: message, whether the clocks agree, time of the sender
+static DWORD ReadStartTime(int Num)
+{
+	DWORD Time;
+	memcpy(&Time,&Buffer[2],4);
+	if(Synchro.bActive&&Buffer[1])
+		return Time+Synchro.TckBias;
+	return TickCount()-(Num>=0?dwLatency[Num]:0);
 }
 
 int	ReceiveGameMessage(int To,int From)
@@ -1352,14 +1357,14 @@ int	ReceiveGameMessage(int To,int From)
 			xSudden=0;
 			int nb;
 			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<TOT_BOMB;bl++)
-					Bombs[nb][bl].Etat=B_DISABLED;
-			UpdateBombCount();
+				for(int bl=0;bl<MAX_BOMBS;bl++)
+					Bombs[nb][bl].InUse=FALSE;
+			CountBombs(TheGame);
 
 			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<TOT_BLAST;bl++)
-					Blasts[nb][bl].Etat=B_DISABLED;
-			UpdateBlastCount();
+				for(int bl=0;bl<MAX_BLASTS;bl++)
+					Blasts[nb][bl].InUse=FALSE;
+			CountBlasts(TheGame);
 		}
 		OutFile("StartSudden recv");
 		break;
@@ -1588,15 +1593,12 @@ int	ReceiveGameMessage(int To,int From)
 		o1=Buffer[1];
 		x=Buffer[2];
 		y=Buffer[3];
-		int bbidx;
-		for(bbidx=0;bbidx<NumBombs[o1];bbidx++)
-			if(Bombs[o1][bbidx].Etat==B_PLAYING)
-				if((Bombs[o1][bbidx].X==x)&&(Bombs[o1][bbidx].Y==y))
-				{
-					ExploseBomb(o1,bbidx);
-					OutFile("ExpBomb recv OK");
-					break;
-				}
+		x=FindBomb(TheGame,o1,x,y);
+		if(x>=0)
+		{
+			ExploseBomb(o1,x);
+			OutFile("ExpBomb recv OK");
+		}
 		OutFile("ExpBomb recv");
 		break;
 
@@ -1613,64 +1615,35 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_BN_TELEPORT:
 		o1=Buffer[1];
 		o2=Buffer[2];
-		Bombers[To].X=float(o1*32+16);
-		Bombers[To].Y=float(o2*32+16);
+		MoveToTile(Bombers[To],o1,o2);
 		OutFile("Teleport recv");
 		break;
 
 	case	MSG_BN_ALLEXPL:
 		TRAITERCV(break;)
 		for(x=0;x<NumPlayers;x++)
-			if(!IsLocalPlayer(x))
-			{
-				for(y=0;y<NumBombs[x];y++)
-					if(Bombs[x][y].Etat==B_PLAYING)
-						ExploseBomb(x,y);
-			}
-			else
-			{
-				for(y=0;y<NumBombs[x];y++)
-					if(Bombs[x][y].Etat==B_PLAYING)
-					{
-						ExploseBomb(x,y);
+			for(y=0;y<NumBombs[x];y++)
+				if(Bombs[x][y].InUse)
+				{
+					ExploseBomb(x,y);
+					if(IsLocalPlayer(x))
 						SendGameMessage(x,-1,MSG_EXPBOMB,x,Bombs[x][y].X,Bombs[x][y].Y,0);
-					}
-			}
+				}
 		OutFile("BN_ALLEXPL recv");
 		break;
 
 	case	MSG_BN_CRT:
-		o1=Buffer[1];
-		memcpy(&Int,&Buffer[2],4);
-		Bombers[To].BType=BB_CRT;
-	if(Synchro.bActive&&o1)
-		Bombers[To].TpsGTC=Int+Synchro.TckBias;
-	else
-		Bombers[To].TpsGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
+		SetFuse(Bombers[To],BOMB_SHORT,ReadStartTime(Num));
 		OutFile("BN_CRT recv");
 		break;
 
 	case	MSG_BN_LNG:
-		o1=Buffer[1];
-		memcpy(&Int,&Buffer[2],4);
-		Bombers[To].BType=BB_LNG;
-	if(Synchro.bActive&&o1)
-		Bombers[To].TpsGTC=Int+Synchro.TckBias;
-	else
-		Bombers[To].TpsGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
+		SetFuse(Bombers[To],BOMB_LONG,ReadStartTime(Num));
 		OutFile("BN_LNG recv");
 		break;
 
 	case	MSG_BN_REVERSE:
-		o1=Buffer[1];
-		memcpy(&Int,&Buffer[2],4);
-		Bombers[To].Reverse=-1;
-	if(Synchro.bActive&&o1)
-		Bombers[To].RevGTC=Int+Synchro.TckBias;
-	else
-		Bombers[To].RevGTC=TickCount()-(Num>=0?dwLatency[Num]:0);
-		if(Bombers[To].CmdCtrl>=4) //Shorter for a bot, as in DeplaceBomber
-			Bombers[To].RevGTC=BOT_REVTIME+TickCount()-Settings.GO.REV_TOUT;
+		ReverseKeys(Bombers[To],ReadStartTime(Num),TickCount(),GetBonusRules());
 		OutFile("BN_REV recv");
 		break;
 
@@ -1723,22 +1696,13 @@ int	ReceiveGameMessage(int To,int From)
 		TRAITERCV(break;)
 		o1=Buffer[1];
 		o2=Buffer[2];
-		if(Bombs[Num][o1].Etat==B_PLAYING)
-		{
-			o1=0;
-			while((o1<TOT_BOMB)&&(Bombs[Num][o1].Etat==B_PLAYING))
-				o1++;
-			if(o1==TOT_BOMB)
-				break;
-		}
-		memcpy(&Bombs[Num][o1],&Buffer[3],sizeof(Bomb));
-		Bombs[Num][o1].Etat=B_PLAYING;
-		Blocs[Bombs[Num][o1].X][Bombs[Num][o1].Y].Blocked=1;
+		struct Bomb NewBomb;
+		memcpy(&NewBomb,&Buffer[3],sizeof(NewBomb));
 		if(Synchro.bActive&&o2)
-			Bombs[Num][o1].LastGTC+=Synchro.TckBias;
+			NewBomb.LitAt+=Synchro.TckBias;
 		else
-			Bombs[Num][o1].LastGTC=TickCount()-dwLatency[Num];
-		UpdateBombCount();
+			NewBomb.LitAt=TickCount()-dwLatency[Num];
+		AddBomb(TheGame,Num,o1,NewBomb);
 
 		//OutFile("Bombe recv");
 		break;
@@ -1748,8 +1712,8 @@ int	ReceiveGameMessage(int To,int From)
 		lpBUpd=(struct	BomberUpdate*)&Buffer[1];
 		Bombers[Num].X=lpBUpd->X;
 		Bombers[Num].Y=lpBUpd->Y;
-		Bombers[Num].Etat=lpBUpd->EtatSens>>4;
-		Bombers[Num].Sens=lpBUpd->EtatSens&0xf;
+		Bombers[Num].InGame=lpBUpd->EtatSens>>4;
+		Bombers[Num].Look=lpBUpd->EtatSens&0xf;
 		Bombers[Num].Sprite=lpBUpd->Spritedxdy>>4;
 		b1=(lpBUpd->Spritedxdy>>2)&3;
 		if(b1==1)

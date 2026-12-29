@@ -5,6 +5,12 @@
 
 extern struct Game TheGame;
 extern struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]; //Those of TheGame
+extern struct Bomb (&Bombs)[MAX_PLAYERS][MAX_BOMBS];
+extern int (&NumBombs)[MAX_PLAYERS];
+extern struct Blast (&Blasts)[MAX_PLAYERS][MAX_BLASTS];
+extern int (&NumBlasts)[MAX_PLAYERS];
+extern struct Bomber (&Bombers)[MAX_PLAYERS];
+extern int& NumPlayers;
 extern struct Random& Dice;
 
 enum class ConfigState
@@ -28,7 +34,6 @@ int GetAsyncKState(BYTE);
 void GereBombers(void);
 void BltBlast(int,int);
 void GereBlasts(void);
-void NewBlast(int,int,int,BOOL);
 void ExploseBomb(int,int);
 void BltBomb(int,int);
 void GereBombs(void);
@@ -40,6 +45,7 @@ void InitBomber(int);
 void SetBomberName(int,const char*);
 void ResetBomber(int);
 void DeplaceBomber(int,float,float);
+struct BonusRules GetBonusRules(void);
 void NuclearEffect(void);
 void ExtrapoleBomber(int,float,float);
 void GetKeys(int);
@@ -48,7 +54,6 @@ void CleanUp(BOOL);
 BOOL InitApplication(void);
 BOOL InitInstance(int);
 void ProcheMine(int);
-int DirectDist(int,int,int,int);
 void PurgeKeyboard(void);
 void ClearSurface(const void*,DWORD);
 DWORD CounterToMs(LONGLONG,LONGLONG);
@@ -114,7 +119,6 @@ char* KeyName(BYTE);
 void FinalShutdown(void);
 void FlipToGDI(void);
 int GetUpdateCount(void);
-BOOL MemeTeam(int,int);
 DWORD GetRealNumPlayers(void);
 void UpdateAll(void);
 void GereDT(BOOL);
@@ -152,8 +156,6 @@ void GereChatMessages(void);
 void DeleteChatChar(void);
 void AddChatChar(int);
 void ShowChatText(void);
-void UpdateBombCount(void);
-void UpdateBlastCount(void);
 int TPOINTS(BYTE);
 int TFRAGS(BYTE);
 int TAK(BYTE);
@@ -168,8 +170,6 @@ void GereStats(void);
 
 BOOL CALLBACK DlgProcWaitSession(HWND,UINT,WPARAM,LPARAM);
 BOOL CALLBACK DlgProcWaitSPlaying(HWND,UINT,WPARAM,LPARAM);
-
-const int BOT_REVTIME=2000;
 
 const int B_GAUCHEX=320;
 const int B_DROITEX=0;
@@ -206,31 +206,14 @@ const int Y_PER_SCORE=64;
 
 const int CTRL_KB=1;
 const int CTRL_NET=2;
-const int MAX_DIST=10000;
 
-const int BN_BLAST=3;
-const int BN_SIMUL=4;
-const int BN_RAD=5;
-const int BN_CRT=6;
-const int BN_STD=7;
-const int BN_LNG=8;
-const int BN_RIG=9;
-const int BN_RET=10;
-const int BN_NUCL=11;
-const int BN_ALLEXPL=12;
-const int BN_TELEPORT=14;
-const int BN_MINE=15;
-const int BN_REVERSE=16;
 
 const int STATS_TOUT=1500;
 const int LOBBY_TOUT=0;
 const int NPCHECK_TOUT=5000;
 const int DEMO_TOUT=60000;
 const int CTRL_TOUT=250;
-const int MINE_TOUT=4000;
 const int MV_TOUT=80;
-const int BLAST_START_TOUT=90;
-const int BLAST_TOUT=17;
 const int MORT_TOUT=3000;
 const int FRAME_TIME=500;
 
@@ -243,31 +226,9 @@ const int BB_BLASTY=96;
 const int BB_BOMBX=0;
 const int BB_BOMBY=32;
 
-const int BB_STD=1;
-const int BB_STDSPR=5;
-
-const int BB_LNG=2;
-const int BB_LNGSPR=0;
-
-const int BB_CRT=4;
-const int BB_CRTSPR=9;
-
-const int BB_RET=8;
-const int BB_RETSPR=12;
-
-const int BB_MINE=16;
-const int BB_MINESPR=13;
-
-const int BB_RIG=32;
-
 const int B_DISABLED=0;
 const int B_PLAYING=1;
 
-const int B_GAUCHE=1;
-const int B_DROITE=2;
-const int B_HAUT=3;
-const int B_BAS=4;
-const int B_MORT=5;
 
 const int Y_SCORE_BIAS=4;
 

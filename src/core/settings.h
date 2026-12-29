@@ -3,14 +3,10 @@
 #include <cstdint>
 #include <string>
 #include "core/board.h"
+#include "core/player.h"
 
 const int BMAX_NAME=32;
 const int BMAX_PATH=128;
-
-const uint8_t NUM_TEAMS=2;
-const uint8_t VOID_TEAM=0;
-const uint8_t RED_TEAM=1;
-const uint8_t BLUE_TEAM=2;
 
 const int ST_DEDICATED=0;
 const int ST_MULTICAST=1;

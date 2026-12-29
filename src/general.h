@@ -21,8 +21,6 @@ const int MAX_CONFIGS=64;
 const int MAX_SKINS=64;
 
 const int TOT_TXTMSG=16;
-const int TOT_BOMB=96;
-const int TOT_BLAST=256;
 
 const int BS_PLAYING=1<<1;
 const int BS_MULTICAST=1<<2;
@@ -166,86 +164,10 @@ struct	BomberUpdate
 	BYTE	Spritedxdy;
 };//Taille : 6
 
-struct	Blast
-{
-	BYTE	X;
-	BYTE	Y;
-	BYTE	NSpr;
-	BYTE	Etat;
-	DWORD	LastGTC;
-	DWORD	TOut;
-	BOOL	BombBlast;
-	BYTE	Type;
-};//Taille : 17
-
-struct Bomb
-{
-	BYTE	X;
-	BYTE	Y;
-	BYTE	NSpr;
-	BYTE	BSpr;
-	DWORD	LastGTC;
-	WORD	TOut;
-	BYTE	Mode;
-	BYTE	Etat;
-	BYTE	Blast;
-	BYTE	Sens;
-	BYTE	MustExpl;
-};//Taille : 15
-
 struct	BlocUpdate
 {
 	BYTE	TypeBType;
 };//Taille : 1
-
-struct	Bomber
-{
-	float	X;
-	float	Y;
-
-	BYTE	Etat;
-	BYTE	SimulBomb;
-	BYTE	NbBomb;
-	BYTE	Sprite;
-
-	BYTE	Sens;
-	BYTE	Blast;
-	BYTE	NbMine;
-	BYTE	NbRet;
-
-	DWORD	RevGTC;
-	DWORD	TpsGTC;
-	DWORD	LastGTC1;
-
-	WORD	Frag;
-	WORD	AK;
-	DWORD	Parties;
-
-	BYTE	CmdCtrl;
-	BYTE	Team;
-
-	BYTE	BType;
-	BYTE	RetOpt;
-	BYTE	RigOpt;
-	char	Reverse;
-	char	Nom[BMAX_NAME];
-
-	BYTE	SndExplose;
-	BYTE	SndBonus;
-	BYTE	SndVache;
-	BYTE	SndMort;
-	BYTE	SndAK;
-	BYTE	SndTeleport;
-
-	short	dx;
-	short	dy;
-	BYTE	Color;
-	DWORD	NetGTC;
-	DWORD	StartTime;
-
-	int		oldSensX;
-	int		oldSensY;
-};//Taille : 48
 
 struct ControlBomber
 {

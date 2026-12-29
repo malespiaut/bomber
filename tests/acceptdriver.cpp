@@ -1,6 +1,7 @@
 //Drives the loop of the real game, without window, sound or keyboard
 #include "general.h"
 #include "bomber.h"
+#include "core/bonus.h"
 #include "clock.h"
 #include "loadfile.h"
 #include "maps.h"
@@ -11,11 +12,7 @@
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
-extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
-extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
-extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
-extern int NumPlayers;
 extern DWORD RefreshRate,NetSendTime;
 extern LPDIRECTINPUTDEVICE lpDIDevice;
 extern char szCurMap[BMAX_PATH];
@@ -26,8 +23,9 @@ static const int ROWS=15;
 static const int CELL_SIZE=32;
 
 //In the order of BONUSES
-static const int BONUS_TYPES[]={BN_BLAST,BN_SIMUL,BN_RAD,BN_CRT,BN_STD,BN_LNG,BN_RIG,BN_RET,
-	BN_NUCL,BN_ALLEXPL,BN_TELEPORT,BN_MINE,BN_REVERSE};
+static const int BONUS_TYPES[]={BONUS_LONGER_BLAST,BONUS_MORE_BOMBS,BONUS_LONGEST_BLAST,BONUS_SHORT_FUSE,
+	BONUS_NORMAL_FUSE,BONUS_LONG_FUSE,BONUS_FAKE_BOMBS,BONUS_REMOTE_BOMBS,BONUS_NUCLEAR,
+	BONUS_BLOW_UP_ALL,BONUS_TELEPORT,BONUS_MORE_MINES,BONUS_REVERSED_KEYS};
 static const int NB_BONUSES=sizeof(BONUS_TYPES)/sizeof(BONUS_TYPES[0]);
 static_assert(NB_BONUSES==sizeof(BONUSES)/sizeof(BONUSES[0]),"one type for each bonus");
 
@@ -171,10 +169,10 @@ void StartMatch(const struct Match& M)
 	for(int p=0;p<NumPlayers;p++)
 	{
 		InitBomber(p);
-		Bombers[p].Etat=B_PLAYING;
+		Bombers[p].InGame=TRUE;
 		BCtrl[p].Control=CTRL_KB;
 		if(M.BotLevel)
-			Bombers[p].CmdCtrl=p+4; //After the keys of the four players
+			Bombers[p].Keys=p+4; //After the keys of the four players
 	}
 	for(const auto& [Num,T]: M.Teams)
 		GetBomber(Num).Team=TeamNumber(T);
@@ -190,7 +188,7 @@ void SetKey(int NumPlayer,Key K,KeyState State)
 {
 	const struct Controls& C=Settings.C;
 	const BYTE* const KEYS[]={C.DIKey_UP,C.DIKey_DOWN,C.DIKey_LEFT,C.DIKey_RIGHT,C.DIKey_FIRE1,C.DIKey_FIRE2,C.DIKey_FIRE3};
-	FakeKeys.Keys[KEYS[(int)K][GetBomber(NumPlayer).CmdCtrl]]=State==KeyState::Held?0x80:0;
+	FakeKeys.Keys[KEYS[(int)K][GetBomber(NumPlayer).Keys]]=State==KeyState::Held?0x80:0;
 }
 
 void RunFrame(int Ms)
@@ -205,7 +203,7 @@ struct Player GetPlayer(int NumPlayer)
 	struct Player P;
 	P.Column=(B.X+CELL_SIZE/2)/CELL_SIZE;
 	P.Row=(B.Y+CELL_SIZE/2)/CELL_SIZE;
-	P.IsAlive=B.Sens!=B_MORT;
+	P.IsAlive=B.Look!=LOOK_DEAD;
 	P.Kills=B.Frag;
 	P.Suicides=B.AK;
 	P.Points=BPOINTS(NumPlayer-1);
@@ -246,11 +244,11 @@ std::vector<std::string> LookAt(Cell C)
 
 	for(int p=0;p<NumPlayers;p++)
 	{
-		for(int b=0;b<TOT_BOMB;b++)
-			if((Bombs[p][b].Etat==B_PLAYING)&&(Bombs[p][b].X==C.first-1)&&(Bombs[p][b].Y==C.second-1))
-				Things.push_back(Bombs[p][b].BSpr==BB_MINESPR?MINE:BOMB);
-		for(int s=0;s<TOT_BLAST;s++)
-			if((Blasts[p][s].Etat==B_PLAYING)&&(Blasts[p][s].X==C.first-1)&&(Blasts[p][s].Y==C.second-1))
+		for(int b=0;b<MAX_BOMBS;b++)
+			if(Bombs[p][b].InUse&&(Bombs[p][b].X==C.first-1)&&(Bombs[p][b].Y==C.second-1))
+				Things.push_back(Bombs[p][b].FirstPicture==PICTURE_MINE?MINE:BOMB);
+		for(int s=0;s<MAX_BLASTS;s++)
+			if(Blasts[p][s].InUse&&(Blasts[p][s].X==C.first-1)&&(Blasts[p][s].Y==C.second-1))
 				Things.push_back(BLAST);
 	}
 	return Things;
@@ -266,19 +264,19 @@ static std::string ExactText(float Value)
 static std::string DescribeLook(const struct Bomber& B)
 {
 	const char* const DIRECTIONS[]={"?","left","right","up","down"};
-	if(B.Sens==B_MORT)
+	if(B.Look==LOOK_DEAD)
 		return "dead";
-	return DIRECTIONS[B.Sens]+std::string(" ")+std::to_string(B.Sprite);
+	return DIRECTIONS[B.Look]+std::string(" ")+std::to_string(B.Sprite);
 }
 
 static std::string DescribeKit(const struct Bomber& B)
 {
-	std::string Kit="bombs "+std::to_string(B.NbBomb)+"/"+std::to_string(B.SimulBomb);
-	Kit+=" reach "+std::to_string(B.Blast)+" mines "+std::to_string(B.NbMine);
-	Kit+=B.BType==BB_LNG?" long":B.BType==BB_CRT?" short":"";
-	Kit+=B.RetOpt?" remote":"";
-	Kit+=B.RigOpt?" fake":"";
-	Kit+=B.Reverse==-1?" reversed":"";
+	std::string Kit="bombs "+std::to_string(B.BombsLeft)+"/"+std::to_string(B.MaxBombs);
+	Kit+=" reach "+std::to_string(B.Reach)+" mines "+std::to_string(B.MinesLeft);
+	Kit+=B.FuseType==BOMB_LONG?" long":B.FuseType==BOMB_SHORT?" short":"";
+	Kit+=B.HasRemote?" remote":"";
+	Kit+=B.HasFakes?" fake":"";
+	Kit+=B.Steering==-1?" reversed":"";
 	return Kit;
 }
 
@@ -324,10 +322,10 @@ std::map<std::string,std::string> DescribeAll(void)
 		All["p"+Num+" score"]=std::to_string(P.Points)+" points, "+std::to_string(P.Kills)+" kills, "+std::to_string(P.Suicides)+" suicides";
 
 		for(const struct Bomb& B: Bombs[p])
-			if(B.Etat==B_PLAYING)
-				AddThing(&All[CellName(B.X,B.Y)],"bomb p"+Num+" "+std::to_string(B.NSpr)+" reach "+std::to_string(B.Blast));
+			if(B.InUse)
+				AddThing(&All[CellName(B.X,B.Y)],"bomb p"+Num+" "+std::to_string(B.Picture)+" reach "+std::to_string(B.Reach));
 		for(const struct Blast& B: Blasts[p])
-			if(B.Etat==B_PLAYING)
+			if(B.InUse)
 				AddThing(&All[CellName(B.X,B.Y)],(B.Type==TILE_CRATE?"burning p":"blast p")+Num);
 	}
 
