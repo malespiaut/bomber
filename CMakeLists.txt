@@ -27,12 +27,17 @@ add_executable(bomber WIN32
 	src/wsdplay.cpp
 	src/bomber.rc
 	src/cson/cson.cpp
-	src/cson/fft4asm.cpp
 	src/cson/fourierfloat.cpp
+	third_party/fft4asm/fft4asm.cpp
 	third_party/miniz/miniz.c
 )
 
-target_include_directories(bomber PRIVATE third_party/miniz)
+# fft4asm.cpp includes whatfft.h, the codec's choice of FFT, from src/cson.
+target_include_directories(bomber PRIVATE
+	src/cson
+	third_party/fft4asm
+	third_party/miniz
+)
 
 target_compile_definitions(bomber PRIVATE LANG_FR WIN32 _WINDOWS
 	MINIZ_NO_ARCHIVE_APIS
