@@ -17,7 +17,7 @@ order. Build and test commands are in the [README](README.md).
    reviewer checks every criterion, and that the tests fail without the change.
 6. **Merge.** Only when all checks pass, no reported defect is open and the
    branch is up to date with `master`:
-   `gh pr merge --merge --delete-branch`. Never squash or rebase.
+   `tools/merge-pr.sh 12`, which refuses otherwise. Never squash or rebase.
 
 ## Commits
 
