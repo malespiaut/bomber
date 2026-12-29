@@ -7683,26 +7683,14 @@ int a,b;
 
 int DirectDist(int x1,int y1,int x2,int y2)
 {
-	int a,b;
 	if ((x1!=x2)&&(y1!=y2)) return MAX_DIST;
-	if (x1==x2)
-	{
-	if (y1>y2) {a=y2;y2=y1;y1=a;y1++;}
-	a=x1;
-		for(b=y1;b<y2;b++)
-			if(EstBloque(a,b)) return MAX_DIST;
-			return (int)fabs(y2-y1);
-	}
-	else
-	{
-	if (x1>x2) {a=x2;x2=x1;x1=a;x1++;}
-	b=y1;
-		for(a=x1;a<x2;a++)
-			if(EstBloque(a,b)) return MAX_DIST;
-			return (int)fabs(x2-x1);
-
-	}
-	return MAX_DIST;
+	const int Distance=abs(x2-x1)+abs(y2-y1);
+	const int dx=(x2>x1)-(x2<x1);
+	const int dy=(y2>y1)-(y2<y1);
+	//Only the cells between the two: the mine blocks its own cell
+	for(int c=1;c<Distance;c++)
+		if(EstBloque(x1+c*dx,y1+c*dy)) return MAX_DIST;
+	return Distance;
 }
 
 void ShowBack(void)

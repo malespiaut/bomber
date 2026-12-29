@@ -630,6 +630,26 @@ static void TestManyMines(void)
 	CHECK(Bombs[0][20].Etat==B_DISABLED);
 }
 
+static void TestMineRange(void)
+{
+	const int DX[]={1,-1,0,0};
+	const int DY[]={0,0,1,-1};
+	Blocs[8][7].Bloque=BLQ_BOMB; //The mine itself
+	for(int d=0;d<4;d++)
+	{
+		CHECK(DirectDist(8,7,8,7)==0);
+		for(int r=1;r<=6;r++)
+			CHECK(DirectDist(8+r*DX[d],7+r*DY[d],8,7)==r);
+		//Something between the two
+		for(int o=1;o<4;o++)
+		{
+			Blocs[8+o*DX[d]][7+o*DY[d]].Type=MUR;
+			CHECK(DirectDist(8+4*DX[d],7+4*DY[d],8,7)==MAX_DIST);
+			Blocs[8+o*DX[d]][7+o*DY[d]].Type=SOL;
+		}
+	}
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -663,6 +683,7 @@ int main(int argc,char** argv)
 	RUN(TestScoresNotWritable);
 	RUN(TestRandomMapWithoutMaps);
 	RUN(TestManyMines);
+	RUN(TestMineRange);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
