@@ -7792,7 +7792,7 @@ void ResetMulti(void)
 					player=allDPIDtoIDX(Ids[id]);
 					if((player>=0)&&(BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected)
 					{
-						sprintf(Buff,"Skins\\%s",Settings.szSelSkin);
+						FormatText(Buff,BMAX_PATH,"Skins\\%s",Settings.szSelSkin); //SendDir refuses a name that was cut
 						SendDir(player,Buff);
 						FlushSysMessageQueue();
 					}
@@ -7926,6 +7926,8 @@ void SendDir(int player,const char* szDir)
 	char szSearchDir[BMAX_PATH];
 	const DPID idPlayer=BCtrl[player].dpid; //Its number changes when another player leaves
 
+	if(strlen(szDir)+5>=BMAX_PATH) //No room for "\\*.*"
+		return;
 	_chdir(szWorkingDirectory);
 	SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_CREATEDIR,(int)szDir,0,0,0);
 	strcpy(szSearchDir,szDir);
@@ -7938,7 +7940,8 @@ void SendDir(int player,const char* szDir)
 
 	do
 	{
-	if((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)
+	//A longer path does not fit here, nor on the other computer
+	if(((wfd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==0)&&(strlen(szDir)+1+strlen(wfd.cFileName)<BMAX_PATH))
 	{
 		strcpy(cFileName,szDir);
 		if(cFileName[strlen(cFileName)-1]!='\\')
@@ -7985,7 +7988,7 @@ void SendFile(int player,const char* szFileName)
 	mz_ulong dstsze;
 	int pl;
 	DWORD cntsze;
-	char text[BMAX_PATH];
+	char text[2*BMAX_PATH];
 	const DPID idPlayer=BCtrl[player].dpid; //Its number changes when another player leaves
 
 	//The value may come from an old configuration file

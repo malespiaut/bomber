@@ -1031,6 +1031,33 @@ static void TestFakeRelay(void)
 	CHECK(MulticastID==BCtrl[1].dpid);
 }
 
+static void AcceptFiles(const FakeMsg& m)
+{
+	if(m.Data[0]==MSG_FILENAME)
+		PushRemote(1,MSG_FILEOK);
+}
+
+static void TestLongSkinNames(void)
+{
+	_mkdir("Skins\\s");
+	WriteAll("Skins\\s\\a.bmp","a");
+	std::string Long="Skins\\s\\"+std::string(130,'l');
+	WriteAll(Long.c_str(),"a");
+
+	DP.OnSend=AcceptFiles;
+	SendDir(1,"Skins\\s");
+	CHECK(DP.CountSent(MSG_FILENAME)==1); //The other one does not fit in the paths of the game
+
+	std::string LongDir="Skins\\"+std::string(BMAX_PATH-7,'d');
+	DP.Sent.clear();
+	SendDir(1,LongDir.c_str());
+	CHECK(DP.Sent.empty());
+
+	remove(Long.c_str());
+	remove("Skins\\s\\a.bmp");
+	CHECK(_rmdir("Skins\\s")==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1077,6 +1104,7 @@ int main(int argc,char** argv)
 	RUN(TestPlayerLeavesDuringReset);
 	RUN(TestPlayerLeavesDuringTransfer);
 	RUN(TestFakeRelay);
+	RUN(TestLongSkinNames);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
