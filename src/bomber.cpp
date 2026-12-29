@@ -2075,9 +2075,11 @@ int InitGameSession(void)
 				bConnected=TRUE;
 				hr=InitLobbySession((DPLCONNECTION*)connSettings);
 				SAFE_DELETE_ARRAY(connSettings);
-				if(hr==1)
-					bLobby=TRUE;
-				return hr;
+				//A new attempt would join the same lobby again, and fail the same way
+				if(hr!=1)
+					return -1;
+				bLobby=TRUE;
+				return 1;
 			}
 			SAFE_DELETE_ARRAY(connSettings);
 		}
