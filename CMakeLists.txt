@@ -22,7 +22,6 @@ add_executable(bomber WIN32
 	src/maps.cpp
 	src/multi.cpp
 	src/pak.cpp
-	src/pbz.cpp
 	src/pucl.cpp
 	src/rar.cpp
 	src/skins.cpp
@@ -44,9 +43,9 @@ add_executable(bomber WIN32
 	src/ucl/src/ucl_util.c
 )
 
-target_include_directories(bomber PRIVATE src/ucl/include src/bzip2)
+target_include_directories(bomber PRIVATE src/ucl/include)
 
-target_compile_definitions(bomber PRIVATE LANG_FR WIN32 _WINDOWS BZ_NO_STDIO)
+target_compile_definitions(bomber PRIVATE LANG_FR WIN32 _WINDOWS)
 
 # The code was written for VC6: MSVC inline assembly, pointer aliasing and
 # wrapping integers. Zig debug builds enable UBSan, which would abort the game.

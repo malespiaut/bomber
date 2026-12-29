@@ -32,8 +32,6 @@
 #ifdef GCOMP_UCL
 #include <ucl/ucl.h>
 #include "ucl/src/ucl_conf.h"
-#elif defined(GCOMP_BZ)
-#include <bzlib.h>
 #else
 #error Pas de compresseur !!
 #endif
@@ -7937,11 +7935,6 @@ void SendFile(int player,const char* szFileName)
 	dstsze=srcsze + (srcsze / 8) + 256 + 3;
 	dst=new BYTE[dstsze];
 	wrkmem=0;
-#elif defined(GCOMP_BZ)
-	src=new BYTE[srcsze];
-	dstsze=srcsze + (srcsze / 8) + 256 + 3;
-	dst=new BYTE[dstsze];
-	wrkmem=0;
 #else
 #error Pas de compresseur !!
 #endif
@@ -7953,8 +7946,6 @@ void SendFile(int player,const char* szFileName)
 
 #ifdef GCOMP_UCL
 	ucl_nrv2d_99_compress(src,srcsze,dst,&dstsze,0,10,NULL,NULL);
-#elif defined(GCOMP_BZ)
-	bzBuffToBuffCompress((char*)dst,&dstsze,(char*)src,srcsze,9,0,250);
 #else
 #error Pas de compresseur !!
 #endif

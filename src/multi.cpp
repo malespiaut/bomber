@@ -8,8 +8,6 @@
 
 #ifdef GCOMP_UCL
 #include <ucl/ucl.h>
-#elif defined(GCOMP_BZ)
-#include <bzlib.h>
 #endif
 
 #define	TRAITERCV(op) {if((idTo!=MulticastID)&&(!bDedicated||(idTo!=SpectatorID))&&(To!=FindLocalPlayer())) {M=-1;op}}
@@ -1190,16 +1188,12 @@ int	ReceiveGameMessage(int To,int From)
 
 #ifdef GCOMP_UCL
 		x=ucl_nrv2d_decompress_safe_8(src,srcsze,dst,&dstsze,0);
-#elif defined(GCOMP_BZ)
-		x=bzBuffToBuffDecompress((char*)dst,&dstsze,(char*)src,srcsze,0,0);
 #else
 #error Pas de compresseur !!
 #endif
 
 #ifdef GCOMP_UCL
 		if((dstsze==sze)&&(x==UCL_E_OK)&&(F!=0))
-#elif defined(GCOMP_BZ)
-		if((dstsze==sze)&&(x==BZ_OK)&&(F!=0))
 #else
 #error Pas de compresseur !!
 #endif
