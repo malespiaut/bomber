@@ -42,7 +42,8 @@ them off, and `-DCMAKE_CXX_COMPILER=clang++` chooses Clang.
 ## Run
 
 The game looks for its data in the folder that contains the exe, and writes its
-settings and scores there. Copy the contents of `data/` next to it:
+settings and scores there. If it may not write there, it uses the `Bomber` folder
+in `%APPDATA%` instead. Copy the contents of `data/` next to it:
 
 ```sh
 cp -r data/. build/
@@ -75,7 +76,7 @@ The game lists them by folder name.
   [the default one](data/sprites.bmp). It can also hold its own sounds:
   `bomber.wav`, `bonus.wav`, `explosion.wav`, `mort.wav`, `suicide.wav`,
   `teleport.wav`, `vache.wav` and `beep.wav`. The game uses the default file for
-  anything missing. `sdkskin` is the author's example.
+  anything missing. Write file names in lowercase. `sdkskin` is the author's example.
 - **Map:** `bmap.txt`, 15 lines of 20 characters. `x` is a wall, `1` to `4` are
   the starting positions, and anything else is floor. Spaces count, so keep the
   trailing ones. A line starting with `;` is a comment.

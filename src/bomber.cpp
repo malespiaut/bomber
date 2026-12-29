@@ -1060,6 +1060,13 @@ void ReadSessionOptions(void)
 	return;
 }
 
+//SDL_GetPrefPath will give it. Empty if Windows does not know
+static std::string UserFolder(void)
+{
+	const char* szAppData=getenv("APPDATA");
+	return szAppData!=NULL?FolderOf(std::string(szAppData)+"\\Bomber\\"):"";
+}
+
 BOOL InitStartup(const char* lpCmdLine)
 {
 	/*
@@ -1093,7 +1100,7 @@ BOOL InitStartup(const char* lpCmdLine)
 #else
 	GetModuleFileName(GetModuleHandle(0),szProgram,MAX_PATH);
 #endif
-	InitFolders(FolderOf(szProgram));
+	InitFolders(FolderOf(szProgram),UserFolder());
 	EnumAll();
 	Temporize();
 
@@ -1211,10 +1218,11 @@ BOOL InitStartup(const char* lpCmdLine)
 	return TRUE;
 }
 
-//The folder of the game
-void InitFolders(const std::string& Data)
+//Data: folder of the game. User: for settings and scores if that one is read-only
+void InitFolders(const std::string& Data,const std::string& User)
 {
-	Folders.Data=Folders.Saves=Data;
+	Folders.Data=Data;
+	Folders.Saves=ChooseSaveFolder(Data,User);
 	Folders.Skin.clear();
 	_mkdir((Folders.Data+"skins").c_str());
 	_mkdir((Folders.Data+"maps").c_str());

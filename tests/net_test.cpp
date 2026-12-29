@@ -1319,7 +1319,7 @@ int main(int argc,char** argv)
 	_mkdir("net_test.tmp");
 	_chdir("net_test.tmp");
 	_getcwd(szTestDir,MAX_PATH);
-	InitFolders(FolderOf(std::string(szTestDir)+"\\"));
+	InitFolders(FolderOf(std::string(szTestDir)+"\\"),"");
 
 	RUN(TestReceivedPaths);
 	RUN(TestReceivedFilesStayInSkins);

@@ -93,7 +93,7 @@ int InitClientSession(void);
 int InitHostSession(void);
 int InitMulticastSession(void);
 int InitDedicatedSession(void);
-void InitFolders(const std::string&);
+void InitFolders(const std::string&,const std::string&);
 void InitFileSystem(void);
 BOOL TestColorControl(void);
 void SaveConfigFile(const char*,const struct SETTINGS*);

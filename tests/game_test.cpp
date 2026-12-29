@@ -323,7 +323,7 @@ static std::string FirstBoard(LONGLONG StartMs)
 	remove((Folders.Saves+"settings.txt").c_str());
 	remove((Folders.Saves+"Bomber.dat").c_str());
 	RemoveFolders();
-	InitFolders(FolderOf(std::string(szTestDir)+"\\"));
+	InitFolders(FolderOf(std::string(szTestDir)+"\\"),"");
 	InitBlocs(Settings.GO.BLOC_COND);
 	return std::string((char*)Blocs,sizeof(Blocs));
 }
@@ -388,7 +388,7 @@ static void TestLongFolder(void)
 	const std::string Folder=std::string(szTestDir)+"\\"+std::string(200-strlen(szTestDir),'l')+"\\";
 	const std::string Map=Folder+"Maps\\m",Skin=Folder+"Skins\\s";
 	_mkdir(Folder.c_str());
-	InitFolders(FolderOf(Folder));
+	InitFolders(FolderOf(Folder),"");
 	_mkdir(Map.c_str());
 	WriteFile((Map+"\\BMap.txt").c_str(),std::string(20*15,'x'));
 	_mkdir(Skin.c_str());
@@ -421,8 +421,30 @@ static void TestLongFolder(void)
 	for(const char* szFile: {"b.wav","Configs\\c.txt","settings.txt","Bomber.dat",szScoreFile})
 		remove((Folder+szFile).c_str());
 	RemoveFolders();
-	InitFolders(FolderOf(std::string(szTestDir)+"\\"));
+	InitFolders(FolderOf(std::string(szTestDir)+"\\"),"");
 	CHECK(_rmdir(Folder.c_str())==0);
+}
+
+//A missing folder refuses files as a read-only one does
+static void TestReadOnlyGame(void)
+{
+	const std::string User=FolderOf(std::string(szTestDir)+"\\user\\Bomber\\");
+	InitFolders("missing/",User);
+	Settings.MAPDELAY=42;
+	strcpy(szCurConfig,"mine");
+	SaveConfigFile("mine",&Settings);
+	FillScores();
+	ShowScores();
+	for(const char* szFile: {"settings.txt","configs/mine.txt","Bomber.dat",szScoreFile})
+		CHECK(DoesFileExist(User+szFile));
+
+	EnumAll();
+	CHECK((NbConfigs==1)&&IsLoaded("mine",&Settings)&&(Settings.MAPDELAY==42));
+	for(const char* szFile: {"settings.txt","configs/mine.txt","Bomber.dat",szScoreFile})
+		remove((User+szFile).c_str());
+	RemoveFolders();
+	CHECK((_rmdir("user\\Bomber")==0)&&(_rmdir("user")==0));
+	InitFolders(FolderOf(std::string(szTestDir)+"\\"),"");
 }
 
 static void TestLongNames(void)
@@ -1539,7 +1561,7 @@ int main(int argc,char** argv)
 	_mkdir("game_test.tmp");
 	_chdir("game_test.tmp");
 	_getcwd(szTestDir,MAX_PATH);
-	InitFolders(FolderOf(std::string(szTestDir)+"\\"));
+	InitFolders(FolderOf(std::string(szTestDir)+"\\"),"");
 
 	RUN(TestFullScores);
 	RUN(TestScorePanel);
@@ -1553,6 +1575,7 @@ int main(int argc,char** argv)
 	RUN(TestBoardsDiffer);
 	RUN(TestMapWithoutFile);
 	RUN(TestLongFolder);
+	RUN(TestReadOnlyGame);
 	RUN(TestLongNames);
 	RUN(TestNoVoiceOption);
 	RUN(TestLongConfigName);
