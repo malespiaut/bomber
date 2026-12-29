@@ -837,6 +837,10 @@ BOOL PeutFaireExploser(int nb)
 		for(int x=0;x<20;x++)
 			for(int y=0;y<15;y++)
 				if(Case[x][y].Blast)
+				{
+					const int Owner=Case[x][y].BlastOwner;
+					if(Settings.GO.TEAMPLAY&&(bidx!=Owner)&&MemeTeam(bidx,Owner))
+						continue;
 					if(Dist((int)lrintf(Bombers[bidx].X),(int)lrintf(Bombers[bidx].Y),x*32+16,y*32+16)<HIT_DIST)
 					{
 						if(Case[x][y].BlastOwner!=nb)
@@ -857,6 +861,7 @@ BOOL PeutFaireExploser(int nb)
 								scr+=Settings.GO.MORTPNT;
 						}
 					}
+				}
 	}
 
 	memcpy(Case,lCase,20*15*sizeof(IACase));

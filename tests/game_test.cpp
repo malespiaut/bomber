@@ -720,6 +720,21 @@ static void TestBotTargets(void)
 	CHECK(!Case[6][5].PoseBombe);
 }
 
+static void TestBotSparesItself(void)
+{
+	MoveTo(0,5,5);
+	MoveTo(1,7,5);
+	LayBomb(0,0,6,5,BB_RETSPR,2);
+	Settings.GO.TEAMPLAY=TRUE;
+	Bombers[0].Team=RED_TEAM;
+	Bombers[1].Team=BLUE_TEAM;
+	GenereCase(0);
+	CHECK(PeutFaireExploser(0)); //3 points for the enemy, 1 lost
+	Bombers[1].Team=RED_TEAM;
+	GenereCase(0);
+	CHECK(!PeutFaireExploser(0));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -757,6 +772,7 @@ int main(int argc,char** argv)
 	RUN(TestBombCluster);
 	RUN(TestBombChain);
 	RUN(TestBotTargets);
+	RUN(TestBotSparesItself);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
