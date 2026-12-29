@@ -20,6 +20,7 @@ extern int NumPlayers;
 extern char szWorkingDirectory[BMAX_PATH];
 extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH];
 extern BOOL bConsole;
+extern BOOL Gar; //DirectPlay can guarantee delivery
 
 BOOL FAR PASCAL EnumSessionsCallback(LPCDPSESSIONDESC2,LPDWORD,DWORD,LPVOID);
 
@@ -682,6 +683,24 @@ static void TestHugeMessage(void)
 	CHECK(NumPlayers==1);
 }
 
+static void TestRelayGuarantee(void)
+{
+	HostMulticast();
+	Gar=TRUE;
+	Receive(Relayed(DPID_ALLPLAYERS,Update(100,100,B_PLAYING,B_BAS,0)));
+	CHECK((DP.Sent.back().dwFlags&DPSEND_GUARANTEED)==0);
+	Receive(Relayed(DPID_ALLPLAYERS,NewBomb(0,1,1,500)));
+	CHECK(DP.Sent.back().dwFlags&DPSEND_GUARANTEED);
+
+	//To another player only
+	Receive(Relayed(FIRST_DPID+3,Bytes(1,MSG_SNDFORME)+Int(0)));
+	CHECK((DP.Sent.back().dwFlags&DPSEND_GUARANTEED)==0);
+	Receive(Relayed(FIRST_DPID+3,Bytes(3,MSG_BN_TELEPORT,1,1)));
+	CHECK(DP.Sent.back().dwFlags&DPSEND_GUARANTEED);
+	CHECK(DP.Sent.size()==4);
+	Gar=FALSE;
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -714,6 +733,7 @@ int main(int argc,char** argv)
 	RUN(TestRoomInSession);
 	RUN(TestPlayerCountAfterReset);
 	RUN(TestHugeMessage);
+	RUN(TestRelayGuarantee);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

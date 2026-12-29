@@ -118,6 +118,12 @@ static BOOL IsRelayMsg(void)
 	return (BufLen>HeaderSize)&&(*(DWORD*)&Buffer[1]==BufLen-HeaderSize);
 }
 
+//The other messages are sent often, a lost one is soon replaced
+static BOOL NeedsGuarantee(char Msg)
+{
+	return (Msg!=MSG_UPDATE)&&(Msg!=MSG_VOICE)&&(Msg!=MSG_SNDFORME);
+}
+
 //One folder or file name, without anything Windows treats specially
 static BOOL IsPathPart(const char* szPart,int Len)
 {
@@ -1274,10 +1280,7 @@ int	ReceiveGameMessage(int To,int From)
 		{
 			DPID MidTo;
 			DWORD dwSze;
-			if(Buffer[5+sizeof(DPID)]==MSG_UPDATE)
-				bGarNeeded=FALSE;
-			if(Buffer[5+sizeof(DPID)]==MSG_VOICE)
-				bGarNeeded=FALSE;
+			bGarNeeded=NeedsGuarantee(Buffer[5+sizeof(DPID)]);
 			MidTo=*(DPID*)&Buffer[5];
 			if(MidTo==DPID_ALLPLAYERS)
 				if((Num>=0)&&(MulticastGrp[Num]!=0))
@@ -1306,10 +1309,7 @@ int	ReceiveGameMessage(int To,int From)
 		{
 			DPID MidTo;
 			DWORD dwSze;
-			if(Buffer[5+sizeof(DPID)]==MSG_UPDATE)
-				bGarNeeded=FALSE;
-			if(Buffer[5+sizeof(DPID)]==MSG_VOICE)
-				bGarNeeded=FALSE;
+			bGarNeeded=NeedsGuarantee(Buffer[5+sizeof(DPID)]);
 			MidTo=*(DPID*)&Buffer[5];
 			*(DPID*)&Buffer[5]=idFrom;
 			dwSze=*(int*)&Buffer[1];
