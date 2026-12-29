@@ -21,6 +21,9 @@ cmake --build build
 
 This produces `build/bomber.exe`, a 32-bit Windows program.
 
+Run the tests with `ctest --test-dir build --output-on-failure`. On other
+systems than Windows, this needs [Wine](https://www.winehq.org).
+
 ## Run
 
 The game looks for its data in the folder that contains the exe, and writes its
@@ -68,6 +71,7 @@ The game lists them by folder name.
 | `third_party/fft4asm/` | Phil Karn's FFT (1995), in the version adapted for the voice codec |
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
+| `tests/` | Test programs, run by `ctest` |
 | `cmake/` | Zig toolchain file |
 
 ## Original release

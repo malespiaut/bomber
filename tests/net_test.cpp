@@ -1,0 +1,162 @@
+#include "general.h"
+#include "bomber.h"
+#include "multi.h"
+#include "debug.h"
+#include "check.h"
+#include "fakedplay.h"
+
+extern LPDIRECTPLAY4A lpDP;
+extern struct SETTINGS Settings;
+extern struct Bomber Bombers[MAX_PLAYERS];
+extern struct ControlBomber BCtrl[MAX_PLAYERS];
+extern struct Bloc Blocs[20][15];
+extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
+extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
+extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
+extern BOOL bConnected,bSpectator,bDedicated,IsHost;
+extern DPID SpectatorID,MulticastID,OtherGrp;
+extern int NumPlayers;
+extern char szWorkingDirectory[BMAX_PATH];
+
+const DPID FIRST_DPID=100;
+const DPID SPECTATOR_DPID=200;
+const DPID UNKNOWN_DPID=999;
+
+static FakeDPlay DP;
+static char szTestDir[BMAX_PATH];
+
+//Players 0..NbLocals-1 are on this computer, the others are remote
+static void Join(int NbLocals,int NbRemotes)
+{
+	DP.Players.clear();
+	NumPlayers=NbLocals+NbRemotes;
+	for(int p=0;p<NumPlayers;p++)
+	{
+		InitBomber(p);
+		Bombers[p].Etat=B_PLAYING;
+		BCtrl[p].dpid=FIRST_DPID+p;
+		BCtrl[p].cl_id=p;
+		BCtrl[p].Connected=B_PLAYING;
+		BCtrl[p].Control=p<NbLocals?CTRL_KB:CTRL_NET;
+		FakePlayer pl={FIRST_DPID+p,p<NbLocals?DPPLAYER_LOCAL:0,"",""};
+		DP.Players.push_back(pl);
+	}
+}
+
+static void Setup(void)
+{
+	_chdir(szTestDir);
+	SetDefaultOptions(&Settings);
+	Settings.ENABLESON=FALSE;
+	DP.Clear();
+	lpDP=&DP;
+	bConnected=TRUE;
+	bSpectator=bDedicated=IsHost=FALSE;
+	SpectatorID=MulticastID=OtherGrp=0;
+	memset(Bombs,0,sizeof(Bombs));
+	memset(Blasts,0,sizeof(Blasts));
+	memset(Blocs,0,sizeof(Blocs));
+	memset(txtMsg,0,sizeof(txtMsg));
+	for(int x=0;x<20;x++)
+		for(int y=0;y<15;y++)
+			Blocs[x][y].Type=SOL;
+	Join(1,1);
+}
+
+//Same layout as the integers the game writes in its messages
+static std::string Int(int v)
+{
+	return std::string((char*)&v,sizeof(v));
+}
+
+static std::string Text(char Msg,const std::string& Header,const std::string& s)
+{
+	return std::string(1,Msg)+Header+s+std::string(1,'\0');
+}
+
+//Player 1, remote, sends a message to player 0, local
+static int Receive(const std::string& Data)
+{
+	DP.Push(BCtrl[1].dpid,BCtrl[0].dpid,Data);
+	return ReceiveGameMessage(-1,-1);
+}
+
+static BOOL Exists(const char* szFile)
+{
+	return GetFileAttributes(szFile)!=INVALID_FILE_ATTRIBUTES;
+}
+
+static void WriteAll(const char* szFile,const std::string& Data)
+{
+	FILE* F=fopen(szFile,"wb");
+	fwrite(Data.data(),1,Data.size(),F);
+	fclose(F);
+}
+
+//The answer shows whether the game looked for the file: none of them exists
+static BOOL IsPathAccepted(const char* szPath)
+{
+	DP.Sent.clear();
+	Receive(Text(MSG_FILENAME,Int(1),szPath));
+	CHECK(DP.Sent.size()==1);
+	return DP.CountSent(MSG_FILEREQUEST)==1;
+}
+
+static void TestReceivedPaths(void)
+{
+	CHECK(IsPathAccepted("Skins\\a\\b.bmp"));
+	CHECK(IsPathAccepted("Skins\\con man\\\351t\351.WAV"));
+	CHECK(IsPathAccepted("Skins\\a\\read_me.txt"));
+
+	CHECK(!IsPathAccepted(""));
+	CHECK(!IsPathAccepted("b.bmp"));
+	CHECK(!IsPathAccepted("Skins\\b.bmp"));
+	CHECK(!IsPathAccepted("..\\Skins\\a\\b.bmp"));
+	CHECK(!IsPathAccepted("C:\\a\\b.bmp"));
+	CHECK(!IsPathAccepted("\\\\host\\share\\b.bmp"));
+	CHECK(!IsPathAccepted("Skins\\..\\b.bmp"));
+	CHECK(!IsPathAccepted("Skins\\. \\b.bmp"));
+	CHECK(!IsPathAccepted("Skins\\a\\..\\..\\b.bmp"));
+	CHECK(!IsPathAccepted("Skins\\a/../../b.bmp"));
+	CHECK(!IsPathAccepted("Skins\\a\\b.bmp:s.bmp"));
+	CHECK(!IsPathAccepted("Skins\\a\\b.bmp "));
+	CHECK(!IsPathAccepted("Skins\\a\\con.bmp"));
+	CHECK(!IsPathAccepted("Skins\\a\\Lpt1 .bmp"));
+	CHECK(!IsPathAccepted("Skins\\a\\b.dll"));
+}
+
+static void TestReceivedFilesStayInSkins(void)
+{
+	WriteAll("victim.bmp","old");
+	Receive(Text(MSG_STARTFILE,Int(1),"Skins\\..\\victim.bmp"));
+	CHECK(Exists("victim.bmp"));
+	remove("victim.bmp");
+
+	Receive(Text(MSG_CREATEDIR,"","evil"));
+	CHECK(!Exists("evil"));
+	Receive(Text(MSG_CREATEDIR,"","Skins\\new"));
+	CHECK(Exists("Skins\\new"));
+	_rmdir("evil");
+	_rmdir("Skins\\new");
+
+	Settings.TELCLNT=FALSE;
+	Receive(Text(MSG_CREATEDIR,"","Skins\\new"));
+	CHECK(!Exists("Skins\\new"));
+	_rmdir("Skins\\new");
+}
+
+int main(void)
+{
+	InitChecks();
+	_mkdir("net_test.tmp");
+	_chdir("net_test.tmp");
+	_mkdir("Skins");
+	_getcwd(szTestDir,BMAX_PATH);
+	sprintf(szWorkingDirectory,"%s\\",szTestDir);
+
+	RUN(TestReceivedPaths);
+	RUN(TestReceivedFilesStayInSkins);
+
+	printf("%d failed\n",NbFailed);
+	return NbFailed!=0;
+}

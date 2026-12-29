@@ -78,6 +78,74 @@ DWORD dwTimeOut,dwPriority;
 int t1,t2;
 BYTE b1;
 
+DWORD BufLen; //Bytes received in Buffer
+
+//Same result as DirectPlay's Receive. The message ends with a NUL that the sender did not write
+static HRESULT ReceiveMsg(DPID* pFrom,DPID* pTo,DWORD dwFlags)
+{
+	BufLen=DP_BUFSIZE-128-1;
+	Buffer=DPBuffer+128;
+	HRESULT hr=lpDP->Receive(pFrom,pTo,dwFlags,Buffer,&BufLen);
+	if(hr==DP_OK)
+		Buffer[BufLen]='\0';
+	return hr;
+}
+
+//One folder or file name, without anything Windows treats specially
+static BOOL IsPathPart(const char* szPart,int Len)
+{
+	//Also refuses "." and ".."
+	if((Len<=0)||(szPart[Len-1]=='.')||(szPart[Len-1]==' '))
+		return FALSE;
+	for(int c=0;c<Len;c++)
+		if(((BYTE)szPart[c]<' ')||strchr("\\/:*?\"<>|",szPart[c]))
+			return FALSE;
+
+	//Windows opens a device for "con", and also for "con.bmp" and "con .bmp"
+	int Base=0;
+	while((Base<Len)&&(szPart[Base]!='.'))
+		Base++;
+	while((Base>0)&&(szPart[Base-1]==' '))
+		Base--;
+	const char* Devices[]={"con","prn","aux","nul","conin$","conout$"};
+	for(int d=0;d<6;d++)
+		if((Base==(int)strlen(Devices[d]))&&(_strnicmp(szPart,Devices[d],Base)==0))
+			return FALSE;
+	//com1, lpt1...
+	if((Base==4)&&!isalpha((BYTE)szPart[3]))
+		if((_strnicmp(szPart,"com",3)==0)||(_strnicmp(szPart,"lpt",3)==0))
+			return FALSE;
+	return TRUE;
+}
+
+const char szSkinsPrefix[]="Skins\\";
+
+//"Skins\folder", the only folder another player may create
+static BOOL IsSkinDir(const char* szPath)
+{
+	if((strlen(szPath)>=BMAX_PATH)||(strncmp(szPath,szSkinsPrefix,strlen(szSkinsPrefix))!=0))
+		return FALSE;
+	szPath+=strlen(szSkinsPrefix);
+	return IsPathPart(szPath,strlen(szPath));
+}
+
+//"Skins\folder\file", the only file another player may read or write.
+//Only types that skins use: the game makes this folder its working directory, a DLL there could be loaded
+static BOOL IsSkinFile(const char* szPath)
+{
+	const char* szFile=strrchr(szPath,'\\');
+	const char* szExt=strrchr(szPath,'.');
+	if((szFile==NULL)||(szExt==NULL)||(strlen(szPath)>=BMAX_PATH))
+		return FALSE;
+	if((_stricmp(szExt,".bmp")!=0)&&(_stricmp(szExt,".wav")!=0)&&(_stricmp(szExt,".txt")!=0))
+		return FALSE;
+
+	char szDir[BMAX_PATH];
+	strcpy(szDir,szPath);
+	szDir[szFile-szPath]='\0';
+	return IsSkinDir(szDir)&&IsPathPart(szFile+1,strlen(szFile+1));
+}
+
 int DPIDtoIDX(DPID dpId)
 {
 	int dpidx=0;
@@ -893,15 +961,12 @@ void FlushSysMessageQueue(void)
 		return;
 	int hr;
 	DPID idTo,idFrom;
-	DWORD sze;
 	int To;
 	char M; //inutilisé
 	while(TRUE)
 	{
 		idFrom=DPID_SYSMSG;
-		sze=DP_BUFSIZE-128;
-		Buffer=DPBuffer+128;
-		hr=lpDP->Receive(&idFrom,&idTo,DPRECEIVE_FROMPLAYER,Buffer,&sze);
+		hr=ReceiveMsg(&idFrom,&idTo,DPRECEIVE_FROMPLAYER);
 		if(hr!=DP_OK)
 			return;
 		if(idFrom!=DPID_SYSMSG)
@@ -945,15 +1010,13 @@ int	ReceiveGameMessage(int To,int From)
 		idTo=0;
 	idFrom=0;
 
-	sze=DP_BUFSIZE-128;
-	Buffer=DPBuffer+128;
 	if(From==-1)
 	{
 		if(To!=-1)
 			dwF=DPRECEIVE_TOPLAYER;
 		else
 			dwF=DPRECEIVE_ALL;
-		if((hr=lpDP->Receive(&idFrom,&idTo,dwF,Buffer,&sze))!=DP_OK)
+		if((hr=ReceiveMsg(&idFrom,&idTo,dwF))!=DP_OK)
 			return -1;
 
 		if (idFrom==DPID_SYSMSG)
@@ -987,7 +1050,7 @@ int	ReceiveGameMessage(int To,int From)
 			return -1;
 		idFrom=BCtrl[From].dpid;
 
-		if((hr=lpDP->Receive(&idFrom,&idTo,dwF,Buffer,&sze))!=DP_OK)
+		if((hr=ReceiveMsg(&idFrom,&idTo,dwF))!=DP_OK)
 			return -1;
 
 		if (idFrom==DPID_SYSMSG)
@@ -1137,6 +1200,12 @@ int	ReceiveGameMessage(int To,int From)
 		if(!Settings.TELCLNT)
 			break;
 		memcpy(&FILE_BLOCK_SIZE,&Buffer[1],4);
+		//An empty name makes the blocks that follow do nothing
+		if(!IsSkinFile(&Buffer[5]))
+		{
+			szRcvFile[0]='\0';
+			break;
+		}
 		strcpy(szRcvFile,&Buffer[5]);
 		_chdir(szWorkingDirectory);
 		remove(szRcvFile);
@@ -1216,18 +1285,23 @@ int	ReceiveGameMessage(int To,int From)
 
 	case	MSG_CREATEDIR:
 		TRAITERCV(break;)
+		if(!Settings.TELCLNT||!IsSkinDir(&Buffer[1]))
+			break;
 		_chdir(szWorkingDirectory);
 		_mkdir(&Buffer[1]);
 		OutFile("CreateDir recv");
 		break;
 
 	case	MSG_FILENAME:
+		//The host waits for an answer, even when the file is refused
+		if(!IsSkinFile(&Buffer[5]))
+			Buffer[5]='\0';
 		TRAITERCV({char TB[BMAX_PATH]; \
 					strcpy(TB,&Buffer[5]); \
 					SendGameMessage(To,Num,MSG_FILEOK,(int)TB,0,0,0); \
 					break;})
 
-		if(!Settings.TELCLNT)
+		if(!Settings.TELCLNT||(Buffer[5]=='\0'))
 		{
 			char TB[BMAX_PATH];
 			strcpy(TB,&Buffer[5]);
