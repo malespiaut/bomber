@@ -370,7 +370,14 @@ static UINT_PTR idStepTimer;
 //Acts as the user, once the dialog waits for him
 static VOID CALLBACK UseDialog(HWND,UINT,UINT_PTR idTimer,DWORD)
 {
-	HWND hDlg=FindWindow("#32770",NULL);
+	HWND hDlg=NULL;
+	DWORD dwOwner=0;
+	do
+	{
+		hDlg=FindWindowEx(NULL,hDlg,"#32770",NULL);
+		GetWindowThreadProcessId(hDlg,&dwOwner);
+	}
+	while((hDlg!=NULL)&&(dwOwner!=GetCurrentProcessId())); //Another program may show a dialog too
 	if((hDlg==NULL)||!IsWindowVisible(hDlg))
 		return;
 	KillTimer(NULL,idTimer);
