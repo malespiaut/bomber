@@ -921,6 +921,92 @@ static void TestInactivePlayerInReset(void)
 	CHECK(DP.Queue.empty());
 }
 
+static void PushDeparture(int Num)
+{
+	DPMSG_DESTROYPLAYERORGROUP Msg;
+	memset(&Msg,0,sizeof(Msg));
+	Msg.dwType=DPSYS_DESTROYPLAYERORGROUP;
+	Msg.dwPlayerType=DPPLAYERTYPE_PLAYER;
+	Msg.dpId=BCtrl[Num].dpid;
+	PushSystem(&Msg,sizeof(Msg));
+}
+
+static size_t LeftAfterReplies;
+
+//Players 1 and 2 here are 2 and 3 of the start: 1 has left
+static void AnswerResetByTwo(const FakeMsg& m)
+{
+	if(m.Data[0]==MSG_GAMEOPTIONS)
+		LeftAfterReplies=DP.Queue.size();
+	if((m.Data[0]==MSG_ALLBLOCS)||(m.Data[0]==MSG_SYNC))
+		for(int p=1;p<=2;p++)
+			PushRemote(p,m.Data[0]==MSG_SYNC?MSG_PLAY:MSG_RESETREPLY);
+}
+
+static void TestPlayerLeavesDuringReset(void)
+{
+	Join(1,3);
+	IsHost=TRUE;
+	PushRemote(1,MSG_RESETREPLY);
+	PushDeparture(1);
+	PushRemote(2,MSG_RESETREPLY);
+	PushRemote(3,MSG_RESETREPLY);
+	DP.OnSend=AnswerResetByTwo;
+	ResetMulti();
+	CHECK(NumPlayers==3);
+	CHECK(LeftAfterReplies==0);
+	CHECK(DP.Queue.empty());
+}
+
+//Player 2 asks for the file. Player 1 leaves after the first block
+static void AskFileThenLeave(const FakeMsg& m)
+{
+	static BOOL bLeft;
+	if(m.Data[0]==MSG_FILENAME)
+	{
+		bLeft=FALSE;
+		PushRemote(NumPlayers==4?2:1,MSG_FILEREQUEST);
+	}
+	if((m.Data[0]==MSG_FILEBLOCK)&&!bLeft)
+	{
+		bLeft=TRUE;
+		PushDeparture(1);
+	}
+}
+
+static void TestPlayerLeavesDuringTransfer(void)
+{
+	Join(1,3);
+	IsHost=TRUE;
+	Settings.FILE_BLOCK_SIZE=64;
+	std::string Data;
+	for(int c=0;c<200;c++)
+		Data+=(char)(rand()>>4);
+	_mkdir("Skins\\s");
+	WriteAll("Skins\\s\\a.bmp",Data);
+
+	DP.OnSend=AskFileThenLeave;
+	SendDir(2,"Skins\\s");
+	CHECK(NumPlayers==3);
+	int NbBlocks=0;
+	for(size_t s=0;s<DP.Sent.size();s++)
+		if((DP.Sent[s].Data[0]==MSG_FILEBLOCK)||(DP.Sent[s].Data[0]==MSG_ENDFILE))
+		{
+			CHECK(DP.Sent[s].idTo==FIRST_DPID+2);
+			NbBlocks++;
+		}
+	CHECK(NbBlocks>=4);
+
+	//The recipient itself leaves
+	DP.Sent.clear();
+	Join(1,1);
+	PushDeparture(1);
+	SendDir(1,"Skins\\s");
+	CHECK((NumPlayers==1)&&(DP.CountSent(MSG_STARTFILE)==0));
+	remove("Skins\\s\\a.bmp");
+	CHECK(_rmdir("Skins\\s")==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -964,6 +1050,8 @@ int main(int argc,char** argv)
 	RUN(TestHostCrashesDuringReset);
 	RUN(TestResetStartsAgain);
 	RUN(TestInactivePlayerInReset);
+	RUN(TestPlayerLeavesDuringReset);
+	RUN(TestPlayerLeavesDuringTransfer);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

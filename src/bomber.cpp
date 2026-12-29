@@ -7717,6 +7717,35 @@ void ShowNow(const char* text)
 	return;
 }
 
+//A departure changes the numbers of the players, not their DPID: keep the DPID while waiting
+static int GetPlayerIds(DPID* pIds)
+{
+	for(int p=0;p<NumPlayers;p++)
+		pIds[p]=BCtrl[p].dpid;
+	return NumPlayers;
+}
+
+//The host waits until each remote player has sent Msg or has left
+static void WaitForPlayers(int Msg)
+{
+	DPID Ids[MAX_PLAYERS];
+	int NbIds=GetPlayerIds(Ids);
+	for(int id=0;id<NbIds;id++)
+	{
+		BOOL b=FALSE;
+		int player=allDPIDtoIDX(Ids[id]);
+		While((player>=0)&&(BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected&&!b)
+		{
+			if(ReceiveGameMessage(-1,player)==Msg)
+				b=TRUE;
+			FlushSysMessageQueue();
+			Sleep(SLEEP_TIME);
+			player=allDPIDtoIDX(Ids[id]);
+		}
+	}
+	return;
+}
+
 void ResetMulti(void)
 {
 	int player;
@@ -7749,30 +7778,25 @@ void ResetMulti(void)
 
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_RESET,0,0,0,0);
 		ShowNow(LSZ_WAITRR);
-		for(player=0;player<NumPlayers;player++)
-		{
-			BOOL b=FALSE;
-			While((BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected&&!b)
-			{
-				if(ReceiveGameMessage(-1,player)==MSG_RESETREPLY)
-					b=TRUE;
-				FlushSysMessageQueue();
-				Sleep(SLEEP_TIME);
-			}
-		}
+		WaitForPlayers(MSG_RESETREPLY);
 
 		ShowNow(LSZ_RRRECEIVED);
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_GAMEOPTIONS,(int)&Settings.GO,0,0,0);
 		if(Settings.TELSVR)
 			if(strlen(Settings.szSelSkin)!=0)
 			{
-				for(player=0;player<NumPlayers;player++)
-					if((BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected)
+				DPID Ids[MAX_PLAYERS];
+				int NbIds=GetPlayerIds(Ids);
+				for(int id=0;id<NbIds;id++)
+				{
+					player=allDPIDtoIDX(Ids[id]);
+					if((player>=0)&&(BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected)
 					{
 						sprintf(Buff,"Skins\\%s",Settings.szSelSkin);
 						SendDir(player,Buff);
 						FlushSysMessageQueue();
 					}
+				}
 			}
 
 		ShowNow(LSZ_WAITMPRESET);
@@ -7781,32 +7805,12 @@ void ResetMulti(void)
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_ALLBLOCS,0,0,0,0);
 
 		ShowNow(LSZ_SYNC1);
-		for(player=0;player<NumPlayers;player++)
-		{
-			BOOL b=FALSE;
-			While((BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected&&!b)
-			{
-				if(ReceiveGameMessage(-1,player)==MSG_RESETREPLY)
-					b=TRUE;
-				FlushSysMessageQueue();
-				Sleep(SLEEP_TIME);
-			}
-		}
+		WaitForPlayers(MSG_RESETREPLY);
 
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_SYNC,0,0,0,0);
 
 		ShowNow(LSZ_SYNC2);
-		for(player=0;player<NumPlayers;player++)
-		{
-			BOOL b=FALSE;
-			While((BCtrl[player].Control==CTRL_NET)&&BCtrl[player].Connected&&!b)
-			{
-				if(ReceiveGameMessage(-1,player)==MSG_PLAY)
-					b=TRUE;
-				FlushSysMessageQueue();
-				Sleep(SLEEP_TIME);
-			}
-		}
+		WaitForPlayers(MSG_PLAY);
 		SetWindowText(hWndWin,szTitle);
 
 		if(lpDP!=0)
@@ -7920,6 +7924,7 @@ void SendDir(int player,const char* szDir)
 	HANDLE hFind;
 	WIN32_FIND_DATA wfd;
 	char szSearchDir[BMAX_PATH];
+	const DPID idPlayer=BCtrl[player].dpid; //Its number changes when another player leaves
 
 	_chdir(szWorkingDirectory);
 	SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_CREATEDIR,(int)szDir,0,0,0);
@@ -7950,12 +7955,18 @@ void SendDir(int player,const char* szDir)
 		{
 		pl=ReceiveGameMessage(-1,player);
 		FlushSysMessageQueue();
+		player=allDPIDtoIDX(idPlayer);
 		if(pl==-1)
 			Sleep(1);
 		}
-		While((pl!=MSG_FILEOK)&&(pl!=MSG_FILEREQUEST)&&BCtrl[player].Connected);
-		if(pl==MSG_FILEREQUEST)
+		While((player>=0)&&(pl!=MSG_FILEOK)&&(pl!=MSG_FILEREQUEST)&&BCtrl[player].Connected);
+		if((player>=0)&&(pl==MSG_FILEREQUEST))
+		{
 			SendFile(player,cFileName);
+			player=allDPIDtoIDX(idPlayer);
+		}
+		if(player<0)
+			break;
 	}
 	rt=FindNextFile(hFind,&wfd);
 	}while(rt);
@@ -7975,6 +7986,7 @@ void SendFile(int player,const char* szFileName)
 	int pl;
 	DWORD cntsze;
 	char text[BMAX_PATH];
+	const DPID idPlayer=BCtrl[player].dpid; //Its number changes when another player leaves
 
 	//The value may come from an old configuration file
 	LimitBlockSize(&Settings);
@@ -8019,12 +8031,13 @@ void SendFile(int player,const char* szFileName)
 		Sleep(SLEEP_TIME);
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_FILEBLOCK,(int)ptr,0,0,0);
 		FlushSysMessageQueue();
-		if(!BCtrl[player].Connected)
+		player=allDPIDtoIDX(idPlayer);
+		if((player<0)||!BCtrl[player].Connected)
 			break;
 		ptr+=Settings.FILE_BLOCK_SIZE;
 	}
 
-	if(BCtrl[player].Connected)
+	if((player>=0)&&BCtrl[player].Connected)
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_ENDFILE,(int)ptr,(int)(dstsze%Settings.FILE_BLOCK_SIZE),(int)dstsze,(int)srcsze);
 
 	SAFE_DELETE_ARRAY(dst)
