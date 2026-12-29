@@ -68,6 +68,7 @@ extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSBuffer,lpDDSprites,lpDDS
 
 static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
+static int NbRefused;
 
 //The folders of a game installed in szDir
 static void SetFolders(const char* szDir)
@@ -87,7 +88,10 @@ static void SetFolders(const char* szDir)
 static LRESULT CALLBACK RefuseWindows(int Code,WPARAM wParam,LPARAM lParam)
 {
 	if((Code==HCBT_CREATEWND)&&bRefuseWindows)
+	{
+		NbRefused++;
 		return 1;
+	}
 	return CallNextHookEx(NULL,Code,wParam,lParam);
 }
 
@@ -326,7 +330,7 @@ static std::string FirstBoard(LONGLONG StartMs)
 {
 	NowMs=StartMs;
 	CHECK(InitStartup("-CFG\"none\""));
-	remove("Bomber.");
+	remove("settings.txt");
 	remove("Bomber.dat");
 	_rmdir("Skins");
 	_rmdir("Maps");
@@ -385,6 +389,11 @@ static void TestMapWithoutFile(void)
 	CHECK(EnumMaps(szMapsDir)==0);
 }
 
+static BOOL IsLoaded(const char* szCfg,struct SETTINGS* pSettings)
+{
+	return LoadConfigFile(szCfg,pSettings)==ConfigState::Good;
+}
+
 static void TestLongFolder(void)
 {
 	const std::string Folder=std::string(szTestDir)+"\\"+std::string(200-strlen(szTestDir),'l');
@@ -393,7 +402,7 @@ static void TestLongFolder(void)
 	MakeMap("m","");
 	_mkdir("Skins\\s");
 	WriteFile("Skins\\s\\a.wav","");
-	WriteFile("Configs\\c.cfg","");
+	WriteFile("Configs\\c.txt","");
 
 	EnumAll();
 	CHECK((NbSkins==1)&&(NbMaps==1)&&(NbConfigs==1));
@@ -405,14 +414,14 @@ static void TestLongFolder(void)
 	Settings.MAPDELAY=42;
 	SaveConfigFile("",&Settings);
 	Settings.MAPDELAY=0;
-	CHECK(LoadConfigFile("",&Settings)&&(Settings.MAPDELAY==42));
+	CHECK(IsLoaded("",&Settings)&&(Settings.MAPDELAY==42));
 
 	_chdir(Folder.c_str());
 	RemoveMap("m");
 	remove("Skins\\s\\a.wav");
 	_rmdir("Skins\\s");
-	remove("Configs\\c.cfg");
-	remove("Bomber.");
+	remove("Configs\\c.txt");
+	remove("settings.txt");
 	remove("Bomber.dat");
 	_rmdir("Skins");
 	_rmdir("Maps");
@@ -425,19 +434,19 @@ static void TestLongNames(void)
 {
 	const std::string Map(BMAX_PATH-14,'m'); //"Maps\\...\\BMap.txt" has one character too many
 	const std::string Skin="Skins\\"+std::string(BMAX_PATH-10,'s');
-	const std::string Config="Configs\\"+std::string(BMAX_PATH-4,'c')+".cfg";
+	const std::string Config="Configs\\"+std::string(BMAX_PATH-4,'c')+".txt";
 	_mkdir((std::string("Maps\\")+Map).c_str());
 	WriteFile((std::string("Maps\\")+Map+"\\BMap.txt").c_str(),"");
 	_mkdir(Skin.c_str());
 	WriteFile(Config.c_str(),"");
 	MakeMap("ok","");
 	_mkdir("Skins\\ok");
-	WriteFile("Configs\\ok.cfg","");
+	WriteFile("Configs\\ok.txt","");
 
 	EnumAll();
 	CHECK((NbMaps==1)&&DoesMapExist("ok"));
 	CHECK((NbSkins==1)&&DoesSkinExist("ok"));
-	CHECK((NbConfigs==1)&&DoesConfigExist("ok.cfg"));
+	CHECK((NbConfigs==1)&&DoesConfigExist("ok.txt"));
 
 	//The name of a map can also come from a settings file
 	LoadMapFile(std::string(BMAX_PATH-1,'m').c_str());
@@ -449,7 +458,7 @@ static void TestLongNames(void)
 	_rmdir(Skin.c_str());
 	_rmdir("Skins\\ok");
 	remove(Config.c_str());
-	remove("Configs\\ok.cfg");
+	remove("Configs\\ok.txt");
 	EnumAll();
 	CHECK((NbMaps==0)&&(NbSkins==0)&&(NbConfigs==0));
 }
@@ -547,7 +556,7 @@ static void TestLongConfigName(void)
 	EnumAll();
 	CHECK(NbConfigs==1);
 	SetCurrentDirectory(szConfigDir);
-	CHECK(remove((std::string(szCurConfig)+".cfg").c_str())==0);
+	CHECK(remove((std::string(szCurConfig)+".txt").c_str())==0);
 }
 
 static void TestDedicatedVSync(void)
@@ -616,6 +625,9 @@ static void TestConfigOption(void)
 	strcpy(szCmdLine,"-CFG\"My.CFG\"");
 	GetCmdLineConfig(szCfg);
 	CHECK(strcmp(szCfg,"My")==0);
+	strcpy(szCmdLine,"-CFG\"My.txt\"");
+	GetCmdLineConfig(szCfg);
+	CHECK(strcmp(szCfg,"My")==0);
 	strcpy(szCmdLine,"-CFG\"cfg\"");
 	GetCmdLineConfig(szCfg);
 	CHECK(strcmp(szCfg,"cfg")==0);
@@ -627,28 +639,55 @@ static void TestConfigOption(void)
 	strcpy(szCurConfig,"missing");
 	LoadStartConfig();
 	CHECK((Settings.MAPDELAY==42)&&(szCurConfig[0]=='\0'));
-	remove("Bomber.");
+	remove("settings.txt");
 	LoadStartConfig();
 	CHECK(Settings.MAPDELAY==0);
-	remove("Bomber.");
+	remove("settings.txt");
 	remove("Bomber.dat");
 }
 
 static void TestNewConfig(void)
 {
 	CHECK(CreateNewConfigFile("new"));
-	CHECK(LoadConfigFile("new",&Settings));
+	CHECK(IsLoaded("new",&Settings));
 	CHECK(strcmp(Settings.szConfigName,"new")==0);
 	_chdir(szConfigDir);
-	CHECK(remove("new.cfg")==0);
+	CHECK(remove("new.txt")==0);
 }
 
-//A file with a valid checksum, whatever it contains
-static void WriteConfig(const char* szFile,struct SETTINGS Written)
+static std::string ReadWholeFile(const char* szFile)
 {
-	Written.cksum=127;
-	Written.cksum=CheckSumSettings(&Written);
-	WriteFile(szFile,std::string((char*)&Written,sizeof(Written)));
+	std::ifstream F(szFile,std::ios::binary);
+	return std::string(std::istreambuf_iterator<char>(F),std::istreambuf_iterator<char>());
+}
+
+static BOOL HasText(const char* szFile,const char* szText)
+{
+	return ReadWholeFile(szFile).find(szText)!=std::string::npos;
+}
+
+static void TestSavedConfig(void)
+{
+	strcpy(Settings.Nom[0],"\xC9milie = #1 ");
+	strcpy(Settings.TM.F8TxtMsg,"\347a d\351passe\205");
+	Settings.GO.NBMINE=7;
+	Settings.C.DIKey_FIRE3[3]=200;
+	strcpy(szCurConfig,"\xE9t\xE9");
+	SaveConfigFile(szCurConfig,&Settings);
+	CHECK(HasText("Configs\\\xE9t\xE9.txt","\nplayer 1 name = \xC3\x89milie = #1 \n"));
+	CHECK(ReadWholeFile("settings.txt")==ReadWholeFile("Configs\\\xE9t\xE9.txt"));
+	CHECK(!DoesFileExist("settings.txt.tmp"));
+
+	struct SETTINGS Loaded;
+	memset(&Loaded,'z',sizeof(Loaded));
+	Loaded.DEBUG=Settings.DEBUG;
+	CHECK(IsLoaded("\xE9t\xE9",&Loaded));
+	CHECK(strcmp(Loaded.Nom[0],Settings.Nom[0])==0);
+	CHECK(strcmp(Loaded.TM.F8TxtMsg,Settings.TM.F8TxtMsg)==0);
+	CHECK((Loaded.GO.NBMINE==7)&&(Loaded.C.DIKey_FIRE3[3]==200)&&(Loaded.GO.StartPos[2]==19));
+	remove("Configs\\\xE9t\xE9.txt");
+	remove("settings.txt");
+	remove("Bomber.dat");
 }
 
 static void TestInvalidConfig(void)
@@ -657,132 +696,69 @@ static void TestInvalidConfig(void)
 	memset(&Loaded,'z',sizeof(Loaded));
 	Before=Loaded;
 
-	//A normal file does not change
-	WriteConfig("Configs\\a.cfg",Settings);
-	CHECK(LoadConfigFile("a",&Loaded));
-	Settings.cksum=Loaded.cksum;
-	CHECK(memcmp(&Loaded,&Settings,sizeof(Settings))==0);
-
-	//Damaged or cut files are refused
-	Loaded=Before;
-	_chdir(szTestDir);
-	WriteFile("Configs\\a.cfg",std::string(sizeof(struct SETTINGS),'x'));
-	CHECK(!LoadConfigFile("a",&Loaded));
-	CHECK(memcmp(&Loaded,&Before,sizeof(Before))==0);
-	_chdir(szTestDir);
-	WriteFile("Configs\\a.cfg","short");
-	CHECK(!LoadConfigFile("a",&Loaded));
+	WriteFile("Configs\\a.txt",std::string(sizeof(struct SETTINGS),'x'));
+	CHECK(LoadConfigFile("a",&Loaded)==ConfigState::Damaged);
+	WriteFile("Configs\\a.txt","");
+	CHECK(LoadConfigFile("a",&Loaded)==ConfigState::Damaged);
+	WriteFile("Configs\\a.txt","format = 1\nplayer 1 name = \xC9milie\n"); //Not UTF-8
+	CHECK(LoadConfigFile("a",&Loaded)==ConfigState::Damaged);
+	CHECK(LoadConfigFile("b",&Loaded)==ConfigState::Missing);
 	CHECK(memcmp(&Loaded,&Before,sizeof(Before))==0);
 
-	//Impossible values, with a good checksum
-	_chdir(szTestDir);
-	struct SETTINGS Wrong;
-	memset(&Wrong,0xff,sizeof(Wrong));
-	WriteConfig("Configs\\a.cfg",Wrong);
-	CHECK(LoadConfigFile("a",&Loaded));
-	CHECK((strlen(Loaded.szSelSkin)==BMAX_PATH-1)&&(strlen(Loaded.Nom[3])==BMAX_NAME-1)&&(strlen(Loaded.TM.F8TxtMsg)==BMAX_PATH-1));
-	CHECK((Loaded.GO.SIMULBOMB==50)&&(Loaded.GO.NBBOMB==50)&&(Loaded.GO.NBMINE==8)&&(Loaded.GO.NBBLAST==20));
-	CHECK((Loaded.GO.StartPos[6]==19)&&(Loaded.GO.StartPos[7]==14)&&(Loaded.GO.TEAM4==VOID_TEAM));
-	CHECK((Loaded.FILE_BLOCK_SIZE==4096)&&(Loaded.SERVER_TYPE==ST_NORMAL)&&(Loaded.NET_TOUT==2));
-
-	memset(&Wrong,0,sizeof(Wrong));
-	_chdir(szTestDir);
-	WriteConfig("Configs\\a.cfg",Wrong);
-	CHECK(LoadConfigFile("a",&Loaded));
-	CHECK((Loaded.GO.NBBLAST==1)&&(Loaded.FILE_BLOCK_SIZE==64));
-	_chdir(szConfigDir);
-	remove("a.cfg");
+	//The rest is kept, and the default value replaces what is missing
+	WriteFile("Configs\\a.txt","format = 1\nmines at start = 99\nvolume = loud\nmap = circus\n?\n");
+	CHECK(IsLoaded("a",&Loaded));
+	CHECK((Loaded.GO.NBMINE==8)&&(Loaded.Volume==9300)&&(strcmp(Loaded.szSelMap,"circus")==0));
+	remove("Configs\\a.txt");
 }
 
-static std::string Padded(const char* sz,size_t Size)
+static void StartWith(const char* szCfg)
 {
-	std::string s(sz);
-	s.resize(Size,'\0');
-	return s;
+	strcpy(szCurConfig,szCfg);
+	memset(&Settings,'z',sizeof(Settings));
+	NbRefused=0;
+	LoadStartConfig();
 }
 
-static std::string Int(int v)
-{
-	return std::string((char*)&v,sizeof(v));
-}
-
-//Byte by byte, without struct SETTINGS: a change of its layout must not go unnoticed.
-//The layout of the versions that had voice chat, with a different value in most fields
-static void WriteOldConfig(const char* szFile)
-{
-	std::string Data=Padded("config",128);
-	Data+=Padded("name 1",32)+Padded("name 2",32)+Padded("name 3",32)+Padded("name 4",32);
-	Data+=Int(11)+Int(12)+Int(13)+Int(14); //IsIA
-	Data+=Padded("skin",128)+Padded("map",128);
-	for(int n=101;n<=112;n++) //ALLOWSPECTATORS to ENUMEVERY
-		Data+=Int(n);
-	Data+=Int(32)+Int(1234)+Int(4); //Depth, TEVERY, NET_TOUT
-	for(int o=201;o<=210;o++) //ENABLESON to PLAYERTCOLOR
-		Data+=Int(o);
-	Data+=Int(1); //VOICE
-	Data+=Int(1)+Int(300)+Int(5)+Int(9000)+Int(700)+Int(8000); //SERVER_TYPE to Contrast
-	for(int t=1;t<=8;t++)
-		Data+=Padded((std::string("text ")+char('0'+t)).c_str(),128);
-	for(int k=1;k<=14*4;k++) //Keys
-		Data+=char(k);
-
-	for(int b=1;b<=18;b++) //BonusRepart
-		Data+=char(b);
-	Data+=std::string("\1\2\3\4\5\6\7\10",8); //StartPos
-	Data+=std::string("\11\12\13\14\5\6\7",7); //NBBOMB to AKPNT
-	Data+=std::string(3,'\0');
-	for(int g=301;g<=308;g++) //RETNUCL to TEAMPLAY
-		Data+=Int(g);
-	Data+=std::string("\1\2\0\1",4); //TEAM1 to TEAM4
-
-	BYTE Sum=0;
-	const std::string Summed=Data+std::string("\177\0\0\0",4);
-	for(size_t s=0;s<Summed.size();s++)
-		Sum=Sum^(BYTE(Summed[s])+1);
-	WriteFile(szFile,Data+char(Sum)+std::string(3,'\0'));
-}
-
+//The binary files of the versions before the text ones
 static void TestOldConfig(void)
 {
-	WriteOldConfig("Configs\\a.cfg");
-	struct SETTINGS s;
-	CHECK(LoadConfigFile("a",&s));
-	_chdir(szConfigDir);
-	remove("a.cfg");
+	const std::string Old(3000,'\1');
+	WriteFile("Bomber",Old);
+	WriteFile("Configs\\mine.cfg",Old);
 
-	CHECK(strcmp(s.szConfigName,"config")==0);
-	CHECK((strcmp(s.Nom[0],"name 1")==0)&&(strcmp(s.Nom[1],"name 2")==0));
-	CHECK((strcmp(s.Nom[2],"name 3")==0)&&(strcmp(s.Nom[3],"name 4")==0));
-	CHECK((s.IsIA[0]==11)&&(s.IsIA[1]==12)&&(s.IsIA[2]==13)&&(s.IsIA[3]==14));
-	CHECK((strcmp(s.szSelSkin,"skin")==0)&&(strcmp(s.szSelMap,"map")==0));
+	StartWith("mine");
+	CHECK(NbRefused>0); //A warning
+	CHECK((strcmp(szCurConfig,"mine")==0)&&(Settings.GO.NBMINE==0)&&(Settings.Volume==9300));
+	CHECK(ReadWholeFile("Configs\\mine.cfg")==Old);
+	StartWith("mine"); //Now it has a new file
+	CHECK(NbRefused==0);
+	remove("Configs\\mine.txt");
+	remove("Configs\\mine.cfg");
 
-	CHECK((s.ALLOWSPECTATORS==101)&&(s.DBGMODE==102)&&(s.USEDPPROTO==103)&&(s.MIGRATEHOST==104));
-	CHECK((s.USEDINPUT==105)&&(s.USEFLIP==106)&&(s.USETBUFFER==107)&&(s.DEBUG==108));
-	CHECK((s.DUPSBUFF==109)&&(s.SPRVIDEO==110)&&(s.ASYNCENUM==111)&&(s.ENUMEVERY==112));
-	CHECK((s.Depth==32)&&(s.TEVERY==1234)&&(s.NET_TOUT==4));
-	CHECK((s.ENABLESON==201)&&(s.HISOUND==202)&&(s.VSYNC==203)&&(s.SHOWPING==204)&&(s.TELSVR==205));
-	CHECK((s.TELCLNT==206)&&(s.LOADSKIN==207)&&(s.SAVESCORES==208)&&(s.BOMBTCOLOR==209)&&(s.PLAYERTCOLOR==210));
-	CHECK((s.SERVER_TYPE==ST_MULTICAST)&&(s.FILE_BLOCK_SIZE==300)&&(s.MAPDELAY==5));
-	CHECK((s.Volume==9000)&&(s.Brightness==700)&&(s.Contrast==8000));
+	remove("settings.txt");
+	StartWith("");
+	CHECK((NbRefused>0)&&(Settings.Volume==9300));
+	CHECK(ReadWholeFile("Bomber")==Old);
+	CHECK(HasText("settings.txt","volume = 9300\n"));
+	remove("Bomber");
+	remove("settings.txt");
+	remove("Bomber.dat");
+}
 
-	CHECK((strcmp(s.TM.F1TxtMsg,"text 1")==0)&&(strcmp(s.TM.F2TxtMsg,"text 2")==0));
-	CHECK((strcmp(s.TM.F3TxtMsg,"text 3")==0)&&(strcmp(s.TM.F4TxtMsg,"text 4")==0));
-	CHECK((strcmp(s.TM.F5TxtMsg,"text 5")==0)&&(strcmp(s.TM.F6TxtMsg,"text 6")==0));
-	CHECK((strcmp(s.TM.F7TxtMsg,"text 7")==0)&&(strcmp(s.TM.F8TxtMsg,"text 8")==0));
-	const BYTE* Keys[]={s.C.Key_UP,s.C.Key_DOWN,s.C.Key_LEFT,s.C.Key_RIGHT,s.C.Key_FIRE1,s.C.Key_FIRE2,s.C.Key_FIRE3,
-		s.C.DIKey_UP,s.C.DIKey_DOWN,s.C.DIKey_LEFT,s.C.DIKey_RIGHT,s.C.DIKey_FIRE1,s.C.DIKey_FIRE2,s.C.DIKey_FIRE3};
-	for(int k=0;k<14*4;k++)
-		CHECK(Keys[k/4][k%4]==k+1);
+static void TestDamagedAtStart(void)
+{
+	WriteFile("settings.txt","damaged");
+	StartWith("");
+	CHECK((NbRefused>0)&&(Settings.Volume==9300)&&(Settings.GO.NBMINE==0));
+	CHECK(ReadWholeFile("settings.txt")=="damaged"); //The player can repair it
 
-	for(int b=0;b<18;b++)
-		CHECK(s.GO.BonusRepart[b]==b+1);
-	for(int p=0;p<8;p++)
-		CHECK(s.GO.StartPos[p]==p+1);
-	CHECK((s.GO.NBBOMB==9)&&(s.GO.NBBLAST==10)&&(s.GO.BLOC_COND==11)&&(s.GO.SIMULBOMB==12));
-	CHECK((s.GO.NBMINE==5)&&(s.GO.MORTPNT==6)&&(s.GO.AKPNT==7));
-	CHECK((s.GO.RETNUCL==301)&&(s.GO.DISPRETNUCL==302)&&(s.GO.CANREV==303)&&(s.GO.REV_TOUT==304));
-	CHECK((s.GO.MCH_TOUT==305)&&(s.GO.SDDEATH_TOUT==306)&&(s.GO.BOTLEVEL==307)&&(s.GO.TEAMPLAY==308));
-	CHECK((s.GO.TEAM1==RED_TEAM)&&(s.GO.TEAM2==BLUE_TEAM)&&(s.GO.TEAM3==VOID_TEAM)&&(s.GO.TEAM4==RED_TEAM));
+	remove("settings.txt");
+	StartWith("");
+	CHECK((NbRefused==0)&&(Settings.Volume==9300));
+	CHECK(HasText("settings.txt","volume = 9300\n"));
+	remove("settings.txt");
+	remove("Bomber.dat");
 }
 
 static void SelectSecondConfig(HWND hDlg)
@@ -808,7 +784,7 @@ static void SelectDamagedConfig(HWND hDlg)
 
 static void TestDamagedConfigChosen(void)
 {
-	WriteFile("Configs\\a.cfg",std::string(sizeof(struct SETTINGS),'x'));
+	WriteFile("Configs\\a.txt",std::string(sizeof(struct SETTINGS),'x'));
 	strcpy(szCurConfig,"mine");
 	const struct SETTINGS Before=Settings;
 	bWarned=FALSE;
@@ -816,12 +792,12 @@ static void TestDamagedConfigChosen(void)
 	CHECK(bWarned);
 	CHECK(memcmp(&Settings,&Before,sizeof(Before))==0);
 	CHECK(strcmp(szCurConfig,"mine")==0);
-	_chdir(szTestDir);
-	WriteConfig("Configs\\a.cfg",Settings);
+	CHECK(remove("Configs\\a.txt")==0);
+	CHECK(CreateNewConfigFile("a"));
 	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,SelectSecondConfig);
 	CHECK(strcmp(szCurConfig,"a")==0);
 	_chdir(szConfigDir);
-	remove("a.cfg");
+	remove("a.txt");
 }
 
 static void TestResetInPause(void)
@@ -868,12 +844,6 @@ static void AddScore(int s,const char* szName,DWORD Frag,DWORD AK,DWORD Parties)
 	Score[s].Frag=Frag;
 	Score[s].AK=AK;
 	Score[s].Parties=Parties;
-}
-
-static std::string ReadWholeFile(const char* szFile)
-{
-	std::ifstream F(szFile,std::ios::binary);
-	return std::string(std::istreambuf_iterator<char>(F),std::istreambuf_iterator<char>());
 }
 
 //Two sessions give the file that the game wrote in December 2026
@@ -1328,20 +1298,20 @@ static void TestCancelledOptions(void)
 	RunDialog(IDD_OPTIONS,(DLGPROC)DlgProcOptions,OpenManager);
 
 	_chdir(szConfigDir);
-	remove("other.cfg");
+	remove("other.txt");
 	CreateNewConfigFile("a");
 	const int NbMine=Settings.GO.NBMINE;
 	CHECK(NbMine!=7);
 	RunDialog(IDD_START,(DLGPROC)DlgProcStart,OpenOptions);
 	CHECK(strcmp(szCurConfig,"mine")==0);
 	struct SETTINGS Loaded;
-	CHECK(LoadConfigFile("mine",&Loaded)&&(Loaded.GO.NBMINE==NbMine));
+	CHECK(IsLoaded("mine",&Loaded)&&(Loaded.GO.NBMINE==NbMine));
 
 	_chdir(szConfigDir);
-	remove("a.cfg");
-	remove("mine.cfg");
+	remove("a.txt");
+	remove("mine.txt");
 	_chdir(szWorkingDirectory);
-	remove("Bomber.");
+	remove("settings.txt");
 	remove("Bomber.dat");
 }
 
@@ -1460,7 +1430,7 @@ static void TestDoubleClick(void)
 	CHECK(strcmp(szCurConfig,"a")==0);
 
 	_chdir(szConfigDir);
-	remove("a.cfg");
+	remove("a.txt");
 	_chdir(szTestDir);
 	_rmdir("Skins\\s");
 	EnumAll();
@@ -1561,7 +1531,7 @@ static void TestFullLists(void)
 		sprintf(szName,"n%d",n);
 		MakeMap(szName,"");
 		_mkdir((std::string("Skins\\")+szName).c_str());
-		WriteFile((std::string("Configs\\")+szName+".cfg").c_str(),"");
+		WriteFile((std::string("Configs\\")+szName+".txt").c_str(),"");
 	}
 	_chdir(szTestDir);
 	for(n=0;n<70;n++)
@@ -1569,7 +1539,7 @@ static void TestFullLists(void)
 		sprintf(szName,"n%d",n);
 		RemoveMap(szName);
 		_rmdir((std::string("Skins\\")+szName).c_str());
-		remove((std::string("Configs\\")+szName+".cfg").c_str());
+		remove((std::string("Configs\\")+szName+".txt").c_str());
 	}
 	EnumAll();
 	CHECK((NbMaps==0)&&(NbSkins==0)&&(NbConfigs==0));
@@ -1604,8 +1574,10 @@ int main(int argc,char** argv)
 	RUN(TestNameOfNextSession);
 	RUN(TestConfigOption);
 	RUN(TestNewConfig);
+	RUN(TestSavedConfig);
 	RUN(TestInvalidConfig);
 	RUN(TestOldConfig);
+	RUN(TestDamagedAtStart);
 	RUN(TestDamagedConfigChosen);
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);

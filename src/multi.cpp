@@ -256,11 +256,6 @@ static BYTE ValidBonus(BYTE Bonus)
 	return Bonus<=NUM_BONUS?Bonus:0;
 }
 
-BYTE ValidTeam(BYTE Team)
-{
-	return Team<=NUM_TEAMS?Team:VOID_TEAM;
-}
-
 const char szRcvTmp[]="Skins\\~recv.tmp"; //Compressed data of szRcvFile, until all of it has arrived
 BOOL bSkinReceived; //LoadSkin must read the files again
 const DWORD MAX_RCVFILE=16*1024*1024;

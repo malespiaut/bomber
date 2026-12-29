@@ -7,5 +7,6 @@ BOOL DoesConfigExist(const char*);
 int GetConfigCount(void);
 int EnumConfigs(const char*);
 void GetConfigName(int,char*);
-BYTE CheckSumSettings(const struct SETTINGS*);
+BOOL ReadConfigFile(const std::string&,struct SETTINGS*);
+BOOL WriteConfigFile(const std::string&,const struct SETTINGS*);
 #endif

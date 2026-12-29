@@ -143,7 +143,7 @@ La puissance des bombes est comptée en cases (maximum 20) et les durées en sec
 
 ![Fenêtre « Configurations »](images/configurations.png)
 
-Permet de maintenir plusieurs fichiers de configuration indépendants (Stockés dans Configs\\).
+Permet de maintenir plusieurs fichiers de configuration indépendants (Stockés dans Configs\\, un fichier texte .txt par configuration).
 
 ## VI/ Les Cartes :
 
@@ -179,7 +179,7 @@ Permet de définir les touches de contrôle des différents joueurs.
 - « `-ENUMMODES` » : Enumère au démarrage les modes vidéos supportés par le driver DirectDraw (Peut restreindre le nombre de modes vidéos disponibles dans les Options).
 - « `-DEBUG` » : Sort un fichier Debug.txt avec diverses informations utiles au débogage.
 - « `-DEMO` » : Lance le jeu en mode démonstration.
-- « `-CFG` » : Suivi d’un nom de fichier entre guillemets, charge ce fichier de configuration (ex : BomberMan –CFG«test.cfg»).
+- « `-CFG` » : Suivi d’un nom de fichier entre guillemets, charge ce fichier de configuration (ex : BomberMan –CFG«test.txt»).
 - « `-Sxxx` » : Temps d’inactivité xxx par image en ms (0=désactivé). Améliore l’utilisation CPU par les programmes d’arrière-plan mais peut ralentir le jeu si xxx est trop élevé (\>10-15).
 - « `-RATExxx` » : Fréquence de balayage vertical de l’écran xxx utilisée pour la synchronisation (Utile si DirectDraw ne peut la détecter).
 

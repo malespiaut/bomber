@@ -13,6 +13,14 @@ extern struct Bomber (&Bombers)[MAX_PLAYERS];
 extern int& NumPlayers;
 extern struct Random& Dice;
 
+enum class ConfigState
+{
+	Good,
+	Missing,
+	Old, //Only the binary file of an old version, which is not read
+	Damaged
+};
+
 int InitLobbySession(DPLCONNECTION*);
 void GereLobby(void);
 void SendLobbyScores(DWORD);
@@ -86,7 +94,7 @@ int InitDedicatedSession(void);
 void InitFileSystem(void);
 BOOL TestColorControl(void);
 void SaveConfigFile(const char*,const struct SETTINGS*);
-BOOL LoadConfigFile(const char*,struct SETTINGS*);
+ConfigState LoadConfigFile(const char*,struct SETTINGS*);
 BOOL CreateNewConfigFile(const char*);
 void SendDir(int,const char*);
 void SendFile(int,const char*);
@@ -103,9 +111,6 @@ DWORD atodw(const char*);
 void ShowNow(const char*);
 void SetOptionsDialog(HWND,const struct SETTINGS*);
 void GetOptionsDialog(HWND,struct SETTINGS*);
-void LimitBlockSize(struct SETTINGS*);
-void LimitGameOptions(struct GameOptions*);
-void LimitSettings(struct SETTINGS*);
 DWORD GetBomberColor(BYTE);
 int MainGame(void);
 int	Dist(int,int,int,int);
