@@ -20,8 +20,8 @@ int EnumMaps(const char* szMD)
 	if(FindFirstMap(szMapDir,Map[0]))
 	{
 		MapCount++;
-		while((MapCount<MAX_MAPS-1)&&FindNextMap(Map[MapCount++]));
-		MapCount--;
+		while((MapCount<MAX_MAPS)&&FindNextMap(Map[MapCount]))
+			MapCount++;
 	}
 	FindMapClose();
 	return MapCount;

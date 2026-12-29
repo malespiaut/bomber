@@ -17,8 +17,8 @@ int EnumConfigs(const char* szConfigPath)
 	if(FindFirstConfig(szConfigPath,Config[0]))
 	{
 		ConfigCount++;
-		while((ConfigCount<MAX_CONFIGS-1)&&FindNextConfig(Config[ConfigCount++]));
-		ConfigCount--;
+		while((ConfigCount<MAX_CONFIGS)&&FindNextConfig(Config[ConfigCount]))
+			ConfigCount++;
 	}
 	FindConfigClose();
 	return ConfigCount;

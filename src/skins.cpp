@@ -19,8 +19,8 @@ int EnumSkins(const char* szSD)
 	if(FindFirstSkin(szSkinDir,Skin[0]))
 	{
 		SkinCount++;
-		while((SkinCount<MAX_SKINS-1)&&FindNextSkin(Skin[SkinCount++]));
-		SkinCount--;
+		while((SkinCount<MAX_SKINS)&&FindNextSkin(Skin[SkinCount]))
+			SkinCount++;
 	}
 	FindSkinClose();
 	return SkinCount;

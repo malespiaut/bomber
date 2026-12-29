@@ -1261,6 +1261,35 @@ static void TestSearchHandles(void)
 	CHECK((hFindMap==0)&&(hFind==0)&&(hFindConfig==0));
 }
 
+static void TestFullLists(void)
+{
+	char szName[BMAX_PATH];
+	int n;
+	for(n=0;n<70;n++)
+	{
+		if((n==1)||(n==63)||(n==64)||(n==69))
+		{
+			EnumAll();
+			CHECK((NbMaps==min(n,64))&&(NbSkins==min(n,64))&&(NbConfigs==min(n,64)));
+			_chdir(szTestDir);
+		}
+		sprintf(szName,"n%d",n);
+		MakeMap(szName,"");
+		_mkdir((std::string("Skins\\")+szName).c_str());
+		WriteFile((std::string("Configs\\")+szName+".cfg").c_str(),"");
+	}
+	_chdir(szTestDir);
+	for(n=0;n<70;n++)
+	{
+		sprintf(szName,"n%d",n);
+		RemoveMap(szName);
+		_rmdir((std::string("Skins\\")+szName).c_str());
+		remove((std::string("Configs\\")+szName+".cfg").c_str());
+	}
+	EnumAll();
+	CHECK((NbMaps==0)&&(NbSkins==0)&&(NbConfigs==0));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1321,6 +1350,7 @@ int main(int argc,char** argv)
 	RUN(TestLongLogText);
 	RUN(TestConsoleSize);
 	RUN(TestSearchHandles);
+	RUN(TestFullLists);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
