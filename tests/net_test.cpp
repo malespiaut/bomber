@@ -11,7 +11,6 @@ extern LPDIRECTPLAY4A lpDP;
 extern struct SETTINGS Settings;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
-extern struct Bloc Blocs[20][15];
 extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
 extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
@@ -73,7 +72,7 @@ static void Setup(void)
 	memset(txtMsg,0,sizeof(txtMsg));
 	for(int x=0;x<20;x++)
 		for(int y=0;y<15;y++)
-			Blocs[x][y].Type=SOL;
+			Blocs[x][y].Type=TILE_FLOOR;
 	Join(1,1);
 }
 
@@ -242,7 +241,7 @@ struct GameState
 	struct Bomber Bombers[MAX_PLAYERS];
 	struct ControlBomber BCtrl[MAX_PLAYERS];
 	struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
-	struct Bloc Blocs[20][15];
+	struct Tile Blocs[BOARD_WIDTH][BOARD_HEIGHT];
 	struct SETTINGS Settings;
 };
 
@@ -305,7 +304,7 @@ static void TestBadNumbers(void)
 	CHECK(IsIgnored(Peer,Bytes(3,MSG_BN_TELEPORT,-1,0)));
 	CHECK(IsIgnored(Peer,Bytes(3,MSG_ERASEBONUS,20,0)));
 	CHECK(IsIgnored(Peer,Bytes(3,MSG_ERASEBONUS,0,-1)));
-	CHECK(IsIgnored(Peer,Bytes(4,MSG_BLOC,100,100,MUR)));
+	CHECK(IsIgnored(Peer,Bytes(4,MSG_BLOC,100,100,TILE_WALL)));
 	CHECK(IsIgnored(Peer,Bytes(2,MSG_GETFRAG,2)));
 	CHECK(IsIgnored(Peer,Bytes(2,MSG_GETFRAG,0x80)));
 	CHECK(IsIgnored(Peer,NewBomb(-56,1,1,500)));
@@ -384,7 +383,7 @@ static void TestGoodMessages(void)
 {
 	Receive(NewBomb(3,19,14,500));
 	CHECK(Bombs[1][3].Etat==B_PLAYING);
-	CHECK(Blocs[19][14].Bloque==1);
+	CHECK(Blocs[19][14].Blocked==1);
 	Receive(NewBomb(3,18,14,500));
 	CHECK((Bombs[1][0].Etat==B_PLAYING)&&(Bombs[1][0].X==18));
 	Receive(Bytes(4,MSG_EXPBOMB,1,19,14));
@@ -398,8 +397,8 @@ static void TestGoodMessages(void)
 	CHECK((Bombers[0].X==19*32+16)&&(Bombers[0].Y==14*32+16));
 	Receive(Bytes(2,MSG_BN_CRT)+Int(0));
 	CHECK(Bombers[0].BType==BB_CRT);
-	Receive(Bytes(4,MSG_BLOC,19,14,MUR));
-	CHECK(Blocs[19][14].Type==MUR);
+	Receive(Bytes(4,MSG_BLOC,19,14,TILE_WALL));
+	CHECK(Blocs[19][14].Type==TILE_WALL);
 	Receive(Bytes(2,MSG_GETFRAG,0));
 	CHECK(Bombers[0].Frag==1);
 }
@@ -837,12 +836,12 @@ static void ReceiveNuclear(int MaxBombs)
 	Bombers[0].SimulBomb=3;
 	Bombers[0].NbBomb=1; //Two are on the map
 	Bombers[0].RetOpt=1;
-	Blocs[1][1].Type=CAISSE;
-	Blocs[2][2].TypeBonus=BN_RET;
+	Blocs[1][1].Type=TILE_CRATE;
+	Blocs[2][2].Bonus=BN_RET;
 	Receive(Bytes(1,MSG_BN_NUCL));
 	CHECK((Bombers[0].SimulBomb==MaxBombs)&&(Bombers[0].NbBomb==MaxBombs-2));
 	CHECK(Bombers[0].Blast==20);
-	CHECK(Blocs[1][1].Type==SOL);
+	CHECK(Blocs[1][1].Type==TILE_FLOOR);
 }
 
 static void TestNuclearOptions(void)
@@ -851,13 +850,13 @@ static void TestNuclearOptions(void)
 	Settings.GO.DISPRETNUCL=TRUE;
 	ReceiveNuclear(5);
 	CHECK(Bombers[0].RetOpt==1);
-	CHECK(Blocs[2][2].TypeBonus==0);
+	CHECK(Blocs[2][2].Bonus==0);
 
 	Settings.GO.RETNUCL=TRUE;
 	Settings.GO.DISPRETNUCL=FALSE;
 	ReceiveNuclear(20);
 	CHECK(Bombers[0].RetOpt==0);
-	CHECK(Blocs[2][2].TypeBonus==BN_RET);
+	CHECK(Blocs[2][2].Bonus==BN_RET);
 }
 
 static void TestOwnSettings(void)
@@ -887,7 +886,7 @@ static void PushSystem(const void* lpMsg,DWORD dwSize)
 
 static void PushRemote(int Num,int Msg)
 {
-	DP.Push(BCtrl[Num].dpid,bSpectator?SpectatorID:BCtrl[0].dpid,std::string(1,(char)Msg)+std::string(20*15,(char)SOL));
+	DP.Push(BCtrl[Num].dpid,bSpectator?SpectatorID:BCtrl[0].dpid,std::string(1,(char)Msg)+std::string(20*15,(char)TILE_FLOOR));
 }
 
 //DirectPlay makes this computer the new host
@@ -1261,21 +1260,21 @@ static void TestUnreadableSkinFile(void)
 static void TestUnknownBonus(void)
 {
 	struct BlocUpdate Unknown;
-	Unknown.TypeBType=((NUM_BONUS+1)<<2)|SOL;
+	Unknown.TypeBType=((NUM_BONUS+1)<<2)|TILE_FLOOR;
 	std::string One((char*)&Unknown,sizeof(Unknown)),All;
 	for(int b=0;b<20*15;b++)
 		All+=One;
 
-	Blocs[3][4].TypeBonus=BN_NUCL;
+	Blocs[3][4].Bonus=BN_NUCL;
 	Receive(Bytes(3,MSG_BLOC,3,4)+One);
-	CHECK((Blocs[3][4].Type==SOL)&&(Blocs[3][4].TypeBonus==0));
-	Blocs[3][4].TypeBonus=BN_NUCL;
+	CHECK((Blocs[3][4].Type==TILE_FLOOR)&&(Blocs[3][4].Bonus==0));
+	Blocs[3][4].Bonus=BN_NUCL;
 	Receive(Bytes(1,MSG_ALLBLOCS)+All);
-	CHECK((Blocs[3][4].TypeBonus==0)&&(Blocs[19][14].TypeBonus==0));
+	CHECK((Blocs[3][4].Bonus==0)&&(Blocs[19][14].Bonus==0));
 
-	Unknown.TypeBType=(BN_REVERSE<<2)|CAISSE;
+	Unknown.TypeBType=(BN_REVERSE<<2)|TILE_CRATE;
 	Receive(Bytes(3,MSG_BLOC,3,4)+std::string((char*)&Unknown,sizeof(Unknown)));
-	CHECK((Blocs[3][4].Type==CAISSE)&&(Blocs[3][4].TypeBonus==BN_REVERSE));
+	CHECK((Blocs[3][4].Type==TILE_CRATE)&&(Blocs[3][4].Bonus==BN_REVERSE));
 }
 
 

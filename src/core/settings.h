@@ -2,11 +2,10 @@
 #define _CORE_SETTINGS_H_
 #include <cstdint>
 #include <string>
+#include "core/board.h"
 
-const int MAX_PLAYERS=4;
 const int BMAX_NAME=32;
 const int BMAX_PATH=128;
-const int NUM_BONUS=17;
 
 const uint8_t NUM_TEAMS=2;
 const uint8_t VOID_TEAM=0;

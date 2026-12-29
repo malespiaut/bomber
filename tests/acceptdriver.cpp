@@ -1,7 +1,6 @@
 //Drives the loop of the real game, without window, sound or keyboard
 #include "general.h"
 #include "bomber.h"
-#include "core/random.h"
 #include "clock.h"
 #include "loadfile.h"
 #include "maps.h"
@@ -12,10 +11,8 @@
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
-extern struct Random Dice;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
-extern struct Bloc Blocs[20][15];
 extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
 extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
 extern int NumPlayers;
@@ -77,7 +74,7 @@ public:
 
 static FakeKeyboard FakeKeys;
 
-static struct Bloc& GetBloc(Cell C)
+static struct Tile& GetBloc(Cell C)
 {
 	if((C.first<1)||(C.first>COLUMNS)||(C.second<1)||(C.second>ROWS))
 		throw std::runtime_error("the board has 20 columns and 15 rows");
@@ -144,14 +141,14 @@ static void PlaceAll(const struct Match& M)
 {
 	for(const auto& [Where,What]: M.Board)
 	{
-		struct Bloc& B=GetBloc(Where);
-		B.Type=What.Thing==WALL?MUR:What.Thing==CRATE?CAISSE:SOL;
-		B.TypeBonus=BonusType(What.Bonus);
+		struct Tile& B=GetBloc(Where);
+		B.Type=What.Thing==WALL?TILE_WALL:What.Thing==CRATE?TILE_CRATE:TILE_FLOOR;
+		B.Bonus=BonusType(What.Bonus);
 	}
 
 	for(const auto& [Num,Where]: M.Starts)
 	{
-		if(GetBloc(Where).Type!=SOL)
+		if(GetBloc(Where).Type!=TILE_FLOOR)
 			throw std::runtime_error("player "+std::to_string(Num)+" cannot start in a wall or crate");
 		GetBomber(Num).X=float((Where.first-1)*CELL_SIZE+CELL_SIZE/2);
 		GetBomber(Num).Y=float((Where.second-1)*CELL_SIZE+CELL_SIZE/2);
@@ -230,21 +227,21 @@ int CountCrates(void)
 	int Nb=0;
 	for(int x=0;x<COLUMNS;x++)
 		for(int y=0;y<ROWS;y++)
-			Nb+=Blocs[x][y].Type==CAISSE;
+			Nb+=Blocs[x][y].Type==TILE_CRATE;
 	return Nb;
 }
 
 //A player does not see the bonus under a crate
 std::vector<std::string> LookAt(Cell C)
 {
-	const struct Bloc& B=GetBloc(C);
+	const struct Tile& B=GetBloc(C);
 	std::vector<std::string> Things;
-	if(B.Type==MUR)
+	if(B.Type==TILE_WALL)
 		Things.push_back(WALL);
-	if(B.Type==CAISSE)
+	if(B.Type==TILE_CRATE)
 		Things.push_back(CRATE);
 	for(int b=0;b<NB_BONUSES;b++)
-		if((B.Type==SOL)&&(B.TypeBonus==BONUS_TYPES[b]))
+		if((B.Type==TILE_FLOOR)&&(B.Bonus==BONUS_TYPES[b]))
 			Things.push_back(std::string("the bonus ")+BONUSES[b]);
 
 	for(int p=0;p<NumPlayers;p++)
@@ -291,11 +288,11 @@ static void AddThing(std::string* pText,const std::string& Thing)
 }
 
 //The bonus under a crate is told too
-static std::string DescribeBloc(const struct Bloc& B)
+static std::string DescribeBloc(const struct Tile& B)
 {
-	std::string Text=B.Type==MUR?"wall":B.Type==CAISSE?"crate":"";
+	std::string Text=B.Type==TILE_WALL?"wall":B.Type==TILE_CRATE?"crate":"";
 	for(int b=0;b<NB_BONUSES;b++)
-		if(B.TypeBonus==BONUS_TYPES[b])
+		if(B.Bonus==BONUS_TYPES[b])
 			AddThing(&Text,BONUSES[b]);
 	return Text;
 }
@@ -331,7 +328,7 @@ std::map<std::string,std::string> DescribeAll(void)
 				AddThing(&All[CellName(B.X,B.Y)],"bomb p"+Num+" "+std::to_string(B.NSpr)+" reach "+std::to_string(B.Blast));
 		for(const struct Blast& B: Blasts[p])
 			if(B.Etat==B_PLAYING)
-				AddThing(&All[CellName(B.X,B.Y)],(B.Type==CAISSE?"burning p":"blast p")+Num);
+				AddThing(&All[CellName(B.X,B.Y)],(B.Type==TILE_CRATE?"burning p":"blast p")+Num);
 	}
 
 	for(int x=0;x<COLUMNS;x++)

@@ -3,6 +3,10 @@
 
 #define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
 
+extern struct Game TheGame;
+extern struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]; //Those of TheGame
+extern struct Random& Dice;
+
 enum class ConfigState
 {
 	Good,
@@ -29,7 +33,6 @@ void ExploseBomb(int,int);
 void BltBomb(int,int);
 void GereBombs(void);
 void PoseBomb(int,int);
-BOOL EstBloque(int,int);
 void UpdateScreen(RECT);
 void UpdateBuffer(RECT);
 void BltBomber(int);
@@ -41,15 +44,12 @@ void NuclearEffect(void);
 void ExtrapoleBomber(int,float,float);
 void GetKeys(int);
 void InitBlocs(int);
-void SetAllBlocsSol(void);
-//void BltBlocs(void);
 void CleanUp(BOOL);
 BOOL InitApplication(void);
 BOOL InitInstance(int);
 void ProcheMine(int);
 int DirectDist(int,int,int,int);
 void PurgeKeyboard(void);
-int ChooseBonus(void);
 void ClearSurface(const void*,DWORD);
 DWORD CounterToMs(LONGLONG,LONGLONG);
 DWORD TickCount(void);
@@ -91,7 +91,6 @@ BOOL TestColorControl(void);
 void SaveConfigFile(const char*,const struct SETTINGS*);
 ConfigState LoadConfigFile(const char*,struct SETTINGS*);
 BOOL CreateNewConfigFile(const char*);
-int GetTypeSol(int,int);
 void SendDir(int,const char*);
 void SendFile(int,const char*);
 void EnumAll(void);
@@ -149,8 +148,6 @@ int GetNbEntities(void);
 void AfficheTeams(HWND,BYTE,BYTE,BYTE);
 int GetTeamPop(BYTE);
 void DrawMapPreview(HDC,const char*);
-void SetDefaultBlocs(void);
-void SetDefaultStartPos(struct GameOptions*);
 void GereChatMessages(void);
 void DeleteChatChar(void);
 void AddChatChar(int);
@@ -184,7 +181,6 @@ const int B_DROITEY=224;
 const int B_HAUTY=256;
 const int B_BASY=224;
 
-const int C_LIBRE=4;
 const int MURX=0;
 const int MURY=0;
 
@@ -273,15 +269,7 @@ const int B_HAUT=3;
 const int B_BAS=4;
 const int B_MORT=5;
 
-const int RIEN=0;
-const int MUR=1;
-const int CAISSE=2;
-const int SOL=3;
-
 const int Y_SCORE_BIAS=4;
-
-const int BLQ_BOMB=1;
-const int BLQ_BLAST=2;
 
 const int MAX_AFFMSG=3;
 

@@ -6,6 +6,7 @@
 #include <ddraw.h>
 #include <dinput.h>
 #include <dplobby.h>
+#include <string>
 
 #include "bomber.h"
 #include "ibomber.h"
@@ -14,7 +15,8 @@
 #include "debug.h"
 #include "ddutil.h"
 #include "getdxver.h"
-#include "core/random.h"
+#include "core/crates.h"
+#include "core/mapfile.h"
 #include "core/scorefile.h"
 #include "clock.h"
 #include "skins.h"
@@ -156,7 +158,8 @@ int		NumBlasts[MAX_PLAYERS];
 struct	Bomb			Bombs[MAX_PLAYERS][TOT_BOMB];
 int		NumBombs[MAX_PLAYERS];
 
-struct	Bloc			Blocs[20][15];
+struct Game TheGame;
+struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]=TheGame.Tiles;
 struct	Bomber			Bombers[MAX_PLAYERS];
 struct	ControlBomber	BCtrl[MAX_PLAYERS];
 struct	BomberScore		Score[MAX_SCORES];
@@ -199,7 +202,7 @@ char	szLastFirst[BMAX_NAME];
 RECT	rect;
 RECT	updBuff;
 int		i,j,k,l,m;
-struct Random Dice;
+struct Random& Dice=TheGame.Dice;
 BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
 int		VORM,VORM1;
@@ -728,8 +731,8 @@ void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
 			bScoreRedraw=TRUE;
 		}
 	}
-	Blocs[xSudden][ySudden].Type=MUR;
-	Blocs[xSudden][ySudden].TypeBonus=0;
+	Blocs[xSudden][ySudden].Type=TILE_WALL;
+	Blocs[xSudden][ySudden].Bonus=0;
 	RECT r={(LONG)xSudden,(LONG)ySudden,(LONG)xSudden+1,(LONG)ySudden+1};
 	UpdateBuffer(r);
 	bUpdateAllScreen=GetUpdateCount();
@@ -2899,28 +2902,6 @@ void GereAffScore()
 	return;
 }
 
-/*
-void BltBlocs(void)
-{
-	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
-		return;
-	for(i=0;i<20;i++)
-		for(j=0;j<15;j++)
-		if(Blocs[i][j].Type==CAISSE)
-		{
-			k=Blocs[i][j].ExplLevel;
-			rect.top=CAISSEY;
-			rect.left=32*k+CAISSEX;
-			rect.right=32*k+CAISSEX+32;
-			rect.bottom=CAISSEY+32;
-			lpDDSBack->BltFast(i*32,j*32,lpDDSprites,&rect,DDBLTFAST_NOCOLORKEY | BLITFAST_WAIT);
-		}
-
-
-	return;
-}
-*/
-
 BOOL InitApplication()
 {
 	WNDCLASSEX  wcex;
@@ -3494,219 +3475,55 @@ void ClearSurface(const void* vpdds,DWORD color)
 return;
 }
 
-void SetDefaultBlocs(void)
+static BOOL ReadWholeFile(const char* szFile,std::string* pText)
 {
-	for(i=0;i<20;i++)
-		for(j=0;j<15;j++)
-			Blocs[i][j].Type=SOL;
-		
-	for(i=1;i<10;i+=2)
-		for(j=1;j<15;j+=2)
-			Blocs[i][j].Type=MUR;
-			
-	for(i=10;i<20;i+=2)
-		for(j=1;j<15;j+=2)
-			Blocs[i][j].Type=MUR;
-				return;
+	FILE* F=fopen(szFile,"rb");
+	if(F==NULL)
+		return FALSE;
+	int c;
+	while((c=fgetc(F))!=EOF)
+		*pText+=(char)c;
+	fclose(F);
+	return TRUE;
 }
 
-static void SkipLine(FILE* F)
+//szError has a %s for the name of the map
+static void ShowMapError(const char* szMap,const char* szError,const char* szDefaultMapError)
 {
-	int c;
-	do
-		c=fgetc(F);
-	while((c!='\n')&&(c!=EOF));
+	if(szMap[0]!='\0')
+		FormatText(Buff,BMAX_PATH,szError,szMap);
+	else
+		strcpy(Buff,szDefaultMapError);
+	AddMessage(Buff,2500,RGB(0,0,200));
 	return;
 }
 
 void LoadMapFile(const char* szCMap)
 {
 	char dn[MAX_PATH];
-	SetDefaultStartPos(&Settings.GO);
-
 	if(szCMap[0]!='\0')
 		sprintf(dn,"Maps\\%s\\BMap.txt",szCMap);
 	else
 		strcpy(dn,"BMap.txt");
 
 	LoadRootFile(dn);
-	FILE*F=fopen(dn,"rt");
-	if(F!=0)
-	{
-		char c=0;
-		BOOL br=0;
-		for(j=0;j<15;j++)
-			for(i=0;i<20;i++)
-			{
-				if(c==EOF)
-				{
-					if(!br)
-					{
-						br=TRUE;
-						SetDefaultBlocs();
-						SetDefaultStartPos(&Settings.GO);
-					}
+	std::string Text;
+	struct MapPlan Plan=DefaultMap();
+	if(!ReadWholeFile(dn,&Text))
+		ShowMapError(szCMap,LSZ_CANTOPENsMAP,LSZ_CANTOPENDEFMAP);
+	else if(!ReadMap(Text,Plan))
+		ShowMapError(szCMap,LSZ_ERRINsMAP,LSZ_ERRINDEFMAP);
 
-					if(szCMap[0]!='\0')
-						FormatText(Buff,BMAX_PATH,LSZ_ERRINsMAP,szCMap);
-					else
-						strcpy(Buff,LSZ_ERRINDEFMAP);
-					AddMessage(Buff,2500,RGB(0,0,200));
-				}
-				else
-				{
-					do
-					{
-						c=fgetc(F);
-						if(c==';')
-							SkipLine(F);
-					}
-					while((c==10)||(c==13)||(c==';'));
-					Blocs[i][j].Type=((c=='x')||(c=='X'))?MUR:SOL;
-					if((c>='1')&&(c<='0'+MAX_PLAYERS))
-					{
-						Settings.GO.StartPos[2*(c-'1')]=i;
-						Settings.GO.StartPos[2*(c-'1')+1]=j;
-					}
-				}
-			}
-
-		fclose(F);
-	}
-	else
-	{
-		if(szCMap[0]!='\0')
-			FormatText(Buff,BMAX_PATH,LSZ_CANTOPENsMAP,szCMap);
-		else
-			strcpy(Buff,LSZ_CANTOPENDEFMAP);
-		AddMessage(Buff,2500,RGB(0,0,200));
-		SetDefaultBlocs();
-	}
+	LayMap(TheGame,Plan);
+	memcpy(Settings.GO.StartPos,Plan.Starts,sizeof(Plan.Starts));
 	return;
 }
 
 void InitBlocs(int NBl)
 {
-	for(i=0;i<20;i++)
-		for(j=0;j<15;j++)
-		{
-			Blocs[i][j].TypeBonus=0;
-			Blocs[i][j].Type=SOL;
-		}
-
 	LoadMapFile(szCurMap);
-	for(i=0;i<20;i++)
-		for(j=0;j<15;j++)
-			if(Blocs[i][j].Type!=MUR)
-			{
-				BOOL tp=FALSE;
-				for(int p=0;p<MAX_PLAYERS;p++)
-					if(abs(i-Settings.GO.StartPos[2*p])+abs(j-Settings.GO.StartPos[2*p+1])<C_LIBRE)
-						tp=TRUE;
-
-				if((NextRandom(Dice)%99<=NBl-1)&&!tp)
-				{
-					Blocs[i][j].Type=CAISSE;
-					Blocs[i][j].TypeBonus=ChooseBonus();
-				}
-				else
-					Blocs[i][j].Type=SOL;
-
-				Blocs[i][j].TypeSol=GetTypeSol(i,j);
-				Blocs[i][j].Bloque=0;
-			}
-
-	SetAllBlocsSol();
+	AddCrates(TheGame,Settings.GO.StartPos,NBl,Settings.GO.BonusRepart);
 	return;
-}
-
-void SetAllBlocsSol(void)
-{
-	for(i=0;i<20;i++)
-		for(j=0;j<15;j++)
-			if(Blocs[i][j].Type!=MUR)
-				Blocs[i][j].TypeSol=GetTypeSol(i,j);
-	return;
-}
-
-int GetTypeSol(int t1,int t2)
-{
-	BYTE b0,b1,b2,b3;
-	BYTE index;
-	int convert[]={
-		15, //0
-		12, //1
-		13, //2
-		3,  //3
-		14, //4
-		5,  //5
-		0,  //6
-		9,  //7
-		11, //8
-		2,  //9
-		4,  //10
-		8,  //11
-		1,  //12
-		10, //13
-		7,  //14
-		6   //15
-	};
-
-	//Sens des aiguilles d'une montre
-	if(t2==0)
-		b0=0;
-	else
-		b0=Blocs[t1][t2-1].Type!=MUR?1:0;
-
-	if(t1==19)
-		b1=0;
-	else
-		b1=Blocs[t1+1][t2].Type!=MUR?1:0;
-
-	if(t2==14)
-		b2=0;
-	else
-		b2=Blocs[t1][t2+1].Type!=MUR?1:0;
-
-	if(t1==0)
-		b3=0;
-	else
-		b3=Blocs[t1-1][t2].Type!=MUR?1:0;
-
-	index=(b3<<3)|(b2<<2)|(b1<<1)|b0;
-	return convert[index];
-
-	/*
-	if((t1==0)&&(t2==0))
-		v=0;
-	else
-	if((t1==19)&&(t2==0))
-		v=1;
-	else
-	if((t1==19)&&(t2==14))
-		v=2;
-	else
-	if((t1==0)&&(t2==14))
-		v=3;
-	else
-	if(t1&1)
-		v=4;
-	else
-	if((t2==0)&&!(t1&1))
-		v=7;
-	else
-	if((t2==14)&&!(t1&1))
-		v=8;
-	else
-	if(t2&1)
-		v=5;
-	else
-	if((t1==0)&&!(t2&1))
-		v=9;
-	else
-		v=6;
-	return v;
-	*/
 }
 
 void GetKeys(int Num)
@@ -3794,7 +3611,7 @@ void UpdateBuffer(RECT updrect)
 	int x,y;
 	for(x=updrect.left;x<updrect.right;x++)
 		for(y=updrect.top;y<updrect.bottom;y++)
-			if(Blocs[x][y].Type==MUR)
+			if(Blocs[x][y].Type==TILE_WALL)
 			{
 				urect.top=MURY;
 				urect.left=MURX;
@@ -3802,15 +3619,15 @@ void UpdateBuffer(RECT updrect)
 				urect.bottom=MURY+32;
 				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
 			}
-			else if(Blocs[x][y].Type==SOL)
+			else if(Blocs[x][y].Type==TILE_FLOOR)
 			{
-				k=Blocs[x][y].TypeSol;
+				k=Blocs[x][y].FloorPicture;
 				urect.left=32*k+SOLX;
 				urect.right=32*k+SOLX+32;
 				urect.top=SOLY;
 				urect.bottom=SOLY+32;
 				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
-				k=Blocs[x][y].TypeBonus;
+				k=Blocs[x][y].Bonus;
 				if (k!=0)
 				{
 					k--;
@@ -3822,9 +3639,9 @@ void UpdateBuffer(RECT updrect)
 				}
 
 			}
-			else if(Blocs[x][y].Type==CAISSE)
+			else if(Blocs[x][y].Type==TILE_CRATE)
 			{
-				k=Blocs[x][y].TypeSol;
+				k=Blocs[x][y].FloorPicture;
 				urect.left=32*k+SOLX;
 				urect.right=32*k+SOLX+32;
 				urect.top=SOLY;
@@ -3963,7 +3780,7 @@ void ExtrapoleBomber(int Num,float a,float b)
 if (a)
 {
 	k=(int)_copysign(1.,a);
-	if ((EstBloque(i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
+	if ((IsBlocked(TheGame,i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
 	{
 		if(int(lrintf(Bombers[Num].Y))!=j*32+16)
 		{
@@ -3980,7 +3797,7 @@ if (a)
 if (b)
 {
 	k=(int)_copysign(1.,b);
-	if ((EstBloque(i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
+	if ((IsBlocked(TheGame,i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
 	{
 		if(int(lrintf(Bombers[Num].X))!=i*32+16)
 		{
@@ -4015,12 +3832,12 @@ void NuclearEffect(void)
 		for(int y=0;y<15;y++)
 		{
 			if(Settings.GO.DISPRETNUCL)
-				if((Blocs[x][y].Type==SOL)&&(Blocs[x][y].TypeBonus==BN_RET))
-					Blocs[x][y].TypeBonus=0;
+				if((Blocs[x][y].Type==TILE_FLOOR)&&(Blocs[x][y].Bonus==BN_RET))
+					Blocs[x][y].Bonus=0;
 
-			if(Blocs[x][y].Type==CAISSE) {
-				Blocs[x][y].Type=SOL;
-				Blocs[x][y].TypeBonus=0;
+			if(Blocs[x][y].Type==TILE_CRATE) {
+				Blocs[x][y].Type=TILE_FLOOR;
+				Blocs[x][y].Bonus=0;
 			}
 		}
 
@@ -4050,10 +3867,10 @@ void DeplaceBomber(int Num,float a,float b)
 
 	if((a!=0)&&(b!=0))
 	{
-		if(LastXDir[Bombers[Num].CmdCtrl]&&!EstBloque(i+(int)_copysign(1.,a),j))
+		if(LastXDir[Bombers[Num].CmdCtrl]&&!IsBlocked(TheGame,i+(int)_copysign(1.,a),j))
 			b=0;
 		else
-		if(LastYDir[Bombers[Num].CmdCtrl]&&!EstBloque(i,j+(int)_copysign(1.,b)))
+		if(LastYDir[Bombers[Num].CmdCtrl]&&!IsBlocked(TheGame,i,j+(int)_copysign(1.,b)))
 			a=0;
 	}
 
@@ -4114,7 +3931,7 @@ void DeplaceBomber(int Num,float a,float b)
 	{
 		k=(int)_copysign(1.,a);
 		Ecart=(float)j*32+16-Bombers[Num].Y;
-		if ((EstBloque(i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
+		if ((IsBlocked(TheGame,i+k,j)==0)||(int(lrintf(Bombers[Num].X))*k<k*(i*32+16)))
 		{
 			if(int(lrintf(Bombers[Num].Y))!=j*32+16)
 			{
@@ -4131,7 +3948,7 @@ void DeplaceBomber(int Num,float a,float b)
 	if (b)
 	{
 		k=(int)_copysign(1.,b);
-		if ((EstBloque(i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
+		if ((IsBlocked(TheGame,i,j+k)==0)||(int(lrintf(Bombers[Num].Y))*k<k*(j*32+16)))
 		{
 			if(int(lrintf(Bombers[Num].X))!=i*32+16)
 			{
@@ -4160,9 +3977,9 @@ void DeplaceBomber(int Num,float a,float b)
 
 	i=(int)lrintf(Bombers[Num].X)/32;
 	j=(int)lrintf(Bombers[Num].Y)/32;
-	if((Blocs[i][j].Type==SOL)&&(Blocs[i][j].TypeBonus!=0))
+	if((Blocs[i][j].Type==TILE_FLOOR)&&(Blocs[i][j].Bonus!=0))
 	{
-		switch(Blocs[i][j].TypeBonus)
+		switch(Blocs[i][j].Bonus)
 		{
 			int t,u;
 		case BN_TELEPORT:
@@ -4176,7 +3993,7 @@ void DeplaceBomber(int Num,float a,float b)
 				px=RandomBetween(Dice,0,19);
 				py=RandomBetween(Dice,0,14);
 			}
-			while(EstBloque(px,py)!=0);
+			while(IsBlocked(TheGame,px,py)!=0);
 
 			if(!bConnected)
 			{
@@ -4362,7 +4179,7 @@ void DeplaceBomber(int Num,float a,float b)
 		}
 
 		SendGameMessage(Num,-1,MSG_ERASEBONUS,i,j,0,0);
-		Blocs[i][j].TypeBonus=0;
+		Blocs[i][j].Bonus=0;
 		rect.top=j;
 		rect.left=i;
 		rect.bottom=rect.top+1;
@@ -4457,15 +4274,9 @@ void UpdateScreen(RECT upds)
 	return;
 }
 
-BOOL EstBloque(int x,int y)
-{
-	if ((x<0)||(y<0)||(x>19)||(y>14)) return TRUE;
-	return ((Blocs[x][y].Type==MUR)||(Blocs[x][y].Type==CAISSE)||Blocs[x][y].Bloque);
-}
-
 void PoseBomb(int Num,int Mode)
 {
-	if(Blocs[(int)lrintf(Bombers[Num].X)/32][(int)lrintf(Bombers[Num].Y)/32].Bloque) return;;
+	if(Blocs[(int)lrintf(Bombers[Num].X)/32][(int)lrintf(Bombers[Num].Y)/32].Blocked) return;;
 	if ((Bombers[Num].NbBomb==0)&&(Mode!=BB_MINE)&&(Mode!=BB_RIG)) return;
 	i=0;
 	while((i<TOT_BOMB)&&(Bombs[Num][i].Etat==B_PLAYING))
@@ -4478,7 +4289,7 @@ void PoseBomb(int Num,int Mode)
 	Bombs[Num][i].X=(int)lrintf(Bombers[Num].X)/32;
 	Bombs[Num][i].MustExpl=0;
 	Bombs[Num][i].Y=(int)lrintf(Bombers[Num].Y)/32;
-	Blocs[Bombs[Num][i].X][Bombs[Num][i].Y].Bloque|=BLQ_BOMB;
+	Blocs[Bombs[Num][i].X][Bombs[Num][i].Y].Blocked|=BLOCKED_BY_BOMB;
 
 	Bombs[Num][i].TOut=500; //ms entre chaque sprite
 	Bombs[Num][i].LastGTC=TickCount();
@@ -4551,7 +4362,7 @@ void BltBomb(int a,int b)
 {
 	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
 		return;
-	if(Blocs[Bombs[a][b].X][Bombs[a][b].Y].Type==MUR)
+	if(Blocs[Bombs[a][b].X][Bombs[a][b].Y].Type==TILE_WALL)
 		return;
 
 	int NSpr=Bombs[a][b].NSpr<=14?Bombs[a][b].NSpr:14;
@@ -4575,7 +4386,7 @@ void BltBomb(int a,int b)
 void ExploseBomb(int a,int b)
 {
 	PlaySon((Bombs[a][b].X-10)/10.0,Bombers[a].SndExplose,0);
- 	Blocs[Bombs[a][b].X][Bombs[a][b].Y].Bloque&=~BLQ_BOMB;
+ 	Blocs[Bombs[a][b].X][Bombs[a][b].Y].Blocked&=~BLOCKED_BY_BOMB;
 	Bombs[a][b].Etat=B_DISABLED;
 	if((Bombs[a][b].Blast!=0)&&(Bombs[a][b].BSpr<BB_MINESPR)) 
 		Bombers[a].NbBomb++;
@@ -4585,7 +4396,7 @@ void ExploseBomb(int a,int b)
 	{
 		if((l<0)||(l>19))
 			break;
-		if(Blocs[l][Bombs[a][b].Y].Bloque)
+		if(Blocs[l][Bombs[a][b].Y].Blocked)
 		{
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
@@ -4599,7 +4410,7 @@ void ExploseBomb(int a,int b)
 				break;
 		}
 		NewBlast(a,l,Bombs[a][b].Y,0);
-		if(EstBloque(l,Bombs[a][b].Y))
+		if(IsBlocked(TheGame,l,Bombs[a][b].Y))
 			break;
 	}
 
@@ -4607,7 +4418,7 @@ void ExploseBomb(int a,int b)
 	{
 		if((l<0)||(l>19))
 			break;
-		if(Blocs[l][Bombs[a][b].Y].Bloque)
+		if(Blocs[l][Bombs[a][b].Y].Blocked)
 		{
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
@@ -4621,7 +4432,7 @@ void ExploseBomb(int a,int b)
 				break;
 		}
 		NewBlast(a,l,Bombs[a][b].Y,0);
-		if(EstBloque(l,Bombs[a][b].Y))
+		if(IsBlocked(TheGame,l,Bombs[a][b].Y))
 			break;
 	}
 
@@ -4629,7 +4440,7 @@ void ExploseBomb(int a,int b)
 	{
 		if((l<0)||(l>14))
 			break;
-		if(Blocs[Bombs[a][b].X][l].Bloque)
+		if(Blocs[Bombs[a][b].X][l].Blocked)
 		{
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
@@ -4643,7 +4454,7 @@ void ExploseBomb(int a,int b)
 				break;
 		}
 		NewBlast(a,Bombs[a][b].X,l,0);
-		if(EstBloque(Bombs[a][b].X,l))
+		if(IsBlocked(TheGame,Bombs[a][b].X,l))
 			break;
 	}
 
@@ -4651,7 +4462,7 @@ void ExploseBomb(int a,int b)
 	{
 		if((l<0)||(l>14))
 			break;
-		if(Blocs[Bombs[a][b].X][l].Bloque)
+		if(Blocs[Bombs[a][b].X][l].Blocked)
 		{
 			BOOL br=FALSE;
 			for(m=0;m<NumPlayers;m++)
@@ -4665,7 +4476,7 @@ void ExploseBomb(int a,int b)
 				break;
 		}
 		NewBlast(a,Bombs[a][b].X,l,0);
-		if(EstBloque(Bombs[a][b].X,l))
+		if(IsBlocked(TheGame,Bombs[a][b].X,l))
 			break;
 	}
 	UpdateBombCount();
@@ -4678,14 +4489,14 @@ void NewBlast(int Num,int a,int b,BOOL bBombBlast)
 	int	y,t;
 	if((a<0)||(b<0)||(a>19)||(b>14))
 		return;
-	if(Blocs[a][b].Type==MUR)
+	if(Blocs[a][b].Type==TILE_WALL)
 		return;
 //	for(x=0;x<NumPlayers;x++)
 
 		for(y=0;y<NumBlasts[Num];y++)
 			if((Blasts[Num][y].Etat==B_PLAYING)&&(Blasts[Num][y].X==a)&&(Blasts[Num][y].Y==b)) 
 			{
-				if(Blasts[Num][y].Type==CAISSE)
+				if(Blasts[Num][y].Type==TILE_CRATE)
 					Blasts[Num][y].NSpr=1;
 				else
 					Blasts[Num][y].NSpr=0;
@@ -4709,26 +4520,26 @@ void NewBlast(int Num,int a,int b,BOOL bBombBlast)
 
 	switch(Blocs[a][b].Type)
 	{
-	case CAISSE:
+	case TILE_CRATE:
 		Blasts[Num][t].NSpr=1;
-		Blasts[Num][t].Type=CAISSE;
-		Blocs[a][b].Type=SOL;
+		Blasts[Num][t].Type=TILE_CRATE;
+		Blocs[a][b].Type=TILE_FLOOR;
 		rect.top=b;
 		rect.left=a;
 		rect.bottom=b+1;
 		rect.right=a+1;
 		UpdateBuffer(rect);
-		Blocs[a][b].Bloque|=BLQ_BLAST;
+		Blocs[a][b].Blocked|=BLOCKED_BY_BLAST;
 		bUpdateCase[a][b]=GetUpdateCount();
 		break;
 
-	case SOL:
+	case TILE_FLOOR:
 		Blasts[Num][t].NSpr=0;
 		Blasts[Num][t].Etat=B_PLAYING;
-		Blasts[Num][t].Type=SOL;
-		if(Blocs[a][b].TypeBonus!=0)
+		Blasts[Num][t].Type=TILE_FLOOR;
+		if(Blocs[a][b].Bonus!=0)
 		{
-			Blocs[a][b].TypeBonus=0;
+			Blocs[a][b].Bonus=0;
 			rect.top=b;
 			rect.left=a;
 			rect.bottom=b+1;
@@ -4755,7 +4566,7 @@ void GereBlasts(void)
 			for(j=0;j<NumBlasts[i];j++)
 				if(Blasts[i][j].Etat==B_PLAYING)
 				{
-					if(Blasts[i][j].Type==CAISSE)
+					if(Blasts[i][j].Type==TILE_CRATE)
 					{
 						bUpdateCase[Blasts[i][j].X][Blasts[i][j].Y]=GetUpdateCount();
 						if(TickCount()-Blasts[i][j].LastGTC>=BLAST_START_TOUT)
@@ -4763,11 +4574,11 @@ void GereBlasts(void)
 							Blasts[i][j].NSpr=(BYTE)((TickCount()-BLAST_START_TOUT-Blasts[i][j].LastGTC)/Blasts[i][j].TOut);
 							if(Blasts[i][j].NSpr>=6)
 							{
-								Blocs[Blasts[i][j].X][Blasts[i][j].Y].Bloque&=~BLQ_BLAST;
+								Blocs[Blasts[i][j].X][Blasts[i][j].Y].Blocked&=~BLOCKED_BY_BLAST;
 								Blasts[i][j].Etat=B_DISABLED;
 								UpdateBlastCount();
 								/*
-								Blocs[Blasts[i][j].X][Blasts[i][j].Y].Type=SOL;
+								Blocs[Blasts[i][j].X][Blasts[i][j].Y].Type=TILE_FLOOR;
 								rect.left=Blasts[i][j].X;
 								rect.top=Blasts[i][j].Y;
 								rect.right=rect.left+1;
@@ -4815,7 +4626,7 @@ void BltBlast(int a,int b)
 {
 	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
 		return;
-	if(Blasts[a][b].Type!=CAISSE)
+	if(Blasts[a][b].Type!=TILE_CRATE)
 	{
 		rect.top=BB_BLASTY;
 		rect.bottom=rect.top+32;
@@ -5126,7 +4937,7 @@ void ResetAll(void)
 		InitBlocs(Settings.GO.BLOC_COND);
 	const BOOL bWasHost=IsHost;
 	ResetMulti();
-	SetAllBlocsSol();
+	SetFloorPictures(TheGame);
 	ResetGame();
 	//The host is gone, and this computer replaces it: nobody else will finish the reset
 	if(IsHost&&!bWasHost)
@@ -6662,54 +6473,16 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 	HBRUSH hb;
 	RECT r;
 
-	SetDefaultStartPos(&Settings.GO);
-	if(szMapFile[0]!='\0')
-		sprintf(dn,"Maps\\%s\\BMap.txt",szMapFile);
-	else
-		strcpy(dn,"\0");
-
 	_chdir(szWorkingDirectory);
-	FILE*F=0;
-	if(dn[0]!='\0')
-		F=fopen(dn,"rt");
-	if(F!=0)
+	std::string Text;
+	struct MapPlan Plan=DefaultMap();
+	if(szMapFile[0]!='\0')
 	{
-		char c=0;
-		BOOL br=0;
-		for(j=0;j<15;j++)
-			for(i=0;i<20;i++)
-			{
-				if(c==EOF)
-				{
-					if(!br)
-					{
-						br=TRUE;
-						SetDefaultBlocs();
-						SetDefaultStartPos(&Settings.GO);
-					}
-				}
-				else
-				{
-					do
-					{
-						c=fgetc(F);
-						if(c==';')
-							SkipLine(F);
-					}
-					while((c==10)||(c==13)||(c==';'));
-					Blocs[i][j].Type=((c=='x')||(c=='X'))?MUR:SOL;
-					if((c>='1')&&(c<='0'+MAX_PLAYERS))
-					{
-						Settings.GO.StartPos[2*(c-'1')]=i;
-						Settings.GO.StartPos[2*(c-'1')+1]=j;
-					}
-				}
-			}
-
-		fclose(F);
+		sprintf(dn,"Maps\\%s\\BMap.txt",szMapFile);
+		if(ReadWholeFile(dn,&Text))
+			ReadMap(Text,Plan);
 	}
-	else
-		SetDefaultBlocs();
+	memcpy(Settings.GO.StartPos,Plan.Starts,sizeof(Plan.Starts));
 
 	for(j=0;j<15;j++)
 		for(i=0;i<20;i++)
@@ -6718,7 +6491,7 @@ void DrawMapPreview(HDC hDC,const char* szMapFile)
 			r.left=XBLOC*i;
 			r.bottom=r.top+YBLOC+1;
 			r.right=r.left+XBLOC+1;
-			if(Blocs[i][j].Type==MUR)
+			if(Plan.IsWall[i][j])
 				FillRect(hDC,&r,(HBRUSH)GetStockObject(BLACK_BRUSH));
 			else
 				FillRect(hDC,&r,(HBRUSH)GetStockObject(GRAY_BRUSH));
@@ -7325,7 +7098,7 @@ int DirectDist(int x1,int y1,int x2,int y2)
 	const int dy=(y2>y1)-(y2<y1);
 	//Only the cells between the two: the mine blocks its own cell
 	for(int c=1;c<Distance;c++)
-		if(EstBloque(x1+c*dx,y1+c*dy)) return MAX_DIST;
+		if(IsBlocked(TheGame,x1+c*dx,y1+c*dy)) return MAX_DIST;
 	return Distance;
 }
 
@@ -7880,30 +7653,6 @@ void PurgeKeyboard(void)
 		GetAsyncKeyState(key);
 	GetKeyboardState(Keyb);
 	return;
-}
-
-int ChooseBonus(void)
-{
-	int tct;
-	int total;
-	int random;
-	total=0;
-
-	for(tct=0;tct<NUM_BONUS+1;tct++)
-		total+=Settings.GO.BonusRepart[tct];
-
-	if(total==0)
-		return 0;
-
-	random=RandomBetween(Dice,1,total);
-	for(tct=0;tct<NUM_BONUS+1;tct++)
-	{
-		if (random<=Settings.GO.BonusRepart[tct]) 
-			return tct;
-		random-=Settings.GO.BonusRepart[tct];
-	}
-
-	return 0;
 }
 
 void InitDSound(void)
@@ -8509,7 +8258,7 @@ BYTE BonusRepart[NUM_BONUS+1]=
 
 	memset(GO,0,sizeof(struct GameOptions));
 	memcpy(GO->BonusRepart,BonusRepart,NUM_BONUS+1);
-	SetDefaultStartPos(GO);
+	memcpy(GO->StartPos,DefaultMap().Starts,sizeof(GO->StartPos));
 	GO->BLOC_COND=50;
 	GO->SIMULBOMB=10;
 	GO->NBBOMB=1;
@@ -8537,18 +8286,6 @@ void SetDefaultTextMessages(struct TextMessages* pTM)
 	strcpy(pTM->F6TxtMsg,LSZ_NOF6MSG);
 	strcpy(pTM->F7TxtMsg,LSZ_NOF7MSG);
 	strcpy(pTM->F8TxtMsg,LSZ_NOF8MSG);
-	return;
-}
-
-void SetDefaultStartPos(struct GameOptions* GO)
-{
-BYTE	StartPos[]={
-		0,0,
-		19,14,
-		19,0,
-		0,14
-};
-	memcpy(GO->StartPos,StartPos,2*MAX_PLAYERS);
 	return;
 }
 

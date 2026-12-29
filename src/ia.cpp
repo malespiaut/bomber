@@ -3,17 +3,14 @@
 #include "ia.h"
 #include "iia.h"
 #include "debug.h"
-#include "core/random.h"
 
 extern	struct	Bomber	Bombers[MAX_PLAYERS];
 extern	struct	Blast	Blasts[MAX_PLAYERS][TOT_BLAST];
 extern	int		NumBlasts[MAX_PLAYERS];
 extern	struct	Bomb	Bombs[MAX_PLAYERS][TOT_BOMB];
 extern	int		NumBombs[MAX_PLAYERS];
-extern	struct	Bloc	Blocs[20][15];
 extern	struct	SETTINGS	Settings;
 extern	int NumPlayers;
-extern struct Random Dice;
 extern BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
 extern BOOL		LEFTlck[2*MAX_PLAYERS],RIGHTlck[2*MAX_PLAYERS];
 extern BOOL		F1lck[2*MAX_PLAYERS],F2lck[2*MAX_PLAYERS];
@@ -153,7 +150,7 @@ void ControleIA(int n)
 
 	if((TickCount()-LastRealMove[n]>TICK_IATOUT)&&(LastRealMove[n]!=0))
 	{
-		if(!Blocs[XB][YB].Bloque)
+		if(!Blocs[XB][YB].Blocked)
 		{
 			if(Bombers[n].NbBomb>0)
 				F1lck[NrT]=TRUE;
@@ -274,7 +271,7 @@ void ControleIA(int n)
 			FaitExploser(n,NrT);
 
 		if((F1lck[NrT]==0)&&(F2lck[NrT]==0))
-			if(EstBloque(XB,YB)||(NumCaisses()==0)||(TickCount()-LastIAMove>2500))
+			if(IsBlocked(TheGame,XB,YB)||(NumCaisses()==0)||(TickCount()-LastIAMove>2500))
 				BougeAleat(n,XB,YB,NrT);
 			else
 				bAleat[n]=FALSE;
@@ -300,7 +297,7 @@ int NumCaisses(void)
 	int count=0;
 	for(int y=0;y<15;y++)
 		for(int x=0;x<20;x++)
-			if(Blocs[x][y].Type==CAISSE)
+			if(Blocs[x][y].Type==TILE_CRATE)
 				count++;
 
 	return count;
@@ -312,7 +309,7 @@ BOOL PeutAvancer(int n,int XB,int YB,int dx,int dy)
 		dx=(int)_copysign(1,dx);
 	if(dy!=0)
 		dy=(int)_copysign(1,dy);
-	if(Blocs[XB+dx][YB+dy].TypeBonus==BN_ALLEXPL)
+	if(Blocs[XB+dx][YB+dy].Bonus==BN_ALLEXPL)
 		if(!PeutToutFaireExploser(n))
 			return FALSE;
 
@@ -366,28 +363,28 @@ void GenereCaisse(int x,int y, int blast)
 	Case[x][y].PoseBombe++;
 	for(px=x+1;px<=x+blast;px++)
 	{
-		if(EstBloque(px,y))
+		if(IsBlocked(TheGame,px,y))
 			break;
 		Case[px][y].Interet+=ICAISSE;
 		Case[px][y].PoseBombe++;
 	}
 	for(px=x-1;px>=x-blast;px--)
 	{
-		if(EstBloque(px,y))
+		if(IsBlocked(TheGame,px,y))
 			break;
 		Case[px][y].Interet+=ICAISSE;
 		Case[px][y].PoseBombe++;
 	}
 	for(py=y+1;py<=y+blast;py++)
 	{
-		if(EstBloque(x,py))
+		if(IsBlocked(TheGame,x,py))
 			break;
 		Case[x][py].Interet+=ICAISSE;
 		Case[x][py].PoseBombe++;
 	}
 	for(py=y-1;py>=y-blast;py--)
 	{
-		if(EstBloque(x,py))
+		if(IsBlocked(TheGame,x,py))
 			break;
 		Case[x][py].Interet+=ICAISSE;
 		Case[x][py].PoseBombe++;
@@ -412,7 +409,7 @@ void GenereCase(int n)
 		const int y=(int)lrintf(Bombers[i].Y)/32;
 		for(k=x;k<=x+Bombers[n].Blast;k++)
 		{
-			if(EstBloque(k,y))
+			if(IsBlocked(TheGame,k,y))
 				break;
 			Case[k][y].Interet+=IBOMBER;
 			Case[k][y].PoseBombe=1;
@@ -420,7 +417,7 @@ void GenereCase(int n)
 
 		for(k=x-1;k>=x-Bombers[n].Blast;k--)
 		{
-			if(EstBloque(k,y))
+			if(IsBlocked(TheGame,k,y))
 				break;
 			Case[k][y].Interet+=IBOMBER;
 			Case[k][y].PoseBombe=1;
@@ -428,7 +425,7 @@ void GenereCase(int n)
 
 		for(k=y;k<=y+Bombers[n].Blast;k++)
 		{
-			if(EstBloque(x,k))
+			if(IsBlocked(TheGame,x,k))
 				break;
 			Case[x][k].Interet+=IBOMBER;
 			Case[x][k].PoseBombe=1;
@@ -436,7 +433,7 @@ void GenereCase(int n)
 
 		for(k=y-1;k>=y-Bombers[n].Blast;k--)
 		{
-			if(EstBloque(x,k))
+			if(IsBlocked(TheGame,x,k))
 				break;
 			Case[x][k].Interet+=IBOMBER;
 			Case[x][k].PoseBombe=1;
@@ -448,21 +445,21 @@ void GenereCase(int n)
 	{
 		for(i=0;i<20;i++)
 		{
-			if(Blocs[i][j].Bloque)
+			if(Blocs[i][j].Blocked)
 				Case[i][j].Bloque=1;
 			switch(Blocs[i][j].Type)
 			{
-			case MUR:
+			case TILE_WALL:
 				Case[i][j].Bloque=1;
 				//Case[i][j].Interet=0;
 				break;
-			case CAISSE:
+			case TILE_CRATE:
 				GenereCaisse(i,j,Bombers[n].Blast);
 				break;
 				
-			case SOL:
-				Case[i][j].Interet+=InteretBonus[Blocs[i][j].TypeBonus];
-				if(Blocs[i][j].TypeBonus==BN_ALLEXPL)
+			case TILE_FLOOR:
+				Case[i][j].Interet+=InteretBonus[Blocs[i][j].Bonus];
+				if(Blocs[i][j].Bonus==BN_ALLEXPL)
 				{
 					bn_allexpl_present=TRUE;
 					if(!PTFE)
@@ -587,7 +584,7 @@ void SimulExplosion(int a,int b)
 		Case[l][Bombs[a][b].Y].Danger=DNG_MAX;
 		Case[l][Bombs[a][b].Y].Blast=TRUE;
 		Case[l][Bombs[a][b].Y].BlastOwner=a;
-		if(EstBloque(l,Bombs[a][b].Y))
+		if(IsBlocked(TheGame,l,Bombs[a][b].Y))
 			break;
 	}
 
@@ -611,7 +608,7 @@ void SimulExplosion(int a,int b)
 		Case[l][Bombs[a][b].Y].Danger=DNG_MAX;
 		Case[l][Bombs[a][b].Y].Blast=TRUE;
 		Case[l][Bombs[a][b].Y].BlastOwner=a;
-		if(EstBloque(l,Bombs[a][b].Y))
+		if(IsBlocked(TheGame,l,Bombs[a][b].Y))
 			break;
 	}
 
@@ -635,7 +632,7 @@ void SimulExplosion(int a,int b)
 		Case[Bombs[a][b].X][l].Danger=DNG_MAX;
 		Case[Bombs[a][b].X][l].Blast=TRUE;
 		Case[Bombs[a][b].X][l].BlastOwner=a;
-		if(EstBloque(Bombs[a][b].X,l))
+		if(IsBlocked(TheGame,Bombs[a][b].X,l))
 			break;
 	}
 
@@ -659,7 +656,7 @@ void SimulExplosion(int a,int b)
 		Case[Bombs[a][b].X][l].Danger=DNG_MAX;
 		Case[Bombs[a][b].X][l].Blast=TRUE;
 		Case[Bombs[a][b].X][l].BlastOwner=a;
-		if(EstBloque(Bombs[a][b].X,l))
+		if(IsBlocked(TheGame,Bombs[a][b].X,l))
 			break;
 	}
 
@@ -737,7 +734,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 				if(FindBombe(k,Bombs[a][b].Y,&xc,&yc))
 					DangerBombe(n,xc,yc,XB,YB,bn_allexpl_present);
 			}
-		if((k!=Bombs[a][b].X)&&EstBloque(k,Bombs[a][b].Y)) break;
+		if((k!=Bombs[a][b].X)&&IsBlocked(TheGame,k,Bombs[a][b].Y)) break;
 		Case[k][Bombs[a][b].Y].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].X);
 		Case[k][Bombs[a][b].Y].Danger=Case[k][Bombs[a][b].Y].Danger!=DNG_NONE?min(Case[k][Bombs[a][b].Y].Danger,m):m;
 		Case[k][Bombs[a][b].Y].DngOwner=a;
@@ -754,7 +751,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 				if(FindBombe(k,Bombs[a][b].Y,&xc,&yc))
 					DangerBombe(n,xc,yc,XB,YB,bn_allexpl_present);
 			}
-		if((k!=Bombs[a][b].X)&&EstBloque(k,Bombs[a][b].Y)) break;
+		if((k!=Bombs[a][b].X)&&IsBlocked(TheGame,k,Bombs[a][b].Y)) break;
 		Case[k][Bombs[a][b].Y].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].X);
 		Case[k][Bombs[a][b].Y].Danger=Case[k][Bombs[a][b].Y].Danger!=DNG_NONE?min(Case[k][Bombs[a][b].Y].Danger,m):m;
 		Case[k][Bombs[a][b].Y].DngOwner=a;
@@ -771,7 +768,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 				if(FindBombe(Bombs[a][b].X,k,&xc,&yc))
 					DangerBombe(n,xc,yc,XB,YB,bn_allexpl_present);
 			}
-		if((k!=Bombs[a][b].Y)&&EstBloque(Bombs[a][b].X,k)) break;
+		if((k!=Bombs[a][b].Y)&&IsBlocked(TheGame,Bombs[a][b].X,k)) break;
 		Case[Bombs[a][b].X][k].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].Y);
 		Case[Bombs[a][b].X][k].Danger=Case[Bombs[a][b].X][k].Danger!=DNG_NONE?min(Case[Bombs[a][b].X][k].Danger,m):m;
 		Case[Bombs[a][b].X][k].DngOwner=a;
@@ -788,7 +785,7 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 				if(FindBombe(Bombs[a][b].X,k,&xc,&yc))
 					DangerBombe(n,xc,yc,XB,YB,bn_allexpl_present);
 			}
-		if((k!=Bombs[a][b].Y)&&EstBloque(Bombs[a][b].X,k)) break;
+		if((k!=Bombs[a][b].Y)&&IsBlocked(TheGame,Bombs[a][b].X,k)) break;
 		Case[Bombs[a][b].X][k].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].Y);
 		Case[Bombs[a][b].X][k].Danger=Case[Bombs[a][b].X][k].Danger!=DNG_NONE?min(Case[Bombs[a][b].X][k].Danger,m):m;
 		Case[Bombs[a][b].X][k].DngOwner=a;
@@ -917,7 +914,7 @@ BOOL EstSol(int XB,int YB)
 {
 	if((XB<0)||(XB>19)) return FALSE;
 	if((YB<0)||(YB>14)) return FALSE;
-	return (!Case[XB][YB].Bombe)&&(!Case[XB][YB].Bloque)&&(Blocs[XB][YB].Type==SOL);
+	return (!Case[XB][YB].Bombe)&&(!Case[XB][YB].Bloque)&&(Blocs[XB][YB].Type==TILE_FLOOR);
 }
 
 BOOL CulDeSac(int XB,int YB,int dx,int dy,int BlastBomb)
@@ -1103,7 +1100,7 @@ BOOL IsBonusPresent(int bonusID)
 {
 	for(int cx=0;cx<20;cx++)
 		for(int cy=0;cy<15;cy++)
-			if((Blocs[cx][cy].Type==SOL)&&(Blocs[cx][cy].TypeBonus==bonusID))
+			if((Blocs[cx][cy].Type==TILE_FLOOR)&&(Blocs[cx][cy].Bonus==bonusID))
 				return TRUE;
 	return FALSE;
 }

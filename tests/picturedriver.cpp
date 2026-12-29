@@ -11,7 +11,6 @@
 
 extern struct SETTINGS Settings;
 extern struct Bomber Bombers[MAX_PLAYERS];
-extern struct Bloc Blocs[20][15];
 extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
 extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
 extern BYTE Keyboard[256];
@@ -107,15 +106,15 @@ static void DrawPlayer(int X,int Y,int Color,int Direction,int Step)
 
 static void LayBoard(void)
 {
-	const struct Bloc Floor={SOL,0,0,0,0};
+	const struct Tile Floor={TILE_FLOOR,0,0,0};
 	std::fill(&Blocs[0][0],&Blocs[0][0]+20*15,Floor);
 	for(int f=0;f<NB_FLOORS;f++)
-		Blocs[f][FLOOR_ROW].TypeSol=f;
-	Blocs[NB_FLOORS][FLOOR_ROW].Type=MUR;
-	Blocs[NB_FLOORS+1][FLOOR_ROW].Type=CAISSE;
+		Blocs[f][FLOOR_ROW].FloorPicture=f;
+	Blocs[NB_FLOORS][FLOOR_ROW].Type=TILE_WALL;
+	Blocs[NB_FLOORS+1][FLOOR_ROW].Type=TILE_CRATE;
 	for(int b=BN_BLAST;b<=BN_REVERSE;b++)
 		if(b!=NO_BONUS)
-			Blocs[b-BN_BLAST][BONUS_ROW].TypeBonus=b;
+			Blocs[b-BN_BLAST][BONUS_ROW].Bonus=b;
 	UpdateAll();
 	ClearSurface(lpDDSBack,PLAIN);
 	const RECT Laid={0,0,WHOLE_SCREEN.right,BOMB_ROW*CELL_SIZE};
@@ -128,9 +127,9 @@ struct Picture DrawAllSprites(void)
 	for(int f=0;f<NB_BOMBS;f++)
 		DrawBomb(f,BOMB_ROW,f);
 	for(int f=0;f<NB_BLASTS;f++)
-		DrawBlast(f,BLAST_ROW,SOL,f);
+		DrawBlast(f,BLAST_ROW,TILE_FLOOR,f);
 	for(int f=0;f<NB_BURNS;f++)
-		DrawBlast(NB_BLASTS+f,BLAST_ROW,CAISSE,f);
+		DrawBlast(NB_BLASTS+f,BLAST_ROW,TILE_CRATE,f);
 
 	const int DIRECTIONS[]={B_GAUCHE,B_DROITE,B_HAUT,B_BAS};
 	for(int p=0;p<MAX_PLAYERS;p++)

@@ -79,6 +79,8 @@ The game lists them by folder name.
 - **Map:** `bmap.txt`, 15 lines of 20 characters. `x` is a wall, `1` to `4` are
   the starting positions, and anything else is floor. Spaces count, so keep the
   trailing ones. A line starting with `;` is a comment.
+  The game says so when a map is too short or not a text, and takes the default
+  one.
 
 ## Repository layout
 

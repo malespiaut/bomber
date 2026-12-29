@@ -2,7 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "clock.h"
-#include "core/random.h"
+#include "core/crates.h"
 #include "core/scorefile.h"
 #include "debug.h"
 #include "loadfile.h"
@@ -24,10 +24,8 @@
 #include <string>
 
 extern struct SETTINGS Settings;
-extern struct Random Dice;
 extern struct Bomber Bombers[MAX_PLAYERS];
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
-extern struct Bloc Blocs[20][15];
 extern struct Bomb Bombs[MAX_PLAYERS][TOT_BOMB];
 extern struct Blast Blasts[MAX_PLAYERS][TOT_BLAST];
 extern int NumBombs[MAX_PLAYERS],NumBlasts[MAX_PLAYERS];
@@ -121,7 +119,7 @@ static void Setup(void)
 	memset(Keyboard,0,sizeof(Keyboard));
 	for(int x=0;x<20;x++)
 		for(int y=0;y<15;y++)
-			Blocs[x][y].Type=SOL;
+			Blocs[x][y].Type=TILE_FLOOR;
 	dt=0.01f;
 	NumPlayers=2;
 	for(int p=0;p<MAX_PLAYERS;p++)
@@ -223,7 +221,7 @@ static void TestReturnHeld(void)
 	MoveTo(0,5,5);
 	for(int t=0;t<50;t++)
 	{
-		Blocs[5][5].TypeBonus=t%2?BN_LNG:BN_REVERSE;
+		Blocs[5][5].Bonus=t%2?BN_LNG:BN_REVERSE;
 		DeplaceBomber(0,0,0);
 	}
 	CHECK((Bombers[0].BType==BB_STD)&&(Bombers[0].Reverse==1));
@@ -241,13 +239,13 @@ static void TestTooManyBombs(void)
 	MoveTo(0,1,1);
 	PoseBomb(0,BB_STD);
 	CHECK(memcmp(Before,Bombs,sizeof(Bombs))==0);
-	CHECK((Bombers[0].NbBomb==1)&&!Blocs[1][1].Bloque);
+	CHECK((Bombers[0].NbBomb==1)&&!Blocs[1][1].Blocked);
 }
 
 static void TestNoBonusWeight(void)
 {
 	memset(Settings.GO.BonusRepart,0,sizeof(Settings.GO.BonusRepart));
-	CHECK(ChooseBonus()==0);
+	CHECK(ChooseBonus(Dice,Settings.GO.BonusRepart)==0);
 }
 
 static void TestClock(void)
@@ -894,7 +892,7 @@ static void TestRandomMapWithoutMaps(void)
 	CHECK(NbMaps==0);
 	Settings.MAPDELAY=1;
 	ResetAll();
-	CHECK(Blocs[1][1].Type==MUR); //Of the default map
+	CHECK(Blocs[1][1].Type==TILE_WALL); //Of the default map
 }
 
 static void LayMine(int Num,int b,int x,int y)
@@ -905,7 +903,7 @@ static void LayMine(int Num,int b,int x,int y)
 	Bombs[Num][b].Sens=4;
 	Bombs[Num][b].X=x;
 	Bombs[Num][b].Y=y;
-	Blocs[x][y].Bloque|=BLQ_BOMB;
+	Blocs[x][y].Blocked|=BLOCKED_BY_BOMB;
 	UpdateBombCount();
 }
 
@@ -921,7 +919,7 @@ static void TestMineRange(void)
 {
 	const int DX[]={1,-1,0,0};
 	const int DY[]={0,0,1,-1};
-	Blocs[8][7].Bloque=BLQ_BOMB; //The mine itself
+	Blocs[8][7].Blocked=BLOCKED_BY_BOMB; //The mine itself
 	for(int d=0;d<4;d++)
 	{
 		CHECK(DirectDist(8,7,8,7)==0);
@@ -930,9 +928,9 @@ static void TestMineRange(void)
 		//Something between the two
 		for(int o=1;o<4;o++)
 		{
-			Blocs[8+o*DX[d]][7+o*DY[d]].Type=MUR;
+			Blocs[8+o*DX[d]][7+o*DY[d]].Type=TILE_WALL;
 			CHECK(DirectDist(8+4*DX[d],7+4*DY[d],8,7)==MAX_DIST);
-			Blocs[8+o*DX[d]][7+o*DY[d]].Type=SOL;
+			Blocs[8+o*DX[d]][7+o*DY[d]].Type=TILE_FLOOR;
 		}
 	}
 }
@@ -945,7 +943,7 @@ static void LayBomb(int Num,int b,int x,int y,int Spr,int Blast)
 	Bombs[Num][b].Y=y;
 	Bombs[Num][b].Blast=Blast;
 	Bombs[Num][b].LastGTC=0;
-	Blocs[x][y].Bloque|=BLQ_BOMB;
+	Blocs[x][y].Blocked|=BLOCKED_BY_BOMB;
 	UpdateBombCount();
 }
 
@@ -968,7 +966,7 @@ static void TestBombChain(void)
 {
 	LayBomb(0,0,5,5,BB_RETSPR,2);
 	LayBomb(1,0,7,5,BB_STDSPR,1);
-	Blocs[7][6].Type=MUR;
+	Blocs[7][6].Type=TILE_WALL;
 	GenereCase(0);
 	FaitExploser(0,0);
 	int NbBlasts=0;
@@ -984,7 +982,7 @@ static void TestBotTargets(void)
 	MoveTo(0,15,12);
 	MoveTo(1,5,5);
 	Bombers[0].Blast=3;
-	Blocs[4][5].Type=MUR;
+	Blocs[4][5].Type=TILE_WALL;
 	for(int Team=0;Team<2;Team++)
 	{
 		Settings.GO.TEAMPLAY=Team;
@@ -1145,7 +1143,7 @@ static void TestSpriteBits(void)
 static void TestBlastRedraw(void)
 {
 	Blasts[1][0].Etat=B_PLAYING;
-	Blasts[1][0].Type=CAISSE;
+	Blasts[1][0].Type=TILE_CRATE;
 	Blasts[1][0].X=7;
 	Blasts[1][0].Y=8;
 	Blasts[1][0].TOut=1;
@@ -1193,7 +1191,7 @@ static void TestMapFiles(void)
 		Map+=Floor+"\n";
 	MakeMap("m",Map+std::string(18,'.')+"2x\n");
 	LoadMapFile("m");
-	CHECK((Blocs[0][0].Type==SOL)&&(Blocs[19][0].Type==MUR)&&(Blocs[1][1].Type==SOL)&&(Blocs[19][14].Type==MUR));
+	CHECK((Blocs[0][0].Type==TILE_FLOOR)&&(Blocs[19][0].Type==TILE_WALL)&&(Blocs[1][1].Type==TILE_FLOOR)&&(Blocs[19][14].Type==TILE_WALL));
 	CHECK((Settings.GO.StartPos[2]==18)&&(Settings.GO.StartPos[3]==14));
 	CHECK(!txtMsg[0].Valide);
 
@@ -1201,8 +1199,9 @@ static void TestMapFiles(void)
 	_chdir(szTestDir);
 	MakeMap("m",Floor+"\n.1");
 	LoadMapFile("m");
-	CHECK(Blocs[1][1].Type==MUR);
+	CHECK(Blocs[1][1].Type==TILE_WALL);
 	CHECK((Settings.GO.StartPos[0]==0)&&(Settings.GO.StartPos[1]==0));
+	CHECK((strstr(txtMsg[0].Text,"m\\BMap.txt")!=NULL)&&!txtMsg[1].Valide); //Told once
 
 	HDC hDC=CreateCompatibleDC(NULL);
 	Settings.GO.StartPos[0]=5;
