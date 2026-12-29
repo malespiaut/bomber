@@ -28,6 +28,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern int LastXDir[],LastYDir[];
 extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
@@ -555,6 +556,19 @@ static void TestResetInPause(void)
 	CHECK(TickCount()-GameStartTime<50);
 }
 
+static void TestLastDirection(void)
+{
+	MoveTo(1,5,5);
+	Bombers[1].CmdCtrl=0;
+	LastXDir[0]=V;
+	LastYDir[0]=0;
+	LastXDir[1]=0;
+	LastYDir[1]=V;
+	DeplaceBomber(1,V,V);
+	LastXDir[0]=LastYDir[1]=0;
+	CHECK((Bombers[1].X>5*32+16)&&(Bombers[1].Y==5*32+16));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -582,6 +596,7 @@ int main(int argc,char** argv)
 	RUN(TestInvalidConfig);
 	RUN(TestDamagedConfigChosen);
 	RUN(TestResetInPause);
+	RUN(TestLastDirection);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

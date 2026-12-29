@@ -148,7 +148,7 @@ BOOL		bExit;
 
 DWORD		F1GTC[4],F3GTC[4];
 
-int		LastXDir[MAX_PLAYERS],LastYDir[MAX_PLAYERS];
+int		LastXDir[2*MAX_PLAYERS],LastYDir[2*MAX_PLAYERS]; //For each set of keys. Bots come after
 
 int		MaxNameLength;
 int		XperScore,YperScore;
@@ -4322,10 +4322,10 @@ void DeplaceBomber(int Num,float a,float b)
 
 	if((a!=0)&&(b!=0))
 	{
-		if(LastXDir[Num]&&!EstBloque(i+(int)_copysign(1.,a),j))
+		if(LastXDir[Bombers[Num].CmdCtrl]&&!EstBloque(i+(int)_copysign(1.,a),j))
 			b=0;
 		else
-		if(LastYDir[Num]&&!EstBloque(i,j+(int)_copysign(1.,b)))
+		if(LastYDir[Bombers[Num].CmdCtrl]&&!EstBloque(i,j+(int)_copysign(1.,b)))
 			a=0;
 	}
 
