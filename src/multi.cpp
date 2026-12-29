@@ -2195,12 +2195,12 @@ void ChatMessage(int From,int To,char* text,BOOL bEcho)
 		char mess[BMAX_PATH];
 		if(From>=0)
 		{
-			sprintf(mess,"%s: %s",Bombers[From].Nom,text);
+			FormatText(mess,BMAX_PATH,"%s: %s",Bombers[From].Nom,text);
 			AddMessage(mess,2500,GetBomberColor(From));
 		}
 		else
 		{
-			sprintf(mess,"Chat: %s",text);
+			FormatText(mess,BMAX_PATH,"Chat: %s",text);
 			AddMessage(mess,2500,0);
 		}
 	}

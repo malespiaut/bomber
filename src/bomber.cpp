@@ -3189,6 +3189,8 @@ void AddChatChar(int add_c)
 {
 	if(add_c>255)
 		return;
+	if(strlen(ChatText)>=BMAX_PATH-BMAX_NAME-3) //Room for "name: "
+		return;
 	char sc[2];
 	sc[0]=(char)add_c;
 	sc[1]='\0';
@@ -3207,7 +3209,7 @@ void ShowChatText(void)
 	if(!bChat)
 		return;
 	char szChatText[BMAX_PATH];
-	sprintf(szChatText,"%s: %s",Bombers[ChatNum].Nom,ChatText);
+	FormatText(szChatText,BMAX_PATH,"%s: %s",Bombers[ChatNum].Nom,ChatText);
 	DWORD len=strlen(szChatText);
 
 	HDC hDC;

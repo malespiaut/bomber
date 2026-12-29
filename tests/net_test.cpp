@@ -20,6 +20,7 @@ extern int NumPlayers;
 extern char szWorkingDirectory[BMAX_PATH];
 extern char szSkinsDir[BMAX_PATH],szMapsDir[BMAX_PATH];
 extern BOOL bConsole;
+extern char ChatText[BMAX_PATH];
 extern DWORD GameStartTime;
 extern BOOL Gar; //DirectPlay can guarantee delivery
 
@@ -717,6 +718,25 @@ static void TestDedicatedCountdown(void)
 	GereSuddenDeath();
 }
 
+static void TestTypedChat(void)
+{
+	//Room for the longest name, ": " and the final NUL
+	const size_t MaxTyped=BMAX_PATH-BMAX_NAME-3;
+	ChatText[0]='\0';
+	for(int c=0;c<200;c++)
+		AddChatChar('x');
+	CHECK(strlen(ChatText)==MaxTyped);
+	ChatText[0]='\0';
+
+	//The F1-F8 messages of a configuration file can be longer
+	std::string Long(BMAX_PATH-1,'x');
+	ChatMessage(0,-1,(char*)Long.c_str(),TRUE);
+	CHECK(txtMsg[0].Valide&&(strlen(txtMsg[0].Text)==BMAX_PATH-1));
+	CHECK(strchr(txtMsg[0].Text,'x')==txtMsg[0].Text+strlen(Bombers[0].Nom)+2);
+	ChatMessage(FROM_FIRSTLOCALPLAYER,-1,(char*)Long.c_str(),TRUE);
+	CHECK(txtMsg[1].Valide&&(strlen(txtMsg[1].Text)==BMAX_PATH-1));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -751,6 +771,7 @@ int main(int argc,char** argv)
 	RUN(TestHugeMessage);
 	RUN(TestRelayGuarantee);
 	RUN(TestDedicatedCountdown);
+	RUN(TestTypedChat);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
