@@ -948,14 +948,14 @@ static void TestMineRange(void)
 	Blocs[8][7].Blocked=BLOCKED_BY_BOMB; //The mine itself
 	for(int d=0;d<4;d++)
 	{
-		CHECK(DirectDist(8,7,8,7)==0);
+		CHECK(FreeDistance(TheGame,8,7,8,7)==0);
 		for(int r=1;r<=6;r++)
-			CHECK(DirectDist(8+r*DX[d],7+r*DY[d],8,7)==r);
+			CHECK(FreeDistance(TheGame,8+r*DX[d],7+r*DY[d],8,7)==r);
 		//Something between the two
 		for(int o=1;o<4;o++)
 		{
 			Blocs[8+o*DX[d]][7+o*DY[d]].Type=TILE_WALL;
-			CHECK(DirectDist(8+4*DX[d],7+4*DY[d],8,7)==MAX_DIST);
+			CHECK(FreeDistance(TheGame,8+4*DX[d],7+4*DY[d],8,7)==NO_FREE_WAY);
 			Blocs[8+o*DX[d]][7+o*DY[d]].Type=TILE_FLOOR;
 		}
 	}

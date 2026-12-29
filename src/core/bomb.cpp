@@ -1,5 +1,6 @@
 #include "core/game.h"
 #include <cmath>
+#include <cstdlib>
 
 static const int CELL_SIZE=32; //In pixels
 static const uint16_t FUSE_PICTURE_MS=500;
@@ -100,7 +101,7 @@ void PlaceBomb(Game& G,int Num,uint8_t Kind,uint32_t Now)
 
 	G.Tiles[X][Y].Blocked|=BLOCKED_BY_BOMB;
 	CountBombs(G);
-	G.Events.push_back({EventType::BombPlaced,Num,X,Y,b});
+	G.Events.push_back({EventType::BombPlaced,Num,X,Y,b,NONE});
 }
 
 void CountBlasts(Game& G)
@@ -168,13 +169,13 @@ static void AddBlast(Game& G,int Num,int X,int Y,bool IsCentre,uint32_t Now)
 	{
 		T.Type=TILE_FLOOR;
 		T.Blocked|=BLOCKED_BY_BLAST;
-		G.Events.push_back({EventType::TileChanged,Num,X,Y,b});
+		G.Events.push_back({EventType::TileChanged,Num,X,Y,b,NONE});
 	}
 	else if(T.Bonus!=0)
 	{
 		T.Bonus=0;
-		G.Events.push_back({EventType::TileChanged,Num,X,Y,b});
-		G.Events.push_back({EventType::BonusBurnt,Num,X,Y,b});
+		G.Events.push_back({EventType::TileChanged,Num,X,Y,b,NONE});
+		G.Events.push_back({EventType::BonusBurnt,Num,X,Y,b,NONE});
 	}
 }
 
@@ -221,7 +222,7 @@ static void SendBlast(Game& G,int Num,const Bomb& B,int dx,int dy,uint32_t Now)
 void ExplodeBomb(Game& G,int Num,int Index,uint32_t Now)
 {
 	Bomb& B=G.Bombs[Num][Index];
-	G.Events.push_back({EventType::BombExploded,Num,B.X,B.Y,Index});
+	G.Events.push_back({EventType::BombExploded,Num,B.X,B.Y,Index,NONE});
 	G.Tiles[B.X][B.Y].Blocked&=~BLOCKED_BY_BOMB;
 	B.InUse=false;
 	if((B.Reach!=0)&&(B.FirstPicture<PICTURE_MINE)) //Not fake, not a mine
@@ -235,6 +236,79 @@ void ExplodeBomb(Game& G,int Num,int Index,uint32_t Now)
 	SendBlast(G,Num,B,0,-1,Now);
 	SendBlast(G,Num,B,0,1,Now);
 	CountBombs(G);
+}
+
+static void SetOffBomb(Game& G,int Num,int Owner,int Index,uint32_t Now)
+{
+	const Bomb& B=G.Bombs[Owner][Index];
+	G.Events.push_back({EventType::BombSetOff,Num,B.X,B.Y,Index,Owner});
+	ExplodeBomb(G,Owner,Index,Now);
+}
+
+int OldestRemoteBomb(const Game& G,int Num,uint32_t Now)
+{
+	int Oldest=NONE;
+	uint32_t LitAt=Now;
+	for(int b=0;b<G.NumBombs[Num];b++)
+	{
+		const Bomb& B=G.Bombs[Num][b];
+		if(B.InUse&&(B.Picture==PICTURE_REMOTE)&&(B.LitAt<LitAt))
+		{
+			LitAt=B.LitAt;
+			Oldest=b;
+		}
+	}
+	return Oldest;
+}
+
+bool UseDetonator(Game& G,int Num,uint32_t Now)
+{
+	const int b=OldestRemoteBomb(G,Num,Now);
+	if(b==NONE)
+	{
+		return false;
+	}
+	SetOffBomb(G,Num,Num,b,Now);
+	return true;
+}
+
+int FreeDistance(const Game& G,int X1,int Y1,int X2,int Y2)
+{
+	if((X1!=X2)&&(Y1!=Y2))
+	{
+		return NO_FREE_WAY;
+	}
+	const int Distance=abs(X2-X1)+abs(Y2-Y1);
+	const int dx=(X2>X1)-(X2<X1);
+	const int dy=(Y2>Y1)-(Y2<Y1);
+
+	//Only the cells between the two: a mine blocks its own cell
+	for(int d=1;d<Distance;d++)
+	{
+		if(IsBlocked(G,X1+d*dx,Y1+d*dy))
+		{
+			return NO_FREE_WAY;
+		}
+	}
+	return Distance;
+}
+
+void TriggerMines(Game& G,int Num,uint32_t Now)
+{
+	const int X=CellOf(G.Bombers[Num].X);
+	const int Y=CellOf(G.Bombers[Num].Y);
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		for(int b=0;b<G.NumBombs[p];b++)
+		{
+			const Bomb& B=G.Bombs[p][b];
+			const bool IsReady=B.InUse&&(B.Picture==PICTURE_MINE+1);
+			if(IsReady&&(FreeDistance(G,X,Y,B.X,B.Y)<=B.TriggerReach))
+			{
+				SetOffBomb(G,Num,p,b,Now);
+			}
+		}
+	}
 }
 
 //True when it explodes now
@@ -273,7 +347,7 @@ void BurnBombs(Game& G,uint32_t Now)
 			{
 				continue;
 			}
-			G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b});
+			G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b,NONE});
 			if(BurnBomb(B,Now))
 			{
 				ExplodeBomb(G,p,b,Now);
@@ -315,11 +389,11 @@ void BurnBlasts(Game& G,uint32_t Now)
 			BurnBlast(G,B,Now);
 			if(B.Type==TILE_CRATE)
 			{
-				G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b});
+				G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b,NONE});
 			}
 			else if(!B.InUse&&B.IsCentre)
 			{
-				G.Events.push_back({EventType::CrossMoved,p,B.X,B.Y,b});
+				G.Events.push_back({EventType::CrossMoved,p,B.X,B.Y,b,NONE});
 			}
 		}
 	}

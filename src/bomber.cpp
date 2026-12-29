@@ -4356,6 +4356,10 @@ static void HandleEvents(void)
 			PlaySon((E.X-10)/10.0,Bombers[E.Player].SndExplose,0);
 			break;
 
+		case EventType::BombSetOff:
+			SendGameMessage(E.Player,-1,MSG_EXPBOMB,E.Other,E.X,E.Y,0);
+			break;
+
 		case EventType::BonusBurnt:
 			SendGameMessage(E.Player,-1,MSG_ERASEBONUS,E.X,E.Y,0,0);
 			break;
@@ -4454,10 +4458,9 @@ void BltBlast(int a,int b)
 void GereBombers(void)
 {
 	int RealGere,x,y;
-	int	cnt,n,P,NumHitPlayers;
+	int	n,NumHitPlayers;
 	BOOL	HitPlayer[MAX_PLAYERS];
 	BOOL	AK;
-	DWORD	T;
 
 	RealGere=0;
 	for(n=0;n<NumPlayers;n++)
@@ -4573,23 +4576,10 @@ void GereBombers(void)
 		}
 		else if(F2lck[Bombers[n].Keys])
 		{
-			T=TickCount();
-			P=-1;
-			for(cnt=0;cnt<NumBombs[n];cnt++)
-				if(Bombs[n][cnt].InUse&&(Bombs[n][cnt].Picture==PICTURE_REMOTE)&&(Bombs[n][cnt].LitAt<T))
-				{
-					T=Bombs[n][cnt].LitAt;
-					P=cnt;
-				}
-
-			if(P>=0)
-			{
-				SendGameMessage(n,-1,MSG_EXPBOMB,n,Bombs[n][P].X,Bombs[n][P].Y,0);
-				ExploseBomb(n,P);
-			}
-			else
-		   if(Bombers[n].MinesLeft>0)
-			   PoseBomb(n,BOMB_MINE);
+			if(UseDetonator(TheGame,n,TickCount()))
+				HandleEvents();
+			else if(Bombers[n].MinesLeft>0)
+				PoseBomb(n,BOMB_MINE);
 		}
 		else if(F3lck[Bombers[n].Keys])
 			if(Bombers[n].HasFakes==1) 
@@ -6938,29 +6928,9 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 
 void ProcheMine(int Num)
 {
-int a,b;
-	for(a=0;a<NumPlayers;a++)
-		for(b=0;b<NumBombs[a];b++)
-			if(Bombs[a][b].InUse)
-				if(Bombs[a][b].Picture==PICTURE_MINE+1)
-					if (DirectDist((int)lrintf(Bombers[Num].X)/32,(int)lrintf(Bombers[Num].Y)/32,Bombs[a][b].X,Bombs[a][b].Y)<=Bombs[a][b].TriggerReach)
-					{
-						SendGameMessage(Num,-1,MSG_EXPBOMB,a,Bombs[a][b].X,Bombs[a][b].Y,0);
-						ExploseBomb(a,b);
-					}
+	TriggerMines(TheGame,Num,TickCount());
+	HandleEvents();
 	return;
-}
-
-int DirectDist(int x1,int y1,int x2,int y2)
-{
-	if ((x1!=x2)&&(y1!=y2)) return MAX_DIST;
-	const int Distance=abs(x2-x1)+abs(y2-y1);
-	const int dx=(x2>x1)-(x2<x1);
-	const int dy=(y2>y1)-(y2<y1);
-	//Only the cells between the two: the mine blocks its own cell
-	for(int c=1;c<Distance;c++)
-		if(IsBlocked(TheGame,x1+c*dx,y1+c*dy)) return MAX_DIST;
-	return Distance;
 }
 
 void ShowBack(void)

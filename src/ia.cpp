@@ -803,17 +803,9 @@ BOOL FindBombe(int xc,int yc,int* pXB,int* pYB)
 
 BOOL PeutFaireExploser(int nb)
 {
-	DWORD	T=TickCount();
-	int	P=-1;
+	const int P=OldestRemoteBomb(TheGame,nb,TickCount());
 	int scr=0;
 	BOOL ak=FALSE;
-	for(int cnt=0;cnt<NumBombs[nb];cnt++)
-		if(Bombs[nb][cnt].InUse&&(Bombs[nb][cnt].Picture==PICTURE_REMOTE)&&(Bombs[nb][cnt].LitAt<T))
-		{
-			T=Bombs[nb][cnt].LitAt;
-			P=cnt;
-		}
-
 	if(P<0)
 		return FALSE;
 
@@ -1152,15 +1144,7 @@ void DirAleat(int XB,int YB,int* pdx,int* pdy)
 void FaitExploser(int nb,int NrT)
 {
 	F2lck[NrT]=TRUE;
-	DWORD T=TickCount();
-	int	P=-1;
-	for(int cnt=0;cnt<NumBombs[nb];cnt++)
-		if(Bombs[nb][cnt].InUse&&(Bombs[nb][cnt].Picture==PICTURE_REMOTE)&&(Bombs[nb][cnt].LitAt<T))
-		{
-			T=Bombs[nb][cnt].LitAt;
-			P=cnt;
-		}
-
+	const int P=OldestRemoteBomb(TheGame,nb,TickCount());
 	if(P<0)
 		return;
 

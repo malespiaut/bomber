@@ -4,6 +4,7 @@
 
 const int MAX_BOMBS=96; //Of one player at once
 const int MAX_BLASTS=256;
+const int NO_FREE_WAY=10000;
 
 //What a player can put down
 const uint8_t BOMB_NORMAL=1;
@@ -54,6 +55,10 @@ struct Game;
 
 void PlaceBomb(Game& G,int Num,uint8_t Kind,uint32_t Now); //Under the player, if he may
 void ExplodeBomb(Game& G,int Num,int Index,uint32_t Now);
+int OldestRemoteBomb(const Game& G,int Num,uint32_t Now); //-1 without one
+bool UseDetonator(Game& G,int Num,uint32_t Now); //False without a remote bomb
+void TriggerMines(Game& G,int Num,uint32_t Now); //Those that see the player
+int FreeDistance(const Game& G,int X1,int Y1,int X2,int Y2); //NO_FREE_WAY unless in line with nothing between
 void BurnBombs(Game& G,uint32_t Now); //One step of all fuses
 void BurnBlasts(Game& G,uint32_t Now); //One step of all blasts
 void CountBombs(Game& G); //After a change of InUse

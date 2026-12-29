@@ -45,7 +45,6 @@ void CleanUp(BOOL);
 BOOL InitApplication(void);
 BOOL InitInstance(int);
 void ProcheMine(int);
-int DirectDist(int,int,int,int);
 void PurgeKeyboard(void);
 void ClearSurface(const void*,DWORD);
 DWORD CounterToMs(LONGLONG,LONGLONG);
@@ -203,7 +202,6 @@ const int Y_PER_SCORE=64;
 
 const int CTRL_KB=1;
 const int CTRL_NET=2;
-const int MAX_DIST=10000;
 
 const int BN_BLAST=3;
 const int BN_SIMUL=4;

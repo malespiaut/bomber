@@ -12,6 +12,7 @@ enum class EventType
 	BombExploded, //Player, X
 
 	//For the other computers
+	BombSetOff, //Player, X, Y: by a detonator or near a mine. Other owns it. BombExploded follows
 	BonusBurnt, //Player, X, Y
 	BombPlaced, //Player, Index
 };
@@ -24,5 +25,6 @@ struct Event
 	int X;
 	int Y;
 	int Index;
+	int Other; //Player
 };
 #endif

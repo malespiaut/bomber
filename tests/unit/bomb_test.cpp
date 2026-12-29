@@ -321,6 +321,82 @@ static void TestClockWraps(void)
 	CHECK(!G.Bombs[0][0].InUse);
 }
 
+static void TestDetonator(void)
+{
+	CHECK(!UseDetonator(G,0,1000));
+
+	const uint32_t TIMES[]={3000,2000,4000};
+	G.Bombers[0].BombsLeft=4;
+	for(int b=0;b<3;b++)
+	{
+		MoveTo(0,4*b,7);
+		PlaceBomb(G,0,BOMB_REMOTE,TIMES[b]);
+	}
+	MoveTo(0,12,7);
+	PlaceBomb(G,0,BOMB_NORMAL,1000);
+	MoveTo(1,16,7);
+	PlaceBomb(G,1,BOMB_REMOTE,1000);
+	G.Events.clear();
+
+	CHECK(OldestRemoteBomb(G,0,5000)==1);
+	CHECK(UseDetonator(G,0,5000));
+	CHECK(G.Bombs[0][0].InUse&&!G.Bombs[0][1].InUse&&G.Bombs[0][2].InUse&&G.Bombs[1][0].InUse);
+	const struct Event& E=G.Events[0];
+	CHECK((E.Type==EventType::BombSetOff)&&(E.Player==0)&&(E.Other==0)&&(E.X==4)&&(E.Y==7));
+	CHECK(UseDetonator(G,0,5000)&&!G.Bombs[0][0].InUse);
+	CHECK(UseDetonator(G,0,5000)&&!G.Bombs[0][2].InUse);
+	CHECK(!UseDetonator(G,0,5000)&&G.Bombs[0][3].InUse);
+}
+
+static void TestFreeDistance(void)
+{
+	CHECK((FreeDistance(G,5,5,5,5)==0)&&(FreeDistance(G,5,5,9,5)==4)&&(FreeDistance(G,5,9,5,5)==4));
+	CHECK(FreeDistance(G,5,5,6,6)==NO_FREE_WAY);
+	G.Tiles[5][5].Blocked=G.Tiles[9][5].Blocked=BLOCKED_BY_BOMB; //The two ends
+	CHECK(FreeDistance(G,5,5,9,5)==4);
+	G.Tiles[7][5].Type=TILE_CRATE;
+	CHECK(FreeDistance(G,5,5,9,5)==NO_FREE_WAY);
+}
+
+static void TestMines(void)
+{
+	MoveTo(0,10,7);
+	G.Bombers[0].MinesLeft=1;
+	PlaceBomb(G,0,BOMB_MINE,1000);
+	G.Events.clear();
+	MoveTo(1,14,7);
+	TriggerMines(G,1,2000);
+	CHECK(G.Bombs[0][0].InUse); //Not ready
+
+	BurnBombs(G,6000);
+	MoveTo(1,15,7);
+	TriggerMines(G,1,6000);
+	CHECK(G.Bombs[0][0].InUse); //Too far
+	MoveTo(1,11,8);
+	TriggerMines(G,1,6000);
+	CHECK(G.Bombs[0][0].InUse); //Not in line
+	MoveTo(1,14,7);
+	G.Tiles[12][7].Type=TILE_WALL;
+	TriggerMines(G,1,6000);
+	CHECK(G.Bombs[0][0].InUse); //Hidden
+
+	G.Tiles[12][7].Type=TILE_FLOOR;
+	G.Events.clear();
+	TriggerMines(G,1,6000);
+	CHECK(!G.Bombs[0][0].InUse&&HasBlast(14,7));
+	const struct Event& E=G.Events[0];
+	CHECK((E.Type==EventType::BombSetOff)&&(E.Player==1)&&(E.Other==0)&&(E.X==10)&&(E.Y==7));
+}
+
+static void TestOwnMine(void)
+{
+	G.Bombers[0].MinesLeft=1;
+	PlaceBomb(G,0,BOMB_MINE,1000);
+	BurnBombs(G,6000);
+	TriggerMines(G,0,6000);
+	CHECK(!G.Bombs[0][0].InUse);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -342,6 +418,10 @@ int main(int argc,char** argv)
 	RUN(TestTooManyBlasts);
 	RUN(TestFakeAndMine);
 	RUN(TestClockWraps);
+	RUN(TestDetonator);
+	RUN(TestFreeDistance);
+	RUN(TestMines);
+	RUN(TestOwnMine);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
