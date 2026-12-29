@@ -822,6 +822,26 @@ static void TestNuclearOptions(void)
 	CHECK(Blocs[2][2].TypeBonus==BN_RET);
 }
 
+static void TestOwnSettings(void)
+{
+	Settings.GO.SIMULBOMB=7;
+	strcpy(Settings.szSelSkin,"mine");
+	SaveOwnSettings();
+
+	struct GameOptions GO=Settings.GO;
+	GO.SIMULBOMB=9;
+	Receive(std::string(1,MSG_GAMEOPTIONS)+std::string((char*)&GO,sizeof(GO)));
+	strcpy(Settings.szSelSkin,"host's");
+	RestoreOwnSettings();
+	CHECK(Settings.GO.SIMULBOMB==7);
+	CHECK(strcmp(Settings.szSelSkin,"mine")==0);
+
+	//Later changes by the player are kept
+	Settings.GO.SIMULBOMB=8;
+	RestoreOwnSettings();
+	CHECK(Settings.GO.SIMULBOMB==8);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -861,6 +881,7 @@ int main(int argc,char** argv)
 	RUN(TestCrushedPlayer);
 	RUN(TestTeleportSecondPlayer);
 	RUN(TestNuclearOptions);
+	RUN(TestOwnSettings);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

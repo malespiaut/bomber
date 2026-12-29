@@ -71,6 +71,8 @@ BOOL LoadRegistry(void);
 int InitGameSession(void);
 int InitDemoSession(void);
 int InitLocalSession(void);
+void SaveOwnSettings(void);
+void RestoreOwnSettings(void);
 BOOL HasRoom(DWORD,int);
 const char* LoadRemotePlayers(const DPSESSIONDESC2*);
 int InitClientSession(void);

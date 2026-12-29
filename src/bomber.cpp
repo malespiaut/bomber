@@ -1344,6 +1344,32 @@ void InitFileSystem()
 return;
 }
 
+//What a host replaces when this computer joins its game
+static struct
+{
+	BOOL bSaved;
+	struct GameOptions GO;
+	char szSelSkin[BMAX_PATH];
+} OwnSettings;
+
+void SaveOwnSettings(void)
+{
+	OwnSettings.GO=Settings.GO;
+	strcpy(OwnSettings.szSelSkin,Settings.szSelSkin);
+	OwnSettings.bSaved=TRUE;
+	return;
+}
+
+void RestoreOwnSettings(void)
+{
+	if(!OwnSettings.bSaved)
+		return;
+	Settings.GO=OwnSettings.GO;
+	strcpy(Settings.szSelSkin,OwnSettings.szSelSkin);
+	OwnSettings.bSaved=FALSE;
+	return;
+}
+
 //The session name is not kept
 static HRESULT ReadSessionDesc(DPSESSIONDESC2* pDesc)
 {
@@ -1430,6 +1456,7 @@ int InitClientSession()
 			return 0;
 		SaveConfigFile(szCurConfig,&Settings);
 	}
+	SaveOwnSettings();
 	
 	hr=lpDP->GetSessionDesc(0,&sessionDesc.dwSize); 
 	DWORD* sDesc=new DWORD[sessionDesc.dwSize];
@@ -1866,6 +1893,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 	}
 	else
 	{
+		SaveOwnSettings();
 		NumLocalPlayers=1;
 
 		hr=lpDP->GetSessionDesc(0,&sessionDesc.dwSize); 
@@ -2007,6 +2035,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 int InitGameSession(void)
 {
 	int hr;
+	RestoreOwnSettings();
 	bDedicated=bScoring=bPause=bConnected=bSpectator=0;
 	MulticastID=0;
 	lGTC=0;
