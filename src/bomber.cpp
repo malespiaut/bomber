@@ -5897,10 +5897,13 @@ BOOL CALLBACK DlgProcPressKey(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	case WM_TIMER:
 		GetKeyboardState(keyboard);
+		keyboard[VK_LBUTTON]=keyboard[VK_RBUTTON]=keyboard[VK_MBUTTON]=0;
+		keyboard[VK_XBUTTON1]=keyboard[VK_XBUTTON2]=0;
+		DIok=FALSE;
 		if(lpDIDevice!=0)
 		{
 			lpDIDevice->Acquire();
-			lpDIDevice->GetDeviceState(256,DIkeyboard);
+			DIok=(lpDIDevice->GetDeviceState(256,DIkeyboard)==DI_OK);
 		}
 		tcnt=0;
 		for(i=0;(i<256)&&(vkt==0);i++)
@@ -5910,8 +5913,7 @@ BOOL CALLBACK DlgProcPressKey(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			tcnt++;
 		}
 
-		DIok=TRUE;
-		if(lpDIDevice!=0)
+		if(DIok)
 		{
 			tcnt=0;
 			for(i=0;(i<256)&&(DIvkt==0);i++)
@@ -5922,10 +5924,7 @@ BOOL CALLBACK DlgProcPressKey(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			}
 		}
 		else
-		{
 			DIvkt=0xff;
-			DIok=0;
-		}
 
 		if(DIvkt==0)
 			DIvkt=0xff;

@@ -1098,6 +1098,33 @@ static void TestLostSession(void)
 	lpDP=NULL;
 }
 
+static void PressA(HWND)
+{
+	BYTE Keys[256];
+	memset(Keys,0,sizeof(Keys));
+	Keys['A']=0x80;
+	SetKeyboardState(Keys);
+	NextStep(GiveUp,2000);
+}
+
+static void PressMouse(HWND)
+{
+	BYTE Keys[256];
+	memset(Keys,0,sizeof(Keys));
+	Keys[VK_LBUTTON]=0x80;
+	SetKeyboardState(Keys);
+	NextStep(PressA,500);
+}
+
+static void TestMouseIsNoKey(void)
+{
+	const int Result=RunDialog(IDD_PRESSKEY,(DLGPROC)DlgProcPressKey,PressMouse);
+	BYTE Keys[256];
+	memset(Keys,0,sizeof(Keys));
+	SetKeyboardState(Keys);
+	CHECK(((Result>>8)&0xff)=='A');
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1150,6 +1177,7 @@ int main(int argc,char** argv)
 	RUN(TestCancelledOptions);
 	RUN(TestNoSessionChosen);
 	RUN(TestLostSession);
+	RUN(TestMouseIsNoKey);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
