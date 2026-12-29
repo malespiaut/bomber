@@ -5357,56 +5357,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 return;
 }
 
-void LimitBlockSize(struct SETTINGS* pSettings)
-{
-	pSettings->FILE_BLOCK_SIZE=max(MIN_FILE_BLOCK,min(MAX_FILE_BLOCK,pSettings->FILE_BLOCK_SIZE));
-	return;
-}
-
-//The rules can come from a file or from a host: keep them in the ranges of the dialog
-void LimitGameOptions(struct GameOptions* GO)
-{
-	GO->MORTPNT=min(GO->MORTPNT,32);
-	GO->AKPNT=min(GO->AKPNT,32);
-	GO->NBMINE=min(GO->NBMINE,8);
-	GO->NBBLAST=max(1,min(GO->NBBLAST,20));
-	GO->SIMULBOMB=min(GO->SIMULBOMB,50);
-	GO->NBBOMB=min(GO->NBBOMB,GO->SIMULBOMB);
-	GO->BLOC_COND=min(GO->BLOC_COND,100);
-	GO->SDDEATH_TOUT=min(GO->SDDEATH_TOUT,1000*1000);
-	GO->TEAM1=ValidTeam(GO->TEAM1);
-	GO->TEAM2=ValidTeam(GO->TEAM2);
-	GO->TEAM3=ValidTeam(GO->TEAM3);
-	GO->TEAM4=ValidTeam(GO->TEAM4);
-	for(int p=0;p<MAX_PLAYERS;p++)
-	{
-		GO->StartPos[2*p]=min(GO->StartPos[2*p],19);
-		GO->StartPos[2*p+1]=min(GO->StartPos[2*p+1],14);
-	}
-	return;
-}
-
-//For settings read from a file
-void LimitSettings(struct SETTINGS* pSettings)
-{
-	char (*pTexts)[BMAX_PATH]=(char(*)[BMAX_PATH])&pSettings->TM;
-	for(int t=0;t<sizeof(pSettings->TM)/BMAX_PATH;t++)
-		pTexts[t][BMAX_PATH-1]='\0';
-	for(int p=0;p<MAX_PLAYERS;p++)
-		pSettings->Nom[p][BMAX_NAME-1]='\0';
-	pSettings->szConfigName[BMAX_PATH-1]='\0';
-	pSettings->szSelSkin[BMAX_PATH-1]='\0';
-	pSettings->szSelMap[BMAX_PATH-1]='\0';
-
-	if(pSettings->SERVER_TYPE>ST_NORMAL)
-		pSettings->SERVER_TYPE=ST_NORMAL;
-	if(pSettings->NET_TOUT>4) //One of the five connections of the dialog
-		pSettings->NET_TOUT=2;
-	LimitBlockSize(pSettings);
-	LimitGameOptions(&pSettings->GO);
-	return;
-}
-
 void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 {
 	int iIndex;
