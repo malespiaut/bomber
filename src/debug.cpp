@@ -79,8 +79,11 @@ void OutFileEx(const char *String,int Valeur)
 	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"%ld : %s%ld\n",GetTickCount()-TimerRef,String,Valeur);
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"%ld : %s%ld\n",GetTickCount()-TimerRef,String,Valeur);
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
 	return;
@@ -137,10 +140,13 @@ void _cdecl OutFileEx2(const char *String,...)
 	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"%ld : ",GetTickCount()-TimerRef);
-	vfprintf(Fichier,String,vl);
-	fprintf(Fichier,"\n");
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"%ld : ",GetTickCount()-TimerRef);
+		vfprintf(Fichier,String,vl);
+		fprintf(Fichier,"\n");
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
 	return;
@@ -179,8 +185,11 @@ void OutFileInt(int Valeur)
 	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"%ld : %ld\n",GetTickCount()-TimerRef,Valeur);
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"%ld : %ld\n",GetTickCount()-TimerRef,Valeur);
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
 	return;
@@ -219,8 +228,11 @@ void OutFile(const char *String)
 	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"%ld : %s\n",GetTickCount()-TimerRef,String);
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"%ld : %s\n",GetTickCount()-TimerRef,String);
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
 	return;
@@ -251,8 +263,11 @@ void OutFileLF(void)
 	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"a+");
-	fprintf(Fichier,"\n");
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fprintf(Fichier,"\n");
+		fclose(Fichier);
+	}
 	bOut=TRUE;
 	_chdir(szCDir);
 	return;
@@ -264,7 +279,10 @@ void ClearOutFile(void)
 	_getcwd(szCDir,MAX_PATH);
 	_chdir(szWorkingDirectory);
 	Fichier=fopen(szDebug,"w");
-	fclose(Fichier);
+	if(Fichier!=NULL)
+	{
+		fclose(Fichier);
+	}
 	bOut=0;
 	_chdir(szCDir);
 	return;

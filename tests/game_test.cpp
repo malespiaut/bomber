@@ -33,6 +33,8 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern BOOL bConsole;
+extern HWND hWndCon;
 extern HDC hDCLogo;
 extern HBITMAP hBmpLogo;
 extern LPDIRECTPLAY4A lpDP;
@@ -1197,6 +1199,20 @@ static void TestCancelConfigName(void)
 	CHECK(NbConfigs==0);
 }
 
+static void TestLogNotWritable(void)
+{
+	Settings.DEBUG=TRUE;
+	remove("debug.txt");
+	_mkdir("debug.txt"); //No file can have this name
+	ClearOutFile();
+	OutFile("a");
+	OutFileInt(1);
+	OutFileEx("a",1);
+	OutFileEx2("%s","a");
+	OutFileLF();
+	CHECK(_rmdir("debug.txt")==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1253,6 +1269,7 @@ int main(int argc,char** argv)
 	RUN(TestLogoFreed);
 	RUN(TestDoubleClick);
 	RUN(TestCancelConfigName);
+	RUN(TestLogNotWritable);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
