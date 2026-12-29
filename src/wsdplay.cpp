@@ -84,7 +84,7 @@ HRESULT WSDPlay::EnumConnections(LPCGUID lpAppGUID,LPDPENUMCONNECTIONSCALLBACK c
 	dpName.lpszShortNameA=dpName.lpszLongNameA="WSDPplay Wrapper (Winsock 2.0 sur UDP)";
 	dpName.dwFlags=0;
 	DWORD dwEF=0;
-	callback(&GUID_NULL,"WSDP",5,&dpName,dwEF,lpContext);
+	callback(&GUID_NULL,(LPVOID)"WSDP",5,&dpName,dwEF,lpContext);
 	return DP_OK;
 }
 
