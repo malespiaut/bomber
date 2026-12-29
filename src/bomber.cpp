@@ -2791,8 +2791,8 @@ void InitDDraw()
 #endif
 
 	AllocScoreSurface();
-	ddsd.dwSize=sizeof(ddsd);
 	memset(&ddsd,0,sizeof(ddsd));
+	ddsd.dwSize=sizeof(ddsd);
 	lpDD->GetDisplayMode(&ddsd);
 	RefreshRate=ddsd.dwRefreshRate;
 	if(RefreshRate==0)

@@ -31,6 +31,7 @@ extern int NumPlayers,NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern float dt;
 extern HINSTANCE hInst;
+extern DWORD RefreshRate;
 extern BOOL bAleat[];
 extern int LastXAleat[],LastYAleat[];
 extern DWORD LastTickAleat[];
@@ -804,6 +805,24 @@ static void TestBitmapFreed(void)
 	remove("test.bmp");
 }
 
+static FakeDDraw DDraw;
+
+static void InitFakeDDraw(void)
+{
+	Settings.DBGMODE=Settings.USEFLIP=FALSE;
+	DDraw.Surface.Init(640,480,32,640*4);
+	DDraw.Caps.clear();
+	DDraw.dwRefreshRate=75;
+	lpDD=&DDraw;
+	InitDDraw();
+}
+
+static void TestRefreshRate(void)
+{
+	InitFakeDDraw();
+	CHECK(RefreshRate==75);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -844,6 +863,7 @@ int main(int argc,char** argv)
 	RUN(TestBotSparesItself);
 	RUN(TestRandomMove);
 	RUN(TestBitmapFreed);
+	RUN(TestRefreshRate);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
