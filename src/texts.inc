@@ -288,6 +288,42 @@ GAME_TEXT(CHANCETOTALd,
 GAME_TEXT(CHANCETOTALZERO,
 	"Total : 0. Les caisses ne cachent aucun bonus.",
 	"Total: 0. The crates hide no bonus.")
+GAME_TEXT(PLAYERd,
+	"Joueur %d",
+	"Player %d")
+GAME_TEXT(KEYSOF,
+	"Touches du",
+	"Keys of")
+GAME_TEXT(ACTIONUP,
+	"Haut",
+	"Up")
+GAME_TEXT(ACTIONDOWN,
+	"Bas",
+	"Down")
+GAME_TEXT(ACTIONLEFT,
+	"Gauche",
+	"Left")
+GAME_TEXT(ACTIONRIGHT,
+	"Droite",
+	"Right")
+GAME_TEXT(ACTIONBOMB,
+	"Bombe",
+	"Bomb")
+GAME_TEXT(ACTIONFAKE,
+	"Fausse bombe",
+	"Fake bomb")
+GAME_TEXT(KEYTAKENds,
+	"Aussi : joueur %d, %s",
+	"Also: player %d, %s")
+GAME_TEXT(KEYOFGAME,
+	"Aussi une touche du jeu",
+	"Also a key of the game itself")
+GAME_TEXT(ASKKEYds,
+	"Appuyez sur la touche du joueur %d pour : %s",
+	"Press the key of player %d for: %s")
+GAME_TEXT(KEEPKEY,
+	"Échap : garder la touche actuelle",
+	"Escape: keep the present key")
 GAME_TEXT(KEY_RETURN,
 	"Entrée",
 	"Enter")

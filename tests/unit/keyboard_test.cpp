@@ -61,6 +61,18 @@ static void TestMessages(void)
 	CHECK(PlaceOfMessage(0xff,0x7f0001)==0);
 }
 
+static void TestGameKeys(void)
+{
+	for(const char* szName: {"1","4","Tab","Escape","F1","F8","F12","Pause","Application"})
+	{
+		CHECK(IsGameKey(FindKey(szName)));
+	}
+	for(const char* szName: {"","5","0","F9","F11","Return","Keypad 1","E","Left Alt"})
+	{
+		CHECK(!IsGameKey(FindKey(szName)));
+	}
+}
+
 static void TestHeld(void)
 {
 	HeldKeys K;
@@ -111,6 +123,7 @@ int main(int argc,char** argv)
 	RUN(TestThereAndBack);
 	RUN(TestDirectInput);
 	RUN(TestMessages);
+	RUN(TestGameKeys);
 	RUN(TestHeld);
 	RUN(TestShortPress);
 	RUN(TestUnknownKeys);

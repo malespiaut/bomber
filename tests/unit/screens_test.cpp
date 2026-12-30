@@ -1,7 +1,9 @@
 //Goes through each screen of the menus, in French and in English: all texts fit, and the keyboard
 //reaches all controls. A new screen: add it to SCREENS
 #include "drawntext.h"
+#include "core/keyboard.h"
 #include "samplescreen.h"
+#include "ui/controlsscreen.h"
 #include "ui/controlview.h"
 #include "ui/optionsscreen.h"
 #include "ui/playersscreen.h"
@@ -64,6 +66,17 @@ static const struct NamedScreen SCREENS[]={
 		std::fill(std::begin(Options.GO.BonusRepart),std::end(Options.GO.BonusRepart),255);
 		return MakeBonusScreen(TheMenu,Options.GO);
 	}},
+	{"controls",[](Language)
+	{
+		memset(&Options.C,FindKey("Right GUI"),sizeof(Options.C)); //All have a warning
+		return MakeControlsScreen(TheMenu,Options.C);
+	}},
+	{"controls of the game",[](Language)
+	{
+		memset(&Options.C,PLACE_F12,sizeof(Options.C));
+		return MakeControlsScreen(TheMenu,Options.C);
+	}},
+	{"key",[](Language) {return MakeKeyScreen(TheMenu,Options.C,3,NUM_ACTIONS-1);}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
 

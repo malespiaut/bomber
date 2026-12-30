@@ -54,6 +54,7 @@ add_library(bomber_ui STATIC
 	src/lstrings.cpp
 	src/ui/control.cpp
 	src/ui/controlview.cpp
+	src/ui/controlsscreen.cpp
 	src/ui/keytext.cpp
 	src/ui/mappreview.cpp
 	src/ui/matchview.cpp
