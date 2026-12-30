@@ -4331,7 +4331,7 @@ void InitSounds(void)
 {
 	if(!Settings.ENABLESON||bDedicated)
 		return;
-	const int NbHeard=OpenSounds(Folders,Settings.Volume-10000,Settings.HISOUND?Placement::Stereo:Placement::None);
+	const int NbHeard=OpenSounds(Folders,Settings.Volume-MAX_VOLUME,Settings.HISOUND?Placement::Stereo:Placement::None);
 	if(NbHeard<NUM_SOUNDS)
 		OutFileEx2("Sounds without a card or a good file: %ld",NUM_SOUNDS-NbHeard);
 	return;
