@@ -1,7 +1,6 @@
 //Drives the loop of the real game, without window, sound or keyboard
 #include "general.h"
 #include "bomber.h"
-#include "core/keyboard.h"
 #include "core/match.h"
 #include "clock.h"
 #include "platform/window.h"
@@ -65,10 +64,8 @@ void StartMatch(const struct Match& M)
 
 void SetKey(int NumPlayer,Key K,KeyState State)
 {
-	const struct Controls& C=Settings.C;
-	const BYTE* const KEYS[]={C.DIKey_UP,C.DIKey_DOWN,C.DIKey_LEFT,C.DIKey_RIGHT,C.DIKey_FIRE1,C.DIKey_FIRE2,C.DIKey_FIRE3};
 	const WindowEventType Type=State==KeyState::Held?WindowEventType::KeyPressed:WindowEventType::KeyReleased;
-	HandleWindowEvent({Type,"",PlaceOfDirectInput(KEYS[(int)K][GetBomber(NumPlayer).Keys])});
+	HandleWindowEvent({Type,"",Settings.C.Keys[GetBomber(NumPlayer).Keys][(int)K]});
 }
 
 void RunFrame(int Ms)

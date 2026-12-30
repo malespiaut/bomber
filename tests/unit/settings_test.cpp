@@ -137,10 +137,9 @@ static struct SETTINGS MakeSettings(void)
 	strcpy(S.Nom[2],"a name of thirty-one characters");
 	S.IsIA[2]=1;
 
-	uint8_t* pKeys=(uint8_t*)&S.C;
-	for(size_t k=0;k<sizeof(S.C);k++)
-		pKeys[k]=k+1;
-	S.C.DIKey_FIRE3[3]=255;
+	const int A_KEY=4; //Then the other letters, 1 and 2
+	for(int k=0;k<MAX_PLAYERS*NUM_ACTIONS;k++)
+		S.C.Keys[k/NUM_ACTIONS][k%NUM_ACTIONS]=A_KEY+k;
 
 	for(int b=0;b<=NUM_BONUS;b++)
 		if((b!=1)&&(b!=2)&&(b!=13)&&(b!=17)) //No such bonus
@@ -212,10 +211,10 @@ static void TestOutOfRange(void)
 {
 	struct SETTINGS S=MakeSettings();
 	CHECK(SettingsFromText(HEADER+"mines at start = 300\nreach at start = -1\nvolume = -99999999999999999999\n"
-		"time of reversed keys = 5000000000\nplayer 1 key up = 256\nplayer 1 team = 9\nlevel of computer players = 4\n"
+		"time of reversed keys = 5000000000\nplayer 1 team = 9\nlevel of computer players = 4\n"
 		"player 1 name = "+std::string(100,'n')+"\nskin = "+std::string(300,'s')+"\nmap = circus\n",S));
 	CHECK((S.GO.NBMINE==8)&&(S.GO.NBBLAST==1)&&(S.Volume==8500));
-	CHECK((S.GO.REV_TOUT==0xffffffff)&&(S.C.Key_UP[0]==255)&&(S.GO.TEAM1==VOID_TEAM)&&(S.GO.BOTLEVEL==3));
+	CHECK((S.GO.REV_TOUT==0xffffffff)&&(S.GO.TEAM1==VOID_TEAM)&&(S.GO.BOTLEVEL==3));
 	CHECK(SettingsFromText(HEADER+"player 2 name = "+std::string(30,'n')+"é\n",S)&&(S.Nom[1]==std::string(30,'n')));
 	CHECK((strlen(S.Nom[0])==BMAX_NAME-1)&&(strlen(S.szSelSkin)==BMAX_PATH-1)&&(strcmp(S.szSelMap,"circus")==0));
 }
@@ -228,6 +227,33 @@ static void TestEditedByHand(void)
 		"format=1\r\n  volume\t=  9900 \r\nplayer 1 name=Zo\xC3\xA9\r\nplayer 2 name = Paul\r\nsound= yes \r\nskin =\r\n",S));
 	CHECK((S.Volume==9900)&&(S.ENABLESON==1)&&(S.szSelSkin[0]=='\0'));
 	CHECK((strcmp(S.Nom[0],"Zo\xC3\xA9")==0)&&(strcmp(S.Nom[1],"Paul")==0));
+}
+
+//A name is not a number, and a wrong one changes nothing
+static void TestKeys(void)
+{
+	struct SETTINGS S=MakeSettings();
+	CHECK(SettingsFromText(HEADER+"player 1 key up =  keypad 8 \nplayer 1 key down = Tab key\nplayer 1 key left =\n"
+		"player 1 key right = 8\nplayer 1 key bomb = =\nplayer 4 key fake bomb = Left Alt\n",S));
+	struct SETTINGS Expected=MakeSettings();
+	Expected.C.Keys[0][0]=96;
+	Expected.C.Keys[0][3]=37;
+	Expected.C.Keys[0][4]=46;
+	Expected.C.Keys[3][6]=226;
+	CHECK(IsSame(S,Expected));
+}
+
+//Files had the numbers of Windows and of DirectInput. The same places as before
+static void TestKeysOfOldFile(void)
+{
+	struct SETTINGS S=MakeSettings();
+	CHECK(SettingsFromText(HEADER+"player 1 key up = 8\nplayer 1 key down = 40\nplayer 1 key bomb = 9\n"
+		"directinput = yes\nplayer 1 directinput up = 17\nplayer 1 directinput down = 208\n"
+		"player 1 directinput bomb = 255\nplayer 1 directinput left = many\n",S));
+	struct SETTINGS Expected=MakeSettings();
+	Expected.C.Keys[0][0]=26; //W
+	Expected.C.Keys[0][1]=81; //Down
+	CHECK(IsSame(S,Expected));
 }
 
 static void TestDamaged(void)
@@ -273,6 +299,8 @@ int main(int argc,char** argv)
 	RUN(TestWrongLines);
 	RUN(TestOutOfRange);
 	RUN(TestEditedByHand);
+	RUN(TestKeys);
+	RUN(TestKeysOfOldFile);
 	RUN(TestDamaged);
 	RUN(TestEndOfLineInText);
 

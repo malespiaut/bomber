@@ -42,22 +42,12 @@ struct GameOptions
 	uint8_t TEAM4;
 };
 
+const int NUM_ACTIONS=7;
+
 struct Controls
 {
-	uint8_t Key_UP[4];
-	uint8_t Key_DOWN[4];
-	uint8_t Key_LEFT[4];
-	uint8_t Key_RIGHT[4];
-	uint8_t Key_FIRE1[4];
-	uint8_t Key_FIRE2[4];
-	uint8_t Key_FIRE3[4];
-	uint8_t DIKey_UP[4];
-	uint8_t DIKey_DOWN[4];
-	uint8_t DIKey_LEFT[4];
-	uint8_t DIKey_RIGHT[4];
-	uint8_t DIKey_FIRE1[4];
-	uint8_t DIKey_FIRE2[4];
-	uint8_t DIKey_FIRE3[4];
+	//For each set: up, down, left, right, bomb, detonator, fake bomb. Places of core/keyboard.h
+	uint8_t Keys[MAX_PLAYERS][NUM_ACTIONS];
 };
 
 struct TextMessages

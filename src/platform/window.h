@@ -46,6 +46,6 @@ void ShowPicture(void);
 std::vector<WindowEvent> ReadWindowEvents(void); //Since the last call. Call it in each frame
 bool IsEnterDown(void); //While the game waits and reads no events
 
-//HWND, for the dialogs and DirectInput. NULL without a window, or on another system than Windows
+//HWND, for the dialogs. NULL without a window, or on another system than Windows
 void* GetWindowHandle(void);
 #endif
