@@ -207,6 +207,25 @@ static void TestEvents(void)
 	SDL_QuitSubSystem(SDL_INIT_EVENTS);
 }
 
+//The menus and the matches share it
+static void TestSameWindow(void)
+{
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	SDL_Window* const pBefore=GetWindow();
+	int Sync=0;
+	CHECK(SDL_GetRenderVSync(SDL_GetRenderer(pBefore),&Sync)&&(Sync==0));
+	SDL_SetBooleanProperty(SDL_GetWindowProperties(pBefore),"same",true);
+	SetWindowTitle("Wait");
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Full,Pace::OfScreen));
+	CHECK(SDL_HasProperty(SDL_GetWindowProperties(GetWindow()),"same")&&IsFull());
+	CHECK(std::string(SDL_GetWindowTitle(GetWindow()))=="Bomber");
+	CHECK(SDL_GetRenderVSync(SDL_GetRenderer(GetWindow()),&Sync)&&(Sync==1));
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free)&&!IsFull());
+	ReadWindowEvents();
+	ShowPicture();
+	CheckShown();
+}
+
 //Windows repeats a key that stays down. Only the letters repeat, and what erases them
 static void TestRepeatedKeys(void)
 {
@@ -583,6 +602,19 @@ static void TestRealKeys(void)
 	CHECK(Released==Places);
 	CHECK(!IsEnterDown());
 
+	//The key that chose a match in the menu is released during the match
+	const uint8_t Enter=ScanOfPlace(PLACE_RETURN);
+	PressReal(Enter,true);
+	Wait();
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	PressReal(Enter,false);
+	Wait();
+	CHECK(Events.empty());
+	PressReal(Enter,true);
+	PressReal(Enter,false);
+	Wait();
+	CHECK((TakePressed(Events)==std::vector<int>({PLACE_RETURN}))&&(Events.size()==2)&&(Events[1].Type==WindowEventType::KeyReleased));
+
 	//With the wrong numbers that Wine gives them
 	keybd_event(VK_PAUSE,0x1d,0,0);
 	keybd_event(VK_NUMLOCK,0x45,0,0);
@@ -607,6 +639,7 @@ int main(int argc,char** argv)
 	RUN(TestSamePixels);
 	RUN(TestFullScreen);
 	RUN(TestEvents);
+	RUN(TestSameWindow);
 	RUN(TestRepeatedKeys);
 	RUN(TestMenuKeys);
 	RUN(TestPaste);

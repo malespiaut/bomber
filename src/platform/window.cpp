@@ -3,7 +3,9 @@
 #include "core/text.h"
 #include "platform/drawing.h"
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <cmath>
+#include <utility>
 #ifdef _WIN32
 #include <windows.h>
 #define SDL_MAIN_HANDLED
@@ -16,11 +18,17 @@ static SDL_Texture* pTexture; //Holds the picture. Belongs to the renderer
 static Pace CurrentPace;
 static ScreenMode CurrentMode;
 static Pointer CurrentPointer=Pointer::HiddenInFullScreen;
+static bool IsHeldBefore[SDL_SCANCODE_COUNT]; //Since a time before OpenGameWindow
 
 //The left button of the mouse, while it stays down
 static bool IsButtonDown;
 static Uint64 NextRepeat;
 static WindowEvent HeldAt={WindowEventType::MouseHeld,""};
+
+static void ApplyPace(void)
+{
+	SDL_SetRenderVSync(pRenderer,CurrentPace==Pace::OfScreen?1:SDL_RENDERER_VSYNC_DISABLED);
+}
 
 static bool MakeRenderer(void)
 {
@@ -31,7 +39,7 @@ static bool MakeRenderer(void)
 	{
 		return false;
 	}
-	SDL_SetRenderVSync(pRenderer,CurrentPace==Pace::OfScreen?1:SDL_RENDERER_VSYNC_DISABLED);
+	ApplyPace();
 	SDL_SetRenderLogicalPresentation(pRenderer,PICTURE_WIDTH,PICTURE_HEIGHT,SDL_LOGICAL_PRESENTATION_LETTERBOX);
 	//As drawing.cpp: 0xBBGGRR
 	pTexture=SDL_CreateTexture(pRenderer,SDL_PIXELFORMAT_XBGR8888,SDL_TEXTUREACCESS_STREAMING,PICTURE_WIDTH,PICTURE_HEIGHT);
@@ -81,9 +89,27 @@ static bool SDLCALL CorrectKey(void*,MSG* pMessage)
 }
 #endif
 
+static void ForgetEvents(void)
+{
+	SDL_PumpEvents();
+	SDL_FlushEvents(SDL_EVENT_FIRST,SDL_EVENT_LAST);
+	int Count=0;
+	const bool* const pKeys=SDL_GetKeyboardState(&Count);
+	std::copy_n(pKeys,std::min<int>(Count,SDL_SCANCODE_COUNT),IsHeldBefore);
+	IsButtonDown=false;
+}
+
 bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed)
 {
-	CloseGameWindow();
+	CurrentPace=Speed;
+	if(pWindow!=NULL)
+	{
+		SetWindowTitle(Title);
+		SetScreenMode(Mode);
+		ApplyPace();
+		ForgetEvents();
+		return true;
+	}
 	//The dialogs of Windows have the size that they had before: SDL would change it for the whole
 	//program. This name is not in the headers of SDL
 	SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS","unaware");
@@ -94,10 +120,9 @@ bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed)
 	{
 		return false;
 	}
-	SDL_FlushEvents(SDL_EVENT_FIRST,SDL_EVENT_LAST); //Of the window before
+	ForgetEvents(); //Of the window before
 	const SDL_WindowFlags Flags=SDL_WINDOW_RESIZABLE|(Mode==ScreenMode::Full?SDL_WINDOW_FULLSCREEN:0);
 	pWindow=SDL_CreateWindow(Title.c_str(),PICTURE_WIDTH,PICTURE_HEIGHT,Flags);
-	CurrentPace=Speed;
 	if((pWindow==NULL)||!MakeRenderer())
 	{
 		SDL_DestroyWindow(pWindow);
@@ -280,6 +305,7 @@ static void AddKey(std::vector<WindowEvent>& Events,const SDL_KeyboardEvent& E)
 	const SDL_Scancode Place=E.scancode;
 	if(!E.repeat)
 	{
+		IsHeldBefore[Place]=false;
 		Events.push_back({WindowEventType::KeyPressed,"",Place});
 	}
 	if(Key==SDLK_BACKSPACE)
@@ -315,7 +341,10 @@ std::vector<WindowEvent> ReadWindowEvents(void)
 			break;
 
 		case SDL_EVENT_KEY_UP:
-			Events.push_back({WindowEventType::KeyReleased,"",E.key.scancode});
+			if(!std::exchange(IsHeldBefore[E.key.scancode],false))
+			{
+				Events.push_back({WindowEventType::KeyReleased,"",E.key.scancode});
+			}
 			break;
 
 		case SDL_EVENT_KEY_DOWN:

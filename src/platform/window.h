@@ -75,7 +75,9 @@ enum class Pointer
 	HiddenInFullScreen //At first
 };
 
-bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed); //False if it can not show pictures
+//False if it can not show pictures. A window that is open stays, with the new mode and pace. What the
+//player did before is forgotten, and so are the keys that he still holds: they tell nothing when he releases them
+bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed);
 void CloseGameWindow(void);
 
 void SetScreenMode(ScreenMode Mode);
