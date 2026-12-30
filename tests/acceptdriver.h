@@ -12,7 +12,7 @@
 //
 // script -> bomber_accept.cpp ---+   +-> acceptdriver.cpp -> Windows game
 //                                +---+                        |
-// match  -> referencematch.cpp --+   +-> coredriver.cpp ----> src/core
+// match  -> referencematch.cpp --+   +-> coredriver.cpp ----> src/core, src/ui
 //
 //Pictures are in picturedriver.h
 //

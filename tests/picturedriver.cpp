@@ -1,17 +1,13 @@
-//Draws the real game in memory, without window
-#include "general.h"
-#include "bomber.h"
+//Draws the game in memory, without window
 #include "core/bonus.h"
 #include "platform/drawing.h"
-#include "skins.h"
+#include "core/bomb.h"
+#include "driverparts.h"
 #include "picturedriver.h"
 #include "textpicture.h"
 #include "ui/matchview.h"
 #include "core/scores.h"
 #include <algorithm>
-#include <stdexcept>
-
-extern struct SETTINGS Settings;
 
 //The rows of the picture of all sprites
 static const int FLOOR_ROW=0; //Then a wall and a crate
@@ -41,19 +37,6 @@ static struct Picture Take(int Width,int Height)
 	return P;
 }
 
-//Does what MainGame does before its loop
-void OpenScreen(const std::string& Skin)
-{
-	EnumSkins("skins/");
-	if(!DoesSkinExist(Skin.c_str()))
-		throw std::runtime_error("no skin "+Skin);
-	strcpy(Settings.szSelSkin,Skin.c_str());
-	InitFileSystem();
-
-	InitDrawing();
-	LoadSprites();
-}
-
 struct Picture TakeScreen(void)
 {
 	return Take(PICTURE_WIDTH,PICTURE_HEIGHT);
@@ -63,42 +46,43 @@ static const struct TeamMarks MARKS={true,true}; //Players without a team have n
 
 static void DrawBomb(int X,int Y,int Frame)
 {
-	Bombs[0][0].X=X;
-	Bombs[0][0].Y=Y;
-	Bombs[0][0].Picture=Frame;
-	DrawBomb(TheGame,0,Bombs[0][0],MARKS);
+	TheGame.Bombs[0][0].X=X;
+	TheGame.Bombs[0][0].Y=Y;
+	TheGame.Bombs[0][0].Picture=Frame;
+	DrawBomb(TheGame,0,TheGame.Bombs[0][0],MARKS);
 }
 
 static void DrawBlast(int X,int Y,int Type,int Frame)
 {
-	Blasts[0][0].X=X;
-	Blasts[0][0].Y=Y;
-	Blasts[0][0].Type=Type;
-	Blasts[0][0].Picture=Frame;
-	DrawBlast(Blasts[0][0]);
+	TheGame.Blasts[0][0].X=X;
+	TheGame.Blasts[0][0].Y=Y;
+	TheGame.Blasts[0][0].Type=Type;
+	TheGame.Blasts[0][0].Picture=Frame;
+	DrawBlast(TheGame.Blasts[0][0]);
 }
 
 static void DrawPlayer(int X,int Y,int Color,int Direction,int Step)
 {
-	Bombers[0].X=float(X*SPRITE_SIZE+SPRITE_SIZE/2);
-	Bombers[0].Y=float(Y*SPRITE_SIZE+SPRITE_SIZE/2);
-	Bombers[0].Color=Color;
-	Bombers[0].Look=Direction;
-	Bombers[0].Sprite=Step;
-	DrawPlayer(Bombers[0],MARKS);
+	TheGame.Bombers[0].X=float(X*SPRITE_SIZE+SPRITE_SIZE/2);
+	TheGame.Bombers[0].Y=float(Y*SPRITE_SIZE+SPRITE_SIZE/2);
+	TheGame.Bombers[0].Color=Color;
+	TheGame.Bombers[0].Look=Direction;
+	TheGame.Bombers[0].Sprite=Step;
+	DrawPlayer(TheGame.Bombers[0],MARKS);
 }
 
 static void LayBoard(void)
 {
-	const struct Tile Floor={TILE_FLOOR,0,0,0};
-	std::fill(&Blocs[0][0],&Blocs[0][0]+20*15,Floor);
+	struct Tile Floor={};
+	Floor.Type=TILE_FLOOR;
+	std::fill(&TheGame.Tiles[0][0],&TheGame.Tiles[0][0]+BOARD_WIDTH*BOARD_HEIGHT,Floor);
 	for(int f=0;f<NB_FLOORS;f++)
-		Blocs[f][FLOOR_ROW].FloorPicture=f;
-	Blocs[NB_FLOORS][FLOOR_ROW].Type=TILE_WALL;
-	Blocs[NB_FLOORS+1][FLOOR_ROW].Type=TILE_CRATE;
+		TheGame.Tiles[f][FLOOR_ROW].FloorPicture=f;
+	TheGame.Tiles[NB_FLOORS][FLOOR_ROW].Type=TILE_WALL;
+	TheGame.Tiles[NB_FLOORS+1][FLOOR_ROW].Type=TILE_CRATE;
 	for(int b=BONUS_LONGER_BLAST;b<=BONUS_REVERSED_KEYS;b++)
 		if(b!=NO_BONUS)
-			Blocs[b-BONUS_LONGER_BLAST][BONUS_ROW].Bonus=b;
+			TheGame.Tiles[b-BONUS_LONGER_BLAST][BONUS_ROW].Bonus=b;
 	DrawBoard(TheGame);
 	FillArea(0,BOMB_ROW*SPRITE_SIZE,PICTURE_WIDTH,PICTURE_HEIGHT,PLAIN);
 }
@@ -124,7 +108,7 @@ struct Picture DrawAllSprites(void)
 
 	for(int t=RED_TEAM;t<=BLUE_TEAM;t++)
 	{
-		Bombers[0].Team=t;
+		TheGame.Bombers[0].Team=t;
 		DrawBomb(MAX_PLAYERS+2*(t-RED_TEAM),LAST_ROW,PICTURE_NORMAL);
 		DrawPlayer(MAX_PLAYERS+2*(t-RED_TEAM)+1,LAST_ROW,0,LOOK_DOWN,0);
 	}
@@ -142,7 +126,7 @@ struct Picture DrawScorePanel(void)
 {
 	//Without a font, the game writes nothing and takes a fixed size
 	OpenDrawing();
-	LoadSprites();
+	LoadSpriteFile("sprites.bmp");
 
 	const char* const NO_TEAMS[NUM_TEAMS+1]={"","",""};
 	const struct PanelSize Size=MeasurePanel(TheGame);

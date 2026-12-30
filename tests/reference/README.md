@@ -2,8 +2,8 @@
 
 What the Windows game did in December 2026, before the port to SDL3. The port
 must do the same. `bomber_reference` runs the real game with its own clock and
-seed, and compares. In the build without Windows, it plays the matches with the
-rules alone, and leaves the pictures out.
+seed, and compares. In the build without Windows, it uses the rules and the
+drawing alone.
 
 ```sh
 ctest --test-dir build -R reference --output-on-failure
@@ -76,9 +76,9 @@ rounding can change the whole match.
 
 ## Pictures
 
-Real pixels of the real game, drawn in memory. The comparison is exact and names
-the first different pixel. The scenes are defined in
-[referencepicture.cpp](../referencepicture.cpp).
+Real pixels, drawn in memory: by the real game under Windows, by the rules and
+`src/ui` elsewhere. The comparison is exact and names the first different pixel.
+The scenes are defined in [referencepicture.cpp](../referencepicture.cpp).
 
 | File | Scene |
 |---|---|
