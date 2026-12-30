@@ -1,41 +1,37 @@
-//DirectDraw in memory, and a real window at the end
-#include <windows.h>
 #include "platform/drawing.h"
 #include "check.h"
-#include "softddraw.h"
-#include <algorithm>
+#include <SDL3/SDL.h>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <string>
 #include <vector>
-
-extern IDirectDraw7* pDirectDraw;
-extern IDirectDrawSurface7* pPicture;
-extern IDirectDrawSurface7* pSprites;
 
 static const char FONT_FILE[]=DATA_FOLDER "LiberationSans-Bold.ttf";
 static const char FILE_NAME[]="drawing_test.bmp";
 static const int SPRITES_SIDE=512;
-static const uint32_t RED=RGB(200,20,10);
-static const uint32_t MAGENTA=RGB(255,0,255);
-static const uint32_t DARK=RGB(1,2,3);
 
-static SoftDDraw Soft;
+static constexpr uint32_t Rgb(int Red,int Green,int Blue)
+{
+	return uint32_t(Red&0xff)|uint32_t(Green&0xff)<<8|uint32_t(Blue&0xff)<<16;
+}
+
+static const uint32_t RED=Rgb(200,20,10);
+static const uint32_t MAGENTA=Rgb(255,0,255);
+static const uint32_t DARK=Rgb(1,2,3);
 
 static void Setup(void)
 {
-	CloseDrawing();
-	pDirectDraw=&Soft;
-	CHECK(OpenDrawing(NULL,ScreenMode::Full));
+	CHECK(OpenDrawing());
 	CHECK(LoadFont(FONT_FILE));
 	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,DARK);
 }
 
 static uint32_t ColorAt(int X,int Y)
 {
-	const DWORD Pixel=static_cast<SoftSurface*>(pPicture)->GetColor(X,Y);
-	return RGB(Pixel>>16,Pixel>>8,Pixel);
+	return GetPicture()[Y*PICTURE_WIDTH+X]&0xffffff;
 }
 
 //How many pixels of the picture are not DARK, in a part of it
@@ -57,39 +53,69 @@ static int CountAllDrawn(void)
 	return CountDrawn(0,0,PICTURE_WIDTH,PICTURE_HEIGHT);
 }
 
-//24 bits. The colour of each pixel is its place, or magenta in the cells of an odd column
+//The colour of each pixel is its place, or magenta in the cells of an odd column
 static uint32_t FileColor(int X,int Y)
 {
-	return X/SPRITE_SIZE%2!=0?MAGENTA:RGB(X/2,Y/2,X%SPRITE_SIZE);
+	return X/SPRITE_SIZE%2!=0?MAGENTA:Rgb(X/2,Y/2,X%SPRITE_SIZE);
+}
+
+static void Append(std::string& Data,uint32_t Value,int Bytes)
+{
+	for(int b=0;b<Bytes;b++)
+	{
+		Data+=char(Value>>8*b);
+	}
+}
+
+struct FileKind
+{
+	int Bits;
+	int Compression; //0 for none
+	int FourthByte;
+	bool IsTopDown;
+};
+static const FileKind USUAL={24,0,0,false};
+
+static std::string MakeHeaders(int Side,FileKind Kind,int PaletteSize)
+{
+	const int FILE_HEADER=14,INFO_HEADER=40;
+	std::string Data("BM\0\0\0\0\0\0\0\0",10); //Nobody reads the size of the file
+	Append(Data,FILE_HEADER+INFO_HEADER+PaletteSize,4);
+	Append(Data,INFO_HEADER,4);
+	Append(Data,Side,4);
+	Append(Data,Kind.IsTopDown?-Side:Side,4);
+	Append(Data,1,2);
+	Append(Data,Kind.Bits,2);
+	Append(Data,Kind.Compression,4);
+	Data.append(20,'\0');
+	return Data;
+}
+
+static std::string MakeBitmap(int Side,FileKind Kind)
+{
+	std::string Data=MakeHeaders(Side,Kind,0);
+	const size_t Start=Data.size();
+	for(int Line=0;Line<Side;Line++)
+	{
+		const int y=Kind.IsTopDown?Line:Side-1-Line;
+		for(int x=0;x<Side;x++)
+		{
+			const uint32_t C=FileColor(x,y);
+			Append(Data,Rgb(C>>16,C>>8,C)|uint32_t(Kind.FourthByte)<<24,Kind.Bits/8);
+		}
+		Data.resize(Start+(Data.size()-Start+3)/4*4);
+	}
+	return Data;
+}
+
+static void WriteFile(const std::string& Data)
+{
+	std::ofstream(FILE_NAME,std::ios::binary)<<Data;
 }
 
 static void WriteBitmap(int Side)
 {
-	BITMAPFILEHEADER File={};
-	BITMAPINFOHEADER Info={};
-	std::string Bits;
-	for(int y=Side-1;y>=0;y--)
-	{
-		std::string Line;
-		for(int x=0;x<Side;x++)
-		{
-			const uint32_t Color=FileColor(x,y);
-			Line+={char(GetBValue(Color)),char(GetGValue(Color)),char(GetRValue(Color))};
-		}
-		Line.resize((Line.size()+3)/4*4);
-		Bits+=Line;
-	}
-	File.bfType='B'|('M'<<8);
-	File.bfOffBits=sizeof(File)+sizeof(Info);
-	File.bfSize=File.bfOffBits+Bits.size();
-	Info.biSize=sizeof(Info);
-	Info.biWidth=Info.biHeight=Side;
-	Info.biPlanes=1;
-	Info.biBitCount=24;
-	std::ofstream Out(FILE_NAME,std::ios::binary);
-	Out.write((const char*)&File,sizeof(File));
-	Out.write((const char*)&Info,sizeof(Info));
-	Out<<Bits;
+	WriteFile(MakeBitmap(Side,USUAL));
 }
 
 static void TestSprite(void)
@@ -131,7 +157,7 @@ static void TestBadSpriteFile(void)
 }
 
 //Of the file made last
-static void PutNumber(int Place,LONG Number)
+static void PutNumber(int Place,int32_t Number)
 {
 	std::fstream File(FILE_NAME,std::ios::binary|std::ios::in|std::ios::out);
 	File.seekp(Place);
@@ -147,7 +173,7 @@ static void TestHugeSprites(void)
 	WriteBitmap(2049);
 	CHECK(!LoadSpriteFile(FILE_NAME));
 
-	for(const LONG Side: {LONG(2049),LONG(20000),LONG(0),LONG(-2049),LONG_MAX,LONG_MIN})
+	for(const int32_t Side: {2049,20000,0,-2049,std::numeric_limits<int32_t>::max(),std::numeric_limits<int32_t>::min()})
 	{
 		WriteBitmap(4);
 		PutNumber(HEIGHT_PLACE,Side);
@@ -212,18 +238,6 @@ static void TestText(void)
 	CHECK((NbShort>0)&&(CountDrawn(310,100,330,100+Size.Height)==NbShort));
 }
 
-//Another program may hold the picture
-static void TestTextRefused(void)
-{
-	SoftSurface& Picture=*static_cast<SoftSurface*>(pPicture);
-	Picture.hrLock=DDERR_SURFACELOST;
-	WriteText("text",320,100,RED);
-	CHECK(CountAllDrawn()==0);
-	Picture.hrLock=DD_OK;
-	WriteText("text",320,100,RED);
-	CHECK(CountAllDrawn()>0);
-}
-
 //As in a dedicated server
 static void TestClosed(void)
 {
@@ -234,135 +248,95 @@ static void TestClosed(void)
 	DrawSprite(0,0,0,0,ColorKey::Used);
 	FillArea(0,0,10,10,RED);
 	WriteText("text",320,100,RED);
-	ShowPicture(Pace::OfScreen);
+	CHECK(GetPicture()==NULL);
 	CHECK(GetTextSize().Height==0);
-}
-
-class NoScreen: public SoftDDraw
-{
-	STDMETHODIMP SetDisplayMode(DWORD,DWORD,DWORD,DWORD,DWORD) {return DDERR_UNSUPPORTEDMODE;}
-};
-
-static void TestNoFullScreen(void)
-{
-	static NoScreen Refuses;
-	CloseDrawing();
-	pDirectDraw=&Refuses;
-	CHECK(!OpenDrawing(NULL,ScreenMode::Full));
-	CHECK(pDirectDraw==NULL);
-}
-
-static FakeDDraw Fake;
-
-static void OpenFake(int BitCount,int Pitch,HWND hWindow=NULL,ScreenMode Mode=ScreenMode::Window)
-{
-	CloseDrawing();
-	Fake.Surface.Init(PICTURE_WIDTH,PICTURE_HEIGHT+SPRITE_SIZE,BitCount,Pitch); //Enough lines for the sprites
-	Fake.Caps.clear();
-	pDirectDraw=&Fake;
-	CHECK(OpenDrawing(hWindow,Mode));
-}
-
-static void TestPicturesInMemory(void)
-{
-	OpenFake(32,PICTURE_WIDTH*4);
-	CHECK(Fake.Caps.size()==2); //The picture and the sprites
-	for(const DWORD Caps: Fake.Caps)
-	{
-		CHECK(Caps==(DDSCAPS_OFFSCREENPLAIN|DDSCAPS_SYSTEMMEMORY));
-	}
-}
-
-//Windows takes the size of the screen back when another program comes to the front
-static void TestFullScreenAgain(void)
-{
-	const HWND hGame=CreateWindow("STATIC","",WS_POPUP|WS_VISIBLE,0,0,100,100,NULL,NULL,NULL,NULL);
-	const HWND hOther=CreateWindow("STATIC","",WS_POPUP|WS_VISIBLE,0,0,100,100,NULL,NULL,NULL,NULL);
-	SetForegroundWindow(hGame);
-	OpenFake(32,PICTURE_WIDTH*4,hGame,ScreenMode::Full);
-	Fake.NbFullScreens=0;
-	ShowPicture(Pace::Free);
-	SetForegroundWindow(hOther);
-	ShowPicture(Pace::Free);
-	ShowPicture(Pace::Free);
-	CHECK(Fake.NbFullScreens==0);
-	SetForegroundWindow(hGame);
-	ShowPicture(Pace::Free);
-	ShowPicture(Pace::Free);
-	CHECK(Fake.NbFullScreens==1);
-
-	//A window leaves the screen as it is
-	OpenFake(32,PICTURE_WIDTH*4,hGame,ScreenMode::Window);
-	SetForegroundWindow(hOther);
-	ShowPicture(Pace::Free);
-	SetForegroundWindow(hGame);
-	ShowPicture(Pace::Free);
-	CHECK(Fake.NbFullScreens==1);
-	CloseDrawing();
-	DestroyWindow(hOther);
-	DestroyWindow(hGame);
-}
-
-static void TestSpriteBits(void)
-{
-	const int PITCH=PICTURE_WIDTH*4+32;
-	const std::vector<BYTE>& Bits=Fake.Surface.Bits;
-	WriteBitmap(1);
-
-	OpenFake(32,PITCH);
-	CHECK(LoadSpriteFile(FILE_NAME));
-	const BYTE* pLastLine=&Bits[(SPRITES_SIDE-1)*PITCH];
-	CHECK((Bits[3]==0)&&(Bits[2]==0xff));
-	CHECK((pLastLine[SPRITES_SIDE*4-1]==0)&&(pLastLine[SPRITES_SIDE*4+3]==0xff));
-
-	//A window on a 16-bit screen
-	OpenFake(16,PICTURE_WIDTH*2);
-	CHECK(LoadSpriteFile(FILE_NAME));
-	CHECK(Bits==std::vector<BYTE>(Bits.size(),0xff));
-	CHECK(LoadFont(FONT_FILE));
-	WriteText("text",320,100,RGB(0,0,255));
-	const WORD* const pPixels=(const WORD*)&Bits[0];
-	CHECK(std::count(pPixels,pPixels+PICTURE_WIDTH*PICTURE_HEIGHT,WORD(0x001f))>0);
-
-	OpenFake(32,PITCH);
-	Fake.Surface.hrLock=DDERR_SURFACELOST;
-	LoadSpriteFile(FILE_NAME);
-	CHECK(Bits[3]==0xff);
-	remove(FILE_NAME);
-}
-
-static size_t GetFreeAddresses(void)
-{
-	size_t Free=0;
-	MEMORY_BASIC_INFORMATION Info;
-	for(char* ptr=0;VirtualQuery(ptr,&Info,sizeof(Info))!=0;ptr+=Info.RegionSize)
-	{
-		if(Info.State==MEM_FREE)
-		{
-			Free+=Info.RegionSize;
-		}
-	}
-	return Free;
 }
 
 static void TestBitmapFreed(void)
 {
-	WriteBitmap(1000); //3 MB
+	WriteBitmap(1000);
 	CHECK(LoadSpriteFile(FILE_NAME));
-	const size_t Before=GetFreeAddresses();
-	for(int b=0;b<20;b++)
+	const int Before=SDL_GetNumAllocations();
+	CHECK(LoadSpriteFile(FILE_NAME));
+	CHECK(SDL_GetNumAllocations()==Before);
+	remove(FILE_NAME);
+}
+
+static int CountWrong(void)
+{
+	int Nb=0;
+	DrawSprite(64,96,100,50,ColorKey::Used);
+	for(int y=0;y<SPRITE_SIZE;y++)
 	{
-		CHECK(LoadSpriteFile(FILE_NAME));
+		for(int x=0;x<SPRITE_SIZE;x++)
+		{
+			Nb+=ColorAt(100+x,50+y)!=FileColor(64+x,96+y);
+		}
 	}
-	CHECK(GetFreeAddresses()+10000000>Before);
+	return Nb;
+}
+
+//The fourth byte is no transparency. Painting programs leave anything there
+static void TestFileKinds(void)
+{
+	for(const FileKind Kind: {FileKind{24,0,0,true},FileKind{32,0,0,false},FileKind{32,0,1,false},FileKind{32,0,128,false},FileKind{32,0,255,true}})
+	{
+		WriteBitmap(1); //Else the picture before would show through
+		CHECK(LoadSpriteFile(FILE_NAME)&&(CountWrong()!=0));
+		FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,DARK);
+		WriteFile(MakeBitmap(SPRITES_SIDE,Kind));
+		CHECK(LoadSpriteFile(FILE_NAME));
+		CHECK(CountWrong()==0);
+		DrawSprite(32,0,0,0,ColorKey::Used);
+		CHECK(ColorAt(0,0)==DARK);
+	}
+
+	//Two colours, then two lines of 4 times the second one
+	std::string Data=MakeHeaders(4,{8,1,0,false},256*4);
+	Append(Data,0,4);
+	Append(Data,0xc8140a,4); //Red comes last
+	Data.resize(Data.size()+254*4);
+	Data+=std::string("\4\1\0\0\4\1\0\0\4\1\0\0\4\1\0\1",16);
+	WriteFile(Data);
+	CHECK(LoadSpriteFile(FILE_NAME));
+	DrawSprite(0,0,0,0,ColorKey::Used);
+	CHECK((ColorAt(0,0)==RED)&&(ColorAt(31,31)==RED));
+	remove(FILE_NAME);
+}
+
+//Of another player: none may write outside of the sprites or end the game
+static void TestDamagedFiles(void)
+{
+	const FileKind KINDS[]={USUAL,{8,1,0,false},{4,2,0,false},{8,0,0,false},{1,0,0,true},{16,3,0,false},{32,3,0,false}};
+	uint32_t Dice=1;
+	for(int f=0;f<1500;f++)
+	{
+		const int Side=1+f%40;
+		std::string Data=MakeHeaders(Side,KINDS[f%7],f%3*64);
+		for(int b=0;b<Side*Side;b++)
+		{
+			Dice=Dice*1103515245+12345;
+			Data+=char(Dice>>16);
+		}
+		for(int c=0;c<f%4;c++)
+		{
+			Dice=Dice*1103515245+12345;
+			Data[10+(Dice>>16)%44]=char(Dice>>8);
+		}
+		Data.resize(Data.size()-f%50);
+		WriteFile(Data);
+		LoadSpriteFile(FILE_NAME);
+		DrawSprite(0,0,0,0,ColorKey::Used);
+	}
+	WriteBitmap(SPRITES_SIDE);
+	CHECK(LoadSpriteFile(FILE_NAME)&&(CountWrong()==0));
 	remove(FILE_NAME);
 }
 
 static void TestFont(void)
 {
 	CloseDrawing();
-	pDirectDraw=&Soft;
-	CHECK(OpenDrawing(NULL,ScreenMode::Full));
+	CHECK(OpenDrawing());
 	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,DARK);
 	std::ofstream(FILE_NAME)<<"no font";
 	CHECK(!LoadFont("missing.ttf")&&!LoadFont("")&&!LoadFont(FILE_NAME));
@@ -385,38 +359,9 @@ static void TestStrangeText(void)
 	WriteText("text",320,1000000,RED);
 }
 
-//The real DirectDraw. The picture must fill the window, wherever it is
-static void TestRealWindow(void)
-{
-	CloseDrawing();
-	const HWND hWindow=CreateWindow("STATIC","",WS_POPUP,1,2,100,100,NULL,NULL,NULL,NULL);
-	CHECK(OpenDrawing(hWindow,ScreenMode::Window));
-	//The screen of the tests is as small as the picture: nothing may be outside
-	SetWindowPos(hWindow,NULL,0,0,0,0,SWP_NOSIZE|SWP_NOZORDER);
-	RECT Inside;
-	GetClientRect(hWindow,&Inside);
-	CHECK((Inside.right==PICTURE_WIDTH)&&(Inside.bottom==PICTURE_HEIGHT));
-
-	WriteBitmap(SPRITES_SIDE);
-	CHECK(LoadSpriteFile(FILE_NAME));
-	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,RED);
-	DrawSprite(32,0,0,0,ColorKey::Used);
-	DrawSprite(32,0,PICTURE_WIDTH-SPRITE_SIZE,PICTURE_HEIGHT-SPRITE_SIZE,ColorKey::Ignored);
-	ShowPicture(Pace::Free);
-	const HDC hDC=GetDC(hWindow);
-	CHECK((GetPixel(hDC,0,0)==RED)&&(GetPixel(hDC,607,479)==RED));
-	CHECK((GetPixel(hDC,608,448)==MAGENTA)&&(GetPixel(hDC,639,479)==MAGENTA));
-	ReleaseDC(hWindow,hDC);
-	ShowPicture(Pace::OfScreen);
-	CloseDrawing();
-	DestroyWindow(hWindow);
-	remove(FILE_NAME);
-}
-
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
-	CoInitialize(NULL);
 
 	RUN(TestSprite);
 	RUN(TestColorKey);
@@ -425,16 +370,12 @@ int main(int argc,char** argv)
 	RUN(TestStretchedSprites);
 	RUN(TestFilledArea);
 	RUN(TestText);
-	RUN(TestTextRefused);
 	RUN(TestClosed);
-	RUN(TestNoFullScreen);
-	RUN(TestPicturesInMemory);
-	RUN(TestFullScreenAgain);
-	RUN(TestSpriteBits);
 	RUN(TestBitmapFreed);
 	RUN(TestFont);
 	RUN(TestStrangeText);
-	RUN(TestRealWindow);
+	RUN(TestFileKinds);
+	RUN(TestDamagedFiles);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

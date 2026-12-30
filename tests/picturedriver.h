@@ -2,8 +2,8 @@
 #define _PICTUREDRIVER_H_
 #include "picture.h"
 
-//Pictures of the real game. As acceptdriver.cpp, only picturedriver.cpp knows
-//how the game draws. Call OpenScreen once, after StartMatch
+//Pictures of the game. OpenScreen is in acceptdriver.cpp and coredriver.cpp: call it
+//once, after StartMatch
 void OpenScreen(const std::string& Skin); //Empty for the default one
 struct Picture TakeScreen(void); //What the player sees after RunFrame
 

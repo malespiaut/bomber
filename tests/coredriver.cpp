@@ -1,8 +1,11 @@
-//Drives the rules alone, without the Windows game
+//Drives the rules and the drawing alone, without the Windows game
 #include "driverparts.h"
 #include "core/crates.h"
 #include "core/mapfile.h"
 #include "core/match.h"
+#include "picturedriver.h"
+#include "platform/drawing.h"
+#include "ui/matchview.h"
 #include <algorithm>
 #include <fstream>
 #include <iterator>
@@ -73,9 +76,18 @@ void RunFrame(int Ms)
 	TheGame.Now+=Ms;
 	if(IsRoundOver)
 		StartNextRound();
+	DrawBoard(TheGame);
 	StepMatch(TheGame,Input,GetRules());
+	DrawMoving(TheGame,{Options.TEAMPLAY!=0,false});
 	for(const struct Event& E: TheGame.Events)
 		IsRoundOver=IsRoundOver||(E.Type==EventType::RoundOver);
 	TheGame.Events.clear();
 	TheGame.StepSeconds=LimitStep(float(Ms)/1000);
+}
+
+void OpenScreen(const std::string& Skin)
+{
+	const std::string File=Skin.empty()?"sprites.bmp":"skins/"+Skin+"/sprites.bmp";
+	if(!OpenDrawing()||!LoadFont("LiberationSans-Bold.ttf")||!LoadSpriteFile(File))
+		throw std::runtime_error("no skin "+Skin);
 }

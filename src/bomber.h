@@ -32,11 +32,7 @@ void EnableConsole(void);
 void DisableConsole(void);
 int GetAsyncKState(BYTE);
 void StepGame(void);
-void BltBlast(int,int);
 void ExploseBomb(int,int);
-void BltBomb(int,int);
-void DrawBoard(void);
-void BltBomber(int);
 void InitBomber(int);
 void SetBomberName(int,const char*);
 void HandleEvents(void);
@@ -45,8 +41,8 @@ void NuclearEffect(void);
 struct Actions GetHeldKeys(int);
 void InitBlocs(int);
 void CleanUp(BOOL);
-BOOL InitApplication(void);
-BOOL InitInstance(int);
+void HandleWindowEvent(const struct WindowEvent&);
+void HandleWindowEvents(void);
 void PurgeKeyboard(void);
 DWORD CounterToMs(LONGLONG,LONGLONG);
 DWORD TickCount(void);
@@ -113,7 +109,6 @@ void SetPause(void);
 void ResetPause(void);
 void ShowScores(void);
 void GereLastFirst(void);
-int GetMaxNameLength(void);
 void InitVersionInfo(void);
 void GereDemoMode(void);
 void LoadMapFile(const char*);
@@ -121,7 +116,6 @@ void FinDInput(void);
 void FinDPlay(void);
 void AfficheTeams(HWND,BYTE,BYTE,BYTE);
 void DrawMapPreview(HDC,const char*);
-void GereChatMessages(void);
 void DeleteChatChar(void);
 void AddChatChar(const char*);
 void ShowChatText(void);
@@ -136,34 +130,7 @@ void GereStats(void);
 BOOL CALLBACK DlgProcWaitSession(HWND,UINT,WPARAM,LPARAM);
 BOOL CALLBACK DlgProcWaitSPlaying(HWND,UINT,WPARAM,LPARAM);
 
-const int B_GAUCHEX=320;
-const int B_DROITEX=0;
-const int B_HAUTX=0;
-const int B_BASX=160;
-const int B_MORTX=160;
-
-const int B_GAUCHEY=224;
-const int B_DROITEY=224;
-const int B_HAUTY=256;
-const int B_BASY=224;
-
-const int MURX=0;
-const int MURY=0;
-
-const int SOLX=0;
-const int SOLY=64;
-
-const int CAISSEX=0;
-const int CAISSEY=128;
-
-const int BONUSX=0;
-const int BONUSY=192;
-
 const int SLEEP_TIME=50;
-
-
-const int X_PER_SCORE=96;
-const int Y_PER_SCORE=64;
 
 const int CTRL_KB=1;
 const int CTRL_NET=2;
@@ -175,20 +142,8 @@ const int NPCHECK_TOUT=5000;
 const int DEMO_TOUT=60000;
 const int FRAME_TIME=500;
 
-const int BB_TEAMCOLORX=32;
-const int BB_TEAMCOLORY=0;
-
-const int BB_BLASTX=0;
-const int BB_BLASTY=96;
-
-const int BB_BOMBX=0;
-const int BB_BOMBY=32;
-
 const int B_DISABLED=0;
 const int B_PLAYING=1;
-
-
-const int Y_SCORE_BIAS=4;
 
 const int MAX_AFFMSG=3;
 

@@ -34,7 +34,8 @@ if(WIN32)
 endif()
 
 # From source, with only the parts in use: they need no other package.
-foreach(part VIDEO JOYSTICK HAPTIC HIDAPI POWER SENSOR DIALOG TRAY
+foreach(part JOYSTICK HAPTIC HIDAPI POWER SENSOR DIALOG TRAY CAMERA GPU
+	OPENGL OPENGLES VULKAN KMSDRM X11 WAYLAND OFFSCREEN # The dummy window is enough
 	ALSA JACK OSS PIPEWIRE PULSEAUDIO SNDIO
 	DBUS IBUS LIBUDEV LIBURING
 	SHARED TEST_LIBRARY
@@ -69,7 +70,21 @@ set(FREETYPE_LIBRARY freetype)
 set(FREETYPE_INCLUDE_DIR_ft2build ${freetype_SOURCE_DIR}/include)
 set(FREETYPE_INCLUDE_DIR_freetype2 ${freetype_SOURCE_DIR}/include)
 
-set(SDLTTF_HARFBUZZ OFF)
+# It places accents that are letters of their own. Same version as in the Windows library, too.
+FetchContent_Declare(harfbuzz
+	URL https://github.com/harfbuzz/harfbuzz/releases/download/8.5.0/harfbuzz-8.5.0.tar.xz
+	URL_HASH SHA256=77e4f7f98f3d86bf8788b53e6832fb96279956e1c3961988ea3d4b7ca41ddc27
+	SOURCE_SUBDIR none # Only one file to build
+)
+FetchContent_MakeAvailable(harfbuzz)
+add_library(harfbuzz STATIC ${harfbuzz_SOURCE_DIR}/src/harfbuzz.cc)
+target_compile_definitions(harfbuzz PRIVATE HAVE_FREETYPE=1)
+target_include_directories(harfbuzz PUBLIC ${harfbuzz_SOURCE_DIR}/src)
+target_link_libraries(harfbuzz PUBLIC freetype)
+add_library(harfbuzz::harfbuzz ALIAS harfbuzz)
+set(harfbuzz_LIBRARY harfbuzz)
+set(harfbuzz_INCLUDE_PATH ${harfbuzz_SOURCE_DIR}/src)
+
 set(SDLTTF_PLUTOSVG OFF)
 set(BUILD_SHARED_LIBS OFF)
 FetchContent_Declare(sdl3_ttf

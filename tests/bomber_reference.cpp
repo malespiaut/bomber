@@ -7,13 +7,6 @@
 static const int EXIT_DIFFERENT=1;
 static const int EXIT_BROKEN=2;
 
-#ifndef _WIN32
-bool DoPicture(const std::string&,const std::string&,const std::string&)
-{
-	throw std::runtime_error("only the Windows game draws pictures");
-}
-#endif
-
 int main(int argc,char** argv)
 {
 	if(argc!=3)

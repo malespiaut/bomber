@@ -14,11 +14,12 @@
 #include "skins.h"
 #include "configs.h"
 #include "check.h"
-#include "softddraw.h"
 #include "fakedplay.h"
 #include "heardsound.h"
 #include "platform/drawing.h"
 #include "platform/language.h"
+#include "platform/window.h"
+#include "ui/matchview.h"
 #include "platform/sound.h"
 #include "ibomber.h"
 #include "resource.h"
@@ -31,7 +32,7 @@ extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern const char* TeamName[NUM_TEAMS+1];
-extern BOOL bConnected,bDedicated,bDemoMode,bPause;
+extern BOOL bConnected,bDedicated,bDemoMode,bPause,bQuit;
 extern int NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern HINSTANCE hInst;
@@ -43,18 +44,14 @@ extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
 extern int i;
 extern char szCurMap[BMAX_PATH];
-extern BOOL bChat,bChatFirst;
+extern BOOL bChat;
 extern char ChatText[BMAX_PATH];
-LRESULT CALLBACK WndProc(HWND,UINT,WPARAM,LPARAM);
 extern const char* szScoreFile;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
-extern int XperScore,AffScoreX;
-extern IDirectDraw7* pDirectDraw;
-extern IDirectDrawSurface7* pPicture;
-extern IDirectDrawSurface7* pSprites;
+extern int AffScoreX;
 
 static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
@@ -150,37 +147,46 @@ static void SetLongNames(void)
 	}
 }
 
-static SoftSurface SoftBack(640,480),SoftSprites(512,512);
+static const uint32_t BLACK=0;
 
 static void OpenWithFont(void)
 {
-	static FakeDDraw NoSprites;
-	pDirectDraw=&NoSprites;
-	OpenDrawing(NULL,ScreenMode::Window);
-	CHECK(LoadFont(DATA_FOLDER "LiberationSans-Bold.ttf"));
-	pPicture=&SoftBack;
+	CHECK(OpenDrawing()&&LoadFont(DATA_FOLDER "LiberationSans-Bold.ttf"));
+}
+
+static void Erase(void)
+{
+	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,BLACK);
+}
+
+static uint32_t ColorAt(int X,int Y)
+{
+	return GetPicture()[Y*PICTURE_WIDTH+X]&0xffffff;
 }
 
 static void TestScorePanel(void)
 {
-	const DWORD BLUE=0x000080;
-	SetLongNames();
+	const uint32_t BLUE=0x800000;
 	OpenWithFont();
-	SoftBack.FillFrom(0,0);
+	NumPlayers=1;
+	const int USUAL_WIDTH=MeasurePanel(TheGame).Width;
+	SetLongNames();
+	const int XperScore=MeasurePanel(TheGame).Width;
+	Erase();
 	Keyboard[DIK_TAB]=0x80;
 	do
 		GereAffScore();
 	while(AffScoreX<XperScore);
-	CHECK(XperScore>X_PER_SCORE); //The names need more than the usual size
-	CHECK((SoftBack.GetColor(XperScore-2,240)==BLUE)&&(SoftBack.GetColor(XperScore-1,240)==0));
+	CHECK(XperScore>USUAL_WIDTH);
+	CHECK((ColorAt(XperScore-2,240)==BLUE)&&(ColorAt(XperScore-1,240)==0));
 
 	Keyboard[DIK_TAB]=0;
 	GereAffScore(); //It stays one frame more
 	while(AffScoreX>0)
 		GereAffScore();
-	SoftBack.FillFrom(0,0);
+	Erase();
 	GereAffScore();
-	CHECK(SoftBack.GetColor(1,240)==0);
+	CHECK(ColorAt(1,240)==0);
 }
 
 static void TestFinalScores(void)
@@ -652,17 +658,91 @@ static void TestForeignSkin(void)
 	InitFileSystem();
 }
 
+static void PushKey(SDL_Scancode Place,const char* szLetter)
+{
+	SDL_Event E={};
+	E.type=SDL_EVENT_KEY_DOWN;
+	E.key.scancode=Place;
+	CHECK(SDL_PushEvent(&E));
+	E={};
+	E.type=SDL_EVENT_TEXT_INPUT;
+	E.text.text=szLetter;
+	CHECK(SDL_PushEvent(&E));
+}
+
+//All keys can come in one frame. "&" is on the key 1 of a French keyboard
+static void TestChatKey(void)
+{
+	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	for(const char* szFirst: {"1","&"})
+	{
+		bConnected=TRUE;
+		PushKey(SDL_SCANCODE_1,szFirst);
+		PushKey(SDL_SCANCODE_H,"h");
+		PushKey(SDL_SCANCODE_1,"1");
+		HandleWindowEvents();
+		CHECK(bChat&&(strcmp(ChatText,"h1")==0));
+		bChat=FALSE;
+
+		//Only a player of a network game chats, and not in a pause
+		PushKey(SDL_SCANCODE_3,"3");
+		HandleWindowEvents();
+		CHECK(!bChat);
+		bPause=TRUE;
+		PushKey(SDL_SCANCODE_1,szFirst);
+		HandleWindowEvents();
+		CHECK(!bChat);
+		bPause=bConnected=FALSE;
+		PushKey(SDL_SCANCODE_1,szFirst);
+		HandleWindowEvents();
+		CHECK(!bChat);
+	}
+	CloseGameWindow();
+	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+}
+
 static void TestTypedLetters(void)
 {
-	const wchar_t LETTERS[]=L"x\u00e9\u20ac\u65e5\b!";
-	bChat=TRUE;
-	ChatText[0]='\0';
-	bChatFirst=FALSE;
-	for(int c=0;LETTERS[c]!='\0';c++)
-		WndProc(NULL,WM_CHAR,LETTERS[c],0);
-	CHECK(strcmp(ChatText,"xé€!")==0);
+	bConnected=TRUE;
+	HandleWindowEvent({WindowEventType::NumberKey,"",1});
+	bConnected=FALSE;
+	for(const char* szTyped: {"1","x","é","€","日"}) //"1" opened the chat
+		HandleWindowEvent({WindowEventType::Letters,szTyped});
+	HandleWindowEvent({WindowEventType::EraseKey,""});
+	HandleWindowEvent({WindowEventType::Letters,"😀!"});
+	CHECK(strcmp(ChatText,"xé€😀!")==0);
+	HandleWindowEvent({WindowEventType::EnterKey,""});
+	CHECK(!bChat&&(ChatText[0]=='\0'));
+	HandleWindowEvent({WindowEventType::Letters,"x"});
+	CHECK(ChatText[0]=='\0');
 	ChatText[0]='\0';
 	bChat=FALSE;
+}
+
+//In a window the match goes on behind another program
+static void TestLeavesWindow(void)
+{
+	bQuit=FALSE;
+	Settings.DBGMODE=TRUE;
+	HandleWindowEvent({WindowEventType::FocusLost,""});
+	CHECK(!bPause);
+	HandleWindowEvent({WindowEventType::Minimised,""});
+	CHECK(bPause);
+	ResetPause();
+	Settings.DBGMODE=FALSE;
+	HandleWindowEvent({WindowEventType::FocusLost,""});
+	CHECK(bPause);
+
+	HandleWindowEvent({WindowEventType::KeyReleased,""});
+	CHECK(!bQuit);
+	bDemoMode=TRUE;
+	HandleWindowEvent({WindowEventType::KeyReleased,""});
+	CHECK(bQuit);
+	bQuit=FALSE;
+	HandleWindowEvent({WindowEventType::Closed,""});
+	CHECK(bQuit);
+	bQuit=FALSE;
 }
 
 static void TestDirectPlayLetters(void)
@@ -1032,29 +1112,19 @@ static void TestMineRange(void)
 	}
 }
 
-//Each cell of the sprites has its own colour
-static void DrawInMemory(void)
-{
-	for(int y=0;y<512;y+=32)
-		for(int x=0;x<512;x+=32)
-			SoftSprites.FillCell(x,y,0x010000+x*256+y/2);
-	pSprites=&SoftSprites;
-	pPicture=&SoftBack;
-}
-
 static std::vector<DWORD> ReadBack(void)
 {
 	std::vector<DWORD> Colors;
 	for(int y=0;y<480;y++)
 		for(int x=0;x<640;x++)
-			Colors.push_back(SoftBack.GetColor(x,y));
+			Colors.push_back(ColorAt(x,y));
 	return Colors;
 }
 
 static void TestBlastRedraw(void)
 {
-	DrawInMemory();
-	DrawBoard();
+	CHECK(OpenDrawing()&&LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
+	DrawBoard(TheGame);
 	const std::vector<DWORD> Empty=ReadBack();
 	Blasts[1][0].InUse=TRUE;
 	Blasts[1][0].Type=TILE_CRATE;
@@ -1063,13 +1133,13 @@ static void TestBlastRedraw(void)
 	Blasts[1][0].PictureMs=1;
 	Blasts[1][0].LitAt=TickCount()-10000;
 	CountBlasts(TheGame);
-	DrawBoard();
-	BltBlast(1,0);
+	DrawBoard(TheGame);
+	DrawBlast(Blasts[1][0]);
 	CHECK(ReadBack()!=Empty);
 	BurnBlasts(TheGame);
 	HandleEvents();
 	CHECK(!Blasts[1][0].InUse);
-	DrawBoard();
+	DrawBoard(TheGame);
 	CHECK(ReadBack()==Empty);
 }
 
@@ -1077,8 +1147,9 @@ static void TestBlastRedraw(void)
 static void TestPanelWithoutPlayers(void)
 {
 	NumPlayers=0;
-	pPicture=&SoftBack;
-	SoftBack.FillFrom(0,0);
+	CHECK(OpenDrawing());
+	const int XperScore=MeasurePanel(TheGame).Width;
+	Erase();
 	Keyboard[DIK_TAB]=0x80;
 	do
 		GereAffScore();
@@ -1092,21 +1163,21 @@ static void TestMessagesMoveUp(void)
 {
 	const char* const TEXTS[]={"first","second","third","fourth"};
 	OpenWithFont();
-	DrawInMemory();
+	CHECK(LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
 	for(int m=1;m<4;m++)
 		AddMessage(TEXTS[m],100000,0);
-	DrawBoard();
+	DrawBoard(TheGame);
 	AffMessage();
 	const std::vector<DWORD> LastThree=ReadBack();
 
 	memset(txtMsg,0,sizeof(txtMsg));
 	for(int m=0;m<4;m++)
 		AddMessage(TEXTS[m],m==0?10:100000,0);
-	DrawBoard();
+	DrawBoard(TheGame);
 	AffMessage();
 	CHECK(ReadBack()!=LastThree);
 	Sleep(50);
-	DrawBoard();
+	DrawBoard(TheGame);
 	AffMessage();
 	CHECK(!txtMsg[0].Valide&&txtMsg[3].Valide);
 	CHECK(ReadBack()==LastThree);
@@ -1549,7 +1620,9 @@ int main(int argc,char** argv)
 	RUN(TestLettersOfDialogs);
 	RUN(TestForeignSkin);
 	RUN(TestLanguage);
+	RUN(TestChatKey);
 	RUN(TestTypedLetters);
+	RUN(TestLeavesWindow);
 	RUN(TestDirectPlayLetters);
 	RUN(TestDedicatedVSync);
 	RUN(TestCommandLine);

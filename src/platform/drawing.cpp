@@ -1,124 +1,31 @@
 #include "platform/drawing.h"
-#include <windows.h>
-#include <ddraw.h>
+#include "platform/files.h"
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
-#include <algorithm>
-#include <filesystem>
-#include <fstream>
 
 const float FONT_HEIGHT=13; //As the letters of Windows that the game had before
 
+const SDL_PixelFormat PIXELS=SDL_PIXELFORMAT_XBGR8888; //As the colors of the interface
 const int SPRITES_SIDE=512;
 const int MAX_FILE_SIDE=2048;
-const uintmax_t MAX_FILE_BYTES=17*1024*1024; //The largest one with 32 bits, and its header
-const int FULL_SCREEN_BITS=32;
-const uint32_t TRANSPARENT_COLOR=RGB(255,0,255);
+const size_t MAX_FILE_BYTES=17*1024*1024; //The largest one with 32 bits, and its header
 
-//Not static: the tests put their own ones here
-IDirectDraw7* pDirectDraw;
-IDirectDrawSurface7* pPicture;
-IDirectDrawSurface7* pSprites;
-
+static SDL_Surface* pPicture;
+static SDL_Surface* pSprites; //Knows the transparent color
+static SDL_Surface* pSolidSprites; //The same pixels, all drawn
 static TTF_Font* pFont;
-static HWND hWindow;
-static ScreenMode CurrentMode;
-static bool IsInFront; //In the last frame
 
-template<class Type>
-static void Release(Type*& pObject)
+bool OpenDrawing(void)
 {
-	if(pObject!=NULL)
+	CloseDrawing();
+	pPicture=SDL_CreateSurface(PICTURE_WIDTH,PICTURE_HEIGHT,PIXELS);
+	pSprites=SDL_CreateSurface(SPRITES_SIDE,SPRITES_SIDE,PIXELS);
+	if(pSprites!=NULL)
 	{
-		pObject->Release();
+		SDL_SetSurfaceColorKey(pSprites,true,SDL_MapSurfaceRGB(pSprites,255,0,255));
+		pSolidSprites=SDL_CreateSurfaceFrom(SPRITES_SIDE,SPRITES_SIDE,PIXELS,pSprites->pixels,pSprites->pitch);
 	}
-	pObject=NULL;
-}
-
-static DDSURFACEDESC2 Describe(IDirectDrawSurface7* pSurface)
-{
-	DDSURFACEDESC2 Desc={};
-	Desc.dwSize=sizeof(Desc);
-	pSurface->GetSurfaceDesc(&Desc);
-	return Desc;
-}
-
-//In the memory of the computer: only the processor draws, and Windows never takes it away
-static IDirectDrawSurface7* CreateInMemory(int Width,int Height)
-{
-	DDSURFACEDESC2 Desc={};
-	Desc.dwSize=sizeof(Desc);
-	Desc.dwFlags=DDSD_CAPS|DDSD_WIDTH|DDSD_HEIGHT;
-	Desc.dwWidth=Width;
-	Desc.dwHeight=Height;
-	Desc.ddsCaps.dwCaps=DDSCAPS_OFFSCREENPLAIN|DDSCAPS_SYSTEMMEMORY;
-	IDirectDrawSurface7* pSurface=NULL;
-	return pDirectDraw->CreateSurface(&Desc,&pSurface,NULL)==DD_OK?pSurface:NULL;
-}
-
-//A window has the colours of the desktop, which can have 16 bits
-static DWORD ToPixel(uint32_t Color)
-{
-	const DDPIXELFORMAT Format=Describe(pPicture).ddpfPixelFormat;
-	const DWORD MASKS[]={Format.dwRBitMask,Format.dwGBitMask,Format.dwBBitMask};
-	DWORD Pixel=0;
-	for(int c=0;c<3;c++)
-	{
-		const DWORD LowestBit=MASKS[c]&-MASKS[c];
-		if(LowestBit!=0)
-		{
-			Pixel|=MASKS[c]/LowestBit*((Color>>8*c)&0xff)/255*LowestBit;
-		}
-	}
-	return Pixel;
-}
-
-static bool SetScreen(ScreenMode Mode)
-{
-	if(pDirectDraw==NULL)
-	{
-		CoCreateInstance(CLSID_DirectDraw,NULL,CLSCTX_INPROC_SERVER,IID_IDirectDraw7,(void**)&pDirectDraw);
-		if((pDirectDraw==NULL)||(pDirectDraw->Initialize(NULL)!=DD_OK))
-		{
-			return false;
-		}
-	}
-	if(Mode==ScreenMode::Window)
-	{
-		return pDirectDraw->SetCooperativeLevel(hWindow,DDSCL_NORMAL)==DD_OK;
-	}
-	return (pDirectDraw->SetCooperativeLevel(hWindow,DDSCL_EXCLUSIVE|DDSCL_FULLSCREEN|DDSCL_ALLOWREBOOT)==DD_OK)
-		&&(pDirectDraw->SetDisplayMode(PICTURE_WIDTH,PICTURE_HEIGHT,FULL_SCREEN_BITS,0,0)==DD_OK);
-}
-
-//In the middle of a desktop, or over all of it
-static void PlaceWindow(ScreenMode Mode)
-{
-	const int ScreenWidth=GetSystemMetrics(SM_CXSCREEN),ScreenHeight=GetSystemMetrics(SM_CYSCREEN);
-	const bool IsFull=Mode==ScreenMode::Full;
-	const int Width=IsFull?ScreenWidth:PICTURE_WIDTH,Height=IsFull?ScreenHeight:PICTURE_HEIGHT;
-	SetWindowPos(hWindow,IsFull?HWND_TOPMOST:HWND_NOTOPMOST,(ScreenWidth-Width)/2,(ScreenHeight-Height)/2,
-		Width,Height,SWP_SHOWWINDOW);
-}
-
-bool OpenDrawing(void* Window,ScreenMode Mode)
-{
-	hWindow=(HWND)Window;
-	CurrentMode=Mode;
-	IsInFront=true;
-	if(!SetScreen(Mode))
-	{
-		CloseDrawing();
-		return false;
-	}
-	if(hWindow!=NULL)
-	{
-		PlaceWindow(Mode);
-	}
-
-	pPicture=CreateInMemory(PICTURE_WIDTH,PICTURE_HEIGHT);
-	pSprites=CreateInMemory(SPRITES_SIDE,SPRITES_SIDE);
-	if((pPicture==NULL)||(pSprites==NULL))
+	if((pPicture==NULL)||(pSolidSprites==NULL))
 	{
 		CloseDrawing();
 		return false;
@@ -128,9 +35,10 @@ bool OpenDrawing(void* Window,ScreenMode Mode)
 
 void CloseDrawing(void)
 {
-	Release(pSprites);
-	Release(pPicture);
-	Release(pDirectDraw);
+	SDL_DestroySurface(pSolidSprites);
+	SDL_DestroySurface(pSprites);
+	SDL_DestroySurface(pPicture);
+	pSolidSprites=pSprites=pPicture=NULL;
 	if(pFont!=NULL)
 	{
 		TTF_CloseFont(pFont);
@@ -160,112 +68,65 @@ bool LoadFont(const std::string& Path)
 	return true;
 }
 
-//GDI may leave anything in the fourth byte, which counts for the transparent colour
-static void ClearFourthByte(void)
+static uint32_t LittleEndian(const std::string& Data,size_t Place)
 {
-	DDSURFACEDESC2 Desc=Describe(pSprites);
-	if((Desc.ddpfPixelFormat.dwRGBBitCount!=32)||(pSprites->Lock(NULL,&Desc,DDLOCK_WAIT|DDLOCK_SURFACEMEMORYPTR,NULL)!=DD_OK))
+	uint32_t Value=0;
+	for(size_t b=0;b<4;b++)
 	{
-		return;
+		Value|=uint32_t(uint8_t(Data[Place+b]))<<8*b;
 	}
-	for(int y=0;y<SPRITES_SIDE;y++)
-	{
-		DWORD* pLine=(DWORD*)((BYTE*)Desc.lpSurface+y*Desc.lPitch);
-		for(int x=0;x<SPRITES_SIDE;x++)
-		{
-			pLine[x]&=0xffffff;
-		}
-	}
-	pSprites->Unlock(NULL);
+	return Value;
 }
 
-static bool CopyToSprites(HBITMAP hBitmap)
+//A skin can come from another player: SDL would make a picture of any size
+static bool IsSmallBitmap(const std::string& Data)
 {
-	BITMAP Size;
-	HDC hTo;
-	if((GetObject(hBitmap,sizeof(Size),&Size)==0)||(pSprites->GetDC(&hTo)!=DD_OK))
+	const size_t HEADERS=54,INFO_SIZE_AT=14,WIDTH_AT=18,HEIGHT_AT=22;
+	if((Data.size()<HEADERS)||(LittleEndian(Data,INFO_SIZE_AT)<HEADERS-INFO_SIZE_AT))
 	{
 		return false;
 	}
-	const HDC hFrom=CreateCompatibleDC(NULL);
-	const HGDIOBJ hOld=SelectObject(hFrom,hBitmap);
-	const bool IsCopied=StretchBlt(hTo,0,0,SPRITES_SIDE,SPRITES_SIDE,hFrom,0,0,Size.bmWidth,Size.bmHeight,SRCCOPY)!=0;
-	SelectObject(hFrom,hOld);
-	DeleteDC(hFrom);
-	pSprites->ReleaseDC(hTo);
-	return IsCopied;
-}
-
-//A skin can come from another player: Windows would make a picture of any size
-static bool IsSmallBitmap(const std::string& Path)
-{
-	std::error_code Error;
-	const uintmax_t Bytes=std::filesystem::file_size(std::filesystem::u8path(Path),Error);
-	if(Error||(Bytes>MAX_FILE_BYTES))
-	{
-		return false;
-	}
-	BITMAPFILEHEADER File;
-	BITMAPINFOHEADER Info;
-	std::ifstream In(std::filesystem::u8path(Path),std::ios::binary);
-	if(!In.read((char*)&File,sizeof(File))||!In.read((char*)&Info,sizeof(Info))||(Info.biSize<sizeof(Info)))
-	{
-		return false;
-	}
-	//A negative height: the first line is at the top
-	return (Info.biWidth>0)&&(Info.biWidth<=MAX_FILE_SIDE)
-		&&(Info.biHeight!=0)&&(Info.biHeight>=-MAX_FILE_SIDE)&&(Info.biHeight<=MAX_FILE_SIDE);
+	const int64_t Width=int32_t(LittleEndian(Data,WIDTH_AT)),Height=int32_t(LittleEndian(Data,HEIGHT_AT));
+	const int64_t Lines=Height<0?-Height:Height; //Negative: the first line is at the top
+	return (Width>0)&&(Width<=MAX_FILE_SIDE)&&(Lines>0)&&(Lines<=MAX_FILE_SIDE);
 }
 
 bool LoadSpriteFile(const std::string& Path)
 {
-	if(pSprites==NULL)
+	if(pPicture==NULL)
 	{
 		return true;
 	}
-	if(!IsSmallBitmap(Path))
+	std::string Data;
+	if(!LoadFileData(Path,Data,MAX_FILE_BYTES)||!IsSmallBitmap(Data))
 	{
 		return false;
 	}
-	const HBITMAP hBitmap=(HBITMAP)LoadImageW(NULL,std::filesystem::u8path(Path).c_str(),IMAGE_BITMAP,0,0,LR_LOADFROMFILE|LR_CREATEDIBSECTION);
-	if(hBitmap==NULL)
+	SDL_Surface* pFile=SDL_LoadBMP_IO(SDL_IOFromConstMem(Data.data(),Data.size()),true);
+	if(pFile==NULL)
 	{
 		return false;
 	}
-	const bool IsCopied=CopyToSprites(hBitmap);
-	DeleteObject(hBitmap);
-	if(!IsCopied)
-	{
-		return false;
-	}
-
-	ClearFourthByte();
-	const DWORD Pixel=ToPixel(TRANSPARENT_COLOR);
-	DDCOLORKEY Key={Pixel,Pixel};
-	return pSprites->SetColorKey(DDCKEY_SRCBLT,&Key)==DD_OK;
+	SDL_SetSurfaceBlendMode(pFile,SDL_BLENDMODE_NONE); //The fourth byte of a pixel says nothing
+	const bool IsCopied=SDL_BlitSurfaceScaled(pFile,NULL,pSolidSprites,NULL,SDL_SCALEMODE_NEAREST);
+	SDL_DestroySurface(pFile);
+	return IsCopied;
 }
 
 void DrawSprite(int FromX,int FromY,int X,int Y,ColorKey Key)
 {
-	if(pPicture==NULL)
-	{
-		return;
-	}
-	RECT From={FromX,FromY,FromX+SPRITE_SIZE,FromY+SPRITE_SIZE};
-	pPicture->BltFast(X,Y,pSprites,&From,DDBLTFAST_WAIT|(Key==ColorKey::Used?DDBLTFAST_SRCCOLORKEY:DDBLTFAST_NOCOLORKEY));
+	const SDL_Rect From={FromX,FromY,SPRITE_SIZE,SPRITE_SIZE};
+	const SDL_Rect To={X,Y,SPRITE_SIZE,SPRITE_SIZE};
+	SDL_BlitSurface(Key==ColorKey::Used?pSprites:pSolidSprites,&From,pPicture,&To);
 }
 
 void FillArea(int X,int Y,int Width,int Height,uint32_t Color)
 {
-	RECT Area={std::max(X,0),std::max(Y,0),std::min(X+Width,PICTURE_WIDTH),std::min(Y+Height,PICTURE_HEIGHT)};
-	if((pPicture==NULL)||(Area.left>=Area.right)||(Area.top>=Area.bottom))
+	const SDL_Rect Area={X,Y,Width,Height};
+	if((pPicture!=NULL)&&!SDL_RectEmpty(&Area))
 	{
-		return;
+		SDL_FillSurfaceRect(pPicture,&Area,Color);
 	}
-	DDBLTFX Effects={};
-	Effects.dwSize=sizeof(Effects);
-	Effects.dwFillColor=ToPixel(Color);
-	pPicture->Blt(&Area,NULL,NULL,DDBLT_WAIT|DDBLT_COLORFILL,&Effects);
 }
 
 struct TextSize GetTextSize(void)
@@ -277,24 +138,6 @@ struct TextSize GetTextSize(void)
 		return {0,0};
 	}
 	return {Width/int(sizeof(LETTERS)-1),Height};
-}
-
-//DirectDraw locks its picture for it
-static void CopyToPicture(SDL_Surface* pFrom,const SDL_Rect& Shown,SDL_Rect To)
-{
-	DDSURFACEDESC2 Desc=Describe(pPicture);
-	if(pPicture->Lock(NULL,&Desc,DDLOCK_WAIT|DDLOCK_SURFACEMEMORYPTR,NULL)!=DD_OK)
-	{
-		return;
-	}
-	const DDPIXELFORMAT& Format=Desc.ddpfPixelFormat;
-	SDL_Surface* pTo=SDL_CreateSurfaceFrom(PICTURE_WIDTH,PICTURE_HEIGHT,
-		SDL_GetPixelFormatForMasks(Format.dwRGBBitCount,Format.dwRBitMask,Format.dwGBitMask,Format.dwBBitMask,0),
-		Desc.lpSurface,Desc.lPitch);
-	SDL_SetSurfaceClipRect(pTo,&Shown);
-	SDL_BlitSurface(pFrom,NULL,pTo,&To);
-	SDL_DestroySurface(pTo);
-	pPicture->Unlock(NULL);
 }
 
 void WriteText(const std::string& Text,int Middle,int Top,uint32_t Color,int MaxWidth)
@@ -311,40 +154,14 @@ void WriteText(const std::string& Text,int Middle,int Top,uint32_t Color,int Max
 		return;
 	}
 	const SDL_Rect Shown={Middle-MaxWidth/2,0,MaxWidth,PICTURE_HEIGHT};
-	CopyToPicture(pText,Shown,{Middle-pText->w/2,Top,pText->w,pText->h});
+	const SDL_Rect To={Middle-pText->w/2,Top,pText->w,pText->h};
+	SDL_SetSurfaceClipRect(pPicture,&Shown);
+	SDL_BlitSurface(pText,NULL,pPicture,&To);
+	SDL_SetSurfaceClipRect(pPicture,NULL);
 	SDL_DestroySurface(pText);
 }
 
-//Windows takes it away when another program comes to the front
-static void KeepFullScreen(void)
+const uint32_t* GetPicture(void)
 {
-	const bool WasInFront=IsInFront;
-	IsInFront=GetForegroundWindow()==hWindow;
-	if((CurrentMode==ScreenMode::Full)&&IsInFront&&!WasInFront)
-	{
-		SetScreen(CurrentMode);
-		PlaceWindow(CurrentMode);
-	}
-}
-
-void ShowPicture(Pace Speed)
-{
-	if((pPicture==NULL)||(hWindow==NULL))
-	{
-		return;
-	}
-	KeepFullScreen();
-	if(Speed==Pace::OfScreen)
-	{
-		pDirectDraw->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN,NULL);
-	}
-	HDC hFrom;
-	if(pPicture->GetDC(&hFrom)!=DD_OK)
-	{
-		return;
-	}
-	const HDC hTo=GetDC(hWindow);
-	BitBlt(hTo,0,0,PICTURE_WIDTH,PICTURE_HEIGHT,hFrom,0,0,SRCCOPY);
-	ReleaseDC(hWindow,hTo);
-	pPicture->ReleaseDC(hFrom);
+	return pPicture!=NULL?(const uint32_t*)pPicture->pixels:NULL;
 }

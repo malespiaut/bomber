@@ -37,14 +37,21 @@ target_compile_options(bomber_core
 	PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:-ffp-contract=off>
 )
 
-# Files, sound, and later the rest that depends on the system.
-add_library(bomber_platform STATIC src/platform/files.cpp src/platform/language.cpp src/platform/sound.cpp)
+# Files, drawing, window, sound, and later the rest that depends on the system.
+add_library(bomber_platform STATIC
+	src/platform/drawing.cpp
+	src/platform/files.cpp
+	src/platform/language.cpp
+	src/platform/sound.cpp
+	src/platform/window.cpp
+)
 target_compile_options(bomber_platform PRIVATE -Wall -Wextra)
-target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3::SDL3)
-if(WIN32)
-	target_sources(bomber_platform PRIVATE src/platform/drawing.cpp) # Still DirectDraw
-	target_link_libraries(bomber_platform PRIVATE SDL3_ttf::SDL3_ttf dxguid ole32 gdi32)
-endif()
+target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3_ttf::SDL3_ttf SDL3::SDL3)
+
+# What the player sees, drawn through the platform.
+add_library(bomber_ui STATIC src/ui/matchview.cpp)
+target_compile_options(bomber_ui PRIVATE -Wall -Wextra)
+target_link_libraries(bomber_ui PUBLIC bomber_platform)
 
 if(NOT WIN32)
 	option(SANITIZE "Stop at bad memory access and undefined behaviour" ON)
@@ -100,7 +107,7 @@ target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
 >)
 
 target_link_libraries(bomber_objects PUBLIC
-	bomber_platform
+	bomber_ui
 	shell32 dinput version comctl32 dxguid
 	advapi32 ole32 kernel32 user32 gdi32
 )

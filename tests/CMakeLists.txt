@@ -4,7 +4,7 @@ if(WIN32)
 	set(GAME bomber_objects)
 else()
 	set(DRIVER coredriver.cpp driverparts.cpp)
-	set(GAME bomber_core)
+	set(GAME bomber_ui)
 endif()
 
 if(WIN32)
@@ -66,13 +66,13 @@ foreach(script ${scripts})
 endforeach()
 
 # Matches and pictures that must stay as they are: see reference/README.md
-add_executable(bomber_reference bomber_reference.cpp referencematch.cpp ${DRIVER})
+add_executable(bomber_reference bomber_reference.cpp referencematch.cpp referencepicture.cpp
+	picturedriver.cpp picture.cpp textpicture.cpp ${DRIVER}
+)
 target_include_directories(bomber_reference PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(bomber_reference PRIVATE ${GAME})
 
 if(WIN32)
-	target_sources(bomber_reference PRIVATE referencepicture.cpp picturedriver.cpp picture.cpp textpicture.cpp)
-
 	# It changes copies of the references: the comparison must fail
 	add_executable(reference_test reference_test.cpp picture.cpp)
 	target_include_directories(reference_test PRIVATE ${PROJECT_SOURCE_DIR}/src)
@@ -80,6 +80,11 @@ if(WIN32)
 	add_dependencies(reference_test bomber_reference)
 	add_test(NAME reference_test COMMAND reference_test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/data)
 	set_tests_properties(reference_test PROPERTIES TIMEOUT 120)
+endif()
+
+if(NOT WIN32)
+	target_sources(bomber_reference PRIVATE ${PROJECT_SOURCE_DIR}/third_party/miniz/miniz.c)
+	target_include_directories(bomber_reference PRIVATE ${PROJECT_SOURCE_DIR}/third_party/miniz)
 endif()
 
 set(REFERENCES
@@ -90,25 +95,21 @@ set(REFERENCES
 	match_sudden_death.txt
 	match_teams.txt
 	match_uneven_steps.txt
+	board_circus.png
+	board_default.png
+	board_oldmap.png
+	fight.png
+	fight_teams.png
+	letters.png
+	score_panel.png
+	skin_default.png
+	sudden_death.png
 )
-if(WIN32)
-	list(APPEND REFERENCES
-		board_circus.png
-		board_default.png
-		board_oldmap.png
-		fight.png
-		fight_teams.png
-		letters.png
-		score_panel.png
-		skin_default.png
-		sudden_death.png
-	)
-	file(GLOB skins CONFIGURE_DEPENDS RELATIVE ${PROJECT_SOURCE_DIR}/data/skins ${PROJECT_SOURCE_DIR}/data/skins/*/sprites.bmp)
-	foreach(skin ${skins})
-		get_filename_component(skin ${skin} DIRECTORY)
-		list(APPEND REFERENCES skin_${skin}.png)
-	endforeach()
-endif()
+file(GLOB skins CONFIGURE_DEPENDS RELATIVE ${PROJECT_SOURCE_DIR}/data/skins ${PROJECT_SOURCE_DIR}/data/skins/*/sprites.bmp)
+foreach(skin ${skins})
+	get_filename_component(skin ${skin} DIRECTORY)
+	list(APPEND REFERENCES skin_${skin}.png)
+endforeach()
 
 set(record)
 foreach(file ${REFERENCES})

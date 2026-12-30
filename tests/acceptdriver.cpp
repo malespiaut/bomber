@@ -4,6 +4,8 @@
 #include "core/match.h"
 #include "clock.h"
 #include "maps.h"
+#include "skins.h"
+#include "picturedriver.h"
 #include "check.h"
 #include "driverparts.h"
 #include <dinput.h>
@@ -108,4 +110,16 @@ void RunFrame(int Ms)
 {
 	NowMs+=Ms;
 	GameLoop();
+}
+
+//Does what MainGame does before its loop
+void OpenScreen(const std::string& Skin)
+{
+	EnumSkins("skins/");
+	if(!DoesSkinExist(Skin.c_str()))
+		throw std::runtime_error("no skin "+Skin);
+	strcpy(Settings.szSelSkin,Skin.c_str());
+	InitFileSystem();
+	InitDrawing();
+	LoadSprites();
 }
