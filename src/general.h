@@ -105,9 +105,6 @@ const int BS_DEDICATED=1<<3;
  #define  NODEFERWINDOWPOS  //- DeferWindowPos routines
  #define  NOMCX             //- Modem Configuration Extensions
 
-#undef DIRECTINPUT_VERSION
-#define DIRECTINPUT_VERSION 0x0500
-
 #include <windows.h>
 #include <cstdio>
 #include <cmath>
