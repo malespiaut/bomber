@@ -14,6 +14,7 @@
 #include "platform/drawing.h"
 #include "platform/window.h"
 #include "platform/language.h"
+#include "ui/mappreview.h"
 #include "ui/matchview.h"
 #include "ui/textline.h"
 #include "platform/sound.h"
@@ -2568,7 +2569,7 @@ DWORD GetBomberColor(BYTE Coloridx)
 {
 	DWORD color;
 	if(Bombers[Coloridx].Color<4)
-		return BOMBER_COLOR[Bombers[Coloridx].Color];
+		return PLAYER_COLORS[Bombers[Coloridx].Color];
 	else
 		return BOMBER_DEFCOLOR;
 	return color;
@@ -4040,44 +4041,26 @@ BOOL CALLBACK DlgProcSkins(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	return (FALSE);
 }
 
-void DrawMapPreview(HDC hDC,const char* szMapFile)
+//The dialog comes before the match: nothing else uses the picture
+void ShowMapPreview(HDC hDC,const char* szMap)
 {
-	const int XBLOC=4;
-	const int YBLOC=4;
-	HBRUSH hb;
-	RECT r;
-
 	std::string Text;
 	struct MapPlan Plan=DefaultMap();
-	if(szMapFile[0]!='\0')
-	{
-		if(LoadFileData(MapPath(szMapFile),Text))
-			ReadMap(Text,Plan);
-	}
-	memcpy(Settings.GO.StartPos,Plan.Starts,sizeof(Plan.Starts));
+	if(LoadFileData(MapPath(szMap),Text))
+		ReadMap(Text,Plan);
+	if(!OpenDrawing())
+		return;
+	DrawMapPreview(Plan,0,0);
 
-	for(j=0;j<15;j++)
-		for(i=0;i<20;i++)
-		{
-			r.top=YBLOC*j;
-			r.left=XBLOC*i;
-			r.bottom=r.top+YBLOC+1;
-			r.right=r.left+XBLOC+1;
-			if(Plan.IsWall[i][j])
-				FillRect(hDC,&r,(HBRUSH)GetStockObject(BLACK_BRUSH));
-			else
-				FillRect(hDC,&r,(HBRUSH)GetStockObject(GRAY_BRUSH));
-		}
-
-	for(i=0;i<MAX_PLAYERS;i++)
-	{
-		r.left=XBLOC*Settings.GO.StartPos[2*i];
-		r.top=YBLOC*Settings.GO.StartPos[2*i+1];
-		r.bottom=r.top+YBLOC+1;
-		r.right=r.left+XBLOC+1;
-		FillRect(hDC,&r,hb=CreateSolidBrush(BOMBER_COLOR[i]));
-		DeleteObject(hb);
-	}
+	struct {BITMAPINFOHEADER Header; DWORD Masks[3];} Info={{},{RGB(255,0,0),RGB(0,255,0),RGB(0,0,255)}};
+	Info.Header.biSize=sizeof(Info.Header);
+	Info.Header.biWidth=PICTURE_WIDTH;
+	Info.Header.biHeight=-PREVIEW_HEIGHT; //From the top
+	Info.Header.biPlanes=1;
+	Info.Header.biBitCount=32;
+	Info.Header.biCompression=BI_BITFIELDS;
+	StretchDIBits(hDC,0,0,PREVIEW_WIDTH,PREVIEW_HEIGHT,0,0,PREVIEW_WIDTH,PREVIEW_HEIGHT,GetPicture(),(BITMAPINFO*)&Info,DIB_RGB_COLORS,SRCCOPY);
+	CloseDrawing();
 	return;
 }
 
@@ -4112,7 +4095,7 @@ BOOL CALLBACK DlgProcMaps(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		GetLine(hDlg,IDC_MAPLIST,iIndex,szSel,sizeof(szSel));
 		if(iIndex==0)
 			strcpy(szSel,"\0");
-		DrawMapPreview(hDC=GetDC(GetDlgItem(hDlg,IDC_MAPPREVIEW)),szSel);
+		ShowMapPreview(hDC=GetDC(GetDlgItem(hDlg,IDC_MAPPREVIEW)),szSel);
 		ReleaseDC(GetDlgItem(hDlg,IDC_MAPPREVIEW),hDC);
 		break;
 

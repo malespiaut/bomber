@@ -1286,13 +1286,40 @@ static void TestMapFiles(void)
 	CHECK((Settings.GO.StartPos[0]==0)&&(Settings.GO.StartPos[1]==0));
 	CHECK((strstr(txtMsg[0].Text,"m\\BMap.txt")!=NULL)&&!txtMsg[1].Valide); //Told once
 
-	HDC hDC=CreateCompatibleDC(NULL);
-	Settings.GO.StartPos[0]=5;
-	DrawMapPreview(hDC,"m");
-	CHECK(Settings.GO.StartPos[0]==0);
-	DeleteDC(hDC);
-
 	RemoveMap("m");
+}
+
+//The pixels that the dialog gets
+static void TestMapPreview(void)
+{
+	const COLORREF WALL=RGB(0,0,0),FLOOR=RGB(128,128,128),UNTOUCHED=RGB(255,255,255);
+	const HDC hScreen=GetDC(NULL),hDC=CreateCompatibleDC(hScreen);
+	const HBITMAP hBitmap=CreateCompatibleBitmap(hScreen,100,100);
+	const HGDIOBJ hOld=SelectObject(hDC,hBitmap);
+	PatBlt(hDC,0,0,100,100,WHITENESS);
+
+	const std::string Floor(20,'.');
+	std::string Map="2x"+std::string(17,'.')+"1\n"+Floor+"\n";
+	for(int y=2;y<14;y++)
+		Map+=Floor+"\n";
+	MakeMap("m",Map+"4"+std::string(18,'.')+"3\n");
+	ShowMapPreview(hDC,"m");
+	CHECK((GetPixel(hDC,0,0)==RGB(20,200,20))&&(GetPixel(hDC,79,0)==RGB(200,20,20)));
+	CHECK((GetPixel(hDC,79,59)==RGB(20,20,200))&&(GetPixel(hDC,0,59)==RGB(20,200,200)));
+	CHECK((GetPixel(hDC,4,0)==WALL)&&(GetPixel(hDC,7,3)==WALL)&&(GetPixel(hDC,8,0)==FLOOR)&&(GetPixel(hDC,4,4)==FLOOR));
+	CHECK((GetPixel(hDC,80,0)==UNTOUCHED)&&(GetPixel(hDC,0,60)==UNTOUCHED));
+
+	//A damaged map: the default one, as in the match
+	MakeMap("m",Floor+"\n.1");
+	ShowMapPreview(hDC,"m");
+	CHECK((GetPixel(hDC,0,0)==RGB(200,20,20))&&(GetPixel(hDC,4,4)==WALL)&&(GetPixel(hDC,8,4)==FLOOR));
+	CHECK(!txtMsg[0].Valide);
+	RemoveMap("m");
+
+	SelectObject(hDC,hOld);
+	DeleteObject(hBitmap);
+	DeleteDC(hDC);
+	ReleaseDC(NULL,hScreen);
 }
 
 static void ListenToSounds(void)
@@ -1733,6 +1760,7 @@ int main(int argc,char** argv)
 	RUN(TestLongLines);
 	RUN(TestBadSkins);
 	RUN(TestMapFiles);
+	RUN(TestMapPreview);
 	RUN(TestSoundsOfEvents);
 	RUN(TestPlaceOfExplosion);
 	RUN(TestNoSounds);

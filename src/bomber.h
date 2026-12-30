@@ -114,7 +114,7 @@ void LoadMapFile(const char*);
 void FinDInput(void);
 void FinDPlay(void);
 void AfficheTeams(HWND,BYTE,BYTE,BYTE);
-void DrawMapPreview(HDC,const char*);
+void ShowMapPreview(HDC,const char*);
 void DeleteChatChar(void);
 void AddChatChar(const char*);
 void ShowChatText(void);
@@ -147,10 +147,5 @@ const int B_PLAYING=1;
 const int MAX_AFFMSG=3;
 
 //const int KEY_REPEAT_DELAY=200;
-const DWORD BOMBER_COLOR[]={RGB(200,20,20),
-							RGB(20,200,20),
-							RGB(20,20,200),
-							RGB(20,200,200)};
-
 const DWORD BOMBER_DEFCOLOR=RGB(200,200,200);
 #endif
