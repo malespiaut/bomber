@@ -1720,11 +1720,8 @@ int InitGameSession(void)
 	if(Choice==StartChoice::LocalGame)
 		return InitLocalSession();
 
-	j=OpenDialog(IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider);
-	if(j==-1)
+	if(OpenDialog(IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider)!=1)
 		return 0;
-	if(j==0)
-		return InitLocalSession();
 	bConnected=TRUE;
 	InitMulti();
 	if(!IsHost)
@@ -3218,14 +3215,9 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_INITDIALOG:
 		CheckRadioButton(hDlg,IDC_RDEDICATED,IDC_RNORMAL,IDC_RDEDICATED+Settings.SERVER_TYPE);
-		EnableWindow(GetDlgItem(hDlg,IDC_RDEDICATED),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_RMULTICAST),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_RNORMAL),FALSE);
-		if(IsHost)
-		{
-			iIndex=AddLine(hDlg,IDC_SPCOMBO,LB_ADDSTRING,LSZ_LOCALGAME);
-			SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_SETITEMDATA,iIndex,0);
-		}
+		EnableWindow(GetDlgItem(hDlg,IDC_RDEDICATED),IsHost);
+		EnableWindow(GetDlgItem(hDlg,IDC_RMULTICAST),IsHost);
+		EnableWindow(GetDlgItem(hDlg,IDC_RNORMAL),IsHost);
 		if(lpDP==NULL)
 		{
 		CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
@@ -3254,17 +3246,6 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case WM_COMMAND:
-		if(IsHost)
-			if(HIWORD(wParam)==LBN_SELCHANGE)
-			{
-				EnableWindow(GetDlgItem(hDlg,IDC_RDEDICATED),
-								0!=SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_GETCURSEL,0,0));
-				EnableWindow(GetDlgItem(hDlg,IDC_RMULTICAST),
-								0!=SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_GETCURSEL,0,0));
-				EnableWindow(GetDlgItem(hDlg,IDC_RNORMAL),
-								0!=SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_GETCURSEL,0,0));
-			}
-
 		if(HIWORD(wParam)==LBN_DBLCLK)
 			PostMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
 
@@ -3320,21 +3301,6 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 						WarningMsg(LSZ_DP_CANTINITCONN,LSZ_DP_INIT);
 						EndDialog(hDlg,-1);
 					}
-				}
-				else
-				{
-					SAFE_RELEASE(lpDP);
-					iCount=SendDlgItemMessage(hDlg,IDC_SPCOMBO, LB_GETCOUNT,0, 0);
-					if(iCount!=LB_ERR)
-						while(iCount>=0)
-						{
-							void* lpC;
-							lpC=(void*)SendDlgItemMessage(hDlg,IDC_SPCOMBO, LB_GETITEMDATA,iCount, 0);
-							if((lpC!=NULL)&&(lpC!=(void*)LB_ERR))
-								SAFE_DELETE_ARRAY(lpC)
-							SendDlgItemMessage(hDlg,IDC_SPCOMBO, LB_DELETESTRING,iCount--, 0);
-						}
-					EndDialog(hDlg,0);
 				}
 			break;
 
