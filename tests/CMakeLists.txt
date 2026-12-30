@@ -11,7 +11,7 @@ target_sources(game_test PRIVATE ${PROJECT_SOURCE_DIR}/src/bomber.rc)
 configure_file(unit/scores.dat scores.dat COPYONLY)
 
 # One test for each acceptance script: see acceptance/README.md
-add_executable(bomber_accept bomber_accept.cpp acceptdriver.cpp)
+add_executable(bomber_accept bomber_accept.cpp acceptdriver.cpp driverparts.cpp)
 target_include_directories(bomber_accept PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(bomber_accept PRIVATE bomber_objects)
 
@@ -55,6 +55,7 @@ add_executable(bomber_reference
 	referencematch.cpp
 	referencepicture.cpp
 	acceptdriver.cpp
+	driverparts.cpp
 	picturedriver.cpp
 	picture.cpp
 )

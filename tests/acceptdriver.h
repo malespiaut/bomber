@@ -8,7 +8,8 @@
 
 //All that the acceptance scripts and reference matches need from the game. Only
 //acceptdriver.cpp knows how the game is made: the port replaces that file, not
-//the scripts and references.
+//the scripts and references. The part that only needs the rules is in
+//driverparts.cpp.
 //
 // script -> bomber_accept.cpp ---+
 //                                +-> acceptdriver.cpp -> game
