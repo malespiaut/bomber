@@ -71,7 +71,6 @@ add_library(bomber_objects OBJECT
 	src/ddutil.cpp
 	src/debug.cpp
 	src/font.cpp
-	src/getdxver.cpp
 	src/maps.cpp
 	src/multi.cpp
 	src/skins.cpp

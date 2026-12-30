@@ -109,10 +109,6 @@
 #define LSZ_NAME2 "Joueur 2"
 #define LSZ_NAME3 "Joueur 3"
 #define LSZ_NAME4 "Joueur 4"
-#define LSZ_DX6ORH "DirectX 6.0 ou superieur non install\351.\nVoulez-vous tout de m\352me d\351marrer ?"
-#define LSZ_ATTENTION "Attention!"
-#define LSZ_UNKNOWN_DXVER "Version de DirectX inconnue"
-#define LSZ_UNKNOWN_WIN "Version de Windows inconnue"
 #define LSZ_KEYd "Touche #%ld"
 //Multi.cpp
 #define LSZ_DP_INIT "Initialisation Multijoueurs"
@@ -282,10 +278,6 @@
 #define LSZ_NAME2 "Player 2"
 #define LSZ_NAME3 "Player 3"
 #define LSZ_NAME4 "Player 4"
-#define LSZ_DX6ORH "DirectX 6.0 or greater not installed.\nStill try to start ?"
-#define LSZ_ATTENTION "Attention!"
-#define LSZ_UNKNOWN_DXVER "Version de DirectX inconnue"
-#define LSZ_UNKNOWN_WIN "Version de Windows inconnue"
 #define LSZ_KEYd "Key #%ld"
 //Multi.cpp
 #define LSZ_DP_INIT "Multiplayer initialization"

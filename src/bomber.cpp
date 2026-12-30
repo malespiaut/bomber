@@ -15,7 +15,6 @@
 #include "platform/sound.h"
 #include "debug.h"
 #include "ddutil.h"
-#include "getdxver.h"
 #include "core/bonus.h"
 #include "core/crates.h"
 #include "core/mapfile.h"
@@ -1028,10 +1027,6 @@ BOOL InitStartup(const char* lpCmdLine)
 
 	if(!Settings.DEBUG)
 		remove((Folders.Saves+"debug.txt").c_str());
-
-	if(strstr(szCmdLine,"-CHECKDX"))
-		if(!CheckOSAndDX())
-			return FALSE;;
 
 	Temporize();
 	if(strstr(szCmdLine,"-REGISTER"))
@@ -6710,33 +6705,6 @@ BYTE	Def_DIKey_FIRE3[4]={DIK_LMENU,DIK_ADD,DIK_N,DIK_HOME};
 	memcpy(pC->DIKey_FIRE2,Def_DIKey_FIRE2,4);
 	memcpy(pC->DIKey_FIRE3,Def_DIKey_FIRE3,4);
 	return;
-}
-
-BOOL CheckOSAndDX(void)
-{
-	DWORD OSv,DXv;
-	GetDXVersion(&DXv,&OSv);
-	sprintf(Buff,"DirectX version %ld.%ld",(DXv>>8),DXv&0xff);
-	if(DXv!=0)
-		OutFile(Buff);
-	else
-		OutFile(LSZ_UNKNOWN_DXVER);
-
-	if(OSv==VER_PLATFORM_WIN32_WINDOWS)
-		OutFile("Windows 9x");
-	else
-		if(OSv==VER_PLATFORM_WIN32_NT)
-			OutFile("Windows NT");
-		else
-			OutFile(LSZ_UNKNOWN_WIN);
-
-	if(DXv<0x600)
-		if(MessageBox(0,LSZ_DX6ORH,LSZ_ATTENTION,MB_YESNO)==IDYES)
-			return TRUE;
-		else
-			return FALSE;
-
-	return TRUE;
 }
 
 char* KeyName(BYTE vcode)

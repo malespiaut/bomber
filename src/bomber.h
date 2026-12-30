@@ -70,7 +70,6 @@ void SetDefaultTextMessages(struct TextMessages*);
 void InitDDraw(void);
 void InitDInput(void);
 void InitSounds(void);
-BOOL CheckOSAndDX(void);
 int InitGameSession(void);
 int InitDemoSession(void);
 int InitLocalSession(void);
