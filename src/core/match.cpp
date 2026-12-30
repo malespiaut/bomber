@@ -10,6 +10,8 @@
 #include "core/walk.h"
 
 static const int NOBODY=-1;
+static const float LONGEST_STEP=0.1f; //In seconds
+static const float SHORTEST_STEP=0.0001f;
 static const uint32_t WON_MS=3000; //From the end of a round to the next one
 
 void StartPlayer(Game& G,int Num,const GameRules& Rules)
@@ -20,6 +22,7 @@ void StartPlayer(Game& G,int Num,const GameRules& Rules)
 	P.Sprite=0;
 	P.PictureAt=G.Now;
 	P.Does={};
+	G.Bots[Num]={};
 	P.ToldAt=G.Now;
 	P.ToldDX=0;
 	P.ToldDY=0;
@@ -46,6 +49,16 @@ void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules)
 	P.Kills=0;
 	P.Suicides=0;
 	P.Rounds=0;
+}
+
+void StartMatch(Game& G)
+{
+	G.Round=0;
+	G.BotMovedAt=0;
+	for(Bomber& P: G.Bombers)
+	{
+		P.Rounds=0;
+	}
 }
 
 void StartRound(Game& G,const GameRules& Rules)
@@ -112,7 +125,7 @@ static void StepPlayer(Game& G,int Num,const StepInput& In,const GameRules& Rule
 	}
 	else
 	{
-		In.MoveBot(Num);
+		MoveBot(G,Num,Rules);
 	}
 	EndBonuses(P,G.Now,Rules);
 	UseBombs(G,Num);
@@ -202,6 +215,11 @@ static void EndRound(Game& G,const GameRules& Rules)
 		G.WonAt=0;
 		G.Events.push_back({EventType::RoundOver,NOBODY,0,0,0,NOBODY});
 	}
+}
+
+float LimitStep(float Seconds)
+{
+	return std::clamp(Seconds,SHORTEST_STEP,LONGEST_STEP);
 }
 
 void StepMatch(Game& G,const StepInput& In,const GameRules& Rules)

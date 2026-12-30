@@ -13,6 +13,8 @@ add_library(bomber_core STATIC
 	src/core/board.cpp
 	src/core/bomb.cpp
 	src/core/bonus.cpp
+	src/core/bot.cpp
+	src/core/botview.cpp
 	src/core/crates.cpp
 	src/core/death.cpp
 	src/core/keys.cpp
@@ -53,6 +55,9 @@ endif()
 
 # The rest is the Windows game.
 if(NOT WIN32)
+	if(BUILD_TESTING)
+		add_subdirectory(tests)
+	endif()
 	return()
 endif()
 enable_language(RC)
@@ -66,7 +71,6 @@ add_library(bomber_objects OBJECT
 	src/debug.cpp
 	src/font.cpp
 	src/getdxver.cpp
-	src/ia.cpp
 	src/maps.cpp
 	src/multi.cpp
 	src/skins.cpp

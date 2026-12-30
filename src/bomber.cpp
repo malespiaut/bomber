@@ -26,7 +26,6 @@
 #include "skins.h"
 #include "maps.h"
 #include "configs.h"
-#include "ia.h"
 #include "font.h"
 
 #include "miniz.h"
@@ -275,9 +274,7 @@ int MainGame(void)
 		break;
 	}
 
-	for(i=0;i<MAX_PLAYERS;i++)
-		Bombers[i].Rounds=0;
-	TheGame.Round=0;
+	StartMatch(TheGame);
 
 	//NetSendTime=Settings.NET_TOUT;
 	if(Settings.NET_TOUT<=2)
@@ -806,11 +803,7 @@ void GereDT(BOOL bJustCalc)
 //				SwitchToThread();
 //		}
 
-	if (TheGame.StepSeconds>0.1)
-		TheGame.StepSeconds=float(0.1);
-	else
-	if (TheGame.StepSeconds<0.0001)
-		TheGame.StepSeconds=float(0.0001);
+	TheGame.StepSeconds=LimitStep(TheGame.StepSeconds);
 	return;
 }
 
@@ -938,7 +931,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	*/
 	SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
 
-	InitIA();
 	Temporize();
 	bLobby=FALSE;
 
@@ -3153,7 +3145,6 @@ void FinalShutdown(void)
 //	SetSysColors(NumSysColors,SysID,oldSysColors);
 //	CleanUp(0);
 	SAFE_RELEASE(lpDPL);
-	UninitIA();
 	OutFileEx2(LSZ_RUNFOR,TickCount()-StartTime);
 	OutFileLF();
 	EndOutFile();
@@ -3451,22 +3442,7 @@ void HandleEvents(void)
 
 struct GameRules GetRules(void)
 {
-	const struct GameOptions& GO=Settings.GO;
-	struct GameRules Rules;
-	memcpy(Rules.Starts,GO.StartPos,sizeof(Rules.Starts));
-	Rules.StartBombs=GO.NBBOMB;
-	Rules.StartReach=GO.NBBLAST;
-	Rules.StartMines=GO.NBMINE;
-	Rules.MostBombs=GO.SIMULBOMB;
-	Rules.NuclearTakesRemote=GO.RETNUCL!=0;
-	Rules.NuclearRemovesRemote=GO.DISPRETNUCL!=0;
-	Rules.NormalFuseEndsReversed=GO.CANREV!=0;
-	Rules.ReversedMs=GO.REV_TOUT;
-	Rules.FuseMs=GO.MCH_TOUT;
-	Rules.SuddenDeathMs=GO.SDDEATH_TOUT;
-	Rules.IsTeamPlay=GO.TEAMPLAY!=0;
-	Rules.KillPoints=GO.MORTPNT;
-	Rules.SuicidePoints=GO.AKPNT;
+	struct GameRules Rules=RulesOf(Settings.GO);
 	for(int p=0;p<MAX_PLAYERS;p++)
 		Rules.IsRemote[p]=!IsLocalPlayer(p);
 	Rules.TellMs=NetSendTime;
@@ -3623,7 +3599,6 @@ void BltBlast(int a,int b)
 static struct StepInput GetStepInput(void)
 {
 	struct StepInput In={};
-	In.MoveBot=MoveBot;
 	for(int p=0;p<NumPlayers;p++)
 		if(IsLocalPlayer(p)&&(Bombers[p].Keys<FIRST_BOT_KEYS))
 			In.Held[p]=GetHeldKeys(Bombers[p].Keys);
@@ -3695,7 +3670,6 @@ void ResetAll(void)
 	//The host is gone, and this computer replaces it: nobody else will finish the reset
 	if(IsHost&&!bWasHost)
 		bReset=TRUE;
-	ResetIA();
 	AllocScoreSurface();
 	UpdateAll();
 	GereLastFirst();
@@ -6323,7 +6297,6 @@ void ResetGame(void)
 	TheGame.Now=TickCount();
 	StartRound(TheGame,GetRules());
 
-	ResetIA();
 	if(bPause) //Only the rest of the pause does not count
 		StartPauseTick=TickCount();
 	return;
@@ -6692,49 +6665,6 @@ Fail:
 Fail1:
 	if(IDYES==MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
 		remove(ScorePath().c_str());
-	return;
-}
-
-void SetDefaultGameOptions(struct GameOptions* GO)
-{
-BYTE BonusRepart[NUM_BONUS+1]=
-	{
-			150,	//aucun bonus
-			0,	//inutilisé
-			0,	//inutilisé
-			50,	//blast
-			45,	//+1 bomb
-			14,	//mega bomb
-			20,	//crt
-			10,	//std
-			20,	//lng
-			20,	//rig
-			25,	//ret
-			8,	//nucl
-			15,	//allexpl
-			0,	//inutilisé
-			10,	//teleport
-			20,	//mine
-			15	//reverse
-	};
-
-	memset(GO,0,sizeof(struct GameOptions));
-	memcpy(GO->BonusRepart,BonusRepart,NUM_BONUS+1);
-	memcpy(GO->StartPos,DefaultMap().Starts,sizeof(GO->StartPos));
-	GO->BLOC_COND=50;
-	GO->SIMULBOMB=10;
-	GO->NBBOMB=1;
-	GO->NBBLAST=1;
-	GO->NBMINE=0;
-	GO->RETNUCL=TRUE;
-	GO->DISPRETNUCL=FALSE;
-	GO->CANREV=FALSE;
-	GO->MORTPNT=3;
-	GO->AKPNT=1;
-	GO->REV_TOUT=15000;
-	GO->MCH_TOUT=25000;
-	GO->SDDEATH_TOUT=0;
-	GO->BOTLEVEL=3;
 	return;
 }
 

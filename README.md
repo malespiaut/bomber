@@ -27,7 +27,7 @@ Run the tests with `tools/test-wine.sh build`, which needs
 
 ### Core only, on Linux
 
-The rules of the game are moving to `src/core/`, which needs no Windows. Without
+The rules of the game are in `src/core/`, which needs no Windows. Without
 the toolchain file, only this library and its tests are built, by GCC or Clang:
 
 ```sh
@@ -38,6 +38,9 @@ ctest --test-dir build/native --output-on-failure
 
 The address and undefined-behaviour sanitizers are on. `-DSANITIZE=OFF` turns
 them off, and `-DCMAKE_CXX_COMPILER=clang++` chooses Clang.
+
+These tests play the acceptance scripts and the reference matches too, with the
+rules alone.
 
 ## Run
 

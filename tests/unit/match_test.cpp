@@ -8,24 +8,15 @@
 
 static struct GameRules Rules;
 static struct StepInput In;
-static int NbBotMoves;
-
-static void WalkBotRight(int Num)
-{
-	NbBotMoves++;
-	G.Bombers[Num].Does={};
-	G.Bombers[Num].Does.Right=true;
-}
 
 static void SetupMatch(void)
 {
 	Setup();
 	In={};
-	In.MoveBot=WalkBotRight;
-	NbBotMoves=0;
 	Rules={};
 	Rules.FuseMs=Rules.ReversedMs=1000000;
 	Rules.TellMs=200;
+	Rules.BotLevel=3;
 	G.Now=1000;
 	G.StepSeconds=0.01f;
 }
@@ -47,7 +38,7 @@ static void TestKeysMovePlayers(void)
 	Step(5);
 	CHECK((G.Bombers[0].X>16)&&(G.Bombers[0].Y==16));
 	CHECK((G.Bombers[1].X==19*32+16)&&(G.Bombers[1].Y<14*32+16));
-	CHECK((G.Bombers[2].X==19*32+16)&&(NbBotMoves==0));
+	CHECK((G.Bombers[2].X==19*32+16)&&(G.Bots[2].ThoughtAt==0));
 
 	SetupMatch();
 	MoveTo(0,5,5);
@@ -61,12 +52,16 @@ static void TestBotMoves(void)
 {
 	SetupMatch();
 	G.Bombers[3].Keys=FIRST_BOT_KEYS+3;
+	MoveTo(3,5,5);
+	G.Tiles[6][5].Bonus=BONUS_LONGEST_BLAST;
 	In.Held[3].Left=true;
 	Step(5);
-	CHECK((NbBotMoves==5)&&(G.Bombers[3].X>16));
+	const uint32_t ThoughtAt=G.Bots[3].ThoughtAt;
+	const float X=G.Bombers[3].X;
+	CHECK((ThoughtAt!=0)&&(X>5*32+16));
 	G.Bombers[3].Look=LOOK_DEAD;
-	Step(5);
-	CHECK(NbBotMoves==5);
+	Step(100);
+	CHECK((G.Bots[3].ThoughtAt==ThoughtAt)&&(G.Bombers[3].X==X));
 }
 
 static void TestBombKinds(void)
@@ -269,6 +264,12 @@ static void TestNewPlayer(void)
 	CHECK(strcmp(P.Name,"a name of more than thirty-one ")==0);
 }
 
+static void TestStepLength(void)
+{
+	CHECK((LimitStep(0.02f)==0.02f)&&(LimitStep(0.1f)==0.1f));
+	CHECK((LimitStep(0.13f)==0.1f)&&(LimitStep(0)==0.0001f)); //0 would divide by 0
+}
+
 static void Kill(int Num)
 {
 	G.Bombers[Num].Look=LOOK_DEAD;
@@ -353,6 +354,18 @@ static void TestPractice(void)
 	CHECK(TimeToEnd()==3000);
 }
 
+static void TestNewMatch(void)
+{
+	SetStartRules();
+	G.Round=4;
+	G.BotMovedAt=300000;
+	G.Bombers[1].Rounds=4;
+	StartMatch(G);
+	CHECK((G.Round==0)&&(G.BotMovedAt==0)&&(G.Bombers[1].Rounds==0));
+	StartRound(G,Rules);
+	CHECK((G.Round==1)&&(G.Bombers[1].Rounds==1));
+}
+
 static void TestNextRound(void)
 {
 	SetStartRules();
@@ -420,10 +433,12 @@ int main(int argc,char** argv)
 	RUN(TestOwnMineWaits);
 	RUN(TestNewRound);
 	RUN(TestNewPlayer);
+	RUN(TestStepLength);
 	RUN(TestLastPlayerWins);
 	RUN(TestLastTeamWins);
 	RUN(TestLonePlayers);
 	RUN(TestPractice);
+	RUN(TestNewMatch);
 	RUN(TestNextRound);
 	RUN(TestWholeMatch);
 

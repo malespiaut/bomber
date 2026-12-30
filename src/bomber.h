@@ -66,7 +66,6 @@ void GereAffScore(void);
 void MsgBoxScores(void);
 void SetDefaultOptions(struct SETTINGS*);
 void SetDefaultControls(struct Controls*);
-void SetDefaultGameOptions(struct GameOptions*);
 void SetDefaultTextMessages(struct TextMessages*);
 void InitDDraw(void);
 void InitDInput(void);

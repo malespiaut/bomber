@@ -10,12 +10,13 @@ struct GameRules;
 struct StepInput
 {
 	Actions Held[MAX_PLAYERS]; //Keys of each player. Not used for bots
-	void (*MoveBot)(int Num); //Sets Bomber::Does
 };
 
 void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules); //With the keys of the same number, and no score
 void StartPlayer(Game& G,int Num,const GameRules& Rules); //In a new round
+void StartMatch(Game& G); //Before the first round
 void StartRound(Game& G,const GameRules& Rules); //On the board that is there
+float LimitStep(float Seconds); //For Game::StepSeconds: a slow computer slows the players down
 void StepMatch(Game& G,const StepInput& In,const GameRules& Rules); //All rules, once
 
 enum class Among

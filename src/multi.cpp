@@ -649,6 +649,7 @@ void GereSysMsg()
 				NumBombs[ct-1]=NumBombs[ct];
 				NumBlasts[ct-1]=NumBlasts[ct];
 				Bombers[ct-1]=Bombers[ct];
+				TheGame.Bots[ct-1]=TheGame.Bots[ct];
 				Bombers[ct-1].Color=ct-1;
 				BCtrl[ct-1]=BCtrl[ct];
 				bResetReady[ct-1]=bResetReady[ct];

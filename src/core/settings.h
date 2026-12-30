@@ -4,6 +4,7 @@
 #include <string>
 #include "core/board.h"
 #include "core/player.h"
+#include "core/rules.h"
 
 const int BMAX_NAME=32;
 const int BMAX_PATH=128;
@@ -113,6 +114,9 @@ struct SETTINGS
 	struct Controls	C;
 	struct GameOptions GO;
 };
+
+void SetDefaultGameOptions(struct GameOptions* GO);
+GameRules RulesOf(const struct GameOptions& GO); //For a match on this computer alone
 
 //They bring back into their ranges values that come from a file or from a host
 uint8_t ValidTeam(uint8_t Team);
