@@ -37,7 +37,8 @@ order. Build and test commands are in the [README](README.md).
 ## Code
 
 - Each layer uses only the one below it: `app`, `ui`, `platform`, `net`,
-  `core`. `src/core/` contains no Windows or SDL code.
+  `core`. `src/core/` contains no Windows or SDL code, and only `src/platform/`
+  includes SDL.
 - Check everything that comes from the network or from a file.
 - Early returns, named constants, braces on every `if` in new code. Leave
   unrelated code alone.
