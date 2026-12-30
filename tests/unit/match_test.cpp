@@ -129,10 +129,10 @@ static void TestDiesFirst(void)
 	MoveTo(1,10,7);
 	In.Held[0].Bomb=true;
 	Step(1);
-	CHECK((G.Bombers[0].Look==LOOK_DEAD)&&(G.Bombers[1].Frag==1)&&(G.NumBombs[0]==0));
+	CHECK((G.Bombers[0].Look==LOOK_DEAD)&&(G.Bombers[1].Kills==1)&&(G.NumBombs[0]==0));
 	CHECK(CountAlive(G)==3);
 	Step(5);
-	CHECK(G.Bombers[1].Frag==1); //Only once
+	CHECK(G.Bombers[1].Kills==1); //Only once
 	G.Bombers[2].InGame=false;
 	CHECK(CountAlive(G)==2);
 }
@@ -243,28 +243,28 @@ static void TestNewRound(void)
 	P.FuseType=BOMB_LONG;
 	P.Steering=-1;
 	P.HasRemote=P.HasFakes=1;
-	P.Frag=5;
-	P.AK=1;
-	P.Parties=7;
+	P.Kills=5;
+	P.Suicides=1;
+	P.Rounds=7;
 	P.Team=BLUE_TEAM;
 	P.Keys=6;
 	P.Does.Right=true;
 	StartPlayer(G,2,Rules);
 	CHECK(HasStartKit(P)&&(P.X==5*32+16)&&(P.Y==6*32+16)&&(P.Look==LOOK_RIGHT)&&!P.Does.Right);
-	CHECK((P.Frag==5)&&(P.AK==1)&&(P.Parties==8)&&(P.Team==BLUE_TEAM)&&(P.Keys==6));
+	CHECK((P.Kills==5)&&(P.Suicides==1)&&(P.Rounds==8)&&(P.Team==BLUE_TEAM)&&(P.Keys==6));
 }
 
 static void TestNewPlayer(void)
 {
 	SetStartRules();
 	struct Bomber& P=G.Bombers[3];
-	P.Frag=P.AK=P.Parties=9;
+	P.Kills=P.Suicides=P.Rounds=9;
 	P.LastAxis=Axis::Vertical;
 	AddPlayer(G,3,"\xC9milie",Rules);
-	CHECK(HasStartKit(P)&&(P.X==7*32+16)&&(P.Y==8*32+16)&&(strcmp(P.Nom,"\xC9milie")==0));
-	CHECK((P.Frag==0)&&(P.AK==0)&&(P.Parties==0)&&(P.Keys==3)&&(P.Color==3)&&(P.LastAxis==Axis::None));
+	CHECK(HasStartKit(P)&&(P.X==7*32+16)&&(P.Y==8*32+16)&&(strcmp(P.Name,"\xC9milie")==0));
+	CHECK((P.Kills==0)&&(P.Suicides==0)&&(P.Rounds==0)&&(P.Keys==3)&&(P.Color==3)&&(P.LastAxis==Axis::None));
 	AddPlayer(G,3,"a name of more than thirty-one characters",Rules);
-	CHECK(strcmp(P.Nom,"a name of more than thirty-one ")==0);
+	CHECK(strcmp(P.Name,"a name of more than thirty-one ")==0);
 }
 
 int main(int argc,char** argv)

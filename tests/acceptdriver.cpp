@@ -197,8 +197,8 @@ struct Player GetPlayer(int NumPlayer)
 	P.Column=(B.X+CELL_SIZE/2)/CELL_SIZE;
 	P.Row=(B.Y+CELL_SIZE/2)/CELL_SIZE;
 	P.IsAlive=B.Look!=LOOK_DEAD;
-	P.Kills=B.Frag;
-	P.Suicides=B.AK;
+	P.Kills=B.Kills;
+	P.Suicides=B.Suicides;
 	P.Points=BPOINTS(NumPlayer-1);
 	return P;
 }
@@ -210,7 +210,7 @@ int GetTeamPoints(Team T)
 
 int GetRound(void)
 {
-	return Bombers[0].Parties;
+	return Bombers[0].Rounds;
 }
 
 int CountCrates(void)

@@ -398,7 +398,7 @@ static void TestGoodMessages(void)
 	Receive(Bytes(4,MSG_BLOC,19,14,TILE_WALL));
 	CHECK(Blocs[19][14].Type==TILE_WALL);
 	Receive(Bytes(2,MSG_GETFRAG,0));
-	CHECK(Bombers[0].Frag==1);
+	CHECK(Bombers[0].Kills==1);
 }
 
 static void TestNoRoomForBomb(void)
@@ -468,11 +468,11 @@ static void TestJoiningPlayer(void)
 	Bombers[2].SndExplose=77;
 	PlayerJoins(502,LongName.c_str(),&RD,sizeof(RD));
 	CHECK(NumPlayers==3);
-	CHECK(strlen(Bombers[2].Nom)==BMAX_NAME-1);
+	CHECK(strlen(Bombers[2].Name)==BMAX_NAME-1);
 	CHECK(Bombers[2].SndExplose==77);
 	PlayerJoins(503,NULL,&RD,sizeof(RD));
 	CHECK(NumPlayers==4);
-	CHECK(strlen(Bombers[3].Nom)==0);
+	CHECK(strlen(Bombers[3].Name)==0);
 
 	DP.Destroyed.clear();
 	PlayerJoins(504,"fifth",&RD,sizeof(RD));
@@ -502,8 +502,8 @@ static void TestPlayersOfJoinedSession(void)
 	AddRemote(501,NULL,0);
 	Bombers[1].SndExplose=77;
 	CHECK(LoadRemotePlayers(&Desc)==NULL);
-	CHECK((BCtrl[1].dpid==500)&&(BCtrl[0].dpid==501)&&(Bombers[0].Frag==7));
-	CHECK((strlen(Bombers[1].Nom)==BMAX_NAME-1)&&(Bombers[1].SndExplose==77));
+	CHECK((BCtrl[1].dpid==500)&&(BCtrl[0].dpid==501)&&(Bombers[0].Kills==7));
+	CHECK((strlen(Bombers[1].Name)==BMAX_NAME-1)&&(Bombers[1].SndExplose==77));
 
 	//Number 2 is the first of this computer's own players
 	Join(0,0);
@@ -763,7 +763,7 @@ static void TestTypedChat(void)
 	std::string Long(BMAX_PATH-1,'x');
 	ChatMessage(0,-1,(char*)Long.c_str(),TRUE);
 	CHECK(txtMsg[0].Valide&&(strlen(txtMsg[0].Text)==BMAX_PATH-1));
-	CHECK(strchr(txtMsg[0].Text,'x')==txtMsg[0].Text+strlen(Bombers[0].Nom)+2);
+	CHECK(strchr(txtMsg[0].Text,'x')==txtMsg[0].Text+strlen(Bombers[0].Name)+2);
 	ChatMessage(FROM_FIRSTLOCALPLAYER,-1,(char*)Long.c_str(),TRUE);
 	CHECK(txtMsg[1].Valide&&(strlen(txtMsg[1].Text)==BMAX_PATH-1));
 }
@@ -809,7 +809,7 @@ static void TestCrushedPlayer(void)
 
 	//The computer of this player tells the others
 	Crush(1);
-	CHECK(DP.Sent.empty()&&!txtMsg[0].Valide&&(Bombers[1].AK==0));
+	CHECK(DP.Sent.empty()&&!txtMsg[0].Valide&&(Bombers[1].Suicides==0));
 	Receive(Bytes(1,MSG_GETAK));
 	CHECK(txtMsg[0].Valide&&!txtMsg[1].Valide);
 

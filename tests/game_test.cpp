@@ -126,14 +126,14 @@ static void FillScores(void)
 		sprintf(Score[s].Nom,"left%d",s);
 		Score[s].Frag=s==2?1:5+s;
 	}
-	Bombers[0].Frag=20;
+	Bombers[0].Kills=20;
 }
 
 static void TestFullScores(void)
 {
 	FillScores();
 	AddPlayerToScores(0);
-	CHECK((strcmp(Score[2].Nom,Bombers[0].Nom)==0)&&(Score[2].Frag==20));
+	CHECK((strcmp(Score[2].Nom,Bombers[0].Name)==0)&&(Score[2].Frag==20));
 	CHECK(strcmp(Score[7].Nom,"left7")==0);
 
 	FillScores();
@@ -149,8 +149,8 @@ static void SetLongNames(void)
 	NumPlayers=MAX_PLAYERS;
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
-		memset(Bombers[p].Nom,'a'+p,BMAX_NAME-1);
-		Bombers[p].Nom[BMAX_NAME-1]='\0';
+		memset(Bombers[p].Name,'a'+p,BMAX_NAME-1);
+		Bombers[p].Name[BMAX_NAME-1]='\0';
 	}
 }
 
@@ -301,7 +301,7 @@ static void TestSameMatchTwice(void)
 	ReadClock=ReadTestClock;
 	RefreshRate=100;
 	const std::vector<DWORD> First=PlayMatch(7);
-	CHECK(Bombers[0].Parties>1); //The bots fight, and new boards are part of it
+	CHECK(Bombers[0].Rounds>1); //The bots fight, and new boards are part of it
 	CHECK(PlayMatch(7)==First);
 	CHECK(PlayMatch(8)!=First);
 	ReadClock=RealClock;

@@ -36,7 +36,6 @@ enum class Axis: uint8_t
 	Vertical
 };
 
-//Fields with French names belong to rules that are not in the core yet
 struct Bomber
 {
 	float X; //In pixels
@@ -55,9 +54,9 @@ struct Bomber
 	uint32_t FuseAt; //When FuseType changed
 	uint32_t PictureAt; //When Sprite changed
 
-	uint16_t Frag;
-	uint16_t AK;
-	uint32_t Parties;
+	uint16_t Kills;
+	uint16_t Suicides;
+	uint32_t Rounds;
 
 	uint8_t Keys;
 	uint8_t Team;
@@ -66,7 +65,7 @@ struct Bomber
 	uint8_t HasRemote;
 	uint8_t HasFakes;
 	int8_t Steering; //-1 when the keys are reversed, else 1
-	char Nom[32]; //Ends with 0
+	char Name[32]; //Ends with 0
 
 	uint8_t SndExplose;
 	uint8_t SndBonus;

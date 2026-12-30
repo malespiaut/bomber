@@ -28,21 +28,21 @@ void StartPlayer(Game& G,int Num,const GameRules& Rules)
 	P.Steering=1;
 	P.HasRemote=0;
 	P.HasFakes=0;
-	P.Parties++;
+	P.Rounds++;
 }
 
 void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules)
 {
 	StartPlayer(G,Num,Rules);
 	Bomber& P=G.Bombers[Num];
-	snprintf(P.Nom,sizeof(P.Nom),"%s",Name);
+	snprintf(P.Name,sizeof(P.Name),"%s",Name);
 	P.Color=Num;
 	P.Keys=Num;
 	P.LastAxis=Axis::None;
 	P.StartTime=0;
-	P.Frag=0;
-	P.AK=0;
-	P.Parties=0;
+	P.Kills=0;
+	P.Suicides=0;
+	P.Rounds=0;
 }
 
 static void UseBombs(Game& G,int Num)

@@ -3,7 +3,7 @@
 #include "platform/files.h"
 #include "core/rules.h"
 
-#define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
+#define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Kills)-Settings.GO.AKPNT*int(Bombers[a].Suicides))
 
 extern struct Game TheGame;
 extern struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]; //Those of TheGame

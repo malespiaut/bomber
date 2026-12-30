@@ -454,7 +454,7 @@ void GereSysMsg()
 		if(DPIDtoIDX(dpChat->idFromPlayer)==-1) break;
 		if(IsLocalPlayer(allDPIDtoIDX(dpChat->idFromPlayer))) break;
 		if((dpChat->lpChat==NULL)||(dpChat->lpChat->lpszMessageA==NULL)) break;
-		FormatText(tcb,BMAX_PATH,"%s: %s",Bombers[DPIDtoIDX(dpChat->idFromPlayer)].Nom,dpChat->lpChat->lpszMessageA);
+		FormatText(tcb,BMAX_PATH,"%s: %s",Bombers[DPIDtoIDX(dpChat->idFromPlayer)].Name,dpChat->lpChat->lpszMessageA);
 		AddMessage(tcb,2500,GetBomberColor(DPIDtoIDX(dpChat->idFromPlayer)));
 		break;
 
@@ -528,8 +528,8 @@ void GereSysMsg()
 		if(IsLocalPlayer(v)) break;
 		if((dpSetData->lpData==NULL)||(dpSetData->dwDataSize<sizeof(struct RemotePlayerData))) break;
 		RD=(struct RemotePlayerData*)dpSetData->lpData;
-		Bombers[v].Frag=RD->Frag;
-		Bombers[v].AK=RD->AK;
+		Bombers[v].Kills=RD->Frag;
+		Bombers[v].Suicides=RD->AK;
 		Bombers[v].Team=ValidTeam(RD->Team);
 		BCtrl[v].cl_id=RD->cl_id;
 		bScoreRedraw=TRUE;
@@ -593,7 +593,7 @@ void GereSysMsg()
 				bMustReset=TRUE;
 			}
 
-			sprintf(tcb,LSZ_DP_sENTERED,Bombers[NumPlayers].Nom);
+			sprintf(tcb,LSZ_DP_sENTERED,Bombers[NumPlayers].Name);
 			AddMessage(tcb,2500,GetBomberColor(NumPlayers));
 			NumPlayers++;
 			CountBombs(TheGame);
@@ -635,7 +635,7 @@ void GereSysMsg()
 					if(GetTeamPop(Bombers[idx].Team)>0)
 						AddTeamToScores(Bombers[idx].Team);
 
-			sprintf(tcb,LSZ_DP_sGOESWdANDd,Bombers[idx].Nom,Bombers[idx].Frag,Bombers[idx].AK);
+			sprintf(tcb,LSZ_DP_sGOESWdANDd,Bombers[idx].Name,Bombers[idx].Kills,Bombers[idx].Suicides);
 			AddMessage(tcb,2500,GetBomberColor(idx));
 			Synchro.bActive=0;
 			LatencyLastUpdate=0;
@@ -1574,18 +1574,18 @@ int	ReceiveGameMessage(int To,int From)
 			dwPing=dwLatency[Num];
 			if(bShowPing||Settings.SHOWPING)
 			{
-				sprintf(Buffer,"%s: Ping %ldms",Bombers[Num].Nom,2*dwLatency[Num]);
+				sprintf(Buffer,"%s: Ping %ldms",Bombers[Num].Name,2*dwLatency[Num]);
 				AddMessage(Buffer,2500,RGB(0,0,240));
 			}
 //			SendGameMessage(FROM_ALLLOCALPLAYERS,Num,MSG_SETPING,0,0,0,0);
 		}
-		OutFileEx2("Ping de %s : %ld ms",Bombers[Num].Nom,2*dwPing);
+		OutFileEx2("Ping de %s : %ld ms",Bombers[Num].Name,2*dwPing);
 		break;
 
 	case	MSG_CHAT:
 		TRAITERCV(break;)
 		char TB[BMAX_PATH];
-		FormatText(TB,BMAX_PATH,"%s: %s",Bombers[Num].Nom,&Buffer[1]);
+		FormatText(TB,BMAX_PATH,"%s: %s",Bombers[Num].Name,&Buffer[1]);
 		AddMessage(TB,2500,GetBomberColor(Num));
 		OutFile("ChatMessage recv");
 		break;
@@ -1804,10 +1804,10 @@ int	ReceiveGameMessage(int To,int From)
 		if(!bSpectator)
 			if(IsLocalPlayer(o1))
 			{
-				Bombers[o1].Frag++;
+				Bombers[o1].Kills++;
 				UpdateRemoteData(o1);
 			}
-		sprintf(Buffer,LSZ_sKILLEDs,Bombers[o1].Nom,Bombers[Num].Nom);
+		sprintf(Buffer,LSZ_sKILLEDs,Bombers[o1].Name,Bombers[Num].Name);
 		AddMessage(Buffer,2500,GetBomberColor(o1));
 		bScoreRedraw=TRUE;
 		OutFile("getFrag recv");
@@ -1815,8 +1815,8 @@ int	ReceiveGameMessage(int To,int From)
 
 	case MSG_GETAK:
 		TRAITERCV(break;)
-		//Bombers[Num].AK++;
-		sprintf(Buffer,LSZ_sSUICIDE,Bombers[Num].Nom);
+		//Bombers[Num].Suicides++;
+		sprintf(Buffer,LSZ_sSUICIDE,Bombers[Num].Name);
 		AddMessage(Buffer,2500,GetBomberColor(Bombers[Num].Color));
 		bScoreRedraw=TRUE;
 		OutFile("getAK recv");
@@ -2009,8 +2009,8 @@ void UpdateRemoteData(int Num)
 	if(lpDP==0) return;
 	struct RemotePlayerData Remote;
 	Remote.Me=Num;
-	Remote.Frag=Bombers[Num].Frag;
-	Remote.AK=Bombers[Num].AK;
+	Remote.Frag=Bombers[Num].Kills;
+	Remote.AK=Bombers[Num].Suicides;
 	Remote.Team=Bombers[Num].Team;
 	Remote.cl_id=cl_id;
 	lpDP->SetPlayerData(BCtrl[Num].dpid,&Remote,sizeof(struct RemotePlayerData),DPSET_GUARANTEED|DPSET_REMOTE);
@@ -2087,7 +2087,7 @@ void ChatMessage(int From,int To,char* text,BOOL bEcho)
 		char mess[BMAX_PATH];
 		if(From>=0)
 		{
-			FormatText(mess,BMAX_PATH,"%s: %s",Bombers[From].Nom,text);
+			FormatText(mess,BMAX_PATH,"%s: %s",Bombers[From].Name,text);
 			AddMessage(mess,2500,GetBomberColor(From));
 		}
 		else
