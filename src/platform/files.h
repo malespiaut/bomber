@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-//Folders end with a slash, or are empty for the working directory
+//All names are in UTF-8. Folders end with a slash, or are empty for the working directory
 struct GameFolders
 {
 	std::string Data; //Holds the default files, skins/ and maps/
@@ -19,7 +19,7 @@ std::string FindSkinFile(const GameFolders& Folders,const std::string& Name); //
 std::string ChooseSaveFolder(const std::string& Game,const std::string& User);
 
 //In the order of the names, without looking at capitals. Empty if the folder does not exist.
-//Names that the game can not open are left out
+//A name that is not in UTF-8, on another system than Windows, is left out
 std::vector<std::string> ListFolders(const std::string& Folder,const std::string& Needed=""); //Only those that hold this file
 std::vector<std::string> ListFiles(const std::string& Folder,const std::string& Extension="");
 

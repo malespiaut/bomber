@@ -9,6 +9,7 @@
 #include "core/crates.h"
 #include "core/scorefile.h"
 #include "debug.h"
+#include "windowtext.h"
 #include "maps.h"
 #include "skins.h"
 #include "configs.h"
@@ -41,7 +42,9 @@ extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
 extern int i;
 extern char szCurMap[BMAX_PATH];
-extern BOOL bChat;
+extern BOOL bChat,bChatFirst;
+extern char ChatText[BMAX_PATH];
+LRESULT CALLBACK WndProc(HWND,UINT,WPARAM,LPARAM);
 extern const char* szScoreFile;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
@@ -525,7 +528,7 @@ static int RunDialog(int IdDialog,DLGPROC pDlgProc,DialogStep Step)
 {
 	bRefuseWindows=FALSE;
 	NextStep(Step,20);
-	int Result=DialogBox(0,MAKEINTRESOURCE(IdDialog),NULL,pDlgProc);
+	int Result=OpenDialog(IdDialog,NULL,pDlgProc);
 	KillTimer(NULL,idStepTimer);
 	bRefuseWindows=TRUE;
 	return Result;
@@ -586,6 +589,63 @@ static void TestLongConfigName(void)
 	EnumAll();
 	CHECK(NbConfigs==1);
 	CHECK(remove((std::string("Configs\\")+szCurConfig+".txt").c_str())==0);
+}
+
+static void TypeForeignName(HWND hDlg)
+{
+	HWND hEdit=GetDlgItem(hDlg,IDC_SESSIONNAME);
+	SetText(hEdit,"");
+	for(const wchar_t c: std::wstring(L"\u00e9\u0142\u65e5\u20ac"))
+		SendMessageW(hEdit,WM_CHAR,c,0);
+	Click(hDlg,IDOK);
+}
+
+static void TestLettersOfDialogs(void)
+{
+	RunDialog(IDD_NAMESESSION,(DLGPROC)DlgProcNameSession,TypeForeignName);
+	CHECK(strcmp(szSessionName,"éł日€")==0);
+	strcpy(szSessionName,"Session");
+}
+
+static void PickSkin(HWND hDlg)
+{
+	SendDlgItemMessage(hDlg,IDC_SKINLIST,LB_SETCURSEL,1,0);
+	Click(hDlg,IDOK);
+}
+
+//The name of a file can have any letter
+static void TestForeignSkin(void)
+{
+	CHECK(_wmkdir(L"Skins\\\u00e9\u0142\u65e5")==0);
+	EnumAll();
+	RunDialog(IDD_SKINS,(DLGPROC)DlgProcSkins,PickSkin);
+	CHECK(strcmp(Settings.szSelSkin,"éł日")==0);
+	CHECK(_wrmdir(L"Skins\\\u00e9\u0142\u65e5")==0);
+	EnumAll();
+	Settings.szSelSkin[0]='\0';
+	InitFileSystem();
+}
+
+static void TestTypedLetters(void)
+{
+	const wchar_t LETTERS[]=L"x\u00e9\u20ac\u65e5\b!";
+	bChat=TRUE;
+	ChatText[0]='\0';
+	bChatFirst=FALSE;
+	for(int c=0;LETTERS[c]!='\0';c++)
+		WndProc(NULL,WM_CHAR,LETTERS[c],0);
+	CHECK(strcmp(ChatText,"xé€!")==0);
+	ChatText[0]='\0';
+	bChat=FALSE;
+}
+
+static void TestDirectPlayLetters(void)
+{
+	CHECK(ToAnsi("Émilie …")=="\xC9milie \x85");
+	CHECK(FromAnsi("\xC9milie \x85")=="Émilie …");
+	CHECK(ToAnsi("日")=="?");
+	CHECK(FromAnsi(NULL).empty()&&ToAnsi("").empty());
+	CHECK(FromWide(ToWide("\xe9 x").c_str())=="\xEF\xBF\xBD x"); //Not UTF-8
 }
 
 static void TestDedicatedVSync(void)
@@ -690,11 +750,11 @@ static BOOL HasText(const char* szFile,const char* szText)
 
 static void TestSavedConfig(void)
 {
-	strcpy(Settings.Nom[0],"\xC9milie = #1 ");
-	strcpy(Settings.TM.F8TxtMsg,"\347a d\351passe\205");
+	strcpy(Settings.Nom[0],"Émilie = #1 ");
+	strcpy(Settings.TM.F8TxtMsg,"ça dépasse…");
 	Settings.GO.NBMINE=7;
 	Settings.C.DIKey_FIRE3[3]=200;
-	strcpy(szCurConfig,"\xE9t\xE9");
+	strcpy(szCurConfig,"été");
 	SaveConfigFile(szCurConfig,&Settings);
 	CHECK(HasText("Configs\\\xE9t\xE9.txt","\nplayer 1 name = \xC3\x89milie = #1 \n"));
 	CHECK(ReadWholeFile("settings.txt")==ReadWholeFile("Configs\\\xE9t\xE9.txt"));
@@ -703,7 +763,7 @@ static void TestSavedConfig(void)
 	struct SETTINGS Loaded;
 	memset(&Loaded,'z',sizeof(Loaded));
 	Loaded.DEBUG=Settings.DEBUG;
-	CHECK(IsLoaded("\xE9t\xE9",&Loaded));
+	CHECK(IsLoaded("été",&Loaded));
 	CHECK(strcmp(Loaded.Nom[0],Settings.Nom[0])==0);
 	CHECK(strcmp(Loaded.TM.F8TxtMsg,Settings.TM.F8TxtMsg)==0);
 	CHECK((Loaded.GO.NBMINE==7)&&(Loaded.C.DIKey_FIRE3[3]==200)&&(Loaded.GO.StartPos[2]==19));
@@ -1460,6 +1520,10 @@ int main(int argc,char** argv)
 	RUN(TestLongNames);
 	RUN(TestNoVoiceOption);
 	RUN(TestLongConfigName);
+	RUN(TestLettersOfDialogs);
+	RUN(TestForeignSkin);
+	RUN(TestTypedLetters);
+	RUN(TestDirectPlayLetters);
 	RUN(TestDedicatedVSync);
 	RUN(TestCommandLine);
 	RUN(TestNameOfNextSession);

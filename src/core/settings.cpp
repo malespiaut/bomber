@@ -7,6 +7,7 @@
 #include <map>
 #include "core/bonus.h"
 #include "core/mapfile.h"
+#include "core/text.h"
 
 void SetDefaultGameOptions(struct GameOptions* GO)
 {
@@ -284,15 +285,13 @@ public:
 	{
 	}
 
-	//shortcut: cuts a long text at a byte, which can break a UTF-8 letter. To do when the game holds UTF-8
 	template<size_t Size>
 	void String(const std::string& Name,char (&Value)[Size]) const
 	{
 		const auto Found=Values.find(Name);
 		if(Found==Values.end())
 			return;
-		const std::string Kept=Found->second.substr(0,Size-1);
-		memcpy(Value,Kept.c_str(),Kept.size()+1);
+		CopyText(Value,Size,Found->second.c_str());
 	}
 
 	template<class Type>
@@ -349,7 +348,7 @@ std::string SettingsToText(const struct SETTINGS& Settings)
 
 bool SettingsFromText(const std::string& Text,struct SETTINGS& Settings)
 {
-	if(Text.find('\0')!=std::string::npos)
+	if((Text.find('\0')!=std::string::npos)||!IsUtf8(Text))
 		return false;
 	SettingsReader Reader(Text);
 	if(!Reader.IsFormatKnown())

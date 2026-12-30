@@ -49,6 +49,7 @@ void DrawSprite(int FromX,int FromY,int X,int Y,ColorKey Key);
 
 //Colors are 0xBBGGRR. What is outside of the picture is left out
 void FillArea(int X,int Y,int Width,int Height,uint32_t Color);
+//In UTF-8
 void WriteText(const std::string& Text,int Middle,int Top,uint32_t Color,int MaxWidth=PICTURE_WIDTH); //Cuts both ends
 struct TextSize GetTextSize(void); //0 without a font
 

@@ -1,12 +1,12 @@
 #include "core/match.h"
 #include <algorithm>
-#include <cstdio>
 #include "core/bonus.h"
 #include "core/death.h"
 #include "core/game.h"
 #include "core/keys.h"
 #include "core/rules.h"
 #include "core/suddendeath.h"
+#include "core/text.h"
 #include "core/walk.h"
 
 static const int NOBODY=-1;
@@ -41,7 +41,7 @@ void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules)
 {
 	StartPlayer(G,Num,Rules);
 	Bomber& P=G.Bombers[Num];
-	snprintf(P.Name,sizeof(P.Name),"%s",Name);
+	CopyText(P.Name,sizeof(P.Name),Name);
 	P.Color=Num;
 	P.Keys=Num;
 	P.LastAxis=Axis::None;

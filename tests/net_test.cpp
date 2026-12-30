@@ -7,6 +7,7 @@
 #include "debug.h"
 #include "check.h"
 #include "fakedplay.h"
+#include "core/text.h"
 #include "heardsound.h"
 #include "platform/sound.h"
 #include "miniz.h"
@@ -135,7 +136,7 @@ static BOOL IsPathAccepted(const char* szPath)
 static void TestReceivedPaths(void)
 {
 	CHECK(IsPathAccepted("Skins\\a\\b.bmp"));
-	CHECK(IsPathAccepted("Skins\\con man\\\351t\351.WAV"));
+	CHECK(IsPathAccepted("Skins\\con man\\été.WAV"));
 	CHECK(IsPathAccepted("Skins\\a\\read_me.txt"));
 
 	CHECK(!IsPathAccepted(""));
@@ -152,7 +153,10 @@ static void TestReceivedPaths(void)
 	CHECK(!IsPathAccepted("Skins\\a\\b.bmp "));
 	CHECK(!IsPathAccepted("Skins\\a\\con.bmp"));
 	CHECK(!IsPathAccepted("Skins\\a\\Lpt1 .bmp"));
+	CHECK(!IsPathAccepted("Skins\\a\\com¹.bmp")); //A device of Windows, too
 	CHECK(!IsPathAccepted("Skins\\a\\b.dll"));
+	CHECK(!IsPathAccepted("Skins\\a\\\351t\351.bmp")); //Not UTF-8
+	CHECK(!IsPathAccepted("Skins\\a\\\xc0\xae.bmp"));
 }
 
 static void TestReceivedFilesStayInSkins(void)
@@ -175,6 +179,25 @@ static void TestReceivedFilesStayInSkins(void)
 	Receive(Text(MSG_CREATEDIR,"","Skins\\new"));
 	CHECK(!Exists("Skins\\new"));
 	_rmdir("Skins\\new");
+}
+
+//Of another player: from an old version, cut in a letter, or made to harm
+static void TestLettersOfTexts(void)
+{
+	Receive(Text(MSG_CHAT,"","\xC9t\xE9"));
+	CHECK(strstr(txtMsg[0].Text,": Été")!=NULL);
+	Receive(Text(MSG_CHAT,"","Été 日"));
+	CHECK(strstr(txtMsg[1].Text,": Été 日")!=NULL);
+	for(int m=0;m<2;m++)
+	{
+		std::string Long(m,'x');
+		while(Long.size()<300)
+			Long+="é";
+		Receive(Text(MSG_CHAT,"",Long));
+		CHECK(IsUtf8(txtMsg[2+m].Text)&&(strlen(txtMsg[2+m].Text)>=BMAX_PATH-2));
+	}
+	Receive(Text(MSG_CHAT,"","\xff\xfe\xc3"));
+	CHECK(IsUtf8(txtMsg[4].Text));
 }
 
 static void TestLongTexts(void)
@@ -471,6 +494,8 @@ static void TestJoiningPlayer(void)
 	CHECK(NumPlayers==3);
 	CHECK(strlen(Bombers[2].Name)==BMAX_NAME-1);
 	CHECK(Bombers[2].DX==77);
+	SetBomberName(2,(std::string(30,'n')+"é").c_str()); //Its second byte does not fit
+	CHECK(Bombers[2].Name==std::string(30,'n'));
 	PlayerJoins(503,NULL,&RD,sizeof(RD));
 	CHECK(NumPlayers==4);
 	CHECK(strlen(Bombers[3].Name)==0);
@@ -623,6 +648,39 @@ static void TestReceivedFile(void)
 	remove("victim.bmp");
 }
 
+//Windows can not convert them. None may end the game
+static const char* const BROKEN_NAMES[]={"\xe9","\xc3","\xed\xa0\x80","\xff\xfe"};
+
+static void TestBrokenFolders(void)
+{
+	for(const char* szName: BROKEN_NAMES)
+	{
+		Receive(Text(MSG_CREATEDIR,"",std::string("Skins\\")+szName));
+		Receive(Text(MSG_LOADSKIN,"",szName));
+	}
+	CHECK(ListFolders("Skins/").empty()&&(Settings.szSelSkin[0]=='\0'));
+}
+
+static void TestBrokenFileNames(void)
+{
+	for(const std::string Name: BROKEN_NAMES)
+	{
+		CHECK(!IsPathAccepted(("Skins\\a\\"+Name+".bmp").c_str()));
+		CHECK(!IsPathAccepted(("Skins\\"+Name+"\\b.bmp").c_str()));
+	}
+}
+
+static void TestBrokenFiles(void)
+{
+	const std::string Packed=Pack("new");
+	for(const std::string Name: BROKEN_NAMES)
+	{
+		Receive(Text(MSG_STARTFILE,Int(256),"Skins\\a\\"+Name+".bmp"));
+		EndFile(Packed,Packed.size(),3);
+	}
+	CHECK(ListFiles("Skins/").empty());
+}
+
 //The line that the session list shows
 static std::string SessionLine(const char* szName,DWORD dwNumber)
 {
@@ -648,6 +706,7 @@ static void TestSessionNames(void)
 	CHECK(SessionLine("Chez Paul",2)=="Chez Paul (Multicast): 2 joueurs (2 max) et -2 spectateurs Version 0.0.0.2");
 	std::string Line=SessionLine(std::string(1000,'n').c_str(),0xffffffff);
 	CHECK(Line.find(std::string(BMAX_NAME-1,'n')+" (Multicast): -1 joueurs")==0);
+	CHECK(SessionLine("\xC9t\xE9",2).find("\xC9t\xE9 (Multicast)")==0); //Both as Windows writes them
 	CHECK(SessionLine(NULL,2).find(" (Multicast): 2 joueurs")==0);
 }
 
@@ -758,8 +817,16 @@ static void TestTypedChat(void)
 	const size_t MaxTyped=BMAX_PATH-BMAX_NAME-3;
 	ChatText[0]='\0';
 	for(int c=0;c<200;c++)
-		AddChatChar('x');
+		AddChatChar("x");
 	CHECK(strlen(ChatText)==MaxTyped);
+	DeleteChatChar();
+	AddChatChar("é"); //Two bytes: no room
+	CHECK(strlen(ChatText)==MaxTyped-1);
+	DeleteChatChar();
+	AddChatChar("é");
+	CHECK(strlen(ChatText)==MaxTyped);
+	DeleteChatChar();
+	CHECK(ChatText==std::string(MaxTyped-2,'x'));
 	ChatText[0]='\0';
 
 	//The F1-F8 messages of a configuration file can be longer
@@ -1381,6 +1448,7 @@ int main(int argc,char** argv)
 	RUN(TestReceivedPaths);
 	RUN(TestReceivedFilesStayInSkins);
 
+	RUN(TestLettersOfTexts);
 	RUN(TestLongTexts);
 	RUN(TestRelaySizes);
 	RUN(TestBadNumbers);
@@ -1393,6 +1461,9 @@ int main(int argc,char** argv)
 	RUN(TestJoiningPlayer);
 	RUN(TestPlayersOfJoinedSession);
 	RUN(TestReceivedFile);
+	RUN(TestBrokenFolders);
+	RUN(TestBrokenFileNames);
+	RUN(TestBrokenFiles);
 	RUN(TestSessionNames);
 	RUN(TestBlockSize);
 	RUN(TestRoomInSession);

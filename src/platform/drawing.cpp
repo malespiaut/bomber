@@ -1,5 +1,4 @@
 #include "platform/drawing.h"
-#include "core/text.h"
 #include <windows.h>
 #include <ddraw.h>
 #include <SDL3/SDL.h>
@@ -201,14 +200,14 @@ static bool CopyToSprites(HBITMAP hBitmap)
 static bool IsSmallBitmap(const std::string& Path)
 {
 	std::error_code Error;
-	const uintmax_t Bytes=std::filesystem::file_size(Path,Error);
+	const uintmax_t Bytes=std::filesystem::file_size(std::filesystem::u8path(Path),Error);
 	if(Error||(Bytes>MAX_FILE_BYTES))
 	{
 		return false;
 	}
 	BITMAPFILEHEADER File;
 	BITMAPINFOHEADER Info;
-	std::ifstream In(Path,std::ios::binary);
+	std::ifstream In(std::filesystem::u8path(Path),std::ios::binary);
 	if(!In.read((char*)&File,sizeof(File))||!In.read((char*)&Info,sizeof(Info))||(Info.biSize<sizeof(Info)))
 	{
 		return false;
@@ -228,7 +227,7 @@ bool LoadSpriteFile(const std::string& Path)
 	{
 		return false;
 	}
-	const HBITMAP hBitmap=(HBITMAP)LoadImage(NULL,Path.c_str(),IMAGE_BITMAP,0,0,LR_LOADFROMFILE|LR_CREATEDIBSECTION);
+	const HBITMAP hBitmap=(HBITMAP)LoadImageW(NULL,std::filesystem::u8path(Path).c_str(),IMAGE_BITMAP,0,0,LR_LOADFROMFILE|LR_CREATEDIBSECTION);
 	if(hBitmap==NULL)
 	{
 		return false;
@@ -306,8 +305,7 @@ void WriteText(const std::string& Text,int Middle,int Top,uint32_t Color,int Max
 	}
 	//Without soft edges: they would mix with each other where a text is drawn twice
 	const SDL_Color Ink={uint8_t(Color),uint8_t(Color>>8),uint8_t(Color>>16),SDL_ALPHA_OPAQUE};
-	const std::string Utf8=ToUtf8(Text); //The game still has the letters of Windows
-	SDL_Surface* pText=TTF_RenderText_Solid(pFont,Utf8.c_str(),Utf8.size(),Ink);
+	SDL_Surface* pText=TTF_RenderText_Solid(pFont,Text.c_str(),Text.size(),Ink);
 	if(pText==NULL)
 	{
 		return;

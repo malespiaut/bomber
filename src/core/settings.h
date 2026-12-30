@@ -118,7 +118,7 @@ void LimitGameOptions(struct GameOptions* GO);
 void LimitSettings(struct SETTINGS* pSettings);
 
 //A settings file: one "name = value" per line. A line starting with # is a comment.
-//Names and messages keep the encoding that they have in the struct
+//In UTF-8
 std::string SettingsToText(const struct SETTINGS& Settings);
 //What the text does not give, or gives wrong, stays as it was. A number out of its range is
 //corrected. False for a damaged file or another format: then nothing changes

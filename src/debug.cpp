@@ -1,6 +1,8 @@
 #include "general.h"
 #include "bomber.h"
 #include "debug.h"
+#include "windowtext.h"
+#include "core/text.h"
 #include <stdlib.h>
 
 extern	HWND	hWndWin;
@@ -45,19 +47,20 @@ void _cdecl FormatText(char* Dest,int Size,const char* Format,...)
 	_vsnprintf(Dest,Size-1,Format,vl);
 	va_end(vl);
 	Dest[Size-1]='\0';
+	DropCutLetter(Dest);
 	return;
 }
 
 static void AppendToConsole(const std::string& Text)
 {
 	const HWND hOut=GetDlgItem(hWndCon,IDC_CONOUT);
-	std::string All(GetWindowTextLength(hOut)+1,'\0');
+	std::wstring All(GetWindowTextLengthW(hOut)+1,L'\0');
 	if(All.size()>MAX_CONSOLE_TEXT)
 		All.resize(1); //Drops the old text
-	GetWindowText(hOut,&All[0],All.size());
+	GetWindowTextW(hOut,&All[0],All.size());
 	All.pop_back();
-	All+=Text;
-	SetWindowText(hOut,All.c_str());
+	All+=ToWide(Text);
+	SetWindowTextW(hOut,All.c_str());
 	SendMessage(hOut,EM_SETSEL,All.size(),All.size());
 	SendMessage(hOut,EM_SCROLLCARET,0,0);
 	return;
@@ -96,6 +99,7 @@ void _cdecl OutFileEx2(const char* String,...)
 	_vsnprintf(szText,BMAX_PATH-1,String,vl);
 	va_end(vl);
 	szText[BMAX_PATH-1]='\0';
+	DropCutLetter(szText);
 	OutFile(szText);
 	return;
 }
@@ -129,7 +133,7 @@ void ClearOutFile(void)
 void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 {
 	char TmpBuff[BMAX_PATH];
-	MessageBox(hWndWin,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
+	ShowMessage(hWndWin,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
 
 	ShowWindow(hWndWin,SW_HIDE);
 	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
@@ -144,7 +148,7 @@ void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 void WarningMsg(LPCSTR Prompt,LPCSTR Title)
 {
 	char TmpBuff[BMAX_PATH];
-	MessageBox(hWndWin,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
+	ShowMessage(hWndWin,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
 	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);
 	return;

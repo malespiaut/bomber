@@ -20,10 +20,12 @@
 #include "core/match.h"
 #include "core/scores.h"
 #include "core/suddendeath.h"
+#include "core/text.h"
 #include "clock.h"
 #include "skins.h"
 #include "maps.h"
 #include "configs.h"
+#include "windowtext.h"
 
 #include "miniz.h"
 
@@ -42,7 +44,7 @@ const char* szFontFile="LiberationSans-Bold.ttf";
 const char* szScoreFile="Scores.dat";
 
 const char* TeamName[NUM_TEAMS+1]={LSZ_NOTEAM,LSZ_REDTEAM,LSZ_BLUETEAM};
-const char szAppName[]="Bomber";
+const wchar_t szAppName[]=L"Bomber";
 const char szTitle[]="Bomber";
 char szSessionName[BMAX_NAME]="Session";
 
@@ -266,7 +268,7 @@ int MainGame(void)
 	ResetGame();
 	szLastFirst[0]='\0';
 
-	SetWindowText(hWndWin,szTitle);
+	SetText(hWndWin,szTitle);
 
 	SetCursor(LoadCursor(0,IDC_ARROW));
 	if(!Settings.DBGMODE)
@@ -287,9 +289,9 @@ int MainGame(void)
 		DWORD timer;
 		timer=TickCount();
 
-		if(PeekMessage(&msg,NULL,0,0,PM_NOREMOVE))
+		if(PeekMessageW(&msg,NULL,0,0,PM_NOREMOVE))
 		{
-			if(!GetMessage(&msg,NULL,0,0))
+			if(!GetMessageW(&msg,NULL,0,0))
 			{
 				bQuit=0;
 				const struct GameRules Rules=GetRules();
@@ -305,7 +307,7 @@ int MainGame(void)
 					return 0;
 			}
 			TranslateMessage(&msg);
-			DispatchMessage(&msg);
+			DispatchMessageW(&msg);
 		}
 		GameLoop();
 
@@ -663,17 +665,17 @@ void GereDT(BOOL bJustCalc)
 
 void InitVersionInfo(void)
 {
-	char nf[MAX_PATH];
+	wchar_t nf[MAX_PATH];
 	DWORD h,s;
-	GetModuleFileName(GetModuleHandle(0),nf,MAX_PATH);
-	s=GetFileVersionInfoSize(nf,&h);
+	GetModuleFileNameW(GetModuleHandle(0),nf,MAX_PATH);
+	s=GetFileVersionInfoSizeW(nf,&h);
 	if(s!=0)
 	{
 		UINT s1;
 		void *pblock;
 		VS_FIXEDFILEINFO *psub;
 		pblock=new char[s];
-		GetFileVersionInfo(nf,h,s,pblock);
+		GetFileVersionInfoW(nf,h,s,pblock);
 		h=VerQueryValue(pblock,"\\",(void**)&psub,&s1);
 		if((psub!=0)&&(h!=0))
 			dwVersion=dwProto=(psub->dwProductVersionLS&0xff)+((psub->dwProductVersionLS>>8)&0xff00)
@@ -761,9 +763,7 @@ void ReadSessionOptions(void)
 	const char* szEnd=strchr(szName,'"');
 	if(szEnd==NULL)
 		return;
-	const int Length=min(int(szEnd-szName),BMAX_NAME-1);
-	memcpy(szSessionName,szName,Length);
-	szSessionName[Length]='\0';
+	CopyText(szSessionName,BMAX_NAME,std::string(szName,szEnd).c_str());
 	bLockedSessionName=TRUE;
 	return;
 }
@@ -771,8 +771,8 @@ void ReadSessionOptions(void)
 //SDL_GetPrefPath will give it. Empty if Windows does not know
 static std::string UserFolder(void)
 {
-	const char* szAppData=getenv("APPDATA");
-	return szAppData!=NULL?FolderOf(std::string(szAppData)+"\\Bomber\\"):"";
+	const wchar_t* szAppData=_wgetenv(L"APPDATA");
+	return szAppData!=NULL?FolderOf(FromWide(szAppData)+"\\Bomber\\"):"";
 }
 
 BOOL InitStartup(const char* lpCmdLine)
@@ -800,22 +800,26 @@ BOOL InitStartup(const char* lpCmdLine)
 
 	InitVersionInfo();
 	Temporize();
-	char szProgram[MAX_PATH];
+	wchar_t szProgram[MAX_PATH];
 #ifdef _DEBUG
-	_getcwd(szProgram,MAX_PATH-1);
-	strcat(szProgram,"\\");
+	_wgetcwd(szProgram,MAX_PATH-1);
+	wcscat(szProgram,L"\\");
 #else
-	GetModuleFileName(GetModuleHandle(0),szProgram,MAX_PATH);
+	GetModuleFileNameW(GetModuleHandle(0),szProgram,MAX_PATH);
 #endif
-	InitFolders(FolderOf(szProgram),UserFolder());
+	InitFolders(FolderOf(FromWide(szProgram)),UserFolder());
 	EnumAll();
 	Temporize();
 
 	for(i=0;i<256;i++)
-		GetKeyNameText(i<<16,tszName[i],BMAX_PATH);
+	{
+		wchar_t szKey[BMAX_PATH]=L"";
+		GetKeyNameTextW(i<<16,szKey,BMAX_PATH);
+		CopyText(tszName[i],BMAX_PATH,FromWide(szKey).c_str());
+	}
 
 	sprintf(Buff,"Bomber v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
-	FormatText(szCmdLine,sizeof(szCmdLine),"%s",lpCmdLine);
+	CopyText(szCmdLine,sizeof(szCmdLine),FromAnsi(lpCmdLine).c_str());
 	strtoupper(szCmdLine);
 
 	if(ReadClock().Freq==0)
@@ -835,15 +839,17 @@ BOOL InitStartup(const char* lpCmdLine)
 			{
 				fgets(szCurConfig,BMAX_PATH,F);
 				szCurConfig[strcspn(szCurConfig,"\r\n")]='\0';
+				CopyText(szCurConfig,BMAX_PATH,ToUtf8(szCurConfig).c_str());
 				fclose(F);
 			}
 			LoadStartConfig();
 		}
 		else
 		{
-			DWORD strsze;
-			strsze=BMAX_PATH;
-			GetUserName(szCurConfig,&strsze);
+			wchar_t szUser[BMAX_PATH]=L"";
+			DWORD strsze=BMAX_PATH;
+			GetUserNameW(szUser,&strsze);
+			CopyText(szCurConfig,BMAX_PATH,FromWide(szUser).c_str());
 			FinishStartConfig(LoadConfigFile(szCurConfig,&Settings));
 		}
 
@@ -1021,7 +1027,7 @@ const char* LoadRemotePlayers(const DPSESSIONDESC2* pDesc)
 			Settings.GO.TEAMPLAY=TRUE;
 		BCtrl[DPlayer[s].Num].dpid=DPlayer[s].dpid;
 		BCtrl[DPlayer[s].Num].cl_id=RemoteData[s].cl_id;
-		SetBomberName(DPlayer[s].Num,DPlayer[s].dpName.lpszShortNameA);
+		SetBomberName(DPlayer[s].Num,FromAnsi(DPlayer[s].dpName.lpszShortNameA).c_str());
 		SAFE_DELETE_ARRAY(DPlayer[s].dpName.lpszShortNameA);
 	}
 	return NULL;
@@ -1037,7 +1043,7 @@ int InitClientSession()
 	int Me;
 
 	bReseted=FALSE;
-	r=DialogBox(0,(LPCSTR)IDD_SESSIONS,NULL,(DLGPROC)DlgProcSessions);
+	r=OpenDialog(IDD_SESSIONS,NULL,(DLGPROC)DlgProcSessions);
 	if (r==-1) return 0;
 	if(r==0) 
 	{
@@ -1047,10 +1053,10 @@ int InitClientSession()
 
 	if(!bSpectator)
 	{
-		NumLocalPlayers=NumPlayers=DialogBox(0,(LPCSTR)IDD_NUMLOCALPLAYERS,NULL,(DLGPROC)DlgProcNumLocalPlayers);
+		NumLocalPlayers=NumPlayers=OpenDialog(IDD_NUMLOCALPLAYERS,NULL,(DLGPROC)DlgProcNumLocalPlayers);
 		if((NumLocalPlayers<1)||(NumLocalPlayers>3))
 			return 0;
-		if(!DialogBox(0,(LPCSTR)IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
+		if(!OpenDialog(IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
 			return 0;
 		SaveConfigFile(szCurConfig,&Settings);
 	}
@@ -1086,7 +1092,7 @@ int InitClientSession()
 		if((sessionDesc.dwUser3&BS_PLAYING)&&(sessionDesc.dwUser4>1))
 		{
 			dwPlayingSession=sessionDesc.dwUser1;
-			r=DialogBox(0,(LPCSTR)IDD_WAITSPLAYING,NULL,(DLGPROC)DlgProcWaitSPlaying);
+			r=OpenDialog(IDD_WAITSPLAYING,NULL,(DLGPROC)DlgProcWaitSPlaying);
 			if(r!=TRUE)
 			{
 				WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
@@ -1099,7 +1105,7 @@ int InitClientSession()
 
 	if((sessionDesc.dwUser3&BS_PLAYING)==0)
 	{
-		r=DialogBox(0,(LPCSTR)IDD_WAITSESSION,NULL,(DLGPROC)DlgProcWaitSession);
+		r=OpenDialog(IDD_WAITSESSION,NULL,(DLGPROC)DlgProcWaitSession);
 		if(r!=TRUE)
 		{
 			WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
@@ -1146,7 +1152,8 @@ int InitClientSession()
 			Sleep(SLEEP_TIME);
 			memset(&dpName,0,sizeof(DPNAME));
 			dpName.dwSize = sizeof(DPNAME);
-			dpName.lpszShortNameA = Bombers[r].Name;
+			std::string AnsiName=ToAnsi(Bombers[r].Name);
+			dpName.lpszShortNameA=&AnsiName[0];
 			dpName.lpszLongNameA = NULL;
 			RemoteData[r].Me=r;
 			RemoteData[r].Frag=0;
@@ -1195,12 +1202,12 @@ int InitHostSession()
 	for(int ct=0;ct<MAX_PLAYERS;ct++)
 		bResetReady[ct]=TRUE;
 	if(!bLockedSessionName)
-		DialogBox(0,(LPCSTR)IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
+		OpenDialog(IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
 
-	NumPlayers=DialogBox(0,(LPCSTR)IDD_NUMLOCALPLAYERS,NULL,(DLGPROC)DlgProcNumLocalPlayers);
+	NumPlayers=OpenDialog(IDD_NUMLOCALPLAYERS,NULL,(DLGPROC)DlgProcNumLocalPlayers);
 	if((NumPlayers<1)||(NumPlayers>4))
 		return 0;
-	if(!DialogBox(0,(LPCSTR)IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
+	if(!OpenDialog(IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
 		return 0;
 	SaveConfigFile(szCurConfig,&Settings);
 
@@ -1214,7 +1221,8 @@ int InitHostSession()
 
 	sessionDesc.guidApplication = BOMBER_GUID;
 	sessionDesc.dwMaxPlayers = MAX_SESSION_PLAYERS;
-	sessionDesc.lpszSessionNameA = szSessionName;
+	std::string AnsiName=ToAnsi(szSessionName);
+	sessionDesc.lpszSessionNameA=&AnsiName[0];
 	sessionDesc.dwUser1=0;
 	sessionDesc.dwUser2=dwProto;
 	sessionDesc.dwUser3=BS_PLAYING;
@@ -1239,7 +1247,8 @@ int InitHostSession()
 
 		memset(&dpName,0,sizeof(DPNAME));
 		dpName.dwSize = sizeof(DPNAME);
-		dpName.lpszShortNameA = Bombers[r].Name;
+		std::string AnsiName=ToAnsi(Bombers[r].Name);
+		dpName.lpszShortNameA=&AnsiName[0];
 		dpName.lpszLongNameA = NULL;
 		RemoteData[r].Me=r;
 		RemoteData[r].Frag=0;
@@ -1266,12 +1275,12 @@ int InitMulticastSession(void)
 	for(int ct=0;ct<MAX_PLAYERS;ct++)
 		bResetReady[ct]=TRUE;
 	if(!bLockedSessionName)
-		DialogBox(0,(LPCSTR)IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
+		OpenDialog(IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
 
-	NumPlayers=DialogBox(0,(LPCSTR)IDD_NUMLOCALPLAYERS,NULL,(DLGPROC)DlgProcNumLocalPlayers);
+	NumPlayers=OpenDialog(IDD_NUMLOCALPLAYERS,NULL,(DLGPROC)DlgProcNumLocalPlayers);
 	if((NumPlayers<1)||(NumPlayers>4))
 		return 0;
-	if(!DialogBox(0,(LPCSTR)IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
+	if(!OpenDialog(IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
 		return 0;
 	SaveConfigFile(szCurConfig,&Settings);
 
@@ -1283,7 +1292,8 @@ int InitMulticastSession(void)
 
 	sessionDesc.guidApplication = BOMBER_GUID;
 	sessionDesc.dwMaxPlayers = MAX_SESSION_PLAYERS;
-	sessionDesc.lpszSessionNameA = szSessionName;
+	std::string AnsiName=ToAnsi(szSessionName);
+	sessionDesc.lpszSessionNameA=&AnsiName[0];
 	sessionDesc.dwUser1=0;
 	sessionDesc.dwUser2=dwProto;
 	sessionDesc.dwUser3=BS_PLAYING|BS_MULTICAST;
@@ -1308,7 +1318,8 @@ int InitMulticastSession(void)
 
 		memset(&dpName,0,sizeof(DPNAME));
 		dpName.dwSize = sizeof(DPNAME);
-		dpName.lpszShortNameA = Bombers[r].Name;
+		std::string AnsiName=ToAnsi(Bombers[r].Name);
+		dpName.lpszShortNameA=&AnsiName[0];
 		dpName.lpszLongNameA = NULL;
 		RemoteData[r].Me=r;
 		RemoteData[r].Frag=0;
@@ -1333,7 +1344,7 @@ int InitDedicatedSession(void)
 		bResetReady[ct]=TRUE;
 	SaveConfigFile(szCurConfig,&Settings);
 	if(!bLockedSessionName)
-		DialogBox(0,(LPCSTR)IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
+		OpenDialog(IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
 	NumPlayers=0;
 
 	memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
@@ -1346,7 +1357,8 @@ int InitDedicatedSession(void)
 
 	sessionDesc.guidApplication = BOMBER_GUID;
 	sessionDesc.dwMaxPlayers = MAX_SESSION_PLAYERS;
-	sessionDesc.lpszSessionNameA = szSessionName;
+	std::string AnsiName=ToAnsi(szSessionName);
+	sessionDesc.lpszSessionNameA=&AnsiName[0];
 	sessionDesc.dwUser1=0;
 	sessionDesc.dwUser2=dwProto;
 	sessionDesc.dwUser3=BS_PLAYING|BS_DEDICATED;
@@ -1370,10 +1382,10 @@ return 1;
 int InitLocalSession()
 {
 	int r;
-	NumPlayers=DialogBox(0,(LPCSTR)IDD_NUMPLAYERS,NULL,(DLGPROC)DlgProcNumPlayers);
+	NumPlayers=OpenDialog(IDD_NUMPLAYERS,NULL,(DLGPROC)DlgProcNumPlayers);
 	if((NumPlayers<2)||(NumPlayers>4))
 		return 0;
-	if(!DialogBox(0,(LPCSTR)IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
+	if(!OpenDialog(IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
 		return 0;
 	SaveConfigFile(szCurConfig,&Settings);
 	for(r=0;r<NumPlayers;r++)
@@ -1474,7 +1486,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 				BCtrl[r].cl_id=cl_id;
 				Bombers[r].InGame=TRUE;
 
-				SetBomberName(r,conn->lpPlayerName?conn->lpPlayerName->lpszShortNameA:NULL);
+				SetBomberName(r,FromAnsi(conn->lpPlayerName?conn->lpPlayerName->lpszShortNameA:NULL).c_str());
 				RemoteData[r].Me=r;
 				RemoteData[r].Frag=0;
 				RemoteData[r].AK=0;
@@ -1523,7 +1535,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 			if(sessionDesc.dwUser3&BS_PLAYING&&(sessionDesc.dwUser4>1))
 			{
 				dwPlayingSession=sessionDesc.dwUser1;
-				r=DialogBox(0,(LPCSTR)IDD_WAITSPLAYING,NULL,(DLGPROC)DlgProcWaitSPlaying);
+				r=OpenDialog(IDD_WAITSPLAYING,NULL,(DLGPROC)DlgProcWaitSPlaying);
 				if(r!=TRUE)
 				{
 					WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
@@ -1536,7 +1548,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 
 		if((sessionDesc.dwUser3&BS_PLAYING)==0)
 		{
-			r=DialogBox(0,(LPCSTR)IDD_WAITSESSION,NULL,(DLGPROC)DlgProcWaitSession);
+			r=OpenDialog(IDD_WAITSESSION,NULL,(DLGPROC)DlgProcWaitSession);
 			if(r!=TRUE)
 			{
 				WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
@@ -1570,7 +1582,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 				Bombers[r].Color=r;
 				Bombers[r].Team=VOID_TEAM;
 
-				SetBomberName(r,conn->lpPlayerName?conn->lpPlayerName->lpszShortNameA:NULL);
+				SetBomberName(r,FromAnsi(conn->lpPlayerName?conn->lpPlayerName->lpszShortNameA:NULL).c_str());
 			}
 
 			for(r=Me;r<Me+NumLocalPlayers;r++)
@@ -1753,7 +1765,8 @@ int InitGameSession(void)
 
 		sessionDesc.guidApplication = BOMBER_GUID;
 		sessionDesc.dwMaxPlayers = MAX_SESSION_PLAYERS;
-		sessionDesc.lpszSessionNameA = szSessionName;
+		std::string AnsiName=ToAnsi(szSessionName);
+		sessionDesc.lpszSessionNameA=&AnsiName[0];
 		sessionDesc.dwUser1=0;
 		sessionDesc.dwUser2=dwProto;
 		sessionDesc.dwUser3=BS_PLAYING|BS_DEDICATED;
@@ -1784,7 +1797,7 @@ int InitGameSession(void)
 
 	if(strstr(szCmdLine,"-DEMO")==0)
 	{
-		i=DialogBox(0,(LPCSTR)IDD_START,NULL,(DLGPROC)DlgProcStart);
+		i=OpenDialog(IDD_START,NULL,(DLGPROC)DlgProcStart);
 		if(i==-1)
 			return -1;
 	}
@@ -1796,14 +1809,14 @@ int InitGameSession(void)
 		if(i==0) 
 		{
 			IsHost=TRUE;
-			j=DialogBox(0,(LPCSTR)IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider);
+			j=OpenDialog(IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider);
 			if (j==-1) return 0;
 		}//i=CreateGame();
 		else
 			if(i==1)
 			{
 				IsHost=0;
-				j=DialogBox(0,(LPCSTR)IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider);
+				j=OpenDialog(IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider);
 				if (j==-1) return 0;
 			}//i=JoinGame();
 			else
@@ -1858,9 +1871,9 @@ void EnableConsole(void)
 {
 	if(bConsole)
 		return;
-	hWndCon=CreateDialog(hInst,(LPCSTR)IDD_CONSOLE,NULL,(DLGPROC)DlgProcConsole);
+	hWndCon=CreateDialogParamW(hInst,MAKEINTRESOURCEW(IDD_CONSOLE),NULL,(DLGPROC)DlgProcConsole,0);
 	sprintf(Buff,LSZ_DED_TITLE,szSessionName);
-	SetWindowText(hWndCon,Buff);
+	SetText(hWndCon,Buff);
 	bConsole=TRUE;
 	return;
 }
@@ -1979,7 +1992,7 @@ int GetMaxNameLength(void)
 	int ml=0;
 	int l;
 	for(int c=0;c<NumPlayers;c++)
-		if((l=strlen(Bombers[c].Name))>ml)
+		if((l=CountLetters(Bombers[c].Name))>ml)
 			ml=l;
 
 	return ml;
@@ -2092,9 +2105,9 @@ void GereAffScore()
 
 BOOL InitApplication()
 {
-	WNDCLASSEX  wcex;
+	WNDCLASSEXW  wcex;
 
-	wcex.cbSize=sizeof(WNDCLASSEX);
+	wcex.cbSize=sizeof(WNDCLASSEXW);
 	wcex.style=CS_NOCLOSE;
 	wcex.lpfnWndProc=(WNDPROC)WndProc;
 	wcex.cbClsExtra=0;
@@ -2108,7 +2121,7 @@ BOOL InitApplication()
 	wcex.lpszMenuName=NULL;
 	wcex.lpszClassName=szAppName;
 
-	return RegisterClassEx(&wcex);
+	return RegisterClassExW(&wcex);
 }
 
 BOOL InitInstance(int nCmdShow)
@@ -2118,9 +2131,9 @@ BOOL InitInstance(int nCmdShow)
 
 	if(!bDedicated)
 	{
-		hWndWin = CreateWindowEx(WS_EX_APPWINDOW,
+		hWndWin = CreateWindowExW(WS_EX_APPWINDOW,
 			szAppName,
-			szTitle,
+			ToWide(szTitle).c_str(),
 			WS_VISIBLE|WS_POPUP,
 			(GetSystemMetrics(SM_CXSCREEN)-640)>>1,
 			(GetSystemMetrics(SM_CYSCREEN)-480)>>1,
@@ -2138,9 +2151,9 @@ BOOL InitInstance(int nCmdShow)
 	}
 	else
 	{
-		hWndWin = CreateWindowEx(WS_EX_APPWINDOW,
+		hWndWin = CreateWindowExW(WS_EX_APPWINDOW,
 			szAppName,
-			szTitle,
+			ToWide(szTitle).c_str(),
 			WS_BORDER|WS_CAPTION|
 			WS_SYSMENU|WS_MINIMIZEBOX|WS_MINIMIZE,
 			(GetSystemMetrics(SM_CXSCREEN)-128)>>1,
@@ -2159,25 +2172,15 @@ BOOL InitInstance(int nCmdShow)
 
 void DeleteChatChar(void)
 {
-	DWORD len=strlen(ChatText);
-	if(len>0)
-	{
-		ChatText[len-1]='\0';
-	}
+	DropLastLetter(ChatText);
 	return;
 }
 
-void AddChatChar(int add_c)
+void AddChatChar(const char* szLetter)
 {
-	if(add_c>255)
+	if(strlen(ChatText)+strlen(szLetter)>BMAX_PATH-BMAX_NAME-3) //Room for "name: "
 		return;
-	if(strlen(ChatText)>=BMAX_PATH-BMAX_NAME-3) //Room for "name: "
-		return;
-	char sc[2];
-	sc[0]=(char)add_c;
-	sc[1]='\0';
-	strcat(ChatText,sc);
-
+	strcat(ChatText,szLetter);
 	return;
 }
 
@@ -2284,8 +2287,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			bChatFirst=FALSE;
 			break;
 		}
-		char c;
-		c=(TCHAR)wParam;
+		wchar_t c;
+		c=(wchar_t)wParam;
 		if(c=='\b')
 			DeleteChatChar();
 		else
@@ -2299,7 +2302,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			bChat=FALSE;
 		}
 		else
-			AddChatChar(c);
+			AddChatChar(FromWide(std::wstring(1,c).c_str()).c_str());
 		break;
 
 	case WM_KEYUP:
@@ -2318,7 +2321,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		break;
 
 		default:
-			return DefWindowProc(hWnd, message, wParam, lParam);
+			return DefWindowProcW(hWnd, message, wParam, lParam);
 	}
 	return 0;
 }
@@ -2343,7 +2346,7 @@ void GereStats(void)
 	}
 	fclose(Freq);
 
-	if(strstr(sname,szSessionName)==0)
+	if(strstr(ToUtf8(sname).c_str(),szSessionName)==0)
 		return;
 
 	RemoveFile(Folders.Saves+"req");
@@ -2522,7 +2525,7 @@ void InitBomber(int Num)
 //szName may come from the network
 void SetBomberName(int Num,const char* szName)
 {
-	FormatText(Bombers[Num].Name,BMAX_NAME,"%s",szName?szName:"");
+	CopyText(Bombers[Num].Name,BMAX_NAME,szName);
 	return;
 }
 
@@ -2822,14 +2825,14 @@ BOOL CALLBACK DlgProcTxtMsg(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	switch (msg)
 	{
 	case WM_INITDIALOG:
-		SetWindowText(GetDlgItem(hDlg,IDC_F1TXT),TmpTM1.F1TxtMsg);
-		SetWindowText(GetDlgItem(hDlg,IDC_F2TXT),TmpTM1.F2TxtMsg);
-		SetWindowText(GetDlgItem(hDlg,IDC_F3TXT),TmpTM1.F3TxtMsg);
-		SetWindowText(GetDlgItem(hDlg,IDC_F4TXT),TmpTM1.F4TxtMsg);
-		SetWindowText(GetDlgItem(hDlg,IDC_F5TXT),TmpTM1.F5TxtMsg);
-		SetWindowText(GetDlgItem(hDlg,IDC_F6TXT),TmpTM1.F6TxtMsg);
-		SetWindowText(GetDlgItem(hDlg,IDC_F7TXT),TmpTM1.F7TxtMsg);
-		SetWindowText(GetDlgItem(hDlg,IDC_F8TXT),TmpTM1.F8TxtMsg);
+		SetText(GetDlgItem(hDlg,IDC_F1TXT),TmpTM1.F1TxtMsg);
+		SetText(GetDlgItem(hDlg,IDC_F2TXT),TmpTM1.F2TxtMsg);
+		SetText(GetDlgItem(hDlg,IDC_F3TXT),TmpTM1.F3TxtMsg);
+		SetText(GetDlgItem(hDlg,IDC_F4TXT),TmpTM1.F4TxtMsg);
+		SetText(GetDlgItem(hDlg,IDC_F5TXT),TmpTM1.F5TxtMsg);
+		SetText(GetDlgItem(hDlg,IDC_F6TXT),TmpTM1.F6TxtMsg);
+		SetText(GetDlgItem(hDlg,IDC_F7TXT),TmpTM1.F7TxtMsg);
+		SetText(GetDlgItem(hDlg,IDC_F8TXT),TmpTM1.F8TxtMsg);
 		SetFocus(GetDlgItem(hDlg,IDOK));
 		return(FALSE);
 		break;
@@ -2838,14 +2841,14 @@ BOOL CALLBACK DlgProcTxtMsg(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		switch(wParam)
 		{
 			case IDOK:
-				GetWindowText(GetDlgItem(hDlg,IDC_F1TXT),TmpTM.F1TxtMsg,BMAX_PATH);
-				GetWindowText(GetDlgItem(hDlg,IDC_F2TXT),TmpTM.F2TxtMsg,BMAX_PATH);
-				GetWindowText(GetDlgItem(hDlg,IDC_F3TXT),TmpTM.F3TxtMsg,BMAX_PATH);
-				GetWindowText(GetDlgItem(hDlg,IDC_F4TXT),TmpTM.F4TxtMsg,BMAX_PATH);
-				GetWindowText(GetDlgItem(hDlg,IDC_F5TXT),TmpTM.F5TxtMsg,BMAX_PATH);
-				GetWindowText(GetDlgItem(hDlg,IDC_F6TXT),TmpTM.F6TxtMsg,BMAX_PATH);
-				GetWindowText(GetDlgItem(hDlg,IDC_F7TXT),TmpTM.F7TxtMsg,BMAX_PATH);
-				GetWindowText(GetDlgItem(hDlg,IDC_F8TXT),TmpTM.F8TxtMsg,BMAX_PATH);
+				GetText(GetDlgItem(hDlg,IDC_F1TXT),TmpTM.F1TxtMsg,BMAX_PATH);
+				GetText(GetDlgItem(hDlg,IDC_F2TXT),TmpTM.F2TxtMsg,BMAX_PATH);
+				GetText(GetDlgItem(hDlg,IDC_F3TXT),TmpTM.F3TxtMsg,BMAX_PATH);
+				GetText(GetDlgItem(hDlg,IDC_F4TXT),TmpTM.F4TxtMsg,BMAX_PATH);
+				GetText(GetDlgItem(hDlg,IDC_F5TXT),TmpTM.F5TxtMsg,BMAX_PATH);
+				GetText(GetDlgItem(hDlg,IDC_F6TXT),TmpTM.F6TxtMsg,BMAX_PATH);
+				GetText(GetDlgItem(hDlg,IDC_F7TXT),TmpTM.F7TxtMsg,BMAX_PATH);
+				GetText(GetDlgItem(hDlg,IDC_F8TXT),TmpTM.F8TxtMsg,BMAX_PATH);
 
 				EndDialog(hDlg,TRUE);
 			break;
@@ -2870,12 +2873,12 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		FormatText(szdt,BMAX_PATH,"%s%s",LSZ_OPTMENU,szCurConfig[0]!='\0'?szCurConfig:LSZ_DEFAULT);
 		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_DELETESTRING,0,0));
 
-		SetWindowText(hDlg,szdt);
-		SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_ADDSTRING,0,(LPARAM)LSZ_CON9k6);
-		SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_ADDSTRING,0,(LPARAM)LSZ_CON14k4);
-		SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_ADDSTRING,0,(LPARAM)LSZ_CON33k6);
-		SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_ADDSTRING,0,(LPARAM)LSZ_CON1m);
-		SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_ADDSTRING,0,(LPARAM)LSZ_CONmax);
+		SetText(hDlg,szdt);
+		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CON9k6);
+		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CON14k4);
+		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CON33k6);
+		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CON1m);
+		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CONmax);
 
 		SendDlgItemMessage(hDlg,IDC_VOLSLIDER,TBM_SETRANGE,TRUE,MAKELONG(85,100));
 
@@ -2903,12 +2906,12 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),pSettings->ENABLESON);
 		EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),pSettings->ENABLESON);
 //		SendMessage(GetDlgItem(hDlg,IDC_TEVERY),WM_SETTEXT,0,(LPARAM)_ltoa(pSettings->TEVERY,Buff,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),_ltoa(pSettings->FILE_BLOCK_SIZE,Buff,10));
+		SetText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),_ltoa(pSettings->FILE_BLOCK_SIZE,Buff,10));
 		PostMessage(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),EM_SETLIMITTEXT,5,0);
-		SetWindowText(GetDlgItem(hDlg,IDC_TEVERY),_ltoa(pSettings->TEVERY,Buff,10));
+		SetText(GetDlgItem(hDlg,IDC_TEVERY),_ltoa(pSettings->TEVERY,Buff,10));
 		PostMessage(GetDlgItem(hDlg,IDC_TEVERY),EM_SETLIMITTEXT,5,0);
 		EnableWindow(GetDlgItem(hDlg,IDC_TEVERY),pSettings->ENUMEVERY);
-		SetWindowText(GetDlgItem(hDlg,IDC_MAPDELAY),_ltoa(pSettings->MAPDELAY,Buff,10));
+		SetText(GetDlgItem(hDlg,IDC_MAPDELAY),_ltoa(pSettings->MAPDELAY,Buff,10));
 		PostMessage(GetDlgItem(hDlg,IDC_MAPDELAY),EM_SETLIMITTEXT,2,0);
 		SetFocus(hDlg);
 return;
@@ -2961,14 +2964,14 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 	pSettings->BOMBTCOLOR=(IsDlgButtonChecked(hDlg,IDC_BOMBTCOLOR)==BST_CHECKED);
 	pSettings->PLAYERTCOLOR=(IsDlgButtonChecked(hDlg,IDC_PLAYERTCOLOR)==BST_CHECKED);
 
-	GetWindowText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),Buff,6);
+	GetText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),Buff,6);
 	pSettings->FILE_BLOCK_SIZE=atodw(Buff);
 	LimitBlockSize(pSettings);
-	GetWindowText(GetDlgItem(hDlg,IDC_TEVERY),Buff,6);
+	GetText(GetDlgItem(hDlg,IDC_TEVERY),Buff,6);
 	pSettings->TEVERY=atol(Buff);
 	if((pSettings->TEVERY<500)||(pSettings->TEVERY>=100000)) 
 		pSettings->TEVERY=500;
-	GetWindowText(GetDlgItem(hDlg,IDC_MAPDELAY),Buff,6);
+	GetText(GetDlgItem(hDlg,IDC_MAPDELAY),Buff,6);
 	pSettings->MAPDELAY=atol(Buff);
 	if(pSettings->MAPDELAY>99)
 		pSettings->MAPDELAY=99;
@@ -3013,7 +3016,7 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			SaveConfigFile(szCurConfig,&Settings);
 			char szOldConfig[BMAX_PATH];
 			strcpy(szOldConfig,szCurConfig);
-			if(!DialogBox(0,(LPCSTR)IDD_CONFIGS,hDlg,(DLGPROC)DlgProcConfigs))
+			if(!OpenDialog(IDD_CONFIGS,hDlg,(DLGPROC)DlgProcConfigs))
 				RestoreCurConfig(szOldConfig);
 			SendMessage(hDlg,WM_INITDIALOG,0,0);
 			SetFocus(GetDlgItem(hDlg,IDOK));
@@ -3022,14 +3025,14 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_SKINS))
 		{
-			DialogBox(0,(LPCSTR)IDD_SKINS,hDlg,(DLGPROC)DlgProcSkins);
+			OpenDialog(IDD_SKINS,hDlg,(DLGPROC)DlgProcSkins);
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			break;
 		}
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_MAPSELECT))
 		{
-			DialogBox(0,(LPCSTR)IDD_MAPS,hDlg,(DLGPROC)DlgProcMaps);
+			OpenDialog(IDD_MAPS,hDlg,(DLGPROC)DlgProcMaps);
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			break;
 		}
@@ -3037,7 +3040,7 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_GAMEOPT))
 		{
 			TmpGO1=TmpGO;
-			DialogBox(0,(LPCSTR)IDD_GAMEOPT,hDlg,(DLGPROC)DlgProcGameOptions);
+			OpenDialog(IDD_GAMEOPT,hDlg,(DLGPROC)DlgProcGameOptions);
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			break;
 		}
@@ -3045,14 +3048,14 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_TXTMSG))
 		{
 			TmpTM1=TmpTM;
-			DialogBox(0,(LPCSTR)IDD_TXTMSG,hDlg,(DLGPROC)DlgProcTxtMsg);
+			OpenDialog(IDD_TXTMSG,hDlg,(DLGPROC)DlgProcTxtMsg);
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			break;
 		}
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_CONTROLS))
 		{
-			DialogBox(0,(LPCSTR)IDD_CONTROLS,hDlg,(DLGPROC)DlgProcControls);
+			OpenDialog(IDD_CONTROLS,hDlg,(DLGPROC)DlgProcControls);
 			SetFocus(GetDlgItem(hDlg,IDOK));
 			break;
 		}
@@ -3199,13 +3202,13 @@ BOOL CALLBACK DlgProcControls(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		nCtrl=0;
 		CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL1);
 
-		SetWindowText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[0]));
-		SetWindowText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[0]));
-		SetWindowText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[0]));
-		SetWindowText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[0]));
-		SetWindowText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[0]));
-		SetWindowText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[0]));
-		SetWindowText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[0]));
+		SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[0]));
+		SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[0]));
+		SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[0]));
+		SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[0]));
+		SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[0]));
+		SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[0]));
+		SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[0]));
 		SetFocus(hDlg);
 		return(FALSE);
 		break;
@@ -3214,13 +3217,13 @@ BOOL CALLBACK DlgProcControls(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_RESETCTRL))
 		{
 			SetDefaultControls(&TmpC);
-			SetWindowText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[nCtrl]));
-			SetWindowText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[nCtrl]));
-			SetWindowText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[nCtrl]));
-			SetWindowText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[nCtrl]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[nCtrl]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[nCtrl]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[nCtrl]));
 			break;
 		}
 
@@ -3228,13 +3231,13 @@ BOOL CALLBACK DlgProcControls(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			nCtrl=0;
 			CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL1);
-			SetWindowText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[0]));
-			SetWindowText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[0]));
-			SetWindowText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[0]));
-			SetWindowText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[0]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[0]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[0]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[0]));
+			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[0]));
+			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[0]));
+			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[0]));
+			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[0]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[0]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[0]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[0]));
 			break;
 		}
 
@@ -3242,103 +3245,103 @@ BOOL CALLBACK DlgProcControls(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			nCtrl=1;
 			CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL2);
-			SetWindowText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[1]));
-			SetWindowText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[1]));
-			SetWindowText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[1]));
-			SetWindowText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[1]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[1]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[1]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[1]));
+			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[1]));
+			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[1]));
+			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[1]));
+			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[1]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[1]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[1]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[1]));
 			break;
 		}
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDC_CTRL3))
 		{
 			nCtrl=2;
 			CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL3);
-			SetWindowText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[2]));
-			SetWindowText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[2]));
-			SetWindowText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[2]));
-			SetWindowText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[2]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[2]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[2]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[2]));
+			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[2]));
+			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[2]));
+			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[2]));
+			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[2]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[2]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[2]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[2]));
 			break;
 		}
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDC_CTRL4))
 		{
 			nCtrl=3;
 			CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL4);
-			SetWindowText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[3]));
-			SetWindowText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[3]));
-			SetWindowText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[3]));
-			SetWindowText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[3]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[3]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[3]));
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[3]));
+			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[3]));
+			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[3]));
+			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[3]));
+			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[3]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[3]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[3]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[3]));
 			break;
 		}
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_UP))
 		{
-			rc=DialogBox(0,(LPCSTR)IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
+			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
 			TmpC.Key_UP[nCtrl]=(BYTE)(rc>>8);
 			if((rc&0xff0000)!=0)
 				TmpC.DIKey_UP[nCtrl]=(BYTE)(rc&0xff);
-			SetWindowText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[nCtrl]));
 		}
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_DOWN))
 		{
-			rc=DialogBox(0,(LPCSTR)IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
+			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
 			TmpC.Key_DOWN[nCtrl]=(BYTE)(rc>>8);
 			if((rc&0xff0000)!=0)
 				TmpC.DIKey_DOWN[nCtrl]=(BYTE)(rc&0xff);
-			SetWindowText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[nCtrl]));
 		}
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_LEFT))
 		{
-			rc=DialogBox(0,(LPCSTR)IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
+			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
 			TmpC.Key_LEFT[nCtrl]=(BYTE)(rc>>8);
 			if((rc&0xff0000)!=0)
 				TmpC.DIKey_LEFT[nCtrl]=(BYTE)(rc&0xff);
-			SetWindowText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[nCtrl]));
 		}
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_RIGHT))
 		{
-			rc=DialogBox(0,(LPCSTR)IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
+			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
 			TmpC.Key_RIGHT[nCtrl]=(BYTE)(rc>>8);
 			if((rc&0xff0000)!=0)
 				TmpC.DIKey_RIGHT[nCtrl]=(BYTE)(rc&0xff);
-			SetWindowText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[nCtrl]));
 		}
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_FIRE1))
 		{
-			rc=DialogBox(0,(LPCSTR)IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
+			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
 			TmpC.Key_FIRE1[nCtrl]=(BYTE)(rc>>8);
 			if((rc&0xff0000)!=0)
 				TmpC.DIKey_FIRE1[nCtrl]=(BYTE)(rc&0xff);
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[nCtrl]));
 		}
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_FIRE2))
 		{
-			rc=DialogBox(0,(LPCSTR)IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
+			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
 			TmpC.Key_FIRE2[nCtrl]=(BYTE)(rc>>8);
 			if((rc&0xff0000)!=0)
 				TmpC.DIKey_FIRE2[nCtrl]=(BYTE)(rc&0xff);
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[nCtrl]));
 		}
 
 		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_FIRE3))
 		{
-			rc=DialogBox(0,(LPCSTR)IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
+			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
 			TmpC.Key_FIRE3[nCtrl]=(BYTE)(rc>>8);
 			if((rc&0xff0000)!=0)
 				TmpC.DIKey_FIRE3[nCtrl]=(BYTE)(rc&0xff);
-			SetWindowText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[nCtrl]));
+			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[nCtrl]));
 		}
 
 		switch(wParam)
@@ -3441,7 +3444,7 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 
 		CheckRadioButton(hDlg,IDC_RADIO1,IDC_RADIO2,IDC_RADIO1);
 		sprintf(Buff,"BOMBER                        v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
-		SetWindowText(hDlg,Buff);
+		SetText(hDlg,Buff);
 		SetTimer(hDlg,1,DEMO_TOUT,NULL);
 		SetFocus(GetDlgItem(hDlg,IDOK));
 		return(FALSE);
@@ -3473,7 +3476,7 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			char szOldConfig[BMAX_PATH];
 			SAVSettings=Settings;
 			strcpy(szOldConfig,szCurConfig);
-			if(0!=DialogBox(0,(LPCSTR)IDD_OPTIONS,hDlg,(DLGPROC)DlgProcOptions))
+			if(0!=OpenDialog(IDD_OPTIONS,hDlg,(DLGPROC)DlgProcOptions))
 			{
 				Settings=SAVSettings;
 				RestoreCurConfig(szOldConfig);
@@ -3521,10 +3524,10 @@ BOOL CALLBACK DlgProcConsole(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if(LOWORD(wParam)==IDC_CONIN)
 			if(HIWORD(wParam)==EN_CHANGE)
 			{
-				GetWindowText((HWND)lParam,Buff,BMAX_PATH);
+				GetText((HWND)lParam,Buff,BMAX_PATH);
 				if(strstr(Buff,"\r\n"))
 				{
-					SetWindowText((HWND)lParam,"");
+					SetText((HWND)lParam,"");
 					ConsoleExecute(strtoupper(Buff));
 				}
 			}
@@ -3746,8 +3749,7 @@ BOOL FAR PASCAL DirectPlayEnumConnectionsCallback(
    HWND     hWnd = (HWND) lpContext;
    LRESULT	iIndex;
    BYTE*   lpConnectionBuffer;
-   iIndex = SendDlgItemMessage(hWnd, IDC_SPCOMBO, LB_ADDSTRING, 0, 
-	   (LPARAM) lpName->lpszShortNameA);
+   iIndex = AddLine(hWnd,IDC_SPCOMBO,LB_ADDSTRING,FromAnsi(lpName->lpszShortNameA).c_str());
    if (iIndex==CB_ERR)
 	   return TRUE;
    /*
@@ -3793,7 +3795,7 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		EnableWindow(GetDlgItem(hDlg,IDC_RNORMAL),FALSE);
 		if(IsHost)
 		{
-			iIndex=SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_ADDSTRING,0,(LPARAM)LSZ_LOCALGAME);
+			iIndex=AddLine(hDlg,IDC_SPCOMBO,LB_ADDSTRING,LSZ_LOCALGAME);
 			SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_SETITEMDATA,iIndex,0);
 		}
 		if(lpDP==NULL)
@@ -3948,7 +3950,7 @@ BOOL FAR PASCAL EnumSessionsCallback(
 	char szName[BMAX_NAME];
 	char szEnumSName[BMAX_NAME+16]; //16 for the suffix, " (Multicast)"
 	char szLine[256]; //Name, suffix and eight numbers
-	FormatText(szName,BMAX_NAME,"%s",lpSessionDesc->lpszSessionNameA?lpSessionDesc->lpszSessionNameA:"");
+	CopyText(szName,BMAX_NAME,FromAnsi(lpSessionDesc->lpszSessionNameA).c_str());
 
 	if(lpSessionDesc->dwUser3&BS_DEDICATED) //Dédié
 		sprintf(szEnumSName,LSZ_DP_sDED,szName);
@@ -4034,8 +4036,7 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		}
 	}
 
-	iIndex = SendDlgItemMessage(hWnd, IDC_SESSIONLIST, LB_ADDSTRING, 
-		(WPARAM) 0, (LPARAM) szLine);
+	iIndex = AddLine(hWnd,IDC_SESSIONLIST,LB_ADDSTRING,szLine);
 
 	if (iIndex == LB_ERR)
 		return TRUE;
@@ -4088,7 +4089,7 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			if(Settings.ENUMEVERY&&(Settings.TEVERY>0))
 				KillTimer(hDlg,1);
 			SetCursor(LoadCursor(0,IDC_APPSTARTING));
-			SetWindowText(hDlg,LSZ_SELSESSUPDATE);
+			SetText(hDlg,LSZ_SELSESSUPDATE);
 			iCount=SendDlgItemMessage(hDlg,IDC_SESSIONLIST, LB_GETCOUNT,0, 0);
 			iSel=SendDlgItemMessage(hDlg,IDC_SESSIONLIST, LB_GETCURSEL,0, 0);
 			SelGUID=GUID_NULL;
@@ -4125,7 +4126,7 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			EnableWindow(GetDlgItem(hDlg,IDOK),(iCount>0));
 
 			SetCursor(LoadCursor(0,IDC_ARROW));
-			SetWindowText(hDlg,LSZ_SELSESS);
+			SetText(hDlg,LSZ_SELSESS);
 			if(Settings.ENUMEVERY&&(Settings.TEVERY>0))
 				SetTimer(hDlg,1,Settings.TEVERY,0);
 		}
@@ -4205,10 +4206,10 @@ BOOL CALLBACK DlgProcSkins(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if(iCount!=LB_ERR)
 			while(iCount>=0)
 				SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_DELETESTRING,iCount--, 0);
-		SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_ADDSTRING,0, (int)LSZ_DEFAULT);
+		AddLine(hDlg,IDC_SKINLIST,LB_ADDSTRING,LSZ_DEFAULT);
 		for(iCount=0;iCount<NbSkins;iCount++)
 		{
-				SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_ADDSTRING,0, (int)SkinDir[iCount]);
+				AddLine(hDlg,IDC_SKINLIST,LB_ADDSTRING,SkinDir[iCount]);
 				if(strcmp(SkinDir[iCount],Settings.szSelSkin)==0)
 					iIndex=iCount+1;
 		}
@@ -4227,7 +4228,7 @@ BOOL CALLBACK DlgProcSkins(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			iIndex=SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_GETCURSEL,0, 0);
 			if(iIndex>0)
 			{
-				SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_GETTEXT,iIndex,(int)szSel);
+				GetLine(hDlg,IDC_SKINLIST,iIndex,szSel,sizeof(szSel));
 				strcpy(Settings.szSelSkin,szSel);
 			}
 			else
@@ -4298,10 +4299,10 @@ BOOL CALLBACK DlgProcMaps(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if(iCount!=LB_ERR)
 			while(iCount>=0)
 				SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_DELETESTRING,iCount--, 0);
-		SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_ADDSTRING,0, (int)LSZ_DEFAULT);
+		AddLine(hDlg,IDC_MAPLIST,LB_ADDSTRING,LSZ_DEFAULT);
 		for(iCount=0;iCount<NbMaps;iCount++)
 		{
-				SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_ADDSTRING,0, (int)MapDir[iCount]);
+				AddLine(hDlg,IDC_MAPLIST,LB_ADDSTRING,MapDir[iCount]);
 				if(strcmp(MapDir[iCount],Settings.szSelMap)==0)
 					iIndex=iCount+1;
 		}
@@ -4313,7 +4314,7 @@ BOOL CALLBACK DlgProcMaps(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_PAINT:
 		char szSel[BMAX_PATH];
 		iIndex=SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETCURSEL,0, 0);
-		SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETTEXT,iIndex,(int)szSel);
+		GetLine(hDlg,IDC_MAPLIST,iIndex,szSel,sizeof(szSel));
 		if(iIndex==0)
 			strcpy(szSel,"\0");
 		DrawMapPreview(hDC=GetDC(GetDlgItem(hDlg,IDC_MAPPREVIEW)),szSel);
@@ -4332,7 +4333,7 @@ BOOL CALLBACK DlgProcMaps(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			char szSel[BMAX_PATH];
 			iIndex=SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETCURSEL,0, 0);
-			SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETTEXT,iIndex,(int)szSel);
+			GetLine(hDlg,IDC_MAPLIST,iIndex,szSel,sizeof(szSel));
 			if(iIndex>0)
 				strcpy(Settings.szSelMap,szSel);
 			else
@@ -4357,10 +4358,10 @@ BOOL CALLBACK DlgProcGameOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 	case WM_INITDIALOG:
 		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_DELETESTRING,0,0));
 
-		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,0,(LPARAM)LSZ_NOVICE);
-		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,0,(LPARAM)LSZ_MEDIUM);
-		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,0,(LPARAM)LSZ_ADVANCED);
-		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,0,(LPARAM)LSZ_EXPERT);
+		AddLine(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,LSZ_NOVICE);
+		AddLine(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,LSZ_MEDIUM);
+		AddLine(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,LSZ_ADVANCED);
+		AddLine(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,LSZ_EXPERT);
 
 		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_SETITEMDATA,0,0);
 		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_SETITEMDATA,1,1);
@@ -4369,31 +4370,31 @@ BOOL CALLBACK DlgProcGameOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 
 		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_SETCURSEL,TmpGO1.BOTLEVEL,0);
 
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS0),_ltoa((int)TmpGO1.BonusRepart[0],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS3),_ltoa((int)TmpGO1.BonusRepart[3],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS4),_ltoa((int)TmpGO1.BonusRepart[4],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS5),_ltoa((int)TmpGO1.BonusRepart[5],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS6),_ltoa((int)TmpGO1.BonusRepart[6],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS7),_ltoa((int)TmpGO1.BonusRepart[7],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS8),_ltoa((int)TmpGO1.BonusRepart[8],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS9),_ltoa((int)TmpGO1.BonusRepart[9],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS10),_ltoa((int)TmpGO1.BonusRepart[10],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS11),_ltoa((int)TmpGO1.BonusRepart[11],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS12),_ltoa((int)TmpGO1.BonusRepart[12],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS14),_ltoa((int)TmpGO1.BonusRepart[14],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS15),_ltoa((int)TmpGO1.BonusRepart[15],szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BONUS16),_ltoa((int)TmpGO1.BonusRepart[16],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS0),_ltoa((int)TmpGO1.BonusRepart[0],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS3),_ltoa((int)TmpGO1.BonusRepart[3],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS4),_ltoa((int)TmpGO1.BonusRepart[4],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS5),_ltoa((int)TmpGO1.BonusRepart[5],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS6),_ltoa((int)TmpGO1.BonusRepart[6],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS7),_ltoa((int)TmpGO1.BonusRepart[7],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS8),_ltoa((int)TmpGO1.BonusRepart[8],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS9),_ltoa((int)TmpGO1.BonusRepart[9],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS10),_ltoa((int)TmpGO1.BonusRepart[10],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS11),_ltoa((int)TmpGO1.BonusRepart[11],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS12),_ltoa((int)TmpGO1.BonusRepart[12],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS14),_ltoa((int)TmpGO1.BonusRepart[14],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS15),_ltoa((int)TmpGO1.BonusRepart[15],szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BONUS16),_ltoa((int)TmpGO1.BonusRepart[16],szText,10));
 
-		SetWindowText(GetDlgItem(hDlg,IDC_SIMULBOMB),_ltoa(TmpGO1.SIMULBOMB,szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_NBBOMB),_ltoa(TmpGO1.NBBOMB,szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_NBMINE),_ltoa(TmpGO1.NBMINE,szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_NBBLAST),_ltoa(TmpGO1.NBBLAST,szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_BLOC_COND),_ltoa(TmpGO1.BLOC_COND,szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_MORTPNT),_ltoa(TmpGO1.MORTPNT,szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_AKPNT),_ltoa(TmpGO1.AKPNT,szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_REV_TOUT),_ltoa(TmpGO1.REV_TOUT/1000,szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_MCH_TOUT),_ltoa(TmpGO1.MCH_TOUT/1000,szText,10));
-		SetWindowText(GetDlgItem(hDlg,IDC_SDDEATH_TOUT),_ltoa(TmpGO1.SDDEATH_TOUT/1000,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_SIMULBOMB),_ltoa(TmpGO1.SIMULBOMB,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_NBBOMB),_ltoa(TmpGO1.NBBOMB,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_NBMINE),_ltoa(TmpGO1.NBMINE,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_NBBLAST),_ltoa(TmpGO1.NBBLAST,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_BLOC_COND),_ltoa(TmpGO1.BLOC_COND,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_MORTPNT),_ltoa(TmpGO1.MORTPNT,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_AKPNT),_ltoa(TmpGO1.AKPNT,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_REV_TOUT),_ltoa(TmpGO1.REV_TOUT/1000,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_MCH_TOUT),_ltoa(TmpGO1.MCH_TOUT/1000,szText,10));
+		SetText(GetDlgItem(hDlg,IDC_SDDEATH_TOUT),_ltoa(TmpGO1.SDDEATH_TOUT/1000,szText,10));
 
 		CheckDlgButton(hDlg,IDC_RETNUCL,TmpGO1.RETNUCL? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_DISPRETNUCL,TmpGO1.DISPRETNUCL? BST_CHECKED:BST_UNCHECKED);
@@ -4409,56 +4410,56 @@ BOOL CALLBACK DlgProcGameOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 			TmpGO.DISPRETNUCL=(IsDlgButtonChecked(hDlg,IDC_DISPRETNUCL)==BST_CHECKED);
 			TmpGO.CANREV=(IsDlgButtonChecked(hDlg,IDC_CANREV)==BST_CHECKED);
 
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS0),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS0),szText,BMAX_PATH);
 			TmpGO.BonusRepart[0]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS3),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS3),szText,BMAX_PATH);
 			TmpGO.BonusRepart[3]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS4),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS4),szText,BMAX_PATH);
 			TmpGO.BonusRepart[4]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS5),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS5),szText,BMAX_PATH);
 			TmpGO.BonusRepart[5]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS6),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS6),szText,BMAX_PATH);
 			TmpGO.BonusRepart[6]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS7),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS7),szText,BMAX_PATH);
 			TmpGO.BonusRepart[7]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS8),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS8),szText,BMAX_PATH);
 			TmpGO.BonusRepart[8]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS9),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS9),szText,BMAX_PATH);
 			TmpGO.BonusRepart[9]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS10),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS10),szText,BMAX_PATH);
 			TmpGO.BonusRepart[10]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS11),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS11),szText,BMAX_PATH);
 			TmpGO.BonusRepart[11]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS12),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS12),szText,BMAX_PATH);
 			TmpGO.BonusRepart[12]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS14),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS14),szText,BMAX_PATH);
 			TmpGO.BonusRepart[14]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS15),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS15),szText,BMAX_PATH);
 			TmpGO.BonusRepart[15]=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BONUS16),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BONUS16),szText,BMAX_PATH);
 			TmpGO.BonusRepart[16]=atob(szText);
 
 			TmpGO.BOTLEVEL=SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_GETCURSEL,0,0);
 
-			GetWindowText(GetDlgItem(hDlg,IDC_SDDEATH_TOUT),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_SDDEATH_TOUT),szText,BMAX_PATH);
 			TmpGO.SDDEATH_TOUT=1000*atodw(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_REV_TOUT),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_REV_TOUT),szText,BMAX_PATH);
 			TmpGO.REV_TOUT=1000*atodw(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_MCH_TOUT),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_MCH_TOUT),szText,BMAX_PATH);
 			TmpGO.MCH_TOUT=1000*atodw(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_MORTPNT),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_MORTPNT),szText,BMAX_PATH);
 			TmpGO.MORTPNT=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_AKPNT),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_AKPNT),szText,BMAX_PATH);
 			TmpGO.AKPNT=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_NBMINE),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_NBMINE),szText,BMAX_PATH);
 			TmpGO.NBMINE=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_NBBOMB),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_NBBOMB),szText,BMAX_PATH);
 			TmpGO.NBBOMB=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_NBBLAST),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_NBBLAST),szText,BMAX_PATH);
 			TmpGO.NBBLAST=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_SIMULBOMB),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_SIMULBOMB),szText,BMAX_PATH);
 			TmpGO.SIMULBOMB=atob(szText);
-			GetWindowText(GetDlgItem(hDlg,IDC_BLOC_COND),szText,BMAX_PATH);
+			GetText(GetDlgItem(hDlg,IDC_BLOC_COND),szText,BMAX_PATH);
 			TmpGO.BLOC_COND=atob(szText);
 			LimitGameOptions(&TmpGO);
 			EndDialog(hDlg,TRUE);
@@ -4499,10 +4500,10 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		if(iCount!=LB_ERR)
 			while(iCount>=0)
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_DELETESTRING,iCount--, 0);
-		SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_ADDSTRING,0, (int)LSZ_DEFAULT);
+		AddLine(hDlg,IDC_CFGLIST,LB_ADDSTRING,LSZ_DEFAULT);
 		for(iCount=0;iCount<NbConfigs;iCount++)
 		{
-				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_ADDSTRING,0, (int)ConfigName[iCount]);
+				AddLine(hDlg,IDC_CFGLIST,LB_ADDSTRING,ConfigName[iCount]);
 				if(strcmp(ConfigName[iCount],szCurConfig)==0)
 					iIndex=iCount+1;
 		}
@@ -4520,7 +4521,7 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		switch(LOWORD(wParam))
 		{
 		case IDB_NEWCFG:
-			DialogBox(0,(LPCSTR)IDD_CFGNAME,hDlg,(DLGPROC)DlgProcCfgName);
+			OpenDialog(IDD_CFGNAME,hDlg,(DLGPROC)DlgProcCfgName);
 			SendMessage(hDlg,WM_INITDIALOG,0,0);
 			break;
 
@@ -4528,7 +4529,7 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			iIndex=SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETCURSEL,0, 0);
 			if(iIndex>0)
 			{
-				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETTEXT,iIndex,(int)szDel);
+				GetLine(hDlg,IDC_CFGLIST,iIndex,szDel,sizeof(szDel));
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_DELETESTRING,iIndex, 0);
 				RemoveFile(ConfigPath(szDel));
 				memset(szCurConfig,0,BMAX_PATH);
@@ -4542,7 +4543,7 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			iIndex=SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETCURSEL,0, 0);
 			if(iIndex>0)
 			{
-				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETTEXT,iIndex,(int)szSel);
+				GetLine(hDlg,IDC_CFGLIST,iIndex,szSel,sizeof(szSel));
 				if(LoadConfigFile(szSel,&Settings)!=ConfigState::Good)
 				{
 					WarningMsg(LSZ_BADCONFIG,szSel);
@@ -4576,7 +4577,7 @@ BOOL CALLBACK DlgProcName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_INITDIALOG:
 		hWndCtrl=GetDlgItem(hDlg,IDC_NICKNAME);
-		SetWindowText(hWndCtrl,Settings.NickName);
+		SetText(hWndCtrl,Settings.NickName);
 		SetFocus(hWndCtrl);
 		return(FALSE);
 		break;
@@ -4586,7 +4587,7 @@ BOOL CALLBACK DlgProcName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			case IDOK:
 			hWndCtrl=GetDlgItem(hDlg,IDC_NICKNAME);
-			if(GetWindowText(hWndCtrl,Settings.NickName,32)!=0)
+			if(GetText(hWndCtrl,Settings.NickName,32)!=0)
 				EndDialog(hDlg,0);
 			else
 				EndDialog(hDlg,TRUE);
@@ -4608,7 +4609,7 @@ BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_INITDIALOG:
 		hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
-		SetWindowText(hWndCtrl,LSZ_NEWCONFIG);
+		SetText(hWndCtrl,LSZ_NEWCONFIG);
 		SendMessage(hWndCtrl,EM_SETLIMITTEXT,BMAX_PATH-1-strlen(".txt"),0);
 		SetFocus(hWndCtrl);
 		return(FALSE);
@@ -4619,7 +4620,7 @@ BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			case IDOK:
 			hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
-			if(GetWindowText(hWndCtrl,szCurConfig,BMAX_PATH-strlen(".txt"))!=0)
+			if(GetText(hWndCtrl,szCurConfig,BMAX_PATH-strlen(".txt"))!=0)
 				EndDialog(hDlg,CreateNewConfigFile(szCurConfig));
 			else
 				EndDialog(hDlg,0);
@@ -4644,7 +4645,7 @@ BOOL CALLBACK DlgProcNameSession(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 	{
 	case WM_INITDIALOG:
 		hWndCtrl=GetDlgItem(hDlg,IDC_SESSIONNAME);
-		SetWindowText(hWndCtrl,szSessionName);
+		SetText(hWndCtrl,szSessionName);
 		SetFocus(hWndCtrl);
 		return(FALSE);
 		break;
@@ -4654,7 +4655,7 @@ BOOL CALLBACK DlgProcNameSession(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 		{
 			case IDOK:
 			hWndCtrl=GetDlgItem(hDlg,IDC_SESSIONNAME);
-			if(GetWindowText(hWndCtrl,szSessionName,BMAX_NAME)!=0)
+			if(GetText(hWndCtrl,szSessionName,BMAX_NAME)!=0)
 				EndDialog(hDlg,0);
 			break;
 
@@ -4675,10 +4676,10 @@ void AfficheTeams(HWND hDlg,BYTE t1,BYTE t2,BYTE t3,BYTE t4)
 		t3=VOID_TEAM;
 	if(t4>=NUM_TEAMS+1)
 		t4=VOID_TEAM;
-	SetWindowText(GetDlgItem(hDlg,IDC_TEAM1),TeamName[t1]);
-	SetWindowText(GetDlgItem(hDlg,IDC_TEAM2),TeamName[t2]);
-	SetWindowText(GetDlgItem(hDlg,IDC_TEAM3),TeamName[t3]);
-	SetWindowText(GetDlgItem(hDlg,IDC_TEAM4),TeamName[t4]);
+	SetText(GetDlgItem(hDlg,IDC_TEAM1),TeamName[t1]);
+	SetText(GetDlgItem(hDlg,IDC_TEAM2),TeamName[t2]);
+	SetText(GetDlgItem(hDlg,IDC_TEAM3),TeamName[t3]);
+	SetText(GetDlgItem(hDlg,IDC_TEAM4),TeamName[t4]);
 	return;
 }
 
@@ -4693,13 +4694,13 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_INITDIALOG:
 		CheckDlgButton(hDlg,IDC_SAVESCORES,Settings.SAVESCORES?BST_CHECKED:BST_UNCHECKED);
 		hWndCtrl=GetDlgItem(hDlg,IDC_NOM1);
-		SetWindowText(hWndCtrl,Bombers[0].Name);
+		SetText(hWndCtrl,Bombers[0].Name);
 		hWndCtrl=GetDlgItem(hDlg,IDC_NOM2);
-		SetWindowText(hWndCtrl,Bombers[1].Name);
+		SetText(hWndCtrl,Bombers[1].Name);
 		hWndCtrl=GetDlgItem(hDlg,IDC_NOM3);
-		SetWindowText(hWndCtrl,Bombers[2].Name);
+		SetText(hWndCtrl,Bombers[2].Name);
 		hWndCtrl=GetDlgItem(hDlg,IDC_NOM4);
-		SetWindowText(hWndCtrl,Bombers[3].Name);
+		SetText(hWndCtrl,Bombers[3].Name);
 
 		EnableWindow(GetDlgItem(hDlg,IDC_NOM2),TRUE);
 		EnableWindow(GetDlgItem(hDlg,IDC_NOM3),TRUE);
@@ -4823,10 +4824,10 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				else
 					Settings.GO.TEAMPLAY=TRUE;
 
-				if(GetWindowText(GetDlgItem(hDlg,IDC_NOM1),Bombers[0].Name,BMAX_NAME)!=0)
-					if((GetWindowText(GetDlgItem(hDlg,IDC_NOM2),Bombers[1].Name,BMAX_NAME)!=0)||(NumPlayers<2))
-						if((GetWindowText(GetDlgItem(hDlg,IDC_NOM3),Bombers[2].Name,BMAX_NAME)!=0)||(NumPlayers<3))
-							if((GetWindowText(GetDlgItem(hDlg,IDC_NOM4),Bombers[3].Name,BMAX_NAME)!=0)||(NumPlayers<4))
+				if(GetText(GetDlgItem(hDlg,IDC_NOM1),Bombers[0].Name,BMAX_NAME)!=0)
+					if((GetText(GetDlgItem(hDlg,IDC_NOM2),Bombers[1].Name,BMAX_NAME)!=0)||(NumPlayers<2))
+						if((GetText(GetDlgItem(hDlg,IDC_NOM3),Bombers[2].Name,BMAX_NAME)!=0)||(NumPlayers<3))
+							if((GetText(GetDlgItem(hDlg,IDC_NOM4),Bombers[3].Name,BMAX_NAME)!=0)||(NumPlayers<4))
 							{
 								strcpy(Settings.Nom[0],Bombers[0].Name);
 								strcpy(Settings.Nom[1],Bombers[1].Name);
@@ -4863,7 +4864,7 @@ void ShowText(const char* Text,int Middle,int Top,DWORD Color)
 
 void ShowNow(const char* text)
 {
-	SetWindowText(hWndWin,text);
+	SetText(hWndWin,text);
 	OutFile(text);
 	DrawBoard();
 	ShowText(text,320,10,RGB(0,0,240));
@@ -4925,7 +4926,8 @@ void ResetMulti(void)
 			SAFE_DELETE_ARRAY(sDesc)
 			dpsdesc.dwUser1++;
 			dpsdesc.dwUser3&=~BS_PLAYING;
-			dpsdesc.lpszSessionNameA=szSessionName;
+			std::string AnsiName=ToAnsi(szSessionName);
+			dpsdesc.lpszSessionNameA=&AnsiName[0];
 			dpsdesc.dwSize=sizeof(DPSESSIONDESC2);
 			lpDP->SetSessionDesc(&dpsdesc,0);
 		}
@@ -4965,7 +4967,7 @@ void ResetMulti(void)
 
 		ShowNow(LSZ_SYNC2);
 		WaitForPlayers(MSG_PLAY);
-		SetWindowText(hWndWin,szTitle);
+		SetText(hWndWin,szTitle);
 
 		if(lpDP!=0)
 		{
@@ -4979,7 +4981,7 @@ void ResetMulti(void)
 	{
 		char M;
 		SendGameMessage(FROM_ALLLOCALPLAYERS,-1,MSG_RESETREPLY,0,0,0,0);
-		SetWindowText(hWndWin,LSZ_WAITBLOCS);
+		SetText(hWndWin,LSZ_WAITBLOCS);
 
 		do
 		{
@@ -5003,7 +5005,7 @@ void ResetMulti(void)
 		While((M!=MSG_BLOC)&&(M!=MSG_ALLBLOCS)&&(M!=MSG_HOSTQUIT)&&(M!=MSG_RESET)&&!IsHost);
 		if((M==MSG_HOSTQUIT)||IsHost)
 		{
-			SetWindowText(hWndWin,szTitle);
+			SetText(hWndWin,szTitle);
 			return;
 		}
 		if(M==MSG_RESET) //From a new host
@@ -5023,7 +5025,7 @@ void ResetMulti(void)
 		While((M!=MSG_SYNC)&&(M!=MSG_HOSTQUIT)&&(M!=MSG_RESET)&&!IsHost);
 		if((M==MSG_HOSTQUIT)||IsHost)
 		{
-			SetWindowText(hWndWin,szTitle);
+			SetText(hWndWin,szTitle);
 			return;
 		}
 		if(M==MSG_RESET) //From a new host
@@ -5033,7 +5035,7 @@ void ResetMulti(void)
 		}
 
 		SendGameMessage(FROM_ALLLOCALPLAYERS,-1,MSG_PLAY,0,0,0,0);
-		SetWindowText(hWndWin,szTitle);
+		SetText(hWndWin,szTitle);
 	}
 	else
 	{
@@ -5046,7 +5048,7 @@ void ResetMulti(void)
 		While((M!=MSG_BLOC)&&(M!=MSG_ALLBLOCS)&&(M!=MSG_HOSTQUIT));
 		if(M==MSG_HOSTQUIT)
 		{
-			SetWindowText(hWndWin,szTitle);
+			SetText(hWndWin,szTitle);
 			return;
 		}
 
@@ -5059,11 +5061,11 @@ void ResetMulti(void)
 		While((M!=MSG_SYNC)&&(M!=MSG_HOSTQUIT));
 		if(M==MSG_HOSTQUIT)
 		{
-			SetWindowText(hWndWin,szTitle);
+			SetText(hWndWin,szTitle);
 			return;
 		}
 
-		SetWindowText(hWndWin,szTitle);
+		SetText(hWndWin,szTitle);
 	}
 	return;
 }
@@ -5202,7 +5204,7 @@ void AddMessage(const char* Msg,DWORD Delay,DWORD Color)
 		}
 
 	if (V==-1) return;
-	FormatText(txtMsg[V].Text,BMAX_PATH,"%s",Msg);
+	CopyText(txtMsg[V].Text,BMAX_PATH,Msg);
 	txtMsg[V].Delay=Delay;
 	txtMsg[V].Shown=0;
 	txtMsg[V].Valide=TRUE;
@@ -5384,7 +5386,7 @@ static void SaveScores(void)
 		return;
 	if(!AddScores(Data,TheGame.Scores))
 	{
-		if(IDYES!=MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
+		if(IDYES!=ShowMessage(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
 			return;
 		Data.clear();
 		AddScores(Data,TheGame.Scores);
@@ -5425,7 +5427,7 @@ void ShowScores(void)
 		szScores+=Buff1;
 	}
 
-	MessageBox(0,szScores.c_str(),Title,MB_OK);
+	ShowMessage(0,szScores.c_str(),Title,MB_OK);
 
 	if(Settings.SAVESCORES&&!bDemoMode)
 	{
@@ -5454,7 +5456,7 @@ int		iidx;
 	for(i=0;i<iidx;i++)
 	{
 		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
-		if(strlen(iScore[i].Name)<8)
+		if(CountLetters(iScore[i].Name)<8)
 			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
 				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		else
@@ -5463,14 +5465,14 @@ int		iidx;
 		if(strlen(String)+strlen(Buff)>2000)
 		{
 			strcat(String,"...");
-			MessageBox(0,String,LSZ_BESTPSCORES,MB_OK);
+			ShowMessage(0,String,LSZ_BESTPSCORES,MB_OK);
 //			strcpy(String,"...\n");
 			sprintf(String,LSZ_SCENTITLE);
 		}
 		strcat(String,Buff);
 	}
 
-	MessageBox(0,String,LSZ_BESTPSCORES,MB_OK);
+	ShowMessage(0,String,LSZ_BESTPSCORES,MB_OK);
 
 	do
 	{
@@ -5510,7 +5512,7 @@ int		iidx;
 	for(i=0;i<iidx;i++)
 	{
 		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
-		if(strlen(iScore[i].Name)<8)
+		if(CountLetters(iScore[i].Name)<8)
 			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
 				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		else
@@ -5519,23 +5521,23 @@ int		iidx;
 		if(strlen(String)+strlen(Buff)>2000)
 		{
 			strcat(String,"...");
-			MessageBox(0,String,LSZ_BESTRSCORES,MB_OK);
+			ShowMessage(0,String,LSZ_BESTRSCORES,MB_OK);
 //			strcpy(String,"...\n");
 			sprintf(String,LSZ_SCENTITLE);
 		}
 		strcat(String,Buff);
 	}
 
-	MessageBox(0,String,LSZ_BESTRSCORES,MB_OK);
-	if(IDYES==MessageBox(0,LSZ_DELSCF,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON2))
+	ShowMessage(0,String,LSZ_BESTRSCORES,MB_OK);
+	if(IDYES==ShowMessage(0,LSZ_DELSCF,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON2))
 		RemoveFile(ScorePath());
 	return;
 
 Fail:
-	MessageBox(0,LSZ_NOSAVEDSCORES,LSZ_SCORES,MB_OK);
+	ShowMessage(0,LSZ_NOSAVEDSCORES,LSZ_SCORES,MB_OK);
 	return;
 Fail1:
-	if(IDYES==MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
+	if(IDYES==ShowMessage(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
 		RemoveFile(ScorePath());
 	return;
 }

@@ -122,7 +122,7 @@ void AfficheTeams(HWND,BYTE,BYTE,BYTE);
 void DrawMapPreview(HDC,const char*);
 void GereChatMessages(void);
 void DeleteChatChar(void);
-void AddChatChar(int);
+void AddChatChar(const char*);
 void ShowChatText(void);
 void GereStats(void);
 

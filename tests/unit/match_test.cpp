@@ -257,8 +257,8 @@ static void TestNewPlayer(void)
 	struct Bomber& P=G.Bombers[3];
 	P.Kills=P.Suicides=P.Rounds=9;
 	P.LastAxis=Axis::Vertical;
-	AddPlayer(G,3,"\xC9milie",Rules);
-	CHECK(HasStartKit(P)&&(P.X==7*32+16)&&(P.Y==8*32+16)&&(strcmp(P.Name,"\xC9milie")==0));
+	AddPlayer(G,3,"Émilie",Rules);
+	CHECK(HasStartKit(P)&&(P.X==7*32+16)&&(P.Y==8*32+16)&&(strcmp(P.Name,"Émilie")==0));
 	CHECK((P.Kills==0)&&(P.Suicides==0)&&(P.Rounds==0)&&(P.Keys==3)&&(P.Color==3)&&(P.LastAxis==Axis::None));
 	AddPlayer(G,3,"a name of more than thirty-one characters",Rules);
 	CHECK(strcmp(P.Name,"a name of more than thirty-one ")==0);

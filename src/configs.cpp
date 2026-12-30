@@ -1,4 +1,3 @@
-#include <windows.h> //First: general.h leaves the conversion of text out
 #include "general.h"
 #include "configs.h"
 #include "platform/files.h"
@@ -35,24 +34,14 @@ BOOL DoesConfigExist(const char* szConfig)
 	return 0;
 }
 
-//Between the characters of Windows and those of a file. Empty if the text is not valid
-static std::string ConvertText(const std::string& Text,UINT From,DWORD dwCheck,UINT To)
-{
-	std::wstring Wide(Text.size(),L'\0'); //Never longer
-	Wide.resize(MultiByteToWideChar(From,dwCheck,Text.data(),Text.size(),&Wide[0],Wide.size()));
-	std::string Converted(4*Wide.size(),'\0');
-	Converted.resize(WideCharToMultiByte(To,0,Wide.data(),Wide.size(),&Converted[0],Converted.size(),NULL,NULL));
-	return Converted;
-}
-
 //FALSE for a damaged file
 BOOL ReadConfigFile(const std::string& Path,struct SETTINGS* pSettings)
 {
 	std::string Text;
-	return LoadFileData(Path,Text)&&SettingsFromText(ConvertText(Text,CP_UTF8,MB_ERR_INVALID_CHARS,CP_ACP),*pSettings);
+	return LoadFileData(Path,Text)&&SettingsFromText(Text,*pSettings);
 }
 
 BOOL WriteConfigFile(const std::string& Path,const struct SETTINGS* pSettings)
 {
-	return SaveFileData(Path,ConvertText(SettingsToText(*pSettings),CP_ACP,0,CP_UTF8));
+	return SaveFileData(Path,SettingsToText(*pSettings));
 }

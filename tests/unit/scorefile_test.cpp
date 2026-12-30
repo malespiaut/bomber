@@ -1,4 +1,5 @@
 #include "core/scorefile.h"
+#include "core/text.h"
 #include "check.h"
 
 static const int SIGN_SIZE=4;
@@ -80,12 +81,29 @@ static bool IsSame(const SavedScore& A,const SavedScore& B)
 	return (strcmp(A.Name,B.Name)==0)&&(A.Kills==B.Kills)&&(A.Suicides==B.Suicides)&&(A.Rounds==B.Rounds);
 }
 
+static SavedScore InUtf8(SavedScore Score)
+{
+	strcpy(Score.Name,ToUtf8(Score.Name).c_str());
+	return Score;
+}
+
+//It has more bytes in UTF-8 than there is room for
+static void TestLongOldName(void)
+{
+	SavedScore Old={"",1,2,3};
+	memset(Old.Name,0xe9,sizeof(Old.Name)-1);
+	const ScoreRecord Record=EncodeScore(Old);
+	std::vector<SavedScore> Scores;
+	CHECK(ReadScores("BSCR"+std::string((const char*)Record.Bytes,sizeof(Record)),Scores)&&(Scores.size()==1));
+	CHECK(strcmp(Scores[0].Name,"ééééééééééééééé")==0);
+}
+
 static void TestLoadedAndSaved(void)
 {
 	std::vector<SavedScore> Scores;
 	CHECK(ReadScores(File,Scores)&&(Scores.size()==NB_SAVED));
 	for(int s=0;s<NB_SAVED;s++)
-		CHECK(IsSame(Scores[s],SAVED[s]));
+		CHECK(IsSame(Scores[s],InUtf8(SAVED[s])));
 
 	std::string Saved=File;
 	CHECK(AddScores(Saved,{})&&(Saved==File));
@@ -93,16 +111,16 @@ static void TestLoadedAndSaved(void)
 	std::vector<SavedScore> Again;
 	CHECK(AddScores(New,Scores)&&(New.size()==File.size())&&ReadScores(New,Again)&&(Again.size()==NB_SAVED));
 	for(int s=0;s<NB_SAVED;s++)
-		CHECK(IsSame(Again[s],SAVED[s]));
+		CHECK(IsSame(Again[s],InUtf8(SAVED[s])));
 }
 
 static void TestAddsUp(void)
 {
 	std::string Data=File;
-	CHECK(AddScores(Data,{{"New",1,2,3},{"\xC9milie",1,1,1}}));
+	CHECK(AddScores(Data,{{"New",1,2,3},{"Émilie",1,1,1}}));
 	std::vector<SavedScore> Scores;
 	CHECK(ReadScores(Data,Scores)&&(Scores.size()==NB_SAVED+1));
-	CHECK(IsSame(Scores[2],{"\xC9milie",0x01020305,0x05060709,0x090a0b0d}));
+	CHECK(IsSame(Scores[2],{"Émilie",0x01020305,0x05060709,0x090a0b0d}));
 	CHECK(IsSame(Scores[NB_SAVED],{"New",1,2,3}));
 
 	//The other records keep all their bytes, also the unused ones
@@ -139,6 +157,7 @@ int main(int argc,char** argv)
 	RUN(TestWritesSameBytes);
 	RUN(TestDamaged);
 	RUN(TestNameWithoutEnd);
+	RUN(TestLongOldName);
 	RUN(TestLoadedAndSaved);
 	RUN(TestAddsUp);
 	RUN(TestDamagedFile);
