@@ -60,27 +60,6 @@ DWORD LastGereStats;
 
 HBITMAP hBmpLogo;
 
-/*
-const int	NumSysColors=9;
-COLORREF	oldSysColors[NumSysColors];
-int			SysID[NumSysColors]={COLOR_ACTIVECAPTION,
-								COLOR_WINDOW,
-								COLOR_BTNFACE,
-								COLOR_ACTIVEBORDER,
-								COLOR_3DDKSHADOW,
-								COLOR_3DSHADOW,
-								COLOR_3DLIGHT,
-								COLOR_3DHILIGHT};
-COLORREF	SysColors[NumSysColors]={RGB(150,150,100),
-									RGB(150,150,100),
-									RGB(150,150,100),
-									RGB(150,150,100),
-									RGB(120,120,70),
-									RGB(120,120,70),
-									RGB(180,180,130),
-									RGB(180,180,130)};
-*/
-
 DWORD		SleepTime;
 
 BOOL		bLockedSessionName;
@@ -434,28 +413,6 @@ void GereGeneral()
 
 		BOOL CAO;
 		CAO=FALSE;
-		/*
-		if(bConsole)
-		{
-			INPUT_RECORD inpr;
-			DWORD ninpr;
-
-			HANDLE hConIn=GetStdHandle(STD_INPUT_HANDLE);
-			GetNumberOfConsoleInputEvents(hConIn,&ninpr);
-			if(ninpr>0)
-			{
-				ReadConsoleInput(hConIn,&inpr,1,&ninpr);
-				CloseHandle(hConIn);
-				if(ninpr==1)
-					if(inpr.EventType==KEY_EVENT)
-						if(inpr.Event.KeyEvent.wVirtualKeyCode=='O')
-						CAO=(inpr.Event.KeyEvent.bKeyDown==TRUE)
-							&&(inpr.Event.KeyEvent.wVirtualKeyCode=='O')
-							&&((inpr.Event.KeyEvent.dwControlKeyState&LEFT_CTRL_PRESSED)!=0)
-							&&((inpr.Event.KeyEvent.dwControlKeyState&LEFT_ALT_PRESSED)!=0);
-			}
-		}
-		*/
 		CAO=(GetAsyncKeyState(VK_CONTROL)&0x80000000)&&(GetAsyncKeyState(VK_MENU)&0x80000000)&&(GetAsyncKeyState('O')&0x80000000);
 
 		if(CAO&&!LastCAO)
@@ -689,12 +646,6 @@ static std::string UserFolder(void)
 
 BOOL InitStartup(const char* lpCmdLine)
 {
-	/*
-	for(i=0;i<NumSysColors;i++)
-		oldSysColors[i]=GetSysColor(SysID[i]);
-
-	SetSysColors(NumSysColors,SysID,SysColors);
-	*/
 	SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
 
 	Temporize();
@@ -2194,7 +2145,6 @@ void FinDPlay(void)
 
 void FinalShutdown(void)
 {
-//	SetSysColors(NumSysColors,SysID,oldSysColors);
 //	CleanUp(0);
 	SAFE_RELEASE(lpDPL);
 	OutFileEx2(LSZ_RUNFOR,TickCount()-StartTime);
