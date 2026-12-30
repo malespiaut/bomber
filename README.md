@@ -14,12 +14,16 @@ You need [CMake](https://cmake.org) 3.20 or later and
 headers and the resource compiler. Last built on Linux with CMake 4.5.2 and
 Zig 0.18.0-dev.1385.
 
+The first build downloads [SDL3](https://www.libsdl.org) 3.4.22, about 5 MB,
+and checks it.
+
 ```sh
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/zig-x86-windows.cmake
 cmake --build build
 ```
 
-This produces `build/bomber.exe`, a 32-bit Windows program.
+This produces `build/bomber.exe`, a 32-bit Windows program, and
+`build/SDL3.dll`, which it needs in its folder.
 
 Run the tests with `tools/test-wine.sh build`, which needs
 [Wine](https://www.winehq.org) and `xvfb-run`. On Windows, use
@@ -35,6 +39,9 @@ cmake -B build/native
 cmake --build build/native
 ctest --test-dir build/native --output-on-failure
 ```
+
+SDL3 is built from its source here (16 MB to download), with only the parts that
+are in use. It needs no other package.
 
 The address and undefined-behaviour sanitizers are on. `-DSANITIZE=OFF` turns
 them off, and `-DCMAKE_CXX_COMPILER=clang++` chooses Clang.
@@ -57,6 +64,8 @@ wine bomber.exe
 The settings are text that you can edit: `settings.txt` for the last ones, and a
 file in `configs/` for each configuration. The binary files of older versions
 (`Bomber` and `.cfg`) are not read, nor changed.
+
+To move the game elsewhere, take `SDL3.dll` along with `bomber.exe` and the data.
 
 On Windows, start `bomber.exe` directly. This build has only been tested under
 Wine so far.
@@ -94,13 +103,14 @@ The game lists them by folder name.
 | `src/core/` | Rules of the game, for every system |
 | `src/platform/` | What depends on the system |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
+| `third_party/SDL3/` | Licence of SDL3, which the build downloads |
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
 | `tests/` | Test programs, run by `ctest` |
 | `tests/unit/` | Tests of `src/core/` |
 | `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
 | `tests/reference/` | [Matches and pictures](tests/reference/README.md) that must not change |
-| `cmake/` | Zig toolchain file |
+| `cmake/` | Zig toolchain file and download of SDL3 |
 | `tools/` | Scripts to run the tests and to merge |
 
 ## Original release
@@ -126,3 +136,5 @@ to the code and data remain with the author. The `winter` skin is by another
 author, who set [separate terms](data/skins/winter/read_me.txt).
 
 miniz is under the [MIT licence](third_party/miniz/LICENSE).
+
+SDL3 is under the [zlib licence](third_party/SDL3/LICENSE.txt).

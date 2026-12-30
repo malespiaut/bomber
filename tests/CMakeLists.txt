@@ -8,6 +8,8 @@ else()
 endif()
 
 if(WIN32)
+	configure_file(${SDL3_DLL} SDL3.dll COPYONLY)
+
 	foreach(test net_test sound_test game_test)
 		add_executable(${test} ${test}.cpp)
 		target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/src)

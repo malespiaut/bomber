@@ -7,6 +7,7 @@ endif()
 
 set(CMAKE_CXX_STANDARD 17)
 include(CTest)
+include(cmake/sdl3.cmake)
 
 # The rules of the game, without Windows. Builds on every system.
 add_library(bomber_core STATIC
@@ -38,7 +39,7 @@ target_compile_options(bomber_core
 # Files, and later the rest that depends on the system.
 add_library(bomber_platform STATIC src/platform/files.cpp)
 target_compile_options(bomber_platform PRIVATE -Wall -Wextra)
-target_link_libraries(bomber_platform PUBLIC bomber_core)
+target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3::SDL3)
 
 if(NOT WIN32)
 	option(SANITIZE "Stop at bad memory access and undefined behaviour" ON)
@@ -103,6 +104,7 @@ target_link_libraries(bomber_objects PUBLIC
 
 add_executable(bomber WIN32 src/bomber.rc)
 target_link_libraries(bomber PRIVATE bomber_objects)
+configure_file(${SDL3_DLL} SDL3.dll COPYONLY)
 
 # zig c++ ignores the -mwindows that WIN32 adds.
 target_link_options(bomber PRIVATE -Wl,--subsystem,windows)

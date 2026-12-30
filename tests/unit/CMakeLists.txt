@@ -15,6 +15,16 @@ target_link_libraries(files_test PRIVATE bomber_platform)
 add_test(NAME files_test COMMAND files_test)
 set_tests_properties(files_test PROPERTIES TIMEOUT 120)
 
+if(WIN32)
+	configure_file(${SDL3_DLL} SDL3.dll COPYONLY)
+endif()
+add_executable(sdl_test sdl_test.cpp)
+target_include_directories(sdl_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_compile_definitions(sdl_test PRIVATE EXPECTED_VERSION="${SDL3_VERSION}")
+target_link_libraries(sdl_test PRIVATE bomber_core SDL3::SDL3)
+add_test(NAME sdl_test COMMAND sdl_test)
+set_tests_properties(sdl_test PROPERTIES TIMEOUT 120)
+
 add_test(NAME core_includes
 	COMMAND ${CMAKE_COMMAND} -DFOLDER=${PROJECT_SOURCE_DIR}/src/core -P ${CMAKE_CURRENT_SOURCE_DIR}/check_includes.cmake
 )
