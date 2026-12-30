@@ -13,6 +13,7 @@ add_library(bomber_core STATIC
 	src/core/board.cpp
 	src/core/bomb.cpp
 	src/core/bonus.cpp
+	src/core/botview.cpp
 	src/core/crates.cpp
 	src/core/death.cpp
 	src/core/keys.cpp

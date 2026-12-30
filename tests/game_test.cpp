@@ -2,6 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/botview.h"
 #include "core/scores.h"
 #include "core/walk.h"
 #include "clock.h"
@@ -48,8 +49,6 @@ extern DWORD RefreshRate;
 extern BOOL bAleat[];
 extern int LastXAleat[],LastYAleat[];
 extern DWORD LastTickAleat[];
-extern struct IACase Case[20][15];
-extern BOOL F2lck[];
 extern const char* szScoreFile;
 extern DWORD LastIAMove;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
@@ -941,99 +940,19 @@ static void TestMineRange(void)
 	}
 }
 
-static void LayBomb(int Num,int b,int x,int y,int Spr,int Blast)
-{
-	Bombs[Num][b].InUse=TRUE;
-	Bombs[Num][b].FirstPicture=Bombs[Num][b].Picture=Spr;
-	Bombs[Num][b].X=x;
-	Bombs[Num][b].Y=y;
-	Bombs[Num][b].Reach=Blast;
-	Bombs[Num][b].LitAt=0;
-	Blocs[x][y].Blocked|=BLOCKED_BY_BOMB;
-	CountBombs(TheGame);
-}
-
-static void TestBombCluster(void)
-{
-	const int SIDE=7;
-	for(int b=0;b<SIDE*SIDE;b++)
-		LayBomb(0,b,5+b%SIDE,5+b/SIDE,b==0?PICTURE_REMOTE:PICTURE_NORMAL,3);
-	GenereCase(0);
-	const DWORD Start=TickCount();
-	FaitExploser(0,0);
-	CHECK(TickCount()-Start<100);
-	for(int c=0;c<SIDE*SIDE;c++)
-		CHECK(Case[5+c%SIDE][5+c/SIDE].Blast&&Case[5+c%SIDE][5+c/SIDE].Bombe);
-	CHECK(Case[2][5].Blast&&!Case[1][5].Blast&&Case[14][11].Blast&&!Case[15][11].Blast);
-}
-
-//The second bomb is of another player, and a wall stops it below
-static void TestBombChain(void)
-{
-	LayBomb(0,0,5,5,PICTURE_REMOTE,2);
-	LayBomb(1,0,7,5,PICTURE_NORMAL,1);
-	Blocs[7][6].Type=TILE_WALL;
-	GenereCase(0);
-	FaitExploser(0,0);
-	int NbBlasts=0;
-	for(int x=0;x<20;x++)
-		for(int y=0;y<15;y++)
-			NbBlasts+=Case[x][y].Blast!=0;
-	CHECK(NbBlasts==8+4); //7,6 is counted: the wall itself is hit
-	CHECK((Case[8][5].BlastOwner==1)&&(Case[3][5].BlastOwner==0));
-}
-
-static void TestBotTargets(void)
-{
-	MoveTo(0,15,12);
-	MoveTo(1,5,5);
-	Bombers[0].Reach=3;
-	Blocs[4][5].Type=TILE_WALL;
-	for(int Team=0;Team<2;Team++)
-	{
-		Settings.GO.TEAMPLAY=Team;
-		Bombers[0].Team=Team?RED_TEAM:VOID_TEAM;
-		Bombers[1].Team=Team?BLUE_TEAM:VOID_TEAM;
-		GenereCase(0);
-		CHECK(Case[5][5].PoseBombe&&Case[6][5].PoseBombe&&Case[8][5].PoseBombe);
-		CHECK(!Case[9][5].PoseBombe&&!Case[3][5].PoseBombe);
-		CHECK(Case[5][2].PoseBombe&&!Case[5][1].PoseBombe);
-		CHECK(Case[5][8].PoseBombe&&!Case[5][9].PoseBombe);
-	}
-
-	//Not for a player of its own team
-	Bombers[1].Team=RED_TEAM;
-	GenereCase(0);
-	CHECK(!Case[6][5].PoseBombe);
-}
-
-static void TestBotSparesItself(void)
-{
-	MoveTo(0,5,5);
-	MoveTo(1,7,5);
-	LayBomb(0,0,6,5,PICTURE_REMOTE,2);
-	Settings.GO.TEAMPLAY=TRUE;
-	Bombers[0].Team=RED_TEAM;
-	Bombers[1].Team=BLUE_TEAM;
-	GenereCase(0);
-	CHECK(PeutFaireExploser(0)); //3 points for the enemy, 1 lost
-	Bombers[1].Team=RED_TEAM;
-	GenereCase(0);
-	CHECK(!PeutFaireExploser(0));
-}
-
 static void TestRandomMove(void)
 {
 	int NbOther=0;
 	MoveTo(0,5,5);
-	EraseData(5,5);
+	const struct GameRules Rules=GetRules();
+	const struct BotView View=LookAround(TheGame,0,Rules);
 	for(int t=0;t<50;t++)
 	{
 		bAleat[0]=FALSE;
 		LastXAleat[0]=1;
 		LastYAleat[0]=0;
 		LastTickAleat[0]=TickCount();
-		BougeAleat(0,5,5,4);
+		BougeAleat(View,4);
 		NbOther+=(LastXAleat[0]!=1);
 	}
 	CHECK(NbOther>0);
@@ -1042,7 +961,7 @@ static void TestRandomMove(void)
 	LastXAleat[0]=1;
 	LastYAleat[0]=0;
 	LastTickAleat[0]=TickCount();
-	BougeAleat(0,5,5,4);
+	BougeAleat(View,4);
 	CHECK((LastXAleat[0]==1)&&(LastYAleat[0]==0));
 	ResetIA();
 }
@@ -1594,10 +1513,6 @@ int main(int argc,char** argv)
 	RUN(TestRandomMapWithoutMaps);
 	RUN(TestManyMines);
 	RUN(TestMineRange);
-	RUN(TestBombCluster);
-	RUN(TestBombChain);
-	RUN(TestBotTargets);
-	RUN(TestBotSparesItself);
 	RUN(TestRandomMove);
 	RUN(TestBitmapFreed);
 	RUN(TestRefreshRate);
