@@ -1517,7 +1517,7 @@ END
 // Bitmap
 //
 
-IDBMP_LOGO              BITMAP  DISCARDABLE     "logo.bmp"
+IDBMP_LOGO              BITMAP  DISCARDABLE     "../data/logo.bmp"
 #endif    // French (France) resources
 /////////////////////////////////////////////////////////////////////////////
 

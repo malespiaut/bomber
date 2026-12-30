@@ -29,6 +29,10 @@ void CloseDrawing(void);
 //or one larger than 2048x2048
 bool LoadSpriteFile(const std::string& Path);
 
+//The name of the game. False for a bad file, or one larger than the picture. Then none is drawn
+bool LoadLogo(const std::string& Path);
+void DrawLogo(int Middle,int Top);
+
 //For the texts. False for a bad file. Never one of a skin: the library trusts it
 bool LoadFont(const std::string& Path);
 
