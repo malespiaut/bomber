@@ -113,8 +113,7 @@ target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
 
 target_link_libraries(bomber_objects PUBLIC
 	bomber_ui
-	shell32 dinput version comctl32 dxguid
-	advapi32 ole32 kernel32 user32 gdi32
+	shell32 version comctl32 ole32 user32 gdi32
 )
 
 add_executable(bomber WIN32 src/bomber.rc)

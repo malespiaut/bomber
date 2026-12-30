@@ -51,7 +51,6 @@
 #define IDC_NOM2                        1013
 #define IDC_SESSIONNAME                 1014
 #define IDC_NOM3                        1015
-#define IDC_DINPUT                      1016
 #define IDC_NOM4                        1017
 #define IDC_DPPROTO                     1018
 #define IDC_DBGMODE                     1019

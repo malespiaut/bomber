@@ -140,6 +140,5 @@ const int B_PLAYING=1;
 
 const int MAX_AFFMSG=3;
 
-//const int KEY_REPEAT_DELAY=200;
 const DWORD BOMBER_DEFCOLOR=RGB(200,200,200);
 #endif
