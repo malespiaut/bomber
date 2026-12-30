@@ -1,20 +1,20 @@
 //Drives the loop of the real game, without window, sound or keyboard
 #include "general.h"
 #include "bomber.h"
+#include "core/keyboard.h"
 #include "core/match.h"
 #include "clock.h"
+#include "platform/window.h"
 #include "maps.h"
 #include "skins.h"
 #include "picturedriver.h"
 #include "check.h"
 #include "driverparts.h"
-#include <dinput.h>
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern DWORD NetSendTime;
-extern LPDIRECTINPUTDEVICE lpDIDevice;
 extern char szCurMap[BMAX_PATH];
 
 static LONGLONG NowMs;
@@ -24,41 +24,6 @@ static struct ClockTime ReadScriptClock(void)
 	const struct ClockTime Time={NowMs,1000};
 	return Time;
 }
-
-//Its keys are pressed by the scripts
-class FakeKeyboard: public IDirectInputDeviceA
-{
-public:
-	BYTE Keys[256];
-
-	STDMETHOD_(HRESULT,QueryInterface)(REFIID,void**) {return E_NOINTERFACE;}
-	STDMETHOD_(ULONG,AddRef)(void) {return 1;}
-	STDMETHOD_(ULONG,Release)(void) {return 0;}
-
-	STDMETHODIMP GetDeviceState(DWORD Size,LPVOID pState)
-	{
-		memcpy(pState,Keys,Size);
-		return DI_OK;
-	}
-
-	//Not used by the game loop
-	STDMETHODIMP GetCapabilities(LPDIDEVCAPS) {return DI_OK;}
-	STDMETHODIMP EnumObjects(LPDIENUMDEVICEOBJECTSCALLBACKA,LPVOID,DWORD) {return DI_OK;}
-	STDMETHODIMP GetProperty(REFGUID,LPDIPROPHEADER) {return DI_OK;}
-	STDMETHODIMP SetProperty(REFGUID,LPCDIPROPHEADER) {return DI_OK;}
-	STDMETHODIMP Acquire(void) {return DI_OK;}
-	STDMETHODIMP Unacquire(void) {return DI_OK;}
-	STDMETHODIMP GetDeviceData(DWORD,LPDIDEVICEOBJECTDATA,LPDWORD,DWORD) {return DI_OK;}
-	STDMETHODIMP SetDataFormat(LPCDIDATAFORMAT) {return DI_OK;}
-	STDMETHODIMP SetEventNotification(HANDLE) {return DI_OK;}
-	STDMETHODIMP SetCooperativeLevel(HWND,DWORD) {return DI_OK;}
-	STDMETHODIMP GetObjectInfo(LPDIDEVICEOBJECTINSTANCEA,DWORD,DWORD) {return DI_OK;}
-	STDMETHODIMP GetDeviceInfo(LPDIDEVICEINSTANCEA) {return DI_OK;}
-	STDMETHODIMP RunControlPanel(HWND,DWORD) {return DI_OK;}
-	STDMETHODIMP Initialize(HINSTANCE,DWORD,REFGUID) {return DI_OK;}
-};
-
-static FakeKeyboard FakeKeys;
 
 //The game reads its files in the current folder
 static void FindFiles(const std::string& Map)
@@ -81,7 +46,6 @@ void StartMatch(const struct Match& M)
 	SetOptions(M,Settings.GO);
 	ReadClock=ReadScriptClock;
 	Dice.State=M.Seed;
-	lpDIDevice=&FakeKeys;
 	NetSendTime=200;
 
 	for(int p=0;p<M.NbPlayers;p++)
@@ -103,12 +67,14 @@ void SetKey(int NumPlayer,Key K,KeyState State)
 {
 	const struct Controls& C=Settings.C;
 	const BYTE* const KEYS[]={C.DIKey_UP,C.DIKey_DOWN,C.DIKey_LEFT,C.DIKey_RIGHT,C.DIKey_FIRE1,C.DIKey_FIRE2,C.DIKey_FIRE3};
-	FakeKeys.Keys[KEYS[(int)K][GetBomber(NumPlayer).Keys]]=State==KeyState::Held?0x80:0;
+	const WindowEventType Type=State==KeyState::Held?WindowEventType::KeyPressed:WindowEventType::KeyReleased;
+	HandleWindowEvent({Type,"",PlaceOfDirectInput(KEYS[(int)K][GetBomber(NumPlayer).Keys])});
 }
 
 void RunFrame(int Ms)
 {
 	NowMs+=Ms;
+	HandleWindowEvents();
 	GameLoop();
 }
 

@@ -1,6 +1,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/keyboard.h"
 #include "core/suddendeath.h"
 #include "core/walk.h"
 #include "multi.h"
@@ -16,7 +17,7 @@ extern LPDIRECTPLAY4A lpDP;
 extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
-extern BOOL bReset;
+extern BOOL bReset,bQuit;
 extern BOOL bConnected,bSpectator,bDedicated,IsHost;
 extern DPID MulticastGrp[MAX_PLAYERS];
 extern DPID SpectatorID,MulticastID,OtherGrp;
@@ -838,6 +839,43 @@ static void TestTypedChat(void)
 	CHECK(txtMsg[1].Valide&&(strlen(txtMsg[1].Text)==BMAX_PATH-1));
 }
 
+static void PressKey(int Place)
+{
+	HandleWindowEvent({WindowEventType::KeyPressed,"",Place});
+}
+
+static void TestHotkeys(void)
+{
+	PressKey(PLACE_F1);
+	PressKey(PLACE_F8);
+	CHECK(strstr(txtMsg[0].Text,Settings.TM.F1TxtMsg)!=NULL);
+	CHECK(strstr(txtMsg[1].Text,Settings.TM.F8TxtMsg)!=NULL);
+	DP.Sent.clear();
+	PressKey(PLACE_F12);
+	CHECK(DP.CountSent(MSG_PING)>0);
+
+	//While a player types, only Escape does something
+	bQuit=bReset=FALSE;
+	HandleWindowEvent({WindowEventType::NumberKey,"",1});
+	DP.Sent.clear();
+	PressKey(PLACE_F1);
+	PressKey(PLACE_F12);
+	CHECK(DP.Sent.empty()&&!txtMsg[2].Valide);
+	PressKey(PLACE_ESCAPE);
+	CHECK(bQuit&&(DP.CountSent(MSG_QUIT)>0));
+	bQuit=FALSE;
+	HandleWindowEvent({WindowEventType::EnterKey,""});
+
+	//Only the host starts a new round
+	IsHost=FALSE;
+	PressKey(PLACE_MENU);
+	CHECK(!bReset);
+	IsHost=TRUE;
+	PressKey(PLACE_MENU);
+	CHECK(bReset);
+	bReset=IsHost=FALSE;
+}
+
 static DWORD CRC(const std::string& Data)
 {
 	WriteAll("crc.bmp",Data);
@@ -1472,6 +1510,7 @@ int main(int argc,char** argv)
 	RUN(TestRelayGuarantee);
 	RUN(TestDedicatedCountdown);
 	RUN(TestTypedChat);
+	RUN(TestHotkeys);
 	RUN(TestFileCRC);
 	RUN(TestTeleportSecondPlayer);
 	RUN(TestMessagesOfRules);

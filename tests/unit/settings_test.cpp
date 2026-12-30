@@ -126,7 +126,7 @@ static struct SETTINGS MakeSettings(void)
 	S.SERVER_TYPE=ST_MULTICAST;
 	S.FILE_BLOCK_SIZE=300;
 	S.SAVESCORES=S.VSYNC=S.PLAYERTCOLOR=S.ALLOWSPECTATORS=S.SHOWPING=S.TELCLNT=1;
-	S.HISOUND=S.ASYNCENUM=S.USEDINPUT=1;
+	S.HISOUND=S.ASYNCENUM=1;
 
 	char* const MESSAGES[]={S.TM.F1TxtMsg,S.TM.F2TxtMsg,S.TM.F3TxtMsg,S.TM.F4TxtMsg,
 		S.TM.F5TxtMsg,S.TM.F6TxtMsg,S.TM.F7TxtMsg,S.TM.F8TxtMsg};
@@ -178,7 +178,6 @@ static void TestSavedAndLoaded(void)
 	//The other value of each choice
 	struct SETTINGS Opposite=Saved;
 	for(int32_t* pFlag: {&Opposite.ALLOWSPECTATORS,&Opposite.DBGMODE,&Opposite.USEDPPROTO,&Opposite.MIGRATEHOST,
-		&Opposite.USEDINPUT,
 		&Opposite.ASYNCENUM,&Opposite.ENUMEVERY,&Opposite.ENABLESON,&Opposite.HISOUND,&Opposite.VSYNC,
 		&Opposite.SHOWPING,&Opposite.TELSVR,&Opposite.TELCLNT,&Opposite.LOADSKIN,&Opposite.SAVESCORES,
 		&Opposite.BOMBTCOLOR,&Opposite.PLAYERTCOLOR,&Opposite.IsIA[0],&Opposite.IsIA[1],&Opposite.IsIA[2],

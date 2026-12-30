@@ -1,4 +1,5 @@
 //A window without a screen. Under Windows, a real one too
+#include "core/keyboard.h"
 #include "platform/drawing.h"
 #include "platform/window.h"
 #include "check.h"
@@ -142,6 +143,26 @@ static void Push(SDL_EventType Type,SDL_Keycode Key=SDLK_UNKNOWN,SDL_Scancode Pl
 	CHECK(SDL_PushEvent(&E));
 }
 
+//Removes them from Events, and gives their places
+static std::vector<int> TakePressed(std::vector<WindowEvent>& Events)
+{
+	std::vector<int> Places;
+	std::vector<WindowEvent> Others;
+	for(const WindowEvent& E: Events)
+	{
+		if(E.Type==WindowEventType::KeyPressed)
+		{
+			Places.push_back(E.Number);
+		}
+		else
+		{
+			Others.push_back(E);
+		}
+	}
+	Events=Others;
+	return Places;
+}
+
 static void TestEvents(void)
 {
 	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
@@ -150,26 +171,29 @@ static void TestEvents(void)
 	CHECK(SDL_TextInputActive(GetWindow()));
 
 	Push(SDL_EVENT_WINDOW_CLOSE_REQUESTED);
-	Push(SDL_EVENT_KEY_DOWN,SDLK_A);
-	Push(SDL_EVENT_KEY_UP,SDLK_A);
+	Push(SDL_EVENT_KEY_DOWN,SDLK_A,SDL_SCANCODE_A);
+	Push(SDL_EVENT_KEY_UP,SDLK_A,SDL_SCANCODE_A);
 	Push(SDL_EVENT_KEY_DOWN,SDLK_AMPERSAND,SDL_SCANCODE_1); //As on a French keyboard
 	Push(SDL_EVENT_TEXT_INPUT);
 	Push(SDL_EVENT_KEY_DOWN,SDLK_9,SDL_SCANCODE_9);
 	Push(SDL_EVENT_KEY_DOWN,SDLK_0,SDL_SCANCODE_0);
-	Push(SDL_EVENT_KEY_DOWN,SDLK_BACKSPACE);
-	Push(SDL_EVENT_KEY_DOWN,SDLK_KP_ENTER);
-	Push(SDL_EVENT_KEY_DOWN,SDLK_RETURN);
+	Push(SDL_EVENT_KEY_DOWN,SDLK_BACKSPACE,SDL_SCANCODE_BACKSPACE);
+	Push(SDL_EVENT_KEY_DOWN,SDLK_KP_ENTER,SDL_SCANCODE_KP_ENTER);
+	Push(SDL_EVENT_KEY_DOWN,SDLK_RETURN,SDL_SCANCODE_RETURN);
 	Push(SDL_EVENT_WINDOW_FOCUS_LOST);
 	Push(SDL_EVENT_WINDOW_MINIMIZED);
 	const WindowEventType EXPECTED[]={WindowEventType::Closed,WindowEventType::KeyReleased,WindowEventType::NumberKey,WindowEventType::Letters,
 		WindowEventType::NumberKey,WindowEventType::EraseKey,WindowEventType::EnterKey,WindowEventType::EnterKey,WindowEventType::FocusLost,WindowEventType::Minimised};
-	const std::vector<WindowEvent> Events=ReadWindowEvents();
+	std::vector<WindowEvent> Events=ReadWindowEvents();
+	CHECK(TakePressed(Events)==std::vector<int>({SDL_SCANCODE_A,SDL_SCANCODE_1,SDL_SCANCODE_9,SDL_SCANCODE_0,
+		SDL_SCANCODE_BACKSPACE,SDL_SCANCODE_KP_ENTER,SDL_SCANCODE_RETURN}));
 	CHECK(Events.size()==std::size(EXPECTED));
 	for(size_t e=0;e<std::min(Events.size(),std::size(EXPECTED));e++)
 	{
 		CHECK(Events[e].Type==EXPECTED[e]);
 		CHECK(Events[e].Text==(EXPECTED[e]==WindowEventType::Letters?"é日😀":""));
 	}
+	CHECK((Events.size()>1)&&(Events[1].Number==SDL_SCANCODE_A));
 	CHECK((Events.size()>4)&&(Events[2].Number==1)&&(Events[4].Number==9));
 
 	//What came too late for one match must not end the next one, also when the sound keeps SDL open
@@ -181,6 +205,24 @@ static void TestEvents(void)
 		CHECK(E.Type!=WindowEventType::Closed);
 	}
 	SDL_QuitSubSystem(SDL_INIT_EVENTS);
+}
+
+//Windows repeats a key that stays down. Only the letters repeat, and what erases them
+static void TestRepeatedKeys(void)
+{
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	ReadWindowEvents();
+	for(const SDL_Keycode Key: {SDLK_RETURN,SDLK_1,SDLK_A,SDLK_BACKSPACE})
+	{
+		SDL_Event E={};
+		E.type=SDL_EVENT_KEY_DOWN;
+		E.key.key=Key;
+		E.key.scancode=SDL_GetScancodeFromKey(Key,NULL);
+		E.key.repeat=true;
+		CHECK(SDL_PushEvent(&E));
+	}
+	const std::vector<WindowEvent> Events=ReadWindowEvents();
+	CHECK((Events.size()==1)&&(Events[0].Type==WindowEventType::EraseKey));
 }
 
 static void TestComesBack(void)
@@ -226,7 +268,7 @@ static void TestNoWindow(void)
 	ShowPicture();
 	SetScreenMode(ScreenMode::Full);
 	SetWindowTitle("Bomber");
-	CHECK(ReadWindowEvents().empty()&&(GetWindowHandle()==NULL));
+	CHECK(ReadWindowEvents().empty()&&(GetWindowHandle()==NULL)&&!IsEnterDown());
 	CHECK(!SDL_WasInit(SDL_INIT_VIDEO));
 	CloseGameWindow();
 
@@ -286,6 +328,81 @@ static void TestRealWindow(void)
 }
 #endif
 
+#ifdef _WIN32
+static void PressReal(uint8_t Scan,bool IsPressed)
+{
+	const DWORD Extended=(Scan&0x80)!=0?KEYEVENTF_EXTENDEDKEY:0;
+	const UINT Virtual=MapVirtualKey((Scan&0x7f)|(Extended!=0?0xe000:0),MAPVK_VSC_TO_VK_EX);
+	keybd_event(Virtual,Scan&0x7f,Extended|(IsPressed?0:KEYEVENTF_KEYUP),0);
+}
+
+//With real keys: all that the four players have at first, held together
+static void TestRealKeys(void)
+{
+	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	SDL_RaiseWindow(GetWindow());
+	SDL_SyncWindow(GetWindow());
+	ReadWindowEvents();
+	std::vector<int> Places;
+	for(const char* szName: {"E","D","S","F","Left Ctrl","Left Shift","Left Alt","I","K","J","L","Space","B","N",
+		"Keypad 8","Keypad 5","Keypad 4","Keypad 6","Keypad 0","Keypad 7","Keypad +","Up","Down","Left","Right","End","Delete","Home",
+		"Return","Tab"})
+	{
+		Places.push_back(FindKey(szName));
+		PressReal(ScanOfPlace(Places.back()),true);
+	}
+	std::vector<WindowEvent> Events;
+	const auto Wait=[&](void)
+	{
+		Events.clear();
+		for(int Try=0;Try<20;Try++)
+		{
+			const std::vector<WindowEvent> New=ReadWindowEvents();
+			Events.insert(Events.end(),New.begin(),New.end());
+			Sleep(10);
+		}
+	};
+	Wait();
+	CHECK(TakePressed(Events)==Places);
+	for(const WindowEvent& E: Events)
+	{
+		CHECK(E.Type!=WindowEventType::KeyReleased);
+	}
+	CHECK(IsEnterDown());
+
+	for(const int Place: Places)
+	{
+		PressReal(ScanOfPlace(Place),false);
+	}
+	Wait();
+	std::vector<int> Released;
+	for(const WindowEvent& E: Events)
+	{
+		if(E.Type==WindowEventType::KeyReleased)
+		{
+			Released.push_back(E.Number);
+		}
+	}
+	CHECK(Released==Places);
+	CHECK(!IsEnterDown());
+
+	//With the wrong numbers that Wine gives them
+	keybd_event(VK_PAUSE,0x1d,0,0);
+	keybd_event(VK_NUMLOCK,0x45,0,0);
+	keybd_event(VK_APPS,0x5f,0,0);
+	Wait();
+	CHECK(TakePressed(Events)==std::vector<int>({PLACE_PAUSE,PLACE_NUMLOCK,PLACE_MENU}));
+	keybd_event(VK_PAUSE,0x1d,KEYEVENTF_KEYUP,0);
+	keybd_event(VK_NUMLOCK,0x45,KEYEVENTF_KEYUP,0);
+	keybd_event(VK_APPS,0x5f,KEYEVENTF_KEYUP,0);
+	keybd_event(VK_NUMLOCK,0x45,0,0); //As it was before
+	keybd_event(VK_NUMLOCK,0x45,KEYEVENTF_KEYUP,0);
+	Wait();
+	CHECK((Events.size()==5)&&(Events[0].Number==PLACE_PAUSE)&&(Events[1].Number==PLACE_NUMLOCK)&&(Events[2].Number==PLACE_MENU));
+}
+#endif
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -294,11 +411,13 @@ int main(int argc,char** argv)
 	RUN(TestSamePixels);
 	RUN(TestFullScreen);
 	RUN(TestEvents);
+	RUN(TestRepeatedKeys);
 	RUN(TestComesBack);
 	RUN(TestTitle);
 	RUN(TestNoWindow);
 #ifdef _WIN32
 	RUN(TestRealWindow);
+	RUN(TestRealKeys);
 #endif
 
 	CloseGameWindow();

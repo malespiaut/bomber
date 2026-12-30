@@ -314,8 +314,6 @@ FONT 8, "MS Sans Serif"
 BEGIN
     DEFPUSHBUTTON   "OK",IDOK,10,195,50,15
     PUSHBUTTON      "Annuler",IDCANCEL,70,195,50,15
-    CONTROL         "Utiliser DirectInput",IDC_DINPUT,"Button",
-                    BS_AUTOCHECKBOX | WS_TABSTOP,5,5,135,10
     CONTROL         "Utiliser le protocole DirectPlay",IDC_DPPROTO,"Button",
                     BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,50,135,10
     CONTROL         "Mode de débogage (En Fenêtre)",IDC_DBGMODE,"Button",
@@ -804,8 +802,6 @@ FONT 8, "MS Sans Serif"
 BEGIN
     DEFPUSHBUTTON   "OK",IDOK,10,195,50,15
     PUSHBUTTON      "Cancel",IDCANCEL,70,195,50,15
-    CONTROL         "Use DirectInput",IDC_DINPUT,"Button",BS_AUTOCHECKBOX | 
-                    WS_TABSTOP,5,5,135,10
     CONTROL         "Use DirectPlay protocol",IDC_DPPROTO,"Button",
                     BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,50,135,10
     CONTROL         "Debugging mode (Windowed)",IDC_DBGMODE,"Button",

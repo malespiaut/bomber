@@ -84,7 +84,6 @@ struct SETTINGS
 	int32_t DBGMODE;
 	int32_t USEDPPROTO;
 	int32_t MIGRATEHOST;
-	int32_t USEDINPUT;
 	int32_t DEBUG;
 	int32_t ASYNCENUM;
 	int32_t ENUMEVERY;

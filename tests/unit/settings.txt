@@ -119,7 +119,6 @@ time between searches = 1234
 connection speed = 4
 type of server = 1
 block size of sent files = 300
-directinput = yes
 player 1 directinput up = 29
 player 1 directinput down = 33
 player 1 directinput left = 37

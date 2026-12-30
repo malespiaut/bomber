@@ -208,7 +208,6 @@ static void VisitSettings(SettingsType& S,Visitor& V)
 	V.Number("connection speed",S.NET_TOUT);
 	V.Number("type of server",S.SERVER_TYPE);
 	V.Number("block size of sent files",S.FILE_BLOCK_SIZE);
-	V.Flag("directinput",S.USEDINPUT);
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
 		const std::string Player="player "+std::to_string(p+1)+" directinput ";

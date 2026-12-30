@@ -20,6 +20,7 @@ enum class Pace
 enum class WindowEventType
 {
 	Closed, //The player wants to leave
+	KeyPressed, //Not again while it stays down
 	KeyReleased,
 	NumberKey, //1 to 9 of the row above the letters. Its letter, if any, comes next
 	Letters, //Typed, in UTF-8
@@ -33,7 +34,7 @@ struct WindowEvent
 {
 	WindowEventType Type;
 	std::string Text; //Of Letters
-	int Number=0; //Of NumberKey
+	int Number=0; //Of NumberKey. Of KeyPressed and KeyReleased: the place, see core/keyboard.h
 };
 
 bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed); //False if it can not show pictures
@@ -43,6 +44,7 @@ void SetScreenMode(ScreenMode Mode);
 void SetWindowTitle(const std::string& Title);
 void ShowPicture(void);
 std::vector<WindowEvent> ReadWindowEvents(void); //Since the last call. Call it in each frame
+bool IsEnterDown(void); //While the game waits and reads no events
 
 //HWND, for the dialogs and DirectInput. NULL without a window, or on another system than Windows
 void* GetWindowHandle(void);

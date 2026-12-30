@@ -2021,7 +2021,7 @@ BOOL IsLocalPlayer(int Num)
 	return ((dwFlags&DPPLAYER_LOCAL)!=0);
 }
 
-void ChatMessage(int From,int To,char* text,BOOL bEcho)
+void ChatMessage(int From,int To,const char* text,BOOL bEcho)
 {
 	if(!bConnected||(lpDP==0)) return;
 	if(bEcho)

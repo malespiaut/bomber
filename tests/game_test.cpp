@@ -7,6 +7,7 @@
 #include "core/walk.h"
 #include "clock.h"
 #include "core/crates.h"
+#include "core/keyboard.h"
 #include "core/scorefile.h"
 #include "debug.h"
 #include "windowtext.h"
@@ -24,7 +25,6 @@
 #include "platform/sound.h"
 #include "ibomber.h"
 #include "resource.h"
-#include <dinput.h>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -33,9 +33,9 @@ extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern const char* TeamName[NUM_TEAMS+1];
-extern BOOL bConnected,bDedicated,bDemoMode,bPause,bQuit;
+extern BOOL bReset,bConnected,bDedicated,bDemoMode,bPause,bQuit;
 extern int NbSkins,NbMaps,NbConfigs;
-extern BYTE Keyboard[256];
+extern class HeldKeys Keyboard;
 extern HINSTANCE hInst;
 extern BOOL bConsole;
 extern HWND hWndCon;
@@ -87,7 +87,7 @@ static void Setup(void)
 	memset(Blocs,0,sizeof(Blocs));
 	TheGame.Scores.clear();
 	memset(txtMsg,0,sizeof(txtMsg));
-	memset(Keyboard,0,sizeof(Keyboard));
+	Keyboard.ReleaseAll();
 	for(int x=0;x<20;x++)
 		for(int y=0;y<15;y++)
 			Blocs[x][y].Type=TILE_FLOOR;
@@ -179,14 +179,14 @@ static void TestScorePanel(void)
 	SetLongNames();
 	const int XperScore=PanelWidth();
 	Erase();
-	Keyboard[DIK_TAB]=0x80;
+	Keyboard.Press(PLACE_TAB);
 	do
 		GereAffScore();
 	while(AffScoreX<XperScore);
 	CHECK(XperScore>USUAL_WIDTH);
 	CHECK((ColorAt(XperScore-2,240)==BLUE)&&(ColorAt(XperScore-1,240)==0));
 
-	Keyboard[DIK_TAB]=0;
+	Keyboard.ReleaseAll();
 	GereAffScore(); //It stays one frame more
 	while(AffScoreX>0)
 		GereAffScore();
@@ -708,6 +708,105 @@ static void TestChatKey(void)
 	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
 }
 
+static void PressKey(int Place)
+{
+	HandleWindowEvent({WindowEventType::KeyPressed,"",Place});
+}
+
+static void ReleaseKey(int Place)
+{
+	HandleWindowEvent({WindowEventType::KeyReleased,"",Place});
+}
+
+static const int CONTROL=224,E_KEY=8; //Bomb and up of the first player
+
+//What is typed does not move the players, and what is still down afterwards does nothing
+static void TestKeysInChat(void)
+{
+	bConnected=TRUE;
+	PressKey(E_KEY);
+	PressKey(CONTROL);
+	CHECK(GetHeldKeys(0).Up&&GetHeldKeys(0).Bomb);
+	HandleWindowEvent({WindowEventType::NumberKey,"",1});
+	CHECK(bChat&&!GetHeldKeys(0).Up&&!GetHeldKeys(0).Bomb);
+	PressKey(9); //F
+	PressKey(PLACE_PAUSE);
+	PressKey(PLACE_MENU);
+	CHECK(!GetHeldKeys(0).Right&&!bPause&&!bReset);
+
+	PressKey(PLACE_RETURN);
+	HandleWindowEvent({WindowEventType::EnterKey,""});
+	CHECK(!bChat&&!GetHeldKeys(0).Up&&!GetHeldKeys(0).Bomb&&!GetHeldKeys(0).Right);
+	ReleaseKey(E_KEY);
+	PressKey(E_KEY);
+	CHECK(GetHeldKeys(0).Up);
+
+	//With Ctrl, the key 1 has no letter: the next one is of the text
+	HandleWindowEvent({WindowEventType::NumberKey,"",1});
+	PressKey(E_KEY);
+	HandleWindowEvent({WindowEventType::Letters,"e"});
+	CHECK(strcmp(ChatText,"e")==0);
+	ChatText[0]='\0';
+	bChat=bConnected=FALSE;
+}
+
+static void TestHotkeys(void)
+{
+	PressKey(PLACE_PAUSE);
+	CHECK(bPause);
+	PressKey(PLACE_PAUSE);
+	CHECK(!bPause);
+
+	const int32_t bWindow=Settings.DBGMODE;
+	PressKey(PLACE_RETURN);
+	CHECK(Settings.DBGMODE==bWindow);
+	PressKey(PLACE_LEFT_ALT);
+	PressKey(PLACE_RETURN);
+	CHECK(Settings.DBGMODE==!bWindow);
+
+	bReset=FALSE;
+	PressKey(PLACE_MENU);
+	CHECK(bReset);
+	bReset=FALSE;
+	bQuit=FALSE;
+	PressKey(PLACE_ESCAPE);
+	CHECK(bQuit);
+	bQuit=FALSE;
+}
+
+//Four players at one keyboard
+static void TestKeysOfAll(void)
+{
+	const int PLACES[MAX_PLAYERS][7]={
+		{8,7,22,9,224,225,226}, //E D S F, left Ctrl Shift Alt
+		{96,93,92,94,98,95,87}, //8 5 4 6 0 7 + of the keypad
+		{12,14,13,15,44,5,17}, //I K J L, space B N
+		{82,81,80,79,77,76,74} //Arrows, End Delete Home
+	};
+	for(const auto& Of: PLACES)
+	{
+		for(const int Place: Of)
+		{
+			PressKey(Place);
+		}
+	}
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		const struct Actions All=GetHeldKeys(p);
+		CHECK(All.Up&&All.Down&&All.Left&&All.Right&&All.Bomb&&All.Detonator&&All.Fake);
+		ReleaseKey(PLACES[p][0]);
+		HandleWindowEvents(); //The next frame
+		CHECK(!GetHeldKeys(p).Up&&GetHeldKeys(p).Down);
+	}
+	Settings.DBGMODE=TRUE;
+	HandleWindowEvent({WindowEventType::FocusLost,""});
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		const struct Actions None=GetHeldKeys(p);
+		CHECK(!None.Down&&!None.Left&&!None.Right&&!None.Bomb&&!None.Detonator&&!None.Fake);
+	}
+}
+
 static void TestTypedLetters(void)
 {
 	bConnected=TRUE;
@@ -1156,7 +1255,7 @@ static void TestPanelWithoutPlayers(void)
 	CHECK(OpenDrawing());
 	const int XperScore=PanelWidth();
 	Erase();
-	Keyboard[DIK_TAB]=0x80;
+	Keyboard.Press(PLACE_TAB);
 	do
 		GereAffScore();
 	while(AffScoreX<XperScore);
@@ -1203,7 +1302,6 @@ static void TestPause(void)
 {
 	struct ClockTime (*const RealClock)(void)=ReadClock;
 	ReadClock=ReadTestClock;
-	Settings.USEDINPUT=FALSE;
 	InitTimers();
 	OpenWithFont();
 	CHECK(LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
@@ -1781,6 +1879,9 @@ int main(int argc,char** argv)
 	RUN(TestForeignSkin);
 	RUN(TestLanguage);
 	RUN(TestChatKey);
+	RUN(TestKeysInChat);
+	RUN(TestHotkeys);
+	RUN(TestKeysOfAll);
 	RUN(TestTypedLetters);
 	RUN(TestLeavesWindow);
 	RUN(TestDirectPlayLetters);
