@@ -2,6 +2,7 @@
 #include "core/keyboard.h"
 #include "platform/drawing.h"
 #include "ui/controlview.h"
+#include <chrono>
 
 static bool IsField(const struct Control& C)
 {
@@ -10,6 +11,7 @@ static bool IsField(const struct Control& C)
 
 void Menu::Open(struct Screen New)
 {
+	HasClosedWindow=false;
 	Screens.push_back({New,-1,{},false,false});
 	SelectNext(1);
 }
@@ -414,6 +416,7 @@ void Menu::Handle(const WindowEvent& E)
 	switch(E.Type)
 	{
 	case WindowEventType::Closed:
+		HasClosedWindow=true;
 		Screens.clear();
 		break;
 
@@ -430,9 +433,13 @@ void Menu::Handle(const WindowEvent& E)
 		break;
 
 	case WindowEventType::EnterKey:
-		if(!E.IsAltDown) //That one is for the full screen
+		if(!E.IsAltDown)
 		{
 			UseEnter();
+		}
+		else if(SwitchScreenMode)
+		{
+			SwitchScreenMode();
 		}
 		break;
 
@@ -476,6 +483,10 @@ void Menu::Draw(void)
 {
 	struct OpenScreen& S=Screens.back();
 	DrawBackground(S.Data.Title);
+	if(S.Data.Draw)
+	{
+		S.Data.Draw();
+	}
 	for(struct Control& C: S.Data.Controls)
 	{
 		if(C.Type==ControlType::List)
@@ -493,8 +504,37 @@ void Menu::Draw(void)
 	}
 }
 
-bool Menu::Step(const std::vector<WindowEvent>& Events)
+void Menu::CountQuiet(int Ms)
 {
+	if(Screens.empty()||!Screens.back().Data.Unused)
+	{
+		return;
+	}
+	QuietMs+=Ms;
+	if(QuietMs<UNUSED_MS)
+	{
+		return;
+	}
+	QuietMs=0;
+	const std::function<void(void)> Copy=Screens.back().Data.Unused; //It can close the screen that holds it
+	Copy();
+}
+
+bool Menu::IsWindowClosed(void) const
+{
+	return HasClosedWindow;
+}
+
+bool Menu::Step(const std::vector<WindowEvent>& Events,int Ms)
+{
+	if(!Events.empty())
+	{
+		QuietMs=0;
+	}
+	else
+	{
+		CountQuiet(Ms);
+	}
 	for(const WindowEvent& E: Events)
 	{
 		if(Screens.empty())
@@ -511,14 +551,19 @@ bool Menu::Step(const std::vector<WindowEvent>& Events)
 	return true;
 }
 
-void RunMenu(Menu& M)
+bool RunMenu(Menu& M)
 {
+	using Clock=std::chrono::steady_clock;
 	const int LONGEST_WAIT_MS=25; //A button that stays down repeats
+	int Ms=0;
 	SetPointer(Pointer::Shown);
-	while(M.Step(ReadWindowEvents()))
+	while(M.Step(ReadWindowEvents(),Ms))
 	{
+		const Clock::time_point Start=Clock::now(); //After the step: a dialog can be open in it for a long time
 		ShowPicture();
 		WaitForEvents(LONGEST_WAIT_MS);
+		Ms=std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-Start).count();
 	}
 	SetPointer(Pointer::HiddenInFullScreen);
+	return !M.IsWindowClosed();
 }
