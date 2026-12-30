@@ -1,0 +1,104 @@
+#include "core/match.h"
+#include "core/bonus.h"
+#include "core/death.h"
+#include "core/game.h"
+#include "core/keys.h"
+#include "core/rules.h"
+#include "core/walk.h"
+
+static const int NOBODY=-1;
+
+static void UseBombs(Game& G,int Num)
+{
+	const Bomber& P=G.Bombers[Num];
+	if(P.Does.Bomb)
+	{
+		PlaceBomb(G,Num,P.HasRemote?BOMB_REMOTE:P.FuseType);
+	}
+	else if(P.Does.Detonator)
+	{
+		if(!UseDetonator(G,Num)&&(P.MinesLeft>0))
+		{
+			PlaceBomb(G,Num,BOMB_MINE);
+		}
+	}
+	else if(P.Does.Fake&&P.HasFakes)
+	{
+		PlaceBomb(G,Num,BOMB_FAKE);
+	}
+}
+
+//From time to time, so that the network can follow
+static void TellPosition(Game& G,int Num,int DX,int DY,const GameRules& Rules)
+{
+	Bomber& P=G.Bombers[Num];
+	if(G.Now-P.ToldAt>=Rules.TellMs)
+	{
+		P.ToldAt=G.Now;
+		G.Events.push_back({EventType::PlayerMoved,Num,DX,DY,0,NOBODY});
+	}
+}
+
+static void StepPlayer(Game& G,int Num,const StepInput& In,const GameRules& Rules)
+{
+	Bomber& P=G.Bombers[Num];
+	if(P.Look!=LOOK_DEAD)
+	{
+		BurnPlayer(G,Num,Rules);
+	}
+	if(P.Look==LOOK_DEAD)
+	{
+		TellPosition(G,Num,0,0,Rules);
+		return;
+	}
+
+	if(P.Keys<FIRST_BOT_KEYS)
+	{
+		ReadKeys(P,In.Held[Num],G.Now);
+	}
+	else
+	{
+		In.MoveBot(Num);
+	}
+	EndBonuses(P,G.Now,Rules);
+	UseBombs(G,Num);
+
+	const int Speed=WALK_SPEED*P.Steering;
+	const int DX=P.Does.Left?-Speed:P.Does.Right?Speed:0;
+	const int DY=P.Does.Up?-Speed:P.Does.Down?Speed:0;
+	WalkPlayer(G,Num,DX,DY,Rules);
+	if((DX!=P.ToldDX)||(DY!=P.ToldDY))
+	{
+		P.ToldAt-=Rules.TellMs; //Now
+	}
+	P.ToldDX=DX;
+	P.ToldDY=DY;
+
+	TriggerMines(G,Num);
+	TellPosition(G,Num,DX,DY,Rules);
+}
+
+void StepPlayers(Game& G,const StepInput& In,const GameRules& Rules)
+{
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		if(Rules.IsRemote[p])
+		{
+			GuessWalk(G,p);
+		}
+		else if(G.Bombers[p].InGame)
+		{
+			StepPlayer(G,p,In,Rules);
+		}
+	}
+}
+
+int CountAlive(const Game& G)
+{
+	int Nb=0;
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		Nb+=G.Bombers[p].InGame&&(G.Bombers[p].Look!=LOOK_DEAD);
+	}
+	return Nb;
+}

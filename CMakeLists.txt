@@ -17,6 +17,7 @@ add_library(bomber_core STATIC
 	src/core/death.cpp
 	src/core/keys.cpp
 	src/core/mapfile.cpp
+	src/core/match.cpp
 	src/core/player.cpp
 	src/core/random.cpp
 	src/core/scorefile.cpp

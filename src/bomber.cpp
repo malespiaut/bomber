@@ -18,11 +18,9 @@
 #include "getdxver.h"
 #include "core/bonus.h"
 #include "core/crates.h"
-#include "core/death.h"
-#include "core/keys.h"
 #include "core/mapfile.h"
+#include "core/match.h"
 #include "core/scorefile.h"
-#include "core/walk.h"
 #include "clock.h"
 #include "skins.h"
 #include "maps.h"
@@ -3603,8 +3601,8 @@ void InitBomber(int Num)
 	Bombers[Num].AK=0;
 	Bombers[Num].Parties=0;
 	Bombers[Num].StartTime=0;
-	Bombers[Num].oldSensX=0;
-	Bombers[Num].oldSensY=0;
+	Bombers[Num].ToldDX=0;
+	Bombers[Num].ToldDY=0;
 	strcpy(Bombers[Num].Nom,Settings.Nom[Num]);
 	Bombers[Num].Keys=Num;
 	Bombers[Num].LastAxis=Axis::None;
@@ -3637,8 +3635,8 @@ void ResetBomber(int Num)
 	Bombers[Num].ToldAt=TickCount();
 	Bombers[Num].Parties++;
 	Bombers[Num].Does={};
-	Bombers[Num].oldSensX=0;
-	Bombers[Num].oldSensY=0;
+	Bombers[Num].ToldDX=0;
+	Bombers[Num].ToldDY=0;
 	return;
 }
 //Shows, plays and sends what the rules did
@@ -3713,11 +3711,7 @@ void HandleEvents(void)
 			break;
 
 		case EventType::Teleported:
-			if(!bConnected)
-				break;
-			if(IsLocalPlayer(E.Other))
-				Bombers[E.Other].ToldAt-=NetSendTime;
-			else
+			if(!IsLocalPlayer(E.Other))
 				SendGameMessage(E.Player,E.Other,MSG_BN_TELEPORT,E.X,E.Y,0,0);
 			break;
 
@@ -3727,6 +3721,10 @@ void HandleEvents(void)
 
 		case EventType::NuclearTaken:
 			SendGameMessage(E.Player,-1,MSG_BN_NUCL,0,0,0,0);
+			break;
+
+		case EventType::PlayerMoved:
+			SendGameMessage(E.Player,-1,MSG_UPDATE,E.Player,E.X,E.Y,0);
 			break;
 
 		case EventType::PlayerKilled:
@@ -3770,6 +3768,7 @@ struct GameRules GetRules(void)
 	Rules.IsTeamPlay=GO.TEAMPLAY!=0;
 	for(int p=0;p<MAX_PLAYERS;p++)
 		Rules.IsRemote[p]=!IsLocalPlayer(p);
+	Rules.TellMs=NetSendTime;
 	return Rules;
 }
 
@@ -3864,14 +3863,6 @@ void UpdateScreen(RECT upds)
 	return;
 }
 
-void PoseBomb(int Num,int Mode)
-{
-	TheGame.Now=TickCount();
-	PlaceBomb(TheGame,Num,Mode);
-	HandleEvents();
-	return;
-}
-
 void GereBombs(void)
 {
 	TheGame.Now=TickCount();
@@ -3951,115 +3942,25 @@ void BltBlast(int a,int b)
 	return;
 }
 
+static struct StepInput GetStepInput(void)
+{
+	struct StepInput In={};
+	In.MoveBot=MoveBot;
+	for(int p=0;p<NumPlayers;p++)
+		if(IsLocalPlayer(p)&&(Bombers[p].Keys<FIRST_BOT_KEYS))
+			In.Held[p]=GetHeldKeys(Bombers[p].Keys);
+	return In;
+}
+
 void GereBombers(void)
 {
-	int RealGere;
-	int	n;
-
-	RealGere=0;
 	TheGame.Now=TickCount();
-	for(n=0;n<NumPlayers;n++)
-	{
-		if(!Bombers[n].InGame) 
-			continue;
-		switch(BCtrl[n].Control)
-		{
-		case CTRL_KB:
-		if(Bombers[n].Look!=LOOK_DEAD)
-		{
-			BurnPlayer(TheGame,n,GetRules());
-			HandleEvents();
-		}
+	StepPlayers(TheGame,GetStepInput(),GetRules());
+	HandleEvents();
+	for(int p=0;p<NumPlayers;p++)
+		BltBomber(p);
 
-		if(Bombers[n].Look==LOOK_DEAD) 
-		{
-				if(TickCount()-Bombers[n].ToldAt>=NetSendTime)
-				{
-					Bombers[n].ToldAt=TickCount();
-					SendGameMessage(n,-1,MSG_UPDATE,n,0,0,0);
-				}
-			break;
-		}
-
-		if(Bombers[n].Keys<FIRST_BOT_KEYS)
-			ReadKeys(Bombers[n],GetHeldKeys(Bombers[n].Keys),TheGame.Now);
-		else
-			MoveBot(n);
-
-		RealGere++;
-		EndBonuses(Bombers[n],TickCount(),GetRules());
-
-		if(Bombers[n].Does.Bomb) 
-		{
-
-			if (Bombers[n].HasRemote==0)
-				PoseBomb(n,Bombers[n].FuseType);
-			else
-				PoseBomb(n,BOMB_REMOTE);
-		}
-		else if(Bombers[n].Does.Detonator)
-		{
-			if(UseDetonator(TheGame,n))
-				HandleEvents();
-			else if(Bombers[n].MinesLeft>0)
-				PoseBomb(n,BOMB_MINE);
-		}
-		else if(Bombers[n].Does.Fake)
-			if(Bombers[n].HasFakes==1) 
-				PoseBomb(n,BOMB_FAKE);
-
-/*
-		updBuff.left=(int)Bombers[n].X/32-2;
-		updBuff.right=(int)Bombers[n].X/32+2;
-		updBuff.top=(int)Bombers[n].Y/32-2;
-		updBuff.bottom=(int)Bombers[n].Y/32+2;
-		UpdateBuffer(updBuff);
-*/
-		i=j=0;
-		if(Bombers[n].Does.Up) 
-			j=-WALK_SPEED*Bombers[n].Steering;
-		else
-		if(Bombers[n].Does.Down) j=WALK_SPEED*Bombers[n].Steering;
-
-		if(Bombers[n].Does.Left) i=-WALK_SPEED*Bombers[n].Steering;
-		else
-		if(Bombers[n].Does.Right) i=WALK_SPEED*Bombers[n].Steering;
-
-		float mvx,mvy;
-		mvx=(float)i;
-		mvy=(float)j;
-		WalkPlayer(TheGame,n,mvx,mvy,GetRules());
-		HandleEvents();
-		if((int(mvx)!=Bombers[n].oldSensX)||(int(mvy)!=Bombers[n].oldSensY))
-			Bombers[n].ToldAt-=NetSendTime;
-
-		Bombers[n].oldSensX=int(mvx);
-		Bombers[n].oldSensY=int(mvy);
-
-		ProcheMine(n);
-
-		if(TickCount()-Bombers[n].ToldAt>=NetSendTime)
-		{
-			Bombers[n].ToldAt=TickCount();
-			SendGameMessage(n,-1,MSG_UPDATE,n,(int)mvx,(int)mvy,0);
-		}
-
-		break;
-
-		case	CTRL_NET:
-			if(BCtrl[n].Connected&&(Bombers[n].Look!=LOOK_DEAD))
-			{
-				GuessWalk(TheGame,n);
-				RealGere++;
-				break;
-			}
-
-		break;
-		}
-		if(Bombers[n].InGame)
-			BltBomber(n);
-	}
-
+	int RealGere=CountAlive(TheGame);
 	if(Settings.GO.TEAMPLAY)
 		if(RemainingTeams()<=1)
 			RealGere=1;
@@ -6285,14 +6186,6 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		break;
 	}
 	return (FALSE);
-}
-
-void ProcheMine(int Num)
-{
-	TheGame.Now=TickCount();
-	TriggerMines(TheGame,Num);
-	HandleEvents();
-	return;
 }
 
 void ShowBack(void)

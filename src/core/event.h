@@ -26,6 +26,7 @@ enum class EventType
 	Teleported, //Other goes to X, Y because of Player
 	AllBlownUp, //Player
 	NuclearTaken, //Player
+	PlayerMoved, //Player. X, Y: where he goes, from -WALK_SPEED to WALK_SPEED
 
 	//For all three
 	PlayerKilled, //Player, by Other

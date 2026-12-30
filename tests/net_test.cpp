@@ -873,7 +873,8 @@ static void TestMessagesOfRules(void)
 		NbSent+=TakenBonus(BONUS_TELEPORT)==Bytes(3,MSG_BN_TELEPORT,MSG_SNDFORME,MSG_ERASEBONUS);
 	CHECK((NbSent>0)&&(NbSent<50)&&(Bombers[1].X==16)&&(Bombers[1].Y==16));
 
-	PoseBomb(0,BOMB_REMOTE);
+	PlaceBomb(TheGame,0,BOMB_REMOTE);
+	HandleEvents();
 	CHECK(SentTypes()==Bytes(1,MSG_NEWBOMB));
 }
 

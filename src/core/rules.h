@@ -13,5 +13,6 @@ struct GameRules
 	uint32_t FuseMs; //Of a long or short fuse
 	bool IsTeamPlay;
 	bool IsRemote[MAX_PLAYERS]; //Another computer moves this player
+	uint32_t TellMs; //How often the other computers hear of a player
 };
 #endif

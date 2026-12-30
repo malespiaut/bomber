@@ -87,8 +87,8 @@ struct Bomber
 	uint32_t FakeKeyAt;
 	bool IsDetonatorHeld;
 
-	int oldSensX;
-	int oldSensY;
+	int ToldDX; //What the other computers know
+	int ToldDY;
 };
 
 int TileOf(float Position); //Column or row

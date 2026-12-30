@@ -192,9 +192,9 @@ static void TestReturnHeld(void)
 	HoldReturn(TRUE);
 	Bombers[0].BombsLeft=2;
 	MoveTo(0,1,1);
-	PoseBomb(0,BOMB_NORMAL);
+	PlaceBomb(TheGame,0,BOMB_NORMAL);
 	MoveTo(0,2,1);
-	PoseBomb(0,BOMB_NORMAL);
+	PlaceBomb(TheGame,0,BOMB_NORMAL);
 	CHECK((Bombs[0][0].X==1)&&(Bombs[0][1].X==2)&&(NumBombs[0]==2));
 
 	//These bonuses are for another player
@@ -217,7 +217,7 @@ static void TestTooManyBombs(void)
 	memcpy(Before,Bombs,sizeof(Bombs));
 	Bombers[0].BombsLeft=1;
 	MoveTo(0,1,1);
-	PoseBomb(0,BOMB_NORMAL);
+	PlaceBomb(TheGame,0,BOMB_NORMAL);
 	CHECK(memcmp(Before,Bombs,sizeof(Bombs))==0);
 	CHECK((Bombers[0].BombsLeft==1)&&!Blocs[1][1].Blocked);
 }
@@ -917,7 +917,7 @@ static void TestManyMines(void)
 {
 	MoveTo(1,5,5);
 	LayMine(0,20,7,5);
-	ProcheMine(1);
+	TriggerMines(TheGame,1);
 	CHECK(!Bombs[0][20].InUse);
 }
 

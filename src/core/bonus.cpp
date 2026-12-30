@@ -112,6 +112,7 @@ static void Teleport(Game& G,int Num,const GameRules& Rules)
 	if(!Rules.IsRemote[p])
 	{
 		MoveToTile(G.Bombers[p],X,Y);
+		G.Bombers[p].ToldAt-=Rules.TellMs; //The others must know now
 	}
 	G.Events.push_back({EventType::Teleported,Num,X,Y,0,p});
 }
