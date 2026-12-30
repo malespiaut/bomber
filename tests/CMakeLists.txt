@@ -67,7 +67,7 @@ endforeach()
 
 # Matches and pictures that must stay as they are: see reference/README.md
 add_executable(bomber_reference bomber_reference.cpp referencematch.cpp referencepicture.cpp
-	picturedriver.cpp picture.cpp textpicture.cpp ${DRIVER}
+	picturedriver.cpp picture.cpp samplescreen.cpp textpicture.cpp ${DRIVER}
 )
 target_include_directories(bomber_reference PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(bomber_reference PRIVATE ${GAME})
@@ -101,6 +101,7 @@ set(REFERENCES
 	fight.png
 	fight_teams.png
 	letters.png
+	menu.png
 	score_panel.png
 	skin_default.png
 	sudden_death.png
