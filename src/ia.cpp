@@ -53,16 +53,6 @@ BYTE InteretBonus[NUM_BONUS+1]=
 			35	//reverse
 	};
 
-void InitIA(void)
-{
-	return;
-}
-
-void UninitIA(void)
-{
-	return;
-}
-
 void ResetIA(void)
 {
 	int cnt;
@@ -188,8 +178,7 @@ void ControleIA(int n)
 	DOWNlck[NrT]=FALSE;
 
 	GenereCase(n);
-	BOOL PFE=PeutFaireExploser(n);
-	if(PFE)
+	if(PeutFaireExploser(n))
 		FaitExploser(n,NrT);
 //	if(bDoHigh)
 //		Case[XB][YB].Danger=DNG_HIGH;
@@ -279,9 +268,6 @@ void ControleIA(int n)
 	
 	if((UPlck[NrT]==0)&&(DOWNlck[NrT]==0)&&(LEFTlck[NrT]==0)&&(RIGHTlck[NrT]==0))
 	{
-		if(PFE)
-			FaitExploser(n,NrT);
-
 		if((F1lck[NrT]==0)&&(F2lck[NrT]==0))
 			if(IsBlocked(TheGame,XB,YB)||(NumCaisses()==0)||(TickCount()-LastIAMove>2500))
 				BougeAleat(n,XB,YB,NrT);
@@ -322,8 +308,7 @@ BOOL PeutAvancer(int n,int XB,int YB,int dx,int dy)
 	if(dy!=0)
 		dy=(int)_copysign(1,dy);
 	if(Blocs[XB+dx][YB+dy].Bonus==BONUS_BLOW_UP_ALL)
-		if(!PeutToutFaireExploser(n))
-			return FALSE;
+		return FALSE;
 
 	if(dx)
 	{
@@ -359,7 +344,6 @@ void EraseData(int XB,int YB)
 			Case[i][j].Danger=DNG_NONE;
 			Case[i][j].PoseBombe=0;
 			Case[i][j].Bloque=0;
-			Case[i][j].DngOwner=0;
 			Case[i][j].Bombe=FALSE;
 			Case[i][j].Blast=FALSE;
 			Case[i][j].BlastOwner=0;
@@ -452,7 +436,6 @@ void GenereCase(int n)
 		}
 	}
 
-	BOOL PTFE=PeutToutFaireExploser(n);
 	for(j=0;j<15;j++)
 	{
 		for(i=0;i<20;i++)
@@ -474,11 +457,8 @@ void GenereCase(int n)
 				if(Blocs[i][j].Bonus==BONUS_BLOW_UP_ALL)
 				{
 					bn_allexpl_present=TRUE;
-					if(!PTFE)
-					{
-						Case[i][j].Interet-=10000;
-						Case[i][j].Bloque=1;
-					}
+					Case[i][j].Interet-=10000;
+					Case[i][j].Bloque=1;
 				}
 				break;
 			}
@@ -732,7 +712,6 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 
 	Case[Bombs[a][b].X][Bombs[a][b].Y].ForceDanger=m;
 	Case[Bombs[a][b].X][Bombs[a][b].Y].Danger=m;
-	Case[Bombs[a][b].X][Bombs[a][b].Y].DngOwner=a;
 	Case[Bombs[a][b].X][Bombs[a][b].Y].Interet+=-IBOMBE*32;
 
 	for(k=Bombs[a][b].X+1;k<=Bombs[a][b].X+Bombs[a][b].Reach;k++)
@@ -749,7 +728,6 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 		if((k!=Bombs[a][b].X)&&IsBlocked(TheGame,k,Bombs[a][b].Y)) break;
 		Case[k][Bombs[a][b].Y].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].X);
 		Case[k][Bombs[a][b].Y].Danger=Case[k][Bombs[a][b].Y].Danger!=DNG_NONE?min(Case[k][Bombs[a][b].Y].Danger,m):m;
-		Case[k][Bombs[a][b].Y].DngOwner=a;
 	}
 
 	for(k=Bombs[a][b].X-1;k>=Bombs[a][b].X-Bombs[a][b].Reach;k--)
@@ -766,7 +744,6 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 		if((k!=Bombs[a][b].X)&&IsBlocked(TheGame,k,Bombs[a][b].Y)) break;
 		Case[k][Bombs[a][b].Y].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].X);
 		Case[k][Bombs[a][b].Y].Danger=Case[k][Bombs[a][b].Y].Danger!=DNG_NONE?min(Case[k][Bombs[a][b].Y].Danger,m):m;
-		Case[k][Bombs[a][b].Y].DngOwner=a;
 	}
 
 	for(k=Bombs[a][b].Y+1;k<=Bombs[a][b].Y+Bombs[a][b].Reach;k++)
@@ -783,7 +760,6 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 		if((k!=Bombs[a][b].Y)&&IsBlocked(TheGame,Bombs[a][b].X,k)) break;
 		Case[Bombs[a][b].X][k].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].Y);
 		Case[Bombs[a][b].X][k].Danger=Case[Bombs[a][b].X][k].Danger!=DNG_NONE?min(Case[Bombs[a][b].X][k].Danger,m):m;
-		Case[Bombs[a][b].X][k].DngOwner=a;
 	}
 	
 	for(k=Bombs[a][b].Y-1;k>=Bombs[a][b].Y-Bombs[a][b].Reach;k--)
@@ -800,7 +776,6 @@ void DangerBombe(int n,int a,int b,int XB,int YB,BOOL bn_allexpl_present)
 		if((k!=Bombs[a][b].Y)&&IsBlocked(TheGame,Bombs[a][b].X,k)) break;
 		Case[Bombs[a][b].X][k].Interet+=-IBOMBE*32+IBOMBE*abs(k-Bombs[a][b].Y);
 		Case[Bombs[a][b].X][k].Danger=Case[Bombs[a][b].X][k].Danger!=DNG_NONE?min(Case[Bombs[a][b].X][k].Danger,m):m;
-		Case[Bombs[a][b].X][k].DngOwner=a;
 	}
 	return;
 }
@@ -862,52 +837,6 @@ BOOL PeutFaireExploser(int nb)
 						}
 					}
 				}
-	}
-
-	memcpy(Case,lCase,20*15*sizeof(IACase));
-	return (scr>0)||((scr==0)&&!ak);
-}
-
-BOOL PeutToutFaireExploser(int nb)
-{
-	return FALSE;
-	BOOL ak=FALSE;
-	int scr=0;
-	int x,y;
-
-	memcpy(lCase,Case,20*15*sizeof(IACase));
-	for(x=0;x<NumPlayers;x++)
-		for(y=0;y<NumBombs[x];y++)
-			if(Bombs[x][y].InUse) 
-				SimulExplosion(x,y);
-
-	for(int bidx=0;bidx<NumPlayers;bidx++)
-	{
-		if((Bombers[bidx].Look==LOOK_DEAD)||(!Bombers[bidx].InGame))
-			continue;
-		for(int x=0;x<20;x++)
-			for(int y=0;y<15;y++)
-				if(Case[x][y].Blast)
-					if(IsBurnt(Bombers[bidx],x,y))
-					{
-						if(Case[x][y].BlastOwner!=nb)
-						{
-							if(bidx==Case[x][y].BlastOwner)
-								scr+=Settings.GO.AKPNT;
-							else
-								scr-=Settings.GO.MORTPNT;
-						}
-						else
-						{
-							if(bidx==nb)
-							{
-								scr-=Settings.GO.AKPNT;
-								ak=TRUE;
-							}
-							else
-								scr+=Settings.GO.MORTPNT;
-						}
-					}
 	}
 
 	memcpy(Case,lCase,20*15*sizeof(IACase));
@@ -1099,16 +1028,6 @@ void DelayedKeypress(int NrT)
 	return;
 }
 
-/*
-BOOL IsBonusPresent(int bonusID)
-{
-	for(int cx=0;cx<20;cx++)
-		for(int cy=0;cy<15;cy++)
-			if((Blocs[cx][cy].Type==TILE_FLOOR)&&(Blocs[cx][cy].Bonus==bonusID))
-				return TRUE;
-	return FALSE;
-}
-*/
 BOOL PeutPoserBombe(int n,int XB,int YB,int dx,int dy)
 {
 	if((Case[XB][YB].PoseBombe==0)||(Bombers[n].BombsLeft<=0))

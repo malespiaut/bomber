@@ -11,7 +11,6 @@ void GenereCase(int n);
 BOOL PeutFaireExploser(int nb);
 BOOL PeutAvancer(int n,int XB,int YB,int dx,int dy);
 BOOL PeutPoserBombe(int n,int XB,int YB,int dx,int dy);
-BOOL PeutToutFaireExploser(int nb);
 void EraseData(int XB,int YB);
 void SimulExplosion(int a,int b);
 void FaitExploser(int nb,int NrT);
@@ -29,7 +28,6 @@ const int TICK_IATOUT=15000;
 
 const int DNG_NONE=0;
 const int DNG_LOW=11;
-const int DNG_MED=8;
 const int DNG_HIGH=5;
 const int DNG_MAX=1;
 
@@ -39,7 +37,6 @@ struct IACase
 	int Danger;
 	int PoseBombe;
 	BOOL Bloque;
-	int DngOwner;
 	BOOL Bombe;
 	BOOL Blast;
 	int BlastOwner;

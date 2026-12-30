@@ -938,7 +938,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	*/
 	SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
 
-	InitIA();
 	Temporize();
 	bLobby=FALSE;
 
@@ -3153,7 +3152,6 @@ void FinalShutdown(void)
 //	SetSysColors(NumSysColors,SysID,oldSysColors);
 //	CleanUp(0);
 	SAFE_RELEASE(lpDPL);
-	UninitIA();
 	OutFileEx2(LSZ_RUNFOR,TickCount()-StartTime);
 	OutFileLF();
 	EndOutFile();
@@ -3695,7 +3693,6 @@ void ResetAll(void)
 	//The host is gone, and this computer replaces it: nobody else will finish the reset
 	if(IsHost&&!bWasHost)
 		bReset=TRUE;
-	ResetIA();
 	AllocScoreSurface();
 	UpdateAll();
 	GereLastFirst();

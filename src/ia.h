@@ -3,6 +3,4 @@
 void ControleIA(int);
 void MoveBot(int);
 void ResetIA(void);
-void InitIA(void);
-void UninitIA(void);
 #endif
