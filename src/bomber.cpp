@@ -5081,8 +5081,14 @@ void LoadSkin(const char* szSkin)
 
 void LoadSprites(void)
 {
-	if(!LoadSpriteFile(FindSkinFile(Folders,szSprFile)))
+	if(LoadSpriteFile(FindSkinFile(Folders,szSprFile)))
+		return;
+	if(!LoadSpriteFile(Folders.Data+szSprFile))
 		ErrorMsg(LSZ_CANTLOADSPR,LSZ_DRAWING);
+
+	//A damaged skin can come from another player: the game goes on
+	FormatText(Buff,BMAX_PATH,LSZ_BADSKINs,Settings.szSelSkin);
+	AddMessage(Buff,2500,RGB(0,0,200));
 	return;
 }
 

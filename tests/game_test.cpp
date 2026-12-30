@@ -1212,6 +1212,61 @@ static void TestLongLines(void)
 	CHECK((NbAtEdges==0)&&(NbInside>5000));
 }
 
+//A skin of another player can be anything. LoadSkin gets its name from the host
+static void TestBadSkins(void)
+{
+	const std::string Good=ReadWholeFile(DATA_FOLDER "sprites.bmp");
+	std::string Huge=Good;
+	Huge[18]=Huge[19]=Huge[20]=0x7f; //Its width
+	_mkdir("Skins\\bad");
+	WriteFile("sprites.bmp",Good);
+	CHECK(OpenDrawing());
+	LoadSprites();
+	DrawBoard(TheGame);
+	const std::vector<DWORD> Default=ReadBack();
+	NbRefused=0;
+
+	for(const std::string& Data: {std::string(),std::string("no picture"),Good.substr(0,Good.size()/2),Huge})
+	{
+		for(const BOOL bDuringMatch: {FALSE,TRUE})
+		{
+			WriteFile("Skins\\bad\\sprites.bmp",Data);
+			memset(txtMsg,0,sizeof(txtMsg));
+			CHECK(OpenDrawing());
+			Settings.szSelSkin[0]='\0';
+			if(bDuringMatch)
+			{
+				LoadSkin("bad");
+			}
+			else
+			{
+				EnumAll();
+				strcpy(Settings.szSelSkin,"bad");
+				InitFileSystem();
+				LoadSprites();
+			}
+			CHECK(txtMsg[0].Valide&&(strstr(txtMsg[0].Text,"bad")!=NULL)&&!txtMsg[1].Valide);
+			DrawBoard(TheGame);
+			CHECK(ReadBack()==Default);
+		}
+	}
+
+	//Repaired, it is used without a word
+	WriteFile("Skins\\bad\\sprites.bmp",ReadWholeFile(DATA_FOLDER "skins/mario/sprites.bmp"));
+	memset(txtMsg,0,sizeof(txtMsg));
+	LoadSprites();
+	DrawBoard(TheGame);
+	CHECK(!txtMsg[0].Valide&&(ReadBack()!=Default));
+	CHECK(NbRefused==0);
+
+	remove("sprites.bmp");
+	remove("Skins\\bad\\sprites.bmp");
+	_rmdir("Skins\\bad");
+	Settings.szSelSkin[0]='\0';
+	EnumAll();
+	InitFileSystem();
+}
+
 static void TestMapFiles(void)
 {
 	const std::string Floor(20,'.');
@@ -1676,6 +1731,7 @@ int main(int argc,char** argv)
 	RUN(TestPanelWithoutPlayers);
 	RUN(TestMessagesMoveUp);
 	RUN(TestLongLines);
+	RUN(TestBadSkins);
 	RUN(TestMapFiles);
 	RUN(TestSoundsOfEvents);
 	RUN(TestPlaceOfExplosion);

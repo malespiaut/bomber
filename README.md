@@ -101,6 +101,7 @@ The game lists them by folder name.
   `vache.wav` and `beep.wav`, each up to 16 MB. The game uses the default file for
   anything missing. Sounds are uncompressed WAV files, 47 seconds at most in CD
   quality. Write file names in lowercase. `sdkskin` is the author's example.
+  When `sprites.bmp` cannot be read, the game says so and takes the default one.
 - **Map:** `bmap.txt`, 15 lines of 20 characters. `x` is a wall, `1` to `4` are
   the starting positions, and anything else is floor. Spaces count, so keep the
   trailing ones. A line starting with `;` is a comment.
