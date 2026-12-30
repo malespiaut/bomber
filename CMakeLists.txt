@@ -14,6 +14,7 @@ add_library(bomber_core STATIC
 	src/core/bomb.cpp
 	src/core/bonus.cpp
 	src/core/crates.cpp
+	src/core/keys.cpp
 	src/core/mapfile.cpp
 	src/core/player.cpp
 	src/core/random.cpp

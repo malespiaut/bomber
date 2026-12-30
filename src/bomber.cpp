@@ -18,6 +18,7 @@
 #include "getdxver.h"
 #include "core/bonus.h"
 #include "core/crates.h"
+#include "core/keys.h"
 #include "core/mapfile.h"
 #include "core/scorefile.h"
 #include "clock.h"
@@ -131,17 +132,9 @@ DWORD		StartTime,LastGTC;
 DWORD		LastNPCheck;
 BYTE		Keyboard[256];
 
-BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
-BOOL		LEFTlck[2*MAX_PLAYERS],RIGHTlck[2*MAX_PLAYERS];
-BOOL		F1lck[2*MAX_PLAYERS],F2lck[2*MAX_PLAYERS],F2Down[2*MAX_PLAYERS];
-BOOL		F3lck[2*MAX_PLAYERS];
 BOOL		bWin_NT,bQuit;
 BOOL		bClrCtrl,bScoring;
 BOOL		bExit;
-
-DWORD		F1GTC[4],F3GTC[4];
-
-int		LastXDir[2*MAX_PLAYERS],LastYDir[2*MAX_PLAYERS]; //For each set of keys. Bots come after
 
 int		XperScore,YperScore;
 BOOL	switchDemo,bDemoMode;
@@ -3512,81 +3505,24 @@ void InitBlocs(int NBl)
 	return;
 }
 
-void GetKeys(int Num)
+static bool IsHeld(BYTE DIKey,BYTE Key)
 {
-//	if(Settings.USEDINPUT)
-//	{
-		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_LEFT[Num],Settings.C.Key_LEFT[Num]));
-		if(i&&(LEFTlck[Num]==0))
-		{
-			LastXDir[Num]=-V*Bombers[Num].Steering;
-			LastYDir[Num]=0;
-		}
-		if(i)
-			LEFTlck[Num]=TRUE;
-		else LEFTlck[Num]=0;
+	return GetAsyncKState(KEY_CODE(DIKey,Key))!=0;
+}
 
-		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_RIGHT[Num],Settings.C.Key_RIGHT[Num]));
-		if(i&&(RIGHTlck[Num]==0))
-		{
-			LastXDir[Num]=V*Bombers[Num].Steering;
-			LastYDir[Num]=0;
-		}
-		if(i)
-			RIGHTlck[Num]=TRUE;
-		else RIGHTlck[Num]=0;
-
-		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_UP[Num],Settings.C.Key_UP[Num]));
-		if(i&&(UPlck[Num]==0))
-		{
-			LastYDir[Num]=-V*Bombers[Num].Steering;
-			LastXDir[Num]=0;
-		}
-		if(i)
-			UPlck[Num]=TRUE;
-		else UPlck[Num]=0;
-
-		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_DOWN[Num],Settings.C.Key_DOWN[Num]));
-		if(i&&(DOWNlck[Num]==0))
-		{
-			LastYDir[Num]=V*Bombers[Num].Steering;
-			LastXDir[Num]=0;
-		}
-		if(i)
-			DOWNlck[Num]=TRUE;
-		else DOWNlck[Num]=0;
-
-		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_FIRE1[Num],Settings.C.Key_FIRE1[Num]));
-		if(((F1lck[Num]==0)||(TickCount()-F1GTC[Num]>CTRL_TOUT))&&i)
-		{
-			F1lck[Num]=TRUE;
-			F1GTC[Num]=TickCount();
-		}
-		else F1lck[Num]=0;
-
-		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_FIRE2[Num],Settings.C.Key_FIRE2[Num]));
-		if((F2Down[Num]==TRUE)&&i)
-			F2lck[Num]=0;
-		else
-		if(i)
-		{
-			F2lck[Num]=TRUE;
-			F2Down[Num]=TRUE;
-		}
-		else if (i==0)
-		{
-			F2lck[Num]=0;
-			F2Down[Num]=0;
-		}
-
-		i=GetAsyncKState(KEY_CODE(Settings.C.DIKey_FIRE3[Num],Settings.C.Key_FIRE3[Num]));
-		if(((F3lck[Num]==0)||(TickCount()-F3GTC[Num]>CTRL_TOUT))&&i)
-		{
-			F3lck[Num]=TRUE;
-			F3GTC[Num]=TickCount();
-		}
-		else F3lck[Num]=0;
-	return;
+//Set: one for each player on this computer
+struct Actions GetHeldKeys(int Set)
+{
+	const struct Controls& C=Settings.C;
+	struct Actions Held;
+	Held.Up=IsHeld(C.DIKey_UP[Set],C.Key_UP[Set]);
+	Held.Down=IsHeld(C.DIKey_DOWN[Set],C.Key_DOWN[Set]);
+	Held.Left=IsHeld(C.DIKey_LEFT[Set],C.Key_LEFT[Set]);
+	Held.Right=IsHeld(C.DIKey_RIGHT[Set],C.Key_RIGHT[Set]);
+	Held.Bomb=IsHeld(C.DIKey_FIRE1[Set],C.Key_FIRE1[Set]);
+	Held.Detonator=IsHeld(C.DIKey_FIRE2[Set],C.Key_FIRE2[Set]);
+	Held.Fake=IsHeld(C.DIKey_FIRE3[Set],C.Key_FIRE3[Set]);
+	return Held;
 }
 
 void UpdateBuffer(RECT updrect)
@@ -3669,6 +3605,7 @@ void InitBomber(int Num)
 	Bombers[Num].oldSensY=0;
 	strcpy(Bombers[Num].Nom,Settings.Nom[Num]);
 	Bombers[Num].Keys=Num;
+	Bombers[Num].LastAxis=Axis::None;
 	memset(&BCtrl[Num],0,sizeof(ControlBomber));
 	return;
 }
@@ -3697,6 +3634,7 @@ void ResetBomber(int Num)
 	Bombers[Num].MinesLeft=Settings.GO.NBMINE;
 	Bombers[Num].NetGTC=TickCount();
 	Bombers[Num].Parties++;
+	Bombers[Num].Does={};
 	Bombers[Num].oldSensX=0;
 	Bombers[Num].oldSensY=0;
 	return;
@@ -3939,10 +3877,10 @@ void DeplaceBomber(int Num,float a,float b)
 
 	if((a!=0)&&(b!=0))
 	{
-		if(LastXDir[Bombers[Num].Keys]&&!IsBlocked(TheGame,i+(int)_copysign(1.,a),j))
+		if((Bombers[Num].LastAxis==Axis::Horizontal)&&!IsBlocked(TheGame,i+(int)_copysign(1.,a),j))
 			b=0;
 		else
-		if(LastYDir[Bombers[Num].Keys]&&!IsBlocked(TheGame,i,j+(int)_copysign(1.,b)))
+		if((Bombers[Num].LastAxis==Axis::Vertical)&&!IsBlocked(TheGame,i,j+(int)_copysign(1.,b)))
 			a=0;
 	}
 
@@ -4326,15 +4264,15 @@ void GereBombers(void)
 			break;
 		}
 
-		if(Bombers[n].Keys<4)
-			GetKeys(Bombers[n].Keys);
+		if(Bombers[n].Keys<FIRST_BOT_KEYS)
+			ReadKeys(Bombers[n],GetHeldKeys(Bombers[n].Keys),TheGame.Now);
 		else
-			ControleIA(n);
+			MoveBot(n);
 
 		RealGere++;
 		EndBonuses(Bombers[n],TickCount(),GetRules());
 
-		if(F1lck[Bombers[n].Keys]) 
+		if(Bombers[n].Does.Bomb) 
 		{
 
 			if (Bombers[n].HasRemote==0)
@@ -4342,14 +4280,14 @@ void GereBombers(void)
 			else
 				PoseBomb(n,BOMB_REMOTE);
 		}
-		else if(F2lck[Bombers[n].Keys])
+		else if(Bombers[n].Does.Detonator)
 		{
 			if(UseDetonator(TheGame,n))
 				HandleEvents();
 			else if(Bombers[n].MinesLeft>0)
 				PoseBomb(n,BOMB_MINE);
 		}
-		else if(F3lck[Bombers[n].Keys])
+		else if(Bombers[n].Does.Fake)
 			if(Bombers[n].HasFakes==1) 
 				PoseBomb(n,BOMB_FAKE);
 
@@ -4361,14 +4299,14 @@ void GereBombers(void)
 		UpdateBuffer(updBuff);
 */
 		i=j=0;
-		if(UPlck[Bombers[n].Keys]) 
+		if(Bombers[n].Does.Up) 
 			j=-V*Bombers[n].Steering;
 		else
-		if(DOWNlck[Bombers[n].Keys]) j=V*Bombers[n].Steering;
+		if(Bombers[n].Does.Down) j=V*Bombers[n].Steering;
 
-		if(LEFTlck[Bombers[n].Keys]) i=-V*Bombers[n].Steering;
+		if(Bombers[n].Does.Left) i=-V*Bombers[n].Steering;
 		else
-		if(RIGHTlck[Bombers[n].Keys]) i=V*Bombers[n].Steering;
+		if(Bombers[n].Does.Right) i=V*Bombers[n].Steering;
 
 		float mvx,mvy;
 		mvx=(float)i;

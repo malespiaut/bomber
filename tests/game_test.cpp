@@ -50,7 +50,6 @@ extern struct IACase Case[20][15];
 extern BOOL F2lck[];
 extern const char* szScoreFile;
 extern DWORD LastIAMove;
-extern int LastXDir[],LastYDir[];
 extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
@@ -826,13 +825,8 @@ static void TestResetInPause(void)
 static void TestLastDirection(void)
 {
 	MoveTo(1,5,5);
-	Bombers[1].Keys=0;
-	LastXDir[0]=V;
-	LastYDir[0]=0;
-	LastXDir[1]=0;
-	LastYDir[1]=V;
+	Bombers[1].LastAxis=Axis::Horizontal;
 	DeplaceBomber(1,V,V);
-	LastXDir[0]=LastYDir[1]=0;
 	CHECK((Bombers[1].X>5*32+16)&&(Bombers[1].Y==5*32+16));
 }
 

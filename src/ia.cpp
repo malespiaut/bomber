@@ -6,10 +6,11 @@
 #include "debug.h"
 
 extern	struct	SETTINGS	Settings;
-extern BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
-extern BOOL		LEFTlck[2*MAX_PLAYERS],RIGHTlck[2*MAX_PLAYERS];
-extern BOOL		F1lck[2*MAX_PLAYERS],F2lck[2*MAX_PLAYERS];
-extern BOOL		F3lck[2*MAX_PLAYERS];
+//What the bots do, for each set of keys
+BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
+BOOL		LEFTlck[2*MAX_PLAYERS],RIGHTlck[2*MAX_PLAYERS];
+BOOL		F1lck[2*MAX_PLAYERS],F2lck[2*MAX_PLAYERS];
+BOOL		F3lck[2*MAX_PLAYERS];
 
 DWORD LastIAMove;
 
@@ -103,6 +104,21 @@ void ResetIA(void)
 		BotLatency=50;
 		break;
 	}
+	return;
+}
+
+void MoveBot(int Num)
+{
+	const int Set=Bombers[Num].Keys;
+	ControleIA(Num);
+	struct Actions& Does=Bombers[Num].Does;
+	Does.Up=UPlck[Set]!=0;
+	Does.Down=DOWNlck[Set]!=0;
+	Does.Left=LEFTlck[Set]!=0;
+	Does.Right=RIGHTlck[Set]!=0;
+	Does.Bomb=F1lck[Set]!=0;
+	Does.Detonator=F2lck[Set]!=0;
+	Does.Fake=F3lck[Set]!=0;
 	return;
 }
 

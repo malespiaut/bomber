@@ -17,6 +17,25 @@ const uint8_t NUM_TEAMS=2;
 
 const int FIRST_BOT_KEYS=4; //Bomber::Keys. Bots come after the sets of keys
 
+//The keys that a player holds, or what he does in this step
+struct Actions
+{
+	bool Up;
+	bool Down;
+	bool Left;
+	bool Right;
+	bool Bomb;
+	bool Detonator;
+	bool Fake;
+};
+
+enum class Axis: uint8_t
+{
+	None,
+	Horizontal,
+	Vertical
+};
+
 //Fields with French names belong to rules that are not in the core yet
 struct Bomber
 {
@@ -61,6 +80,12 @@ struct Bomber
 	uint8_t Color;
 	uint32_t NetGTC;
 	uint32_t StartTime;
+
+	struct Actions Does; //In this step
+	enum Axis LastAxis; //Of the last arrow key that went down. None for a bot
+	uint32_t BombKeyAt; //When it did something
+	uint32_t FakeKeyAt;
+	bool IsDetonatorHeld;
 
 	int oldSensX;
 	int oldSensY;
