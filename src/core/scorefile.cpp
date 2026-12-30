@@ -4,6 +4,7 @@
 static const int NAME_SIZE=sizeof(SavedScore::Name);
 static const int DATA_SIZE=NAME_SIZE+3*4;
 static const int KEY_SIZE=16;
+static const std::string SIGN="BSCR"; //At the start of the file
 
 //Each byte also changes the key of the next ones
 class Cipher
@@ -102,5 +103,73 @@ bool DecodeScore(const ScoreRecord& Record,SavedScore& Score)
 	Score.Kills=GetNumber(Data+NAME_SIZE);
 	Score.Suicides=GetNumber(Data+NAME_SIZE+4);
 	Score.Rounds=GetNumber(Data+NAME_SIZE+8);
+	return true;
+}
+
+static ScoreRecord RecordAt(const std::string& Data,size_t At)
+{
+	ScoreRecord Record;
+	memcpy(Record.Bytes,Data.data()+At,sizeof(Record));
+	return Record;
+}
+
+bool ReadScores(const std::string& Data,std::vector<SavedScore>& Scores)
+{
+	if(Data.compare(0,SIGN.size(),SIGN)!=0)
+	{
+		return false;
+	}
+
+	std::vector<SavedScore> Read;
+	for(size_t At=SIGN.size();At+sizeof(ScoreRecord)<=Data.size();At+=sizeof(ScoreRecord))
+	{
+		SavedScore Score;
+		if(!DecodeScore(RecordAt(Data,At),Score))
+		{
+			return false;
+		}
+		Read.push_back(Score);
+	}
+	Scores=Read;
+	return true;
+}
+
+bool AddScores(std::string& Data,const std::vector<SavedScore>& New)
+{
+	std::vector<SavedScore> Old;
+	if(Data.empty())
+	{
+		Data=SIGN;
+	}
+	if(!ReadScores(Data,Old))
+	{
+		return false;
+	}
+
+	//A record that was cut, by a full disk for example, would damage the next ones
+	Data.resize(SIGN.size()+Old.size()*sizeof(ScoreRecord));
+	for(const SavedScore& Score: New)
+	{
+		size_t s=0;
+		while((s<Old.size())&&(strcmp(Old[s].Name,Score.Name)!=0))
+		{
+			s++;
+		}
+
+		SavedScore Sum=Score;
+		if(s<Old.size())
+		{
+			Sum.Kills+=Old[s].Kills;
+			Sum.Suicides+=Old[s].Suicides;
+			Sum.Rounds+=Old[s].Rounds;
+		}
+		else
+		{
+			Old.push_back(Score);
+		}
+		const ScoreRecord Record=EncodeScore(Sum);
+		const size_t At=SIGN.size()+s*sizeof(Record);
+		Data.replace(At,sizeof(Record),(const char*)Record.Bytes,sizeof(Record));
+	}
 	return true;
 }

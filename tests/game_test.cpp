@@ -350,6 +350,12 @@ static void WriteFile(const char* szFile,const std::string& Data)
 	fclose(F);
 }
 
+static std::string ReadWholeFile(const char* szFile)
+{
+	std::ifstream F(szFile,std::ios::binary);
+	return std::string(std::istreambuf_iterator<char>(F),std::istreambuf_iterator<char>());
+}
+
 static void MakeMap(const char* szName,const std::string& Data)
 {
 	const std::string Dir=std::string("Maps\\")+szName;
@@ -414,7 +420,7 @@ static void TestLongFolder(void)
 	CHECK(IsLoaded("",&Settings)&&(Settings.MAPDELAY==42));
 	FillScores();
 	ShowScores();
-	CHECK(GetFileLength(Folders.Saves+szScoreFile)>0);
+	CHECK(ReadWholeFile((Folders.Saves+szScoreFile).c_str()).size()>0);
 	CHECK(!DoesFileExist("settings.txt")&&!DoesFileExist(szScoreFile));
 
 	remove((Map+"\\BMap.txt").c_str());
@@ -673,12 +679,6 @@ static void TestNewConfig(void)
 	CHECK(remove("Configs\\new.txt")==0);
 }
 
-static std::string ReadWholeFile(const char* szFile)
-{
-	std::ifstream F(szFile,std::ios::binary);
-	return std::string(std::istreambuf_iterator<char>(F),std::istreambuf_iterator<char>());
-}
-
 static BOOL HasText(const char* szFile,const char* szText)
 {
 	return ReadWholeFile(szFile).find(szText)!=std::string::npos;
@@ -840,12 +840,12 @@ static void TestScoresAfterDemo(void)
 	InitDemoSession();
 	FillScores();
 	ShowScores();
-	CHECK(GetFileLength(szScoreFile)==0);
+	CHECK(ReadWholeFile(szScoreFile).size()==0);
 
 	bDemoMode=FALSE;
 	FillScores();
 	ShowScores();
-	CHECK(GetFileLength(szScoreFile)==4+MAX_SCORES*sizeof(struct ScoreRecord));
+	CHECK(ReadWholeFile(szScoreFile).size()==4+MAX_SCORES*sizeof(struct ScoreRecord));
 	remove(szScoreFile);
 }
 

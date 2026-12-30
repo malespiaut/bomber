@@ -38,8 +38,6 @@
 static const GUID BOMBER_GUID =
  { 0x844bb75f, 0xdd3f, 0x4bcd, { 0x8b, 0x5f, 0x44, 0x0, 0xa2, 0x18, 0xc9, 0x42 } };
 
-const BYTE dwSign[4]={'B','S','C','R'};//'B'<<24+'S'<<16+'C'<<8+'R';
-
 const DWORD BLITFAST_WAIT=DDBLTFAST_WAIT;
 const DWORD BLIT_WAIT=DDBLT_WAIT;
 const DWORD FLIP_WAIT=DDFLIP_WAIT;
@@ -6698,15 +6696,28 @@ static std::string ScorePath(void)
 	return Folders.Saves+szScoreFile;
 }
 
+static void SaveScores(void)
+{
+	std::string Data;
+	if(DoesFileExist(ScorePath())&&!LoadFileData(ScorePath(),Data))
+		return;
+	if(!AddScores(Data,TheGame.Scores))
+	{
+		if(IDYES!=MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
+			return;
+		Data.clear();
+		AddScores(Data,TheGame.Scores);
+	}
+	SaveFileData(ScorePath(),Data);
+	return;
+}
+
 void ShowScores(void)
 {
 	DWORD RunTime;
 	char Title[BMAX_PATH];
 	std::vector<struct SavedScore>& Scores=TheGame.Scores;
 	const struct GameRules Rules=GetRules();
-	struct SavedScore rscr;
-	struct ScoreRecord erscr;
-	FILE* F=0;
 
 	if(Scores.size()<=1)
 		return;
@@ -6737,125 +6748,21 @@ void ShowScores(void)
 
 	if(Settings.SAVESCORES&&!bDemoMode)
 	{
-		BOOL bOK=TRUE;
-		F=fopen(ScorePath().c_str(),"r+b");
-		if(F!=0)
-		{
-			DWORD s,s1;
-			BYTE dwS[4];
-			fread(dwS,4,1,F);
-			if(memcmp(dwS,dwSign,4)==0)
-			{
-				bOK=TRUE;
-				fseek(F,0,SEEK_END);
-				s=ftell(F)-4;
-				s/=sizeof(struct ScoreRecord);
-				fseek(F,4,SEEK_SET);
-			}
-			else
-			{
-				s=0;
-				bOK=0;
-			}
-
-			for(s1=0;s1<s;s1++)
-			{
-				memset(&erscr,0,sizeof(struct ScoreRecord));
-				fread(&erscr,sizeof(struct ScoreRecord),1,F);
-				if(!DecodeScore(erscr,rscr))
-				{
-					bOK=0;
-					break;
-				}
-				const auto Same=std::find_if(Scores.begin(),Scores.end(),
-					[&](const struct SavedScore& S) {return strcmp(rscr.Name,S.Name)==0;});
-				if(Same!=Scores.end())
-				{
-					rscr.Kills+=Same->Kills;
-					rscr.Suicides+=Same->Suicides;
-					rscr.Rounds+=Same->Rounds;
-					Scores.erase(Same);
-					erscr=EncodeScore(rscr);
-					int ft=ftell(F);
-					fseek(F,ft-sizeof(struct ScoreRecord),SEEK_SET);
-					fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
-					fseek(F,ft,SEEK_SET);
-				}
-			}
-			fclose(F);
-		}
-
-		if(!bOK)
-			if(IDYES==MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
-				remove(ScorePath().c_str());
-
-		int t=GetFileLength(ScorePath());
-		F=fopen(ScorePath().c_str(),"a+b");
-		if(F!=0)
-			fclose(F);
-		F=fopen(ScorePath().c_str(),"r+b");
-		if(F!=0)
-		{
-			fseek(F,0,SEEK_SET);
-			fwrite(dwSign,4,1,F);
-			fseek(F,t>4?t:4,SEEK_SET);
-			for(const struct SavedScore& S: Scores)
-			{
-				erscr=EncodeScore(S);
-				fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
-			}
-			Scores.clear();
-			fclose(F);
-		}
+		SaveScores();
+		Scores.clear(); //Or they would be added again
 	}
 	return;
 }
 
-int GetFileLength(const std::string& Path)
-{
-	FILE* F=fopen(Path.c_str(),"rb");
-	int t;
-	if(F!=0)
-	{
-		fseek(F,0,SEEK_END);
-		t=ftell(F);
-		fclose(F);
-		return t;
-	}
-	else
-		return 0;
-}
-
 void MsgBoxScores(void)
 {
-const int AFF_SCORE=128;
-struct ScoreRecord eiScore;
+std::string Data;
 std::vector<struct SavedScore> iScore;
-struct SavedScore Read;
 const struct GameRules Rules=GetRules();
-int		iidx=0;
-FILE*	F=0;
-BYTE	dwS[4];
+int		iidx;
 
-	F=fopen(ScorePath().c_str(),"rb");
-	if(F==0) goto Fail;
-	fread(dwS,4,1,F);
-	if(memcmp(dwS,dwSign,4)!=0)
-	{
-		fclose(F);
-		goto Fail1;
-	}
-	while((fread(&eiScore,sizeof(struct ScoreRecord),1,F)==1)&&(iScore.size()<AFF_SCORE))
-	{
-		if(DecodeScore(eiScore,Read))
-			iScore.push_back(Read);
-		else
-		{
-			fclose(F);
-			goto Fail1;
-		}
-	}
-	fclose(F);
+	if(!LoadFileData(ScorePath(),Data)) goto Fail;
+	if(!ReadScores(Data,iScore)) goto Fail1;
 
 	SortScores(iScore,Rules);
 	iidx=iScore.size();

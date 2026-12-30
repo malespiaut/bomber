@@ -123,7 +123,6 @@ void GereMulti(void);
 void SetPause(void);
 void ResetPause(void);
 void ShowScores(void);
-int GetFileLength(const std::string&);
 void GereLastFirst(void);
 int GetMaxNameLength(void);
 void AllocScoreSurface(void);
