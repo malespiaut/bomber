@@ -1183,6 +1183,30 @@ static void TestMessagesMoveUp(void)
 	CHECK(ReadBack()==LastThree);
 }
 
+//The longest ones that the game can hold
+static void TestLongLines(void)
+{
+	OpenWithFont();
+	Erase();
+	SetLongNames();
+	memset(ChatText,'W',BMAX_PATH-BMAX_NAME-3);
+	ChatText[BMAX_PATH-BMAX_NAME-3]='\0';
+	bChat=TRUE;
+	ShowChatText();
+	bChat=FALSE;
+	ChatText[0]='\0';
+	const std::string Message(2*BMAX_PATH,'W');
+	for(int m=0;m<3;m++)
+		AddMessage(Message.c_str(),2500,RGB(0,0,240));
+	AffMessage();
+
+	int NbAtEdges=0,NbInside=0;
+	for(int y=0;y<PICTURE_HEIGHT;y++)
+		for(int x=0;x<PICTURE_WIDTH;x++)
+			((x<3)||(x>=PICTURE_WIDTH-3)?NbAtEdges:NbInside)+=ColorAt(x,y)!=BLACK;
+	CHECK((NbAtEdges==0)&&(NbInside>5000));
+}
+
 static void TestMapFiles(void)
 {
 	const std::string Floor(20,'.');
@@ -1646,6 +1670,7 @@ int main(int argc,char** argv)
 	RUN(TestBlastRedraw);
 	RUN(TestPanelWithoutPlayers);
 	RUN(TestMessagesMoveUp);
+	RUN(TestLongLines);
 	RUN(TestMapFiles);
 	RUN(TestSoundsOfEvents);
 	RUN(TestPlaceOfExplosion);

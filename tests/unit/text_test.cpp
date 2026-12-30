@@ -46,6 +46,17 @@ static void TestCount(void)
 	CHECK(CountLetters("é€😀a")==4);
 }
 
+static void TestEdges(void)
+{
+	CHECK((LetterEdges("")==std::vector<size_t>{0}));
+	CHECK((LetterEdges("ab")==std::vector<size_t>{0,1,2}));
+	CHECK((LetterEdges("é€😀a")==std::vector<size_t>{0,2,5,9,10}));
+	CHECK((LetterEdges("e\u0301\u0327b\u036f")==std::vector<size_t>{0,5,8}));
+	CHECK((LetterEdges("e\u0370")==std::vector<size_t>{0,1,3})); //No accent
+	CHECK((LetterEdges("\u0301\u0301")==std::vector<size_t>{0,4}));
+	CHECK((LetterEdges("\xc3\x80\x80\xcd")==std::vector<size_t>{0,3,4})); //Broken
+}
+
 static void TestLastLetter(void)
 {
 	char szText[]="aé€😀";
@@ -84,6 +95,7 @@ int main(int argc,char** argv)
 	RUN(TestUtf8);
 	RUN(TestOldText);
 	RUN(TestCount);
+	RUN(TestEdges);
 	RUN(TestLastLetter);
 	RUN(TestCopy);
 

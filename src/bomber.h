@@ -50,7 +50,6 @@ DWORD fTickCount(void);
 void ResetAll(void);
 void ResetGame(void);
 void ResetMulti(void);
-void ShowText(const char*,int,int,DWORD);
 void AffMessage(void);
 void AddMessage(const char*,DWORD,DWORD);
 void GereTextMessages(void);

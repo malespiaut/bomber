@@ -15,6 +15,7 @@
 #include "platform/window.h"
 #include "platform/language.h"
 #include "ui/matchview.h"
+#include "ui/textline.h"
 #include "platform/sound.h"
 #include "debug.h"
 #include "core/bonus.h"
@@ -422,7 +423,7 @@ void GameLoop()
 	if(bPause)
 	{
 		DrawBoard(TheGame);
-		ShowText(LSZ_PAUSE,320,240,RGB(0,0,240));
+		DrawMessage(LSZ_PAUSE,240,RGB(0,0,240));
 		GereInput();
 		GereAffScore();
 		ShowChatText();
@@ -578,7 +579,7 @@ void GereDemoMode(void)
 		LastDemo=TickCount();
 	}
 	if(switchDemo)
-		ShowText(LSZ_DEMO,320,240,RGB(240,0,0));
+		DrawMessage(LSZ_DEMO,240,RGB(240,0,0));
 	return;
 }
 
@@ -2062,10 +2063,7 @@ void ShowChatText(void)
 		return;
 	char szChatText[BMAX_PATH];
 	FormatText(szChatText,BMAX_PATH,"%s: %s",Bombers[ChatNum].Name,ChatText);
-
-	const int Top=PICTURE_HEIGHT-GetTextSize().Height;
-	WriteText(szChatText,321,Top-1,GetBomberColor(ChatNum));
-	WriteText(szChatText,320,Top,RGB(0,0,0));
+	DrawTyped(szChatText,GetBomberColor(ChatNum));
 	return;
 }
 
@@ -2391,7 +2389,7 @@ void SetBomberName(int Num,const char* szName)
 static void ShowCountdown(int Seconds)
 {
 	sprintf(Buff,Seconds!=1?LSZ_ldSECS:LSZ_ldSEC,Seconds);
-	ShowText(Buff,320,240,RGB(240,0,0));
+	DrawMessage(Buff,240,RGB(240,0,0));
 	return;
 }
 
@@ -4647,23 +4645,12 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	return (FALSE);
 }
 
-//With light edges
-void ShowText(const char* Text,int Middle,int Top,DWORD Color)
-{
-	const DWORD LIGHT=RGB(200,200,200);
-	WriteText(Text,Middle,Top,LIGHT);
-	WriteText(Text,Middle-1,Top,LIGHT);
-	WriteText(Text,Middle,Top-1,LIGHT);
-	WriteText(Text,Middle-1,Top-1,Color);
-	return;
-}
-
 void ShowNow(const char* text)
 {
 	SetWindowTitle(text);
 	OutFile(text);
 	DrawBoard(TheGame);
-	ShowText(text,320,10,RGB(0,0,240));
+	DrawMessage(text,10,RGB(0,0,240));
 	ShowPicture();
 	return;
 }
@@ -5031,7 +5018,7 @@ void AffMessage(void)
 			txtMsg[idx].Shown=TRUE;
 			txtMsg[idx].FirstTime=TickCount();
 		}
-		ShowText(txtMsg[idx].Text,320,10+14*tc,txtMsg[idx].Color);
+		DrawMessage(txtMsg[idx].Text,10+14*tc,txtMsg[idx].Color);
 	}
 
 	return;
