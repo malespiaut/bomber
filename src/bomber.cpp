@@ -37,7 +37,6 @@ static const GUID BOMBER_GUID =
  { 0x844bb75f, 0xdd3f, 0x4bcd, { 0x8b, 0x5f, 0x44, 0x0, 0xa2, 0x18, 0xc9, 0x42 } };
 
 const DWORD BLITFAST_WAIT=DDBLTFAST_WAIT;
-const DWORD BLIT_WAIT=DDBLT_WAIT;
 
 const DWORD dwBltFastCK=DDBLTFAST_SRCCOLORKEY;
 
@@ -122,7 +121,6 @@ BOOL		bExit;
 int		XperScore,YperScore;
 BOOL	switchDemo,bDemoMode;
 DWORD	LastDemo;
-BOOL	bCheckRestore;
 BOOL	bLastPing,bLastPause,bLastRestart;
 BOOL	bShowPing,IsHost;
 BOOL	bPause;
@@ -144,7 +142,6 @@ DPID	SpectatorID,MulticastID;
 extern DPID MulticastGrp[MAX_PLAYERS],OtherGrp;
 int& NumPlayers=TheGame.NumPlayers;
 
-RECT	Window;
 DWORD	RefreshRate;
 
 //DPID grp;
@@ -153,8 +150,8 @@ DWORD	RefreshRate;
 LPDIRECTINPUT2			lpDI;
 LPDIRECTINPUTDEVICE		lpDIDevice;
 LPDIRECTDRAW7	 		lpDD;
-LPDIRECTDRAWSURFACE7	lpDDSPrimary;
 LPDIRECTDRAWSURFACE7	lpDDSBack;
+static BOOL				bInFront; //In the last frame
 LPDIRECTDRAWSURFACE7	lpDDSprites;
 LPDIRECTPLAY4A			lpDP;
 LPDIRECTPLAYLOBBY3A		lpDPL;
@@ -455,14 +452,11 @@ void GameLoop()
 					ReInitDDraw();
 					SetWindowLong(hWndWin,GWL_EXSTYLE,(Settings.DBGMODE? 0:WS_EX_TOPMOST)|WS_EX_APPWINDOW);
 					SetWindowPos(hWndWin,HWND_TOP,
-						Window.left=(GetSystemMetrics(SM_CXSCREEN)-640)>>1,
-						Window.top=(GetSystemMetrics(SM_CYSCREEN)-480)>>1,
+						(GetSystemMetrics(SM_CXSCREEN)-640)>>1,
+						(GetSystemMetrics(SM_CYSCREEN)-480)>>1,
 						0,
 						0,
 						SWP_NOSIZE|SWP_SHOWWINDOW);
-
-					Window.bottom=Window.top+480;
-					Window.right=Window.left+640;
 				}
 			}
 		}
@@ -2049,12 +2043,9 @@ static LPDIRECTDRAWSURFACE7 CreatePicture(DWORD Width,DWORD Height)
 	return lpDDS;
 }
 
-void InitDDraw()
+static void SetScreen(void)
 {
 	const DWORD FULL_SCREEN_BITS=32;
-	DDSURFACEDESC2	ddsd;
-
-	CreateDDObject();
 	if(!Settings.DBGMODE)
 	{
 		if(lpDD->SetCooperativeLevel(hWndWin,DDSCL_EXCLUSIVE|DDSCL_FULLSCREEN|DDSCL_ALLOWREBOOT)!=DD_OK)
@@ -2064,26 +2055,16 @@ void InitDDraw()
 	}
 	else
 		lpDD->SetCooperativeLevel(hWndWin,DDSCL_NORMAL);
+	return;
+}
 
-	memset(&ddsd,0,sizeof(ddsd));
-	ddsd.dwSize = sizeof(ddsd);
-	ddsd.dwFlags = DDSD_CAPS;
-	ddsd.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
-	lpDD->CreateSurface( &ddsd,&lpDDSPrimary, NULL );
-	if(lpDDSPrimary==0)
-		ErrorMsg(LSZ_DD_CANTCREATESP,LSZ_DD_INIT);
+void InitDDraw()
+{
+	DDSURFACEDESC2	ddsd;
 
-	if(Settings.DBGMODE)
-	{
-		LPDIRECTDRAWCLIPPER lpClipper;
-		lpDD->CreateClipper( 0, &lpClipper, NULL );
-		if(lpClipper==0)
-			ErrorMsg(LSZ_DD_CANTCREATECLIP,LSZ_DD_INIT);
-
-		lpClipper->SetHWnd( 0, hWndWin );
-		lpDDSPrimary->SetClipper( lpClipper );
-		lpClipper->Release();
-	}
+	CreateDDObject();
+	SetScreen();
+	bInFront=TRUE;
 
 	lpDDSBack=CreatePicture(640,480);
 	if(lpDDSBack==0)
@@ -2278,8 +2259,8 @@ BOOL InitInstance(int nCmdShow)
 			szAppName,
 			szTitle,
 			WS_VISIBLE|WS_POPUP,
-			Window.left=(GetSystemMetrics(SM_CXSCREEN)-640)>>1,
-			Window.top=(GetSystemMetrics(SM_CYSCREEN)-480)>>1,
+			(GetSystemMetrics(SM_CXSCREEN)-640)>>1,
+			(GetSystemMetrics(SM_CYSCREEN)-480)>>1,
 			640,
 			480,
 			NULL,
@@ -2291,10 +2272,6 @@ BOOL InitInstance(int nCmdShow)
 		UpdateWindow(hWndWin);
 		SetFocus(hWndWin);
 		SetActiveWindow(hWndWin);
-		
-		Window.bottom=Window.top+480;
-		Window.right=Window.left+640;
-
 	}
 	else
 	{
@@ -2303,17 +2280,14 @@ BOOL InitInstance(int nCmdShow)
 			szTitle,
 			WS_BORDER|WS_CAPTION|
 			WS_SYSMENU|WS_MINIMIZEBOX|WS_MINIMIZE,
-			Window.left=(GetSystemMetrics(SM_CXSCREEN)-128)>>1,
-			Window.top=(GetSystemMetrics(SM_CYSCREEN)-64)>>1,
+			(GetSystemMetrics(SM_CXSCREEN)-128)>>1,
+			(GetSystemMetrics(SM_CYSCREEN)-64)>>1,
 			128,
 			64,
 			NULL,
 			NULL,
 			hInst,
 			NULL );
-	
-		Window.bottom=Window.top+64;
-		Window.right=Window.left+128;
 	}
 
 	
@@ -2490,52 +2464,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case WM_ACTIVATE:
-		if ((0!=HIWORD(wParam))||(WA_INACTIVE==LOWORD(wParam)))
-		{
-			//OutFile("WA_INACTIVATE");
-			if(!Settings.DBGMODE)
-				SetPause();
-			bCheckRestore=0;
-
-		}
-		else
-		{
-			//OutFile("WA_ACTIVATE");
-			bCheckRestore=TRUE;
-		}
+		if(((0!=HIWORD(wParam))||(WA_INACTIVE==LOWORD(wParam)))&&!Settings.DBGMODE)
+			SetPause();
 		break;
-/*
-	case WM_ACTIVATEAPP:
-		if (!(BOOL)wParam)
-		{
-			OutFile("WA_INACTIVATEAPP");
-			if(!bPause&&!bConnected)
-			{
-				bPause=TRUE;
-				StartPauseTick=TickCount();
-			}
-			bCheckRestore=0;
-		}
-		else
-		{
-			OutFile("WA_ACTIVATEAPP");
-			bCheckRestore=TRUE;
-		}
-		break;
-*/
-	case WM_DISPLAYCHANGE:
-		TryRestoreAll();
-		break;
-
-	case WM_PAINT:
-		PAINTSTRUCT	pst;
-		BeginPaint(hWndWin,&pst);
-		EndPaint(hWndWin,&pst);
-		//OutFile("WM_PAINT");
-		if(bCheckRestore)
-			TryRestoreAll();
-		break;
-
 
 		case WM_CLOSE:
 			OutFile("WM_CLOSE");
@@ -2552,79 +2483,6 @@ void ReInitDDraw()
 	FinDDraw();
 	InitDDraw();
 	LoadSprites();
-	bCheckRestore=FALSE;
-	return;
-}
-
-void RestoreSurfaces()
-{
-	if(bDedicated)
-		return;
-if(lpDDSPrimary!=0)
-	if(lpDDSPrimary->IsLost()==DDERR_SURFACELOST)
-	{
-		bCheckRestore=TRUE;
-		int hr;
-		hr=lpDD->RestoreAllSurfaces();
-		if(hr!=DD_OK)
-			if(Settings.DBGMODE)
-			{
-				ReInitDDraw();
-				return;
-			}
-			else
-				return;
-
-		if((hr!=DD_OK)&&(hr!=DDERR_IMPLICITLYCREATED))
-			if(Settings.DBGMODE)
-			{
-				ReInitDDraw();
-				return;
-			}
-			else
-				return;
-
-		LoadSprites();
-		bCheckRestore=FALSE;
-	}
-	else
-		bCheckRestore=FALSE;
-	return;
-}
-
-void TryRestoreAll()
-{
-	if(lpDIDevice!=0)
-		lpDIDevice->Acquire();
-
-	if(bDedicated)
-		return;
-	if(lpDD!=0)
-	{
-		HRESULT hr=lpDD->TestCooperativeLevel();
-		if(hr!=DD_OK)
-			bCheckRestore=TRUE;
-		else
-			bCheckRestore=0;
-
-		if(Settings.DBGMODE&&(hr==DDERR_WRONGMODE))
-			ReInitDDraw();
-
-		if(Settings.DBGMODE&&(hr==DDERR_EXCLUSIVEMODEALREADYSET))
-			While(DD_OK!=lpDD->TestCooperativeLevel())
-				Sleep(SLEEP_TIME);
-
-		if(hr!=0)
-		{
-			if(DD_OK==lpDD->TestCooperativeLevel())
-				ReInitDDraw();
-		}
-		else
-			RestoreSurfaces();
-		return;
-	}
-	return;
-	RestoreSurfaces();
 	return;
 }
 
@@ -2730,7 +2588,6 @@ void FinDDraw(void)
 {
 	SAFE_RELEASE(lpDDSprites)
 	SAFE_RELEASE(lpDDSBack)
-	SAFE_RELEASE(lpDDSPrimary)
 
 	ReleaseDDObject();
 
@@ -5252,18 +5109,24 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 
 void ShowBack(void)
 {
-	if((lpDDSPrimary==NULL)||(lpDDSBack==NULL))
+	if((hWndWin==NULL)||(lpDDSBack==NULL))
 		return;
-	int hr=0;
-	if(Settings.DBGMODE)
-		hr=lpDDSPrimary->Blt(&Window,lpDDSBack,0,BLIT_WAIT,NULL);
-	else
-		hr=lpDDSPrimary->BltFast(0,0,lpDDSBack,0,BLITFAST_WAIT);
 
-	if(hr==DDERR_SURFACELOST)
-		bCheckRestore=TRUE;
-	if(bCheckRestore)
-		TryRestoreAll();
+	//Windows takes the full screen away when another program comes to the front
+	const BOOL bWasInFront=bInFront;
+	bInFront=GetForegroundWindow()==hWndWin;
+	if(bInFront&&!bWasInFront&&!Settings.DBGMODE)
+	{
+		SetScreen();
+	}
+
+	HDC hFrom;
+	if(lpDDSBack->GetDC(&hFrom)!=DD_OK)
+		return;
+	const HDC hTo=GetDC(hWndWin);
+	BitBlt(hTo,0,0,640,480,hFrom,0,0,SRCCOPY);
+	ReleaseDC(hWndWin,hTo);
+	lpDDSBack->ReleaseDC(hFrom);
 	return;
 }
 

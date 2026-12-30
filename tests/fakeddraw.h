@@ -113,6 +113,7 @@ public:
 	std::vector<DWORD> Caps; //Of each surface created
 	DWORD dwRefreshRate;
 	FakeSurface Surface; //Returned each time
+	int NbFullScreens=0; //How often the game asked for its size of the screen
 
 	STDMETHOD_(HRESULT,QueryInterface)(REFIID,void**) {return E_NOINTERFACE;}
 	STDMETHOD_(ULONG,AddRef)(void) {return 1;}
@@ -133,6 +134,12 @@ public:
 		return DD_OK;
 	}
 
+	STDMETHODIMP SetDisplayMode(DWORD,DWORD,DWORD,DWORD,DWORD)
+	{
+		NbFullScreens++;
+		return DD_OK;
+	}
+
 	//Not used by the tests
 	STDMETHODIMP Compact(void) {return DD_OK;}
 	STDMETHODIMP CreateClipper(DWORD,LPDIRECTDRAWCLIPPER*,IUnknown*) {return DD_OK;}
@@ -150,7 +157,6 @@ public:
 	STDMETHODIMP Initialize(GUID*) {return DD_OK;}
 	STDMETHODIMP RestoreDisplayMode(void) {return DD_OK;}
 	STDMETHODIMP SetCooperativeLevel(HWND,DWORD) {return DD_OK;}
-	STDMETHODIMP SetDisplayMode(DWORD,DWORD,DWORD,DWORD,DWORD) {return DD_OK;}
 	STDMETHODIMP WaitForVerticalBlank(DWORD,HANDLE) {return DD_OK;}
 	STDMETHODIMP GetAvailableVidMem(LPDDSCAPS2,LPDWORD,LPDWORD) {return DD_OK;}
 	STDMETHODIMP GetSurfaceFromDC(HDC,LPDIRECTDRAWSURFACE7*) {return DD_OK;}

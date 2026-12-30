@@ -51,8 +51,9 @@ extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern int XperScore,AffScoreX;
+extern HWND hWndWin;
 extern LPDIRECTDRAW7 lpDD;
-extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSprites;
+extern LPDIRECTDRAWSURFACE7 lpDDSBack,lpDDSprites;
 
 static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
@@ -80,7 +81,7 @@ static void Setup(void)
 	szCurConfig[0]='\0';
 	bConnected=bDedicated=bDemoMode=bPause=FALSE;
 	lpDD=NULL;
-	lpDDSPrimary=lpDDSBack=lpDDSprites=NULL;
+	lpDDSBack=lpDDSprites=NULL;
 	memset(Bombs,0,sizeof(Bombs));
 	memset(Blasts,0,sizeof(Blasts));
 	memset(NumBombs,0,sizeof(NumBombs));
@@ -1004,10 +1005,41 @@ static void TestRefreshRate(void)
 static void TestPicturesInMemory(void)
 {
 	InitFakeDDraw();
-	CHECK(DDraw.Caps[0]==DDSCAPS_PRIMARYSURFACE);
-	CHECK(DDraw.Caps.size()==3); //Then the picture and the sprites
-	for(size_t s=1;s<DDraw.Caps.size();s++)
+	CHECK(DDraw.Caps.size()==2); //The picture and the sprites
+	for(size_t s=0;s<DDraw.Caps.size();s++)
 		CHECK(DDraw.Caps[s]==(DDSCAPS_OFFSCREENPLAIN|DDSCAPS_SYSTEMMEMORY));
+}
+
+//Windows takes the size of the screen back when another program comes to the front
+static void TestFullScreenAgain(void)
+{
+	bRefuseWindows=FALSE;
+	const HWND hGame=CreateWindow("STATIC","",WS_POPUP|WS_VISIBLE,0,0,100,100,NULL,NULL,NULL,NULL);
+	const HWND hOther=CreateWindow("STATIC","",WS_POPUP|WS_VISIBLE,0,0,100,100,NULL,NULL,NULL,NULL);
+	const HWND hOldWindow=hWndWin;
+	hWndWin=hGame;
+	SetForegroundWindow(hGame);
+	InitFakeDDraw();
+	DDraw.NbFullScreens=0;
+	ShowBack();
+	SetForegroundWindow(hOther);
+	ShowBack();
+	ShowBack();
+	CHECK(DDraw.NbFullScreens==0);
+	SetForegroundWindow(hGame);
+	ShowBack();
+	ShowBack();
+	CHECK(DDraw.NbFullScreens==1);
+
+	Settings.DBGMODE=TRUE;
+	SetForegroundWindow(hOther);
+	ShowBack();
+	SetForegroundWindow(hGame);
+	ShowBack();
+	CHECK(DDraw.NbFullScreens==1); //A window leaves the screen as it is
+	hWndWin=hOldWindow;
+	DestroyWindow(hOther);
+	DestroyWindow(hGame);
 }
 
 static void TestSpriteBits(void)
@@ -1015,7 +1047,6 @@ static void TestSpriteBits(void)
 	const int SIDE=512,PITCH=SIDE*4+32;
 	static FakeSurface Sprites;
 	WriteBitmap("Sprites.bmp");
-	lpDDSPrimary=&DDraw.Surface;
 	lpDDSprites=&Sprites;
 	Settings.DBGMODE=TRUE;
 
@@ -1614,6 +1645,7 @@ int main(int argc,char** argv)
 	RUN(TestBitmapFreed);
 	RUN(TestRefreshRate);
 	RUN(TestPicturesInMemory);
+	RUN(TestFullScreenAgain);
 	RUN(TestSpriteBits);
 	RUN(TestBlastRedraw);
 	RUN(TestPanelWithoutPlayers);

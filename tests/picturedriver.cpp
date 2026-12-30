@@ -13,7 +13,7 @@ extern struct SETTINGS Settings;
 extern BYTE Keyboard[256];
 extern int XperScore,AffScoreX;
 extern LPDIRECTDRAW7 lpDD;
-extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack;
+extern LPDIRECTDRAWSURFACE7 lpDDSBack;
 
 static const int CELL_SIZE=32;
 static const RECT WHOLE_SCREEN={0,0,640,480};
@@ -68,7 +68,7 @@ void OpenScreen(const std::string& Skin)
 
 struct Picture TakeScreen(void)
 {
-	return Take(lpDDSPrimary,WHOLE_SCREEN.right,WHOLE_SCREEN.bottom);
+	return Take(lpDDSBack,WHOLE_SCREEN.right,WHOLE_SCREEN.bottom);
 }
 
 static void DrawBomb(int X,int Y,int Frame)
