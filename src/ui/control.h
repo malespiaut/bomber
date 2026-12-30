@@ -123,6 +123,9 @@ template<class T> struct Control MakeNumberField(struct Slot S,const std::string
 	return C;
 }
 
+//Gives each value of the first controls to those of the second ones. Both have the same order
+void CopyValues(const std::vector<Control>& From,const std::vector<Control>& To);
+
 //Where its parts are: the menu and the drawing agree on them
 struct Area TitleArea(void); //Of a screen
 struct Area LabelArea(const struct Control& C); //Without width if it has none

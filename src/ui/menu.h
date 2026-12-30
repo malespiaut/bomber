@@ -70,5 +70,9 @@ private:
 	void Draw(void);
 };
 
+//At the bottom of a screen that changes something: OK, Cancel and the default values. OK keeps the
+//values and closes the screen, Cancel only closes it, as Escape does
+void AddAnswers(struct Screen& S,Menu& M,std::function<void(void)> Keep,std::function<void(void)> Reset);
+
 bool RunMenu(Menu& M); //In the window, until no screen is left. False if the player closed the window
 #endif

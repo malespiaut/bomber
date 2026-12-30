@@ -3,6 +3,7 @@
 #include "drawntext.h"
 #include "samplescreen.h"
 #include "ui/controlview.h"
+#include "ui/optionsscreen.h"
 #include "ui/playersscreen.h"
 #include "ui/startscreen.h"
 #include <functional>
@@ -12,6 +13,8 @@ static Menu TheMenu;
 static StartChoice Choice;
 static struct PlayersSetup Players;
 static bool IsReady;
+static struct SETTINGS Options;
+static bool IsConfirmed;
 
 static struct Screen MakePlayers(int Min,int Max,const std::string& Name)
 {
@@ -33,6 +36,14 @@ static struct Screen MakePlayers(int Min,int Max,const std::string& Name)
 	return S;
 }
 
+static struct Screen MakeOptionsOrNetwork(bool IsNetwork)
+{
+	Options.ENABLESON=Options.ENUMEVERY=1; //They put others out of sight
+	const std::function<void(void)> Nothing=[]{};
+	const struct OptionsLinks Links={Nothing,Nothing,Nothing,Nothing,Nothing,Nothing};
+	return IsNetwork?MakeNetworkScreen(TheMenu,Options,Options):MakeOptionsScreen(TheMenu,Options,Options,"",Links,IsConfirmed);
+}
+
 struct NamedScreen
 {
 	const char* szName;
@@ -43,6 +54,8 @@ static const struct NamedScreen SCREENS[]={
 	{"sample",[](Language L) {return MakeSample(L,TheMenu,Values);}},
 	{"players without names",[](Language) {return MakePlayers(2,4,"");}},
 	{"network players with long names",[](Language) {return MakePlayers(1,3,Repeat("W",4*BMAX_NAME));}},
+	{"options",[](Language) {return MakeOptionsOrNetwork(false);}},
+	{"network options",[](Language) {return MakeOptionsOrNetwork(true);}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
 
