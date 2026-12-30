@@ -20,6 +20,7 @@
 #include "platform/language.h"
 #include "platform/window.h"
 #include "ui/matchview.h"
+#include "ui/textline.h"
 #include "platform/sound.h"
 #include "ibomber.h"
 #include "resource.h"
@@ -1188,6 +1189,54 @@ static void TestMessagesMoveUp(void)
 	CHECK(ReadBack()==LastThree);
 }
 
+static void PassTime(int Ms)
+{
+	for(int t=0;t<Ms;t+=20)
+	{
+		NowMs+=20;
+		GameLoop();
+	}
+}
+
+//The word is there, and a burning fuse waits for the end of the pause
+static void TestPause(void)
+{
+	struct ClockTime (*const RealClock)(void)=ReadClock;
+	ReadClock=ReadTestClock;
+	Settings.USEDINPUT=FALSE;
+	InitTimers();
+	OpenWithFont();
+	CHECK(LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
+	ResetGame();
+	MoveTo(0,1,1);
+	MoveTo(1,18,13);
+	TheGame.Now=TickCount();
+	PlaceBomb(TheGame,0,BOMB_NORMAL);
+	MoveTo(0,1,8);
+	PassTime(1000);
+	CHECK(Bombs[0][0].InUse);
+
+	SetPause();
+	const std::vector<char> Before((const char*)&TheGame.Bombs,(const char*)&TheGame.Bombs+sizeof(TheGame.Bombs));
+	PassTime(20000);
+	CHECK(memcmp(Before.data(),&TheGame.Bombs,Before.size())==0);
+	const std::vector<DWORD> Shown=ReadBack();
+	DrawBoard(TheGame);
+	const std::vector<DWORD> Board=ReadBack();
+	DrawMessage(LSZ_PAUSE,240,RGB(0,0,240));
+	CHECK((ReadBack()==Shown)&&(Shown!=Board));
+
+	ResetPause();
+	PassTime(500);
+	CHECK(Bombs[0][0].InUse);
+	PassTime(4000);
+	CHECK(!Bombs[0][0].InUse);
+
+	ReadClock=RealClock;
+	InitTimers();
+	ResetGame();
+}
+
 //The longest ones that the game can hold
 static void TestLongLines(void)
 {
@@ -1745,6 +1794,7 @@ int main(int argc,char** argv)
 	RUN(TestOldConfig);
 	RUN(TestDamagedAtStart);
 	RUN(TestDamagedConfigChosen);
+	RUN(TestPause);
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);
 	RUN(TestScoresAfterDemo);
