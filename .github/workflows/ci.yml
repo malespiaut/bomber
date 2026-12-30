@@ -27,6 +27,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Cache SDL3
+        uses: actions/cache@v6
+        with:
+          path: build/_deps/sdl3-subbuild/sdl3-populate-prefix/src/*.tar.gz
+          key: sdl3-source-${{ hashFiles('cmake/sdl3.cmake') }}
+
       - name: Build the core
         run: |
           cmake -B build -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
@@ -68,6 +74,12 @@ jobs:
           sudo apt-get autoclean -q -o Dir::Cache::archives="$HOME/debs"
           sudo rm -rf ~/debs/partial ~/debs/lock
           sudo chown -R "$USER" ~/debs
+
+      - name: Cache SDL3
+        uses: actions/cache@v6
+        with:
+          path: build/_deps/sdl3-subbuild/sdl3-populate-prefix/src/*.tar.gz
+          key: sdl3-mingw-${{ hashFiles('cmake/sdl3.cmake') }}
 
       - name: Build
         run: |
