@@ -41,6 +41,23 @@ void SetDefaultGameOptions(struct GameOptions* GO)
 	GO->BOTLEVEL=3;
 }
 
+void SetDefaultControls(struct Controls* pC)
+{
+	const char* const NAMES[MAX_PLAYERS][NUM_ACTIONS]={
+		{"E","D","S","F","Left Ctrl","Left Shift","Left Alt"},
+		{"Keypad 8","Keypad 5","Keypad 4","Keypad 6","Keypad 0","Keypad 7","Keypad +"},
+		{"I","K","J","L","Space","B","N"},
+		{"Up","Down","Left","Right","End","Delete","Home"},
+	};
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		for(int a=0;a<NUM_ACTIONS;a++)
+		{
+			pC->Keys[p][a]=FindKey(NAMES[p][a]);
+		}
+	}
+}
+
 GameRules RulesOf(const struct GameOptions& GO)
 {
 	GameRules Rules={};

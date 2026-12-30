@@ -53,7 +53,6 @@ void AddMessage(const char*,DWORD,DWORD);
 void GereAffScore(void);
 void MsgBoxScores(void);
 void SetDefaultOptions(struct SETTINGS*);
-void SetDefaultControls(struct Controls*);
 void SetDefaultTextMessages(struct TextMessages*);
 void InitDrawing(void);
 bool ChangeOptions(void);

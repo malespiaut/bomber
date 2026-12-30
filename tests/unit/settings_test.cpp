@@ -1,7 +1,9 @@
 #include "core/settings.h"
+#include "core/keyboard.h"
 #include "check.h"
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <string>
 
 static const std::string HEADER="format = 1\n";
@@ -243,6 +245,19 @@ static void TestKeys(void)
 	CHECK(IsSame(S,Expected));
 }
 
+static void TestDefaultKeys(void)
+{
+	struct Controls C;
+	SetDefaultControls(&C);
+	std::set<int> Places;
+	for(const auto& Keys: C.Keys)
+	{
+		Places.insert(std::begin(Keys),std::end(Keys));
+	}
+	CHECK((Places.size()==MAX_PLAYERS*NUM_ACTIONS)&&(Places.count(0)==0)); //All known, and each one once
+	CHECK((C.Keys[0][0]==FindKey("E"))&&(C.Keys[3][6]==FindKey("Home")));
+}
+
 //Files had the numbers of Windows and of DirectInput. The same places as before
 static void TestKeysOfOldFile(void)
 {
@@ -300,6 +315,7 @@ int main(int argc,char** argv)
 	RUN(TestOutOfRange);
 	RUN(TestEditedByHand);
 	RUN(TestKeys);
+	RUN(TestDefaultKeys);
 	RUN(TestKeysOfOldFile);
 	RUN(TestDamaged);
 	RUN(TestEndOfLineInText);
