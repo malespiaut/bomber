@@ -2,12 +2,16 @@
 #include <windows.h>
 #include <ddraw.h>
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 
 const char FONT_NAME[]="MS Sans Serif";
 const int FONT_POINTS=10;
 const int POINTS_PER_INCH=72;
 
 const int SPRITES_SIDE=512;
+const int MAX_FILE_SIDE=2048;
+const uintmax_t MAX_FILE_BYTES=17*1024*1024; //The largest one with 32 bits, and its header
 const int FULL_SCREEN_BITS=32;
 const uint32_t TRANSPARENT_COLOR=RGB(255,0,255);
 
@@ -184,11 +188,36 @@ static bool CopyToSprites(HBITMAP hBitmap)
 	return IsCopied;
 }
 
+//A skin can come from another player: Windows would make a picture of any size
+static bool IsSmallBitmap(const std::string& Path)
+{
+	std::error_code Error;
+	const uintmax_t Bytes=std::filesystem::file_size(Path,Error);
+	if(Error||(Bytes>MAX_FILE_BYTES))
+	{
+		return false;
+	}
+	BITMAPFILEHEADER File;
+	BITMAPINFOHEADER Info;
+	std::ifstream In(Path,std::ios::binary);
+	if(!In.read((char*)&File,sizeof(File))||!In.read((char*)&Info,sizeof(Info))||(Info.biSize<sizeof(Info)))
+	{
+		return false;
+	}
+	//A negative height: the first line is at the top
+	return (Info.biWidth>0)&&(Info.biWidth<=MAX_FILE_SIDE)
+		&&(Info.biHeight!=0)&&(Info.biHeight>=-MAX_FILE_SIDE)&&(Info.biHeight<=MAX_FILE_SIDE);
+}
+
 bool LoadSpriteFile(const std::string& Path)
 {
 	if(pSprites==NULL)
 	{
 		return true;
+	}
+	if(!IsSmallBitmap(Path))
+	{
+		return false;
 	}
 	const HBITMAP hBitmap=(HBITMAP)LoadImage(NULL,Path.c_str(),IMAGE_BITMAP,0,0,LR_LOADFROMFILE|LR_CREATEDIBSECTION);
 	if(hBitmap==NULL)

@@ -4,6 +4,7 @@
 #include "check.h"
 #include "softddraw.h"
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -123,6 +124,41 @@ static void TestBadSpriteFile(void)
 	CHECK(!LoadSpriteFile("missing.bmp"));
 	CHECK(!LoadSpriteFile(""));
 	std::ofstream(FILE_NAME)<<"no picture";
+	CHECK(!LoadSpriteFile(FILE_NAME));
+	remove(FILE_NAME);
+}
+
+//Of the file made last
+static void PutNumber(int Place,LONG Number)
+{
+	std::fstream File(FILE_NAME,std::ios::binary|std::ios::in|std::ios::out);
+	File.seekp(Place);
+	File.write((const char*)&Number,sizeof(Number));
+}
+
+//A skin of another player: small on the disk, but not in the memory
+static void TestHugeSprites(void)
+{
+	const int WIDTH_PLACE=18,HEIGHT_PLACE=22;
+	WriteBitmap(2048);
+	CHECK(LoadSpriteFile(FILE_NAME));
+	WriteBitmap(2049);
+	CHECK(!LoadSpriteFile(FILE_NAME));
+
+	for(const LONG Side: {LONG(2049),LONG(20000),LONG(0),LONG(-2049),LONG_MAX,LONG_MIN})
+	{
+		WriteBitmap(4);
+		PutNumber(HEIGHT_PLACE,Side);
+		CHECK(!LoadSpriteFile(FILE_NAME));
+		WriteBitmap(4);
+		PutNumber(WIDTH_PLACE,Side);
+		CHECK(!LoadSpriteFile(FILE_NAME));
+	}
+
+	WriteBitmap(4);
+	std::filesystem::resize_file(FILE_NAME,17*1024*1024+1);
+	CHECK(!LoadSpriteFile(FILE_NAME));
+	std::filesystem::resize_file(FILE_NAME,30);
 	CHECK(!LoadSpriteFile(FILE_NAME));
 	remove(FILE_NAME);
 }
@@ -362,6 +398,7 @@ int main(int argc,char** argv)
 	RUN(TestSprite);
 	RUN(TestColorKey);
 	RUN(TestBadSpriteFile);
+	RUN(TestHugeSprites);
 	RUN(TestStretchedSprites);
 	RUN(TestFilledArea);
 	RUN(TestText);

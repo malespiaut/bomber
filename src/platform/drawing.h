@@ -37,7 +37,8 @@ struct TextSize
 bool OpenDrawing(void* Window,ScreenMode Mode);
 void CloseDrawing(void);
 
-//A picture of all sprites. Another size than 512x512 is stretched. False for a bad file
+//A picture of all sprites. Another size than 512x512 is stretched. False for a bad file,
+//or one larger than 2048x2048
 bool LoadSpriteFile(const std::string& Path);
 
 //FromX, FromY: its place in the sprites. It must fit in the picture
