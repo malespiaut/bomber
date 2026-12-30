@@ -55,6 +55,15 @@ static void TestNoFile(void)
 	CHECK(!SaveFileData(FOLDER+"none/a","a"));
 }
 
+static void TestLongFile(void)
+{
+	std::string Data;
+	CHECK(SaveFileData(FOLDER+"a",std::string(10000,'d')));
+	CHECK(LoadFileData(FOLDER+"a",Data,10000)&&(Data.size()==10000));
+	CHECK(!LoadFileData(FOLDER+"a",Data,9999));
+	CHECK(!LoadFileData(FOLDER+"a",Data,100)&&(Data.size()<=4096)); //It is not read to the end
+}
+
 //Something is in the way of the new file, or of the change of name
 static void TestNotReplaced(void)
 {
@@ -209,6 +218,7 @@ int main(int argc,char** argv)
 
 	RUN(TestSaveAndLoad);
 	RUN(TestNoFile);
+	RUN(TestLongFile);
 	RUN(TestNotReplaced);
 	RUN(TestFolderOf);
 	RUN(TestSkinFile);
