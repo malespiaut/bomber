@@ -551,6 +551,25 @@ static void PressReal(uint8_t Scan,bool IsPressed)
 	keybd_event(Virtual,Scan&0x7f,Extended|(IsPressed?0:KEYEVENTF_KEYUP),0);
 }
 
+//As Windows does it: a left Ctrl at the same time, which is how SDL knows that it is not a real one
+static void PressRealAltGr(DWORD Flags)
+{
+	const DWORD Now=GetTickCount();
+	INPUT Keys[2]={};
+	for(INPUT& Key: Keys)
+	{
+		Key.type=INPUT_KEYBOARD;
+		Key.ki.dwFlags=Flags;
+		Key.ki.time=Now;
+	}
+	Keys[0].ki.wVk=VK_LCONTROL;
+	Keys[0].ki.wScan=0x1d;
+	Keys[1].ki.wVk=VK_RMENU;
+	Keys[1].ki.wScan=0x38;
+	Keys[1].ki.dwFlags|=KEYEVENTF_EXTENDEDKEY;
+	CHECK(SendInput(2,Keys,sizeof(INPUT))==2);
+}
+
 static void CALLBACK ReleaseThenClose(HWND,UINT,UINT_PTR,DWORD)
 {
 	const uint8_t Escape=ScanOfPlace(PLACE_ESCAPE);
@@ -629,6 +648,13 @@ static void TestRealKeys(void)
 	PressReal(Enter,false);
 	Wait();
 	CHECK((TakePressed(Events)==std::vector<int>({PLACE_RETURN}))&&(Events.size()==2)&&(Events[1].Type==WindowEventType::KeyReleased));
+
+	//Windows adds a left Ctrl before AltGr: a player who chooses this key must not get it
+	PressRealAltGr(0);
+	Wait();
+	CHECK(TakePressed(Events)==std::vector<int>({FindKey("Right Alt")}));
+	PressRealAltGr(KEYEVENTF_KEYUP);
+	Wait();
 
 	//A message box gets the release of the key that opened it: the next press counts all the same
 	const uint8_t Escape=ScanOfPlace(PLACE_ESCAPE);

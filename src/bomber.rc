@@ -253,46 +253,6 @@ END
 
 #if defined(APSTUDIO_INVOKED) || defined(LANG_FR)
 #if defined(APSTUDIO_INVOKED)
-IDD_CONTROLS$(LANG_FR) DIALOG DISCARDABLE  0, 0, 267, 117
-#else
-IDD_CONTROLS DIALOG DISCARDABLE  0, 0, 267, 117
-#endif
-STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
-    WS_CAPTION | WS_SYSMENU
-CAPTION "Configuration des contrôles"
-FONT 8, "MS Sans Serif"
-BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,55,95,45,15
-    PUSHBUTTON      "Annuler",IDCANCEL,165,95,45,15
-    PUSHBUTTON      "Reset",IDB_RESETCTRL,110,95,45,15
-    GROUPBOX        "Contrôles",IDC_STATIC,5,5,55,75
-    CONTROL         "Joueur 1",IDC_CTRL1,"Button",BS_AUTORADIOBUTTON,10,20,
-                    45,10
-    CONTROL         "Joueur 2",IDC_CTRL2,"Button",BS_AUTORADIOBUTTON,10,35,
-                    45,10
-    CONTROL         "Joueur 3",IDC_CTRL3,"Button",BS_AUTORADIOBUTTON,10,50,
-                    45,10
-    CONTROL         "Joueur 4",IDC_CTRL4,"Button",BS_AUTORADIOBUTTON,10,65,
-                    45,10
-    PUSHBUTTON      "Haut",IDB_UP,70,10,30,15
-    PUSHBUTTON      "Bas",IDB_DOWN,70,30,30,15
-    PUSHBUTTON      "Gauche",IDB_LEFT,70,50,30,15
-    PUSHBUTTON      "Droite",IDB_RIGHT,70,70,30,15
-    PUSHBUTTON      "Tir 1",IDB_FIRE1,165,10,30,15
-    PUSHBUTTON      "Tir 2",IDB_FIRE2,165,30,30,15
-    PUSHBUTTON      "Tir 3",IDB_FIRE3,165,50,30,15
-    LTEXT           "",IDC_UPLBL,105,15,50,8
-    LTEXT           "",IDC_DOWNLBL,105,35,50,8
-    LTEXT           "",IDC_LEFTLBL,105,55,50,8
-    LTEXT           "",IDC_RIGHTLBL,105,75,50,8
-    LTEXT           "",IDC_FIRE1LBL,201,15,50,8
-    LTEXT           "",IDC_FIRE2LBL,201,35,50,8
-    LTEXT           "",IDC_FIRE3LBL,201,55,50,8
-END
-#endif
-
-#if defined(APSTUDIO_INVOKED) || defined(LANG_FR)
-#if defined(APSTUDIO_INVOKED)
 IDD_WAITSESSION$(LANG_FR) DIALOG DISCARDABLE  0, 0, 186, 31
 #else
 IDD_WAITSESSION DIALOG DISCARDABLE  0, 0, 186, 31
@@ -304,22 +264,6 @@ FONT 8, "MS Sans Serif"
 BEGIN
     CTEXT           "Veuillez patienter SVP car la partie que vous voulez rejoindre est en cours de réinitialisation ...",
                     IDC_STATIC,7,7,172,17
-END
-#endif
-
-#if defined(APSTUDIO_INVOKED) || defined(LANG_FR)
-#if defined(APSTUDIO_INVOKED)
-IDD_PRESSKEY$(LANG_FR) DIALOG DISCARDABLE  0, 0, 147, 31
-#else
-IDD_PRESSKEY DIALOG DISCARDABLE  0, 0, 147, 31
-#endif
-STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
-    WS_CAPTION
-CAPTION "Configuration des contrôles"
-FONT 8, "MS Sans Serif"
-BEGIN
-    CTEXT           "Appuyez sur une touche ...",IDC_STATIC,0,0,145,30,
-                    SS_CENTERIMAGE
 END
 #endif
 
@@ -511,21 +455,6 @@ END
 
 #if defined(APSTUDIO_INVOKED) || defined(LANG_EN)
 #if defined(APSTUDIO_INVOKED)
-IDD_PRESSKEY$(LANG_EN) DIALOG DISCARDABLE  0, 0, 147, 31
-#else
-IDD_PRESSKEY DIALOG DISCARDABLE  0, 0, 147, 31
-#endif
-STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
-    WS_CAPTION
-CAPTION "Controls configuration"
-FONT 8, "MS Sans Serif"
-BEGIN
-    CTEXT           "Press a key ...",IDC_STATIC,0,0,145,30,SS_CENTERIMAGE
-END
-#endif
-
-#if defined(APSTUDIO_INVOKED) || defined(LANG_EN)
-#if defined(APSTUDIO_INVOKED)
 IDD_NAMESESSION$(LANG_EN) DIALOG DISCARDABLE  0, 0, 117, 46
 #else
 IDD_NAMESESSION DIALOG DISCARDABLE  0, 0, 117, 46
@@ -558,46 +487,6 @@ BEGIN
     CONTROL         "",IDC_MAPPREVIEW,"Static",SS_BLACKFRAME,20,124,61,44,
                     WS_EX_DLGMODALFRAME | WS_EX_CLIENTEDGE | 
                     WS_EX_STATICEDGE
-END
-#endif
-
-#if defined(APSTUDIO_INVOKED) || defined(LANG_EN)
-#if defined(APSTUDIO_INVOKED)
-IDD_CONTROLS$(LANG_EN) DIALOG DISCARDABLE  0, 0, 267, 117
-#else
-IDD_CONTROLS DIALOG DISCARDABLE  0, 0, 267, 117
-#endif
-STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
-    WS_CAPTION | WS_SYSMENU
-CAPTION "Controls configuration"
-FONT 8, "MS Sans Serif"
-BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,55,95,45,15
-    PUSHBUTTON      "Cancel",IDCANCEL,165,95,45,15
-    PUSHBUTTON      "Reset",IDB_RESETCTRL,110,95,45,15
-    GROUPBOX        "Controls",IDC_STATIC,5,5,55,75
-    CONTROL         "Player 1",IDC_CTRL1,"Button",BS_AUTORADIOBUTTON,10,20,
-                    45,10
-    CONTROL         "Player 2",IDC_CTRL2,"Button",BS_AUTORADIOBUTTON,10,35,
-                    45,10
-    CONTROL         "Player 3",IDC_CTRL3,"Button",BS_AUTORADIOBUTTON,10,50,
-                    45,10
-    CONTROL         "Player 4",IDC_CTRL4,"Button",BS_AUTORADIOBUTTON,10,65,
-                    45,10
-    PUSHBUTTON      "Up",IDB_UP,70,10,30,15
-    PUSHBUTTON      "Down",IDB_DOWN,70,30,30,15
-    PUSHBUTTON      "Left",IDB_LEFT,70,50,30,15
-    PUSHBUTTON      "Right",IDB_RIGHT,70,70,30,15
-    PUSHBUTTON      "Fire 1",IDB_FIRE1,165,10,30,15
-    PUSHBUTTON      "Fire 2",IDB_FIRE2,165,30,30,15
-    PUSHBUTTON      "Fire 3",IDB_FIRE3,165,50,30,15
-    LTEXT           "",IDC_UPLBL,105,15,50,8
-    LTEXT           "",IDC_DOWNLBL,105,35,50,8
-    LTEXT           "",IDC_LEFTLBL,105,55,50,8
-    LTEXT           "",IDC_RIGHTLBL,105,75,50,8
-    LTEXT           "",IDC_FIRE1LBL,201,15,50,8
-    LTEXT           "",IDC_FIRE2LBL,201,35,50,8
-    LTEXT           "",IDC_FIRE3LBL,201,55,50,8
 END
 #endif
 
@@ -722,26 +611,10 @@ BEGIN
         BOTTOMMARGIN, 96
     END
 
-    "IDD_CONTROLS$(LANG_FR)", DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 260
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 110
-    END
-
     "IDD_WAITSESSION$(LANG_FR)", DIALOG
     BEGIN
         LEFTMARGIN, 7
         RIGHTMARGIN, 179
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 24
-    END
-
-    "IDD_PRESSKEY$(LANG_FR)", DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 140
         TOPMARGIN, 7
         BOTTOMMARGIN, 24
     END
@@ -818,14 +691,6 @@ BEGIN
         BOTTOMMARGIN, 86
     END
 
-    "IDD_PRESSKEY$(LANG_EN)", DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 140
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 24
-    END
-
     "IDD_NAMESESSION$(LANG_EN)", DIALOG
     BEGIN
         LEFTMARGIN, 7
@@ -840,14 +705,6 @@ BEGIN
         RIGHTMARGIN, 95
         TOPMARGIN, 7
         BOTTOMMARGIN, 190
-    END
-
-    "IDD_CONTROLS$(LANG_EN)", DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 260
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 110
     END
 
     "IDD_CONFIGS$(LANG_EN)", DIALOG

@@ -89,7 +89,6 @@ void ShowNow(const char*);
 DWORD GetBomberColor(BYTE);
 int MainGame(void);
 void LoadSkin(const char*);
-std::string KeyLabel(uint8_t);
 void FinalShutdown(void);
 DWORD GetRealNumPlayers(void);
 void GereDT(BOOL);

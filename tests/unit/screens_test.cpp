@@ -43,7 +43,7 @@ static struct Screen MakeOptionsOrNetwork(bool IsNetwork)
 {
 	Options.ENABLESON=Options.ENUMEVERY=1; //They put others out of sight
 	const std::function<void(void)> Nothing=[]{};
-	const struct OptionsLinks Links={Nothing,Nothing,Nothing,Nothing,Nothing};
+	const struct OptionsLinks Links={Nothing,Nothing,Nothing,Nothing};
 	return IsNetwork?MakeNetworkScreen(TheMenu,Options,Options):MakeOptionsScreen(TheMenu,Options,Options,"",Links,IsConfirmed);
 }
 
