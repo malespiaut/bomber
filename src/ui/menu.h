@@ -14,6 +14,7 @@ struct Screen
 	std::vector<Control> Controls; //In the order of the keyboard
 	std::function<void(void)> Changed; //After each new value: brings all of them back into their limits. It opens and closes no screen
 	std::function<void(void)> Draw; //What is on the board beside the controls
+	std::function<void(int)> TakeKey; //Gets the place of the next key that goes down and up again. Escape closes the screen, no key does anything else
 	std::function<void(void)> Unused; //When the player did nothing for UNUSED_MS
 };
 
@@ -41,6 +42,7 @@ private:
 		struct TypedText Typed; //In the selected field
 		bool IsBarHeld; //The mouse went down in the bar of a list
 		bool IsControlHeld; //In the selected control
+		int TakenKey; //Still down, for TakeKey
 	};
 	bool HasClosedWindow=false;
 	int QuietMs=0; //Since the player did something
@@ -65,6 +67,7 @@ private:
 	void PressMouse(const WindowEvent& E);
 	void HoldMouse(const WindowEvent& E);
 	void TurnWheel(const WindowEvent& E);
+	void WaitForKey(const WindowEvent& E);
 	void Handle(const WindowEvent& E);
 	void CountQuiet(int Ms);
 	void Draw(void);
