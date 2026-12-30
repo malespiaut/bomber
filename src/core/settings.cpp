@@ -121,6 +121,9 @@ void LimitSettings(struct SETTINGS* pSettings)
 template<class SettingsType,class Visitor>
 static void VisitSettings(SettingsType& S,Visitor& V)
 {
+	V.Section("Language of the texts: system, fr or en");
+	V.String("language",S.szLanguage);
+
 	V.Section("General");
 	V.String("configuration",S.szConfigName);
 	V.String("skin",S.szSelSkin);

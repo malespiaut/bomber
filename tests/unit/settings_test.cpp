@@ -115,6 +115,7 @@ static struct SETTINGS MakeSettings(void)
 {
 	struct SETTINGS S;
 	memset(&S,0,sizeof(S)); //Also the bytes between the fields, for memcmp
+	strcpy(S.szLanguage,"en");
 	strcpy(S.szConfigName,"mine");
 	strcpy(S.szSelSkin,"beach");
 	strcpy(S.szSelMap,"circus");

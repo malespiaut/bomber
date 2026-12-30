@@ -18,6 +18,7 @@
 #include "fakedplay.h"
 #include "heardsound.h"
 #include "platform/drawing.h"
+#include "platform/language.h"
 #include "platform/sound.h"
 #include "ibomber.h"
 #include "resource.h"
@@ -605,6 +606,31 @@ static void TestLettersOfDialogs(void)
 	RunDialog(IDD_NAMESESSION,(DLGPROC)DlgProcNameSession,TypeForeignName);
 	CHECK(strcmp(szSessionName,"éł日€")==0);
 	strcpy(szSessionName,"Session");
+}
+
+static void PickDefaultConfig(HWND hDlg)
+{
+	SendDlgItemMessage(hDlg,IDC_CFGLIST,LB_SETCURSEL,0,0);
+	Click(hDlg,IDOK);
+}
+
+//The settings of a player who changed one name and one message
+static void TestLanguage(void)
+{
+	strcpy(Settings.Nom[1],"Paul");
+	strcpy(Settings.TM.F2TxtMsg,"Bravo");
+	strcpy(Settings.szLanguage,"en");
+	UseLanguage();
+	CHECK((strcmp(LSZ_PAUSE,"PAUSED")==0)&&(strcmp(TeamName[RED_TEAM],"Red Team")==0));
+	CHECK((strcmp(Settings.Nom[0],"Player 1")==0)&&(strcmp(Settings.Nom[1],"Paul")==0));
+	CHECK((strcmp(Settings.TM.F1TxtMsg,"No F1 Message")==0)&&(strcmp(Settings.TM.F2TxtMsg,"Bravo")==0));
+	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,PickDefaultConfig); //"system"
+	CHECK((strcmp(LSZ_PAUSE,"PAUSED")!=0)==(SystemLanguage()=="fr"));
+
+	strcpy(Settings.szLanguage,"fr");
+	UseLanguage();
+	CHECK((strcmp(LSZ_PAUSE,"PAUSE")==0)&&(strcmp(TeamName[RED_TEAM],"Equipe Rouge")==0));
+	CHECK((strcmp(Settings.Nom[0],"Joueur 1")==0)&&(strcmp(Settings.TM.F8TxtMsg,"Pas de Message F8")==0));
 }
 
 static void PickSkin(HWND hDlg)
@@ -1522,6 +1548,7 @@ int main(int argc,char** argv)
 	RUN(TestLongConfigName);
 	RUN(TestLettersOfDialogs);
 	RUN(TestForeignSkin);
+	RUN(TestLanguage);
 	RUN(TestTypedLetters);
 	RUN(TestDirectPlayLetters);
 	RUN(TestDedicatedVSync);

@@ -1,6 +1,9 @@
 # Settings of Bomber
 format = 1
 
+# Language of the texts: system, fr or en
+language = en
+
 # General
 configuration = mine
 skin = beach

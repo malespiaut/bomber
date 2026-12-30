@@ -12,6 +12,7 @@
 #include "ibomber.h"
 #include "multi.h"
 #include "platform/drawing.h"
+#include "platform/language.h"
 #include "platform/sound.h"
 #include "debug.h"
 #include "core/bonus.h"
@@ -43,7 +44,7 @@ const char* szSprFile="sprites.bmp";
 const char* szFontFile="LiberationSans-Bold.ttf";
 const char* szScoreFile="Scores.dat";
 
-const char* TeamName[NUM_TEAMS+1]={LSZ_NOTEAM,LSZ_REDTEAM,LSZ_BLUETEAM};
+const char* TeamName[NUM_TEAMS+1]={LSZ_NOTEAM,LSZ_REDTEAM,LSZ_BLUETEAM}; //UseLanguage changes them
 const wchar_t szAppName[]=L"Bomber";
 const char szTitle[]="Bomber";
 char szSessionName[BMAX_NAME]="Session";
@@ -731,6 +732,38 @@ static void FinishStartConfig(ConfigState State)
 	return;
 }
 
+//Replaces a default text, whatever its language, by the one of New
+static void Translate(char* szText,int Size,const char* szFrench,const char* szEnglish,const char* szNew)
+{
+	if((strcmp(szText,szFrench)==0)||(strcmp(szText,szEnglish)==0))
+		CopyText(szText,Size,szNew);
+	return;
+}
+
+//The one of the settings. Names and messages that the player did not change follow
+void UseLanguage(void)
+{
+	struct SETTINGS French,English,New;
+	SetLanguage(Language::French);
+	SetDefaultOptions(&French);
+	SetLanguage(Language::English);
+	SetDefaultOptions(&English);
+	SetLanguage(ChooseLanguage(Settings.szLanguage,SystemLanguage()));
+	SetDefaultOptions(&New);
+	TeamName[VOID_TEAM]=LSZ_NOTEAM;
+	TeamName[RED_TEAM]=LSZ_REDTEAM;
+	TeamName[BLUE_TEAM]=LSZ_BLUETEAM;
+
+	for(int p=0;p<MAX_PLAYERS;p++)
+		Translate(Settings.Nom[p],BMAX_NAME,French.Nom[p],English.Nom[p],New.Nom[p]);
+	char (TextMessages::*const MESSAGES[])[BMAX_PATH]={
+		&TextMessages::F1TxtMsg,&TextMessages::F2TxtMsg,&TextMessages::F3TxtMsg,&TextMessages::F4TxtMsg,
+		&TextMessages::F5TxtMsg,&TextMessages::F6TxtMsg,&TextMessages::F7TxtMsg,&TextMessages::F8TxtMsg};
+	for(const auto pMessage: MESSAGES)
+		Translate(Settings.TM.*pMessage,BMAX_PATH,French.TM.*pMessage,English.TM.*pMessage,New.TM.*pMessage);
+	return;
+}
+
 //The file named szCurConfig. If it is missing, the last settings
 void LoadStartConfig(void)
 {
@@ -798,6 +831,7 @@ BOOL InitStartup(const char* lpCmdLine)
     if (GetVersionEx(&osVer))
 		bWin_NT=(osVer.dwPlatformId==VER_PLATFORM_WIN32_NT);
 
+	UseLanguage(); //For the errors before the settings
 	InitVersionInfo();
 	Temporize();
 	wchar_t szProgram[MAX_PATH];
@@ -853,6 +887,7 @@ BOOL InitStartup(const char* lpCmdLine)
 			FinishStartConfig(LoadConfigFile(szCurConfig,&Settings));
 		}
 
+	UseLanguage();
 	ReadSessionOptions();
 
 	if(strstr(szCmdLine,"-DEBUG"))
@@ -1085,7 +1120,7 @@ int InitClientSession()
 	{
 		if(!HasRoom(sessionDesc.dwUser4,NumLocalPlayers))
 		{
-			WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
+			WarningMsg(LSZ_DP_FULL,LSZ_DP_MPMODE);
 			return 0;
 		}
 
@@ -1122,7 +1157,7 @@ int InitClientSession()
 	}
 	if(!HasRoom(sessionDesc.dwUser4,bSpectator?0:NumLocalPlayers))
 	{
-		WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
+		WarningMsg(LSZ_DP_FULL,LSZ_DP_MPMODE);
 		return 0;
 	}
 
@@ -1528,7 +1563,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 		{
 			if(!HasRoom(sessionDesc.dwUser4,NumLocalPlayers))
 			{
-				WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
+				WarningMsg(LSZ_DP_FULL,LSZ_DP_MPMODE);
 				return 0;
 			}
 
@@ -1565,7 +1600,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 		}
 		if(!HasRoom(sessionDesc.dwUser4,bSpectator?0:NumLocalPlayers))
 		{
-			WarningMsg("Nombre maximum de joueurs actifs atteint","Mode Multijoueurs");
+			WarningMsg(LSZ_DP_FULL,LSZ_DP_MPMODE);
 			return 0;
 		}
 
@@ -3479,6 +3514,7 @@ BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			if(0!=OpenDialog(IDD_OPTIONS,hDlg,(DLGPROC)DlgProcOptions))
 			{
 				Settings=SAVSettings;
+				UseLanguage();
 				RestoreCurConfig(szOldConfig);
 				//The configuration manager may have saved the cancelled options
 				SaveConfigFile(szCurConfig,&Settings);
@@ -4556,6 +4592,7 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				memset(szCurConfig,0,BMAX_PATH);
 				SetDefaultOptions(&Settings);
 			}
+			UseLanguage();
 			EndDialog(hDlg,TRUE);
 			break;
 
@@ -5586,6 +5623,7 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	pSettings->BOMBTCOLOR=TRUE;
 	pSettings->PLAYERTCOLOR=FALSE;
 	pSettings->SERVER_TYPE=ST_NORMAL;
+	strcpy(pSettings->szLanguage,"system");
 	strcpy(pSettings->szConfigName,LSZ_DEFAULT);
 	pSettings->szSelMap[0]='\0';
 	pSettings->szSelSkin[0]='\0';

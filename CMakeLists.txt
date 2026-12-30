@@ -38,7 +38,7 @@ target_compile_options(bomber_core
 )
 
 # Files, sound, and later the rest that depends on the system.
-add_library(bomber_platform STATIC src/platform/files.cpp src/platform/sound.cpp)
+add_library(bomber_platform STATIC src/platform/files.cpp src/platform/language.cpp src/platform/sound.cpp)
 target_compile_options(bomber_platform PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3::SDL3)
 if(WIN32)
@@ -74,6 +74,7 @@ add_library(bomber_objects OBJECT
 	src/clock.cpp
 	src/configs.cpp
 	src/debug.cpp
+	src/lstrings.cpp
 	src/maps.cpp
 	src/multi.cpp
 	src/skins.cpp

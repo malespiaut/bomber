@@ -65,6 +65,11 @@ The settings are text that you can edit: `settings.txt` for the last ones, and a
 file in `configs/` for each configuration. The binary files of older versions
 (`Bomber` and `.cfg`) are not read, nor changed.
 
+The texts are in French on a French system, and in English on any other. The
+line `language = system` of the settings chooses: write `fr` or `en`. The labels
+in the dialogs stay in French: they are part of the program until the dialogs
+are replaced.
+
 To move the game elsewhere, take both DLLs along with `bomber.exe` and the data.
 
 On Windows, start `bomber.exe` directly. This build has only been tested under

@@ -491,7 +491,7 @@ void GereSysMsg()
 			BYTE* dpN=new BYTE[dpName.dwSize];
 			ct=lpDP->GetPlayerName(SpectatorID,dpN,&dpName.dwSize);
 			if(ct!=DP_OK)
-				ErrorMsg("Impossible d'obtenir les informations sur votre joueur","Mode Multijoueurs");
+				ErrorMsg(LSZ_DP_CANTRETOWNINFO,LSZ_DP_MPMODE);
 			dpName=*((DPNAME*)dpN);
 			delete[] dpN;
 			*/
@@ -563,7 +563,7 @@ void GereSysMsg()
 
 			int plnum=((struct RemotePlayerData*)(dpCreate->lpData))->Me;
 			if(plnum!=NumPlayers)
-				OutFileEx2("Numéro de joueur %ld au lieu de %ld !",NumPlayers,plnum);
+				OutFileEx2("Player number %ld instead of %ld",NumPlayers,plnum);
 
 			BCtrl[NumPlayers].Control=CTRL_NET;
 			BCtrl[NumPlayers].Connected=B_PLAYING;
@@ -1312,7 +1312,7 @@ int	ReceiveGameMessage(int To,int From)
 
 	if(!IsValidMsg(Num,To))
 	{
-		OutFileEx2("Message %ld invalide",M);
+		OutFileEx2("Invalid message %ld",M);
 		return MSG_INVALID;
 	}
 
@@ -1332,7 +1332,7 @@ int	ReceiveGameMessage(int To,int From)
 			OutFile("Multicast recv");
 		}
 		else
-			OutFile("Multicast recu mais pas host mc");
+			OutFile("Multicast received, but this computer is not its host");
 		break;
 
 	case	MSG_OTHERGROUP:
@@ -1560,7 +1560,7 @@ int	ReceiveGameMessage(int To,int From)
 			}
 //			SendGameMessage(FROM_ALLLOCALPLAYERS,Num,MSG_SETPING,0,0,0,0);
 		}
-		OutFileEx2("Ping de %s : %ld ms",Bombers[Num].Name,2*dwPing);
+		OutFileEx2(LSZ_DP_PINGsld,Bombers[Num].Name,2*dwPing);
 		break;
 
 	case	MSG_CHAT:
@@ -1784,12 +1784,12 @@ void UpdateOtherGroup(void)
 	OneOtherPlayer=FALSE;
 	for(int iuog=0;iuog<MAX_PLAYERS;iuog++)
 		cl_ids[iuog]=0;
-	OutFile("Début OtherGroup");
+	OutFile("Start OtherGroup");
 
 	//Enum juste pour les spectateurs
 	if(lpDP->EnumPlayers(0,EnumOtherPlayersCallback,&OtherGrp,DPENUMPLAYERS_REMOTE)!=DP_OK)
 	{
-		OutFile("Fin OtherGroup");
+		OutFile("End OtherGroup");
 		lpDP->DestroyGroup(OtherGrp);
 		return;
 	}
@@ -1810,11 +1810,11 @@ void UpdateOtherGroup(void)
 		{
 			OneOtherPlayer=TRUE;
 			lpDP->AddPlayerToGroup(OtherGrp,BCtrl[clidx].dpid);
-			OutFileEx2("		Joueur %ld (cl_id %ld)",clidx,BCtrl[clidx].cl_id);
+			OutFileEx2("		Player %ld (cl_id %ld)",clidx,BCtrl[clidx].cl_id);
 		}
 	}
 
-	OutFile("Fin OtherGroup");
+	OutFile("End OtherGroup");
 
 	if(OneOtherPlayer)
 		SendGameMessage(FROM_ALLLOCALPLAYERS,-1,MSG_OTHERGROUP,(int)OtherGrp,0,0,0);

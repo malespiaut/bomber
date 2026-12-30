@@ -74,6 +74,7 @@ struct TextMessages
 
 struct SETTINGS
 {
+	char szLanguage[16]; //"system", "fr" or "en"
 	char szConfigName[BMAX_PATH];
 	char Nom[MAX_PLAYERS][BMAX_NAME];
 	int32_t IsIA[MAX_PLAYERS];

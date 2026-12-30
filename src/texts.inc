@@ -1,0 +1,458 @@
+//Every text of the game: its name, then French, then English.
+//Included several times, each time with another GAME_TEXT
+GAME_TEXT(NOTEAM,
+	"Aucune Equipe",
+	"No Team")
+GAME_TEXT(REDTEAM,
+	"Equipe Rouge",
+	"Red Team")
+GAME_TEXT(BLUETEAM,
+	"Equipe Bleue",
+	"Blue Team")
+GAME_TEXT(NOTNUMP,
+	"Pas le même nombre de joueurs entre dwUser4 et GetRealNumPlayers",
+	"Not as players in dwUser4 as in GetRealNumPlayers")
+GAME_TEXT(PAUSE,
+	"PAUSE",
+	"PAUSED")
+GAME_TEXT(ldSECS,
+	"%ld secondes",
+	"%ld seconds")
+GAME_TEXT(ldSEC,
+	"%ld seconde",
+	"%ld second")
+GAME_TEXT(DEMO,
+	"Démonstration",
+	"Demonstration")
+GAME_TEXT(EXECORRUPTED,
+	"Exécutable corrompu!",
+	"Corrupted executable!")
+GAME_TEXT(FATALERR,
+	"Erreur Fatale",
+	"Fatal Error")
+GAME_TEXT(NORDTSC,
+	"Instruction RDTSC non détéctée",
+	"RDTSC instruction not detected")
+GAME_TEXT(REQU586,
+	"Processeur Pentium® ou compatible requis.",
+	"Pentium® or compatible processor required.")
+GAME_TEXT(DI_FAILED,
+	"CoCreateInstance(IDirectInput) a échoué",
+	"CoCreateInstance(IDirectInput) failed")
+GAME_TEXT(DI_INIT,
+	"Initialisation DirectInput",
+	"DirectInput initialization")
+GAME_TEXT(DI_CANTINIT,
+	"Echec de l'initialisation de l'interface DirectInput",
+	"DirectInput interface initialization failure")
+GAME_TEXT(DI_CANTCREATEKB,
+	"CreateDevice(Keyboard) a échoué",
+	"CreateDevice(Keyboard) failed")
+GAME_TEXT(DRAWING,
+	"Affichage",
+	"Display")
+GAME_TEXT(CANTDRAW,
+	"Impossible d'afficher le jeu en 640x480",
+	"Unable to show the game in 640x480")
+GAME_TEXT(CANTLOADSPR,
+	"Impossible de charger les sprites",
+	"Unable to load sprites")
+GAME_TEXT(CANTLOADFONT,
+	"Impossible de charger la police LiberationSans-Bold.ttf",
+	"Unable to load the font LiberationSans-Bold.ttf")
+GAME_TEXT(ldWONWITHldPTS,
+	"%s a pris l'avantage avec %ld Points",
+	"%s has the advantage with %ld Points")
+GAME_TEXT(ldWONWITHldPT,
+	"%s a pris l'avantage avec %ld Point",
+	"%s has the advantage with %ld Point")
+GAME_TEXT(RUNFOR,
+	"Exécution pendant : %ld",
+	"Have been running for : %ld")
+GAME_TEXT(ERRINsMAP,
+	"Erreur dans %s\\BMap.txt",
+	"Error in %s\\BMap.txt")
+GAME_TEXT(ERRINDEFMAP,
+	"Erreur dans la carte par défaut",
+	"Error in default map")
+GAME_TEXT(CANTOPENsMAP,
+	"Impossible d'ouvrir %s\\BMap.txt",
+	"Unable to open %s\\BMap.txt")
+GAME_TEXT(CANTOPENDEFMAP,
+	"Impossible d'ouvrir la carte par défaut",
+	"Unable to open default map")
+GAME_TEXT(sKILLEDs,
+	"%s a tué %s",
+	"%s killed %s")
+GAME_TEXT(sSUICIDE,
+	"%s s'est suicidé",
+	"%s killed himself")
+GAME_TEXT(NEWMAPs,
+	"Nouvelle carte: %s",
+	"New map: %s")
+GAME_TEXT(OPTMENU,
+	"Menu des Options - ",
+	"Options Menu - ")
+GAME_TEXT(DEFAULT,
+	"Par Défaut",
+	"Default")
+GAME_TEXT(CON9k6,
+	"Connexion très lente (<=9.6Kbps)",
+	"Very slow connexion (<=9.6Kbps)")
+GAME_TEXT(CON14k4,
+	"Connexion lente (<=14.4Kbps)",
+	"Slow connexion (<=14.4Kbps)")
+GAME_TEXT(CON33k6,
+	"Connexion standard (<=33.6Kbps)",
+	"Standard connexion (<=33.6Kbps)")
+GAME_TEXT(CON1m,
+	"Connexion rapide (<=1Mbps)",
+	"Fast connexion (<=1Mbps)")
+GAME_TEXT(CONmax,
+	"Connexion très rapide (>1Mbps)",
+	"Very fast connexion (>1Mbps)")
+GAME_TEXT(LOCALGAME,
+	"Jouer en local",
+	"Local game")
+GAME_TEXT(SESSLIST0,
+	"%s: %ld joueurs (%ld max) et %ld spectateurs Version %ld.%ld.%ld.%ld",
+	"%s: %ld players (%ld max) with %ld spectators Version %ld.%ld.%ld.%ld")
+GAME_TEXT(SESSLIST1,
+	"%s: %ld joueurs (%ld max) et %ld spectateur Version %ld.%ld.%ld.%ld",
+	"%s: %ld players (%ld max) with %ld spectator Version %ld.%ld.%ld.%ld")
+GAME_TEXT(SESSLIST2,
+	"%s: %ld joueur (%ld max) et %ld spectateurs Version %ld.%ld.%ld.%ld",
+	"%s: %ld player (%ld max) with %ld spectators Version %ld.%ld.%ld.%ld")
+GAME_TEXT(SESSLIST3,
+	"%s: %ld joueur (%ld max) et %ld spectateur Version %ld.%ld.%ld.%ld",
+	"%s: %ld player (%ld max) with %ld spectator Version %ld.%ld.%ld.%ld")
+GAME_TEXT(SESSLIST0nm,
+	"%s: %ld joueurs et %ld spectateurs Version %ld.%ld.%ld.%ld",
+	"%s: %ld players with %ld spectators Version %ld.%ld.%ld.%ld")
+GAME_TEXT(SESSLIST1nm,
+	"%s: %ld joueurs et %ld spectateur Version %ld.%ld.%ld.%ld",
+	"%s: %ld players with %ld spectator Version %ld.%ld.%ld.%ld")
+GAME_TEXT(SESSLIST2nm,
+	"%s: %ld joueur et %ld spectateurs Version %ld.%ld.%ld.%ld",
+	"%s: %ld player with %ld spectators Version %ld.%ld.%ld.%ld")
+GAME_TEXT(SESSLIST3nm,
+	"%s: %ld joueur et %ld spectateur Version %ld.%ld.%ld.%ld",
+	"%s: %ld player with %ld spectator Version %ld.%ld.%ld.%ld")
+GAME_TEXT(SELSESSUPDATE,
+	"Choix d'une session-Mise à jour...",
+	"Session selection-Updating...")
+GAME_TEXT(SELSESS,
+	"Choix d'une session",
+	"Session selection")
+GAME_TEXT(NOVICE,
+	"Novice",
+	"Rookie")
+GAME_TEXT(MEDIUM,
+	"Moyen",
+	"Medium")
+GAME_TEXT(ADVANCED,
+	"Avancé",
+	"Advanced")
+GAME_TEXT(EXPERT,
+	"Expert",
+	"Expert")
+GAME_TEXT(NEWCONFIG,
+	"Nouvelle Configuration",
+	"New Configuration")
+GAME_TEXT(BADCONFIG,
+	"Configuration illisible ou endommagée",
+	"Unreadable or damaged configuration")
+GAME_TEXT(BADCONFIGDEF,
+	"Configuration illisible ou endommagée : les réglages par défaut sont utilisés",
+	"Unreadable or damaged configuration: the default settings are used")
+GAME_TEXT(OLDCONFIG,
+	"Configuration d'une ancienne version, non reprise : les réglages par défaut sont utilisés",
+	"Configuration of an old version, not imported: the default settings are used")
+GAME_TEXT(WAITMPRESET,
+	"Patientez SVP, Reset Multijoueurs ...",
+	"Please Wait, Multiplayer reset ...")
+GAME_TEXT(WAITRR,
+	"Attente de ResetReply ...",
+	"Waiting ResetReply ...")
+GAME_TEXT(RRRECEIVED,
+	"ResetReply recu",
+	"ResetReply received")
+GAME_TEXT(SENDBLOCS,
+	"Envoi des blocs ...",
+	"Sendiong blocks ...")
+GAME_TEXT(SYNC,
+	"Synchronisation ...",
+	"Synchronization ...")
+GAME_TEXT(SYNC1,
+	"Synchronisation 1 ...",
+	"Synchronization 1 ...")
+GAME_TEXT(SYNC2,
+	"Synchronisation 2 ...",
+	"Synchronization 2 ...")
+GAME_TEXT(WAITBLOCS,
+	"Attente des blocs ...",
+	"Waiting blocks ...")
+GAME_TEXT(ONERECEIVE,
+	"Un joueur recoit un fichier ...",
+	"One player is receiving a file ...")
+GAME_TEXT(FILERECEIVE,
+	"Réception d'un fichier ...",
+	"Receiving a file ...")
+GAME_TEXT(COMPRESSs,
+	"Compression de %s ...",
+	"Compressing %s ...")
+GAME_TEXT(SENDsTOs,
+	"Envoi de %s à %s ...",
+	"Sending %s to %s ...")
+GAME_TEXT(ERROR,
+	"Erreur",
+	"Error")
+GAME_TEXT(SCAFTERdHdMdS,
+	"Scores après %ldh %ldmin %lds",
+	"Scoring after %ldh %ldmin %lds")
+GAME_TEXT(SCAFTERdMdS,
+	"Scores après %ldmin %lds",
+	"Scoring after %ldmin %lds")
+GAME_TEXT(SCAFTERdS,
+	"Scores après %lds",
+	"Scoring after %lds")
+GAME_TEXT(dVICTIMES,
+	"%ld Victimes\n",
+	"%ld Victims\n")
+GAME_TEXT(ANDdAK,
+	"Et %ld Suicides\n\n",
+	"And %ld Autokills\n\n")
+GAME_TEXT(ERRSCFILE,
+	"Fichier des scores erroné.\nLe supprimer ?",
+	"Mistaken scoring file.\nDelete ?")
+GAME_TEXT(SCORES,
+	"Scores",
+	"Scoring")
+GAME_TEXT(SCENTITLE,
+	"N:JOUEUR\tPOINTS\tPARTIES VICTIMES SUICIDES\n",
+	"N:PLAYER\tPOINTS\tGAMES  VICTIMS AUTOKILLS\n")
+GAME_TEXT(BESTPSCORES,
+	"Meilleurs Scores (aux Points)",
+	"Best Scores (regarding Points)")
+GAME_TEXT(BESTRSCORES,
+	"Meilleurs Scores (au Rendement)",
+	"Best Scores (regarding Accuracy)")
+GAME_TEXT(DELSCF,
+	"Supprimer le fichier des scores ?",
+	"Delete score file ?")
+GAME_TEXT(NOSAVEDSCORES,
+	"Pas de Scores Enregistrés !",
+	"No Saved Scores !")
+GAME_TEXT(NOF1MSG,
+	"Pas de Message F1",
+	"No F1 Message")
+GAME_TEXT(NOF2MSG,
+	"Pas de Message F2",
+	"No F2 Message")
+GAME_TEXT(NOF3MSG,
+	"Pas de Message F3",
+	"No F3 Message")
+GAME_TEXT(NOF4MSG,
+	"Pas de Message F4",
+	"No F4 Message")
+GAME_TEXT(NOF5MSG,
+	"Pas de Message F5",
+	"No F5 Message")
+GAME_TEXT(NOF6MSG,
+	"Pas de Message F6",
+	"No F6 Message")
+GAME_TEXT(NOF7MSG,
+	"Pas de Message F7",
+	"No F7 Message")
+GAME_TEXT(NOF8MSG,
+	"Pas de Message F8",
+	"No F8 Message")
+GAME_TEXT(NAME1,
+	"Joueur 1",
+	"Player 1")
+GAME_TEXT(NAME2,
+	"Joueur 2",
+	"Player 2")
+GAME_TEXT(NAME3,
+	"Joueur 3",
+	"Player 3")
+GAME_TEXT(NAME4,
+	"Joueur 4",
+	"Player 4")
+GAME_TEXT(KEYd,
+	"Touche #%ld",
+	"Key #%ld")
+GAME_TEXT(DP_INIT,
+	"Initialisation Multijoueurs",
+	"Multiplayer initialization")
+GAME_TEXT(DP_NOSP,
+	"Le fournisseur d'accès requis n'est pas présent",
+	"The required service provider is not present")
+GAME_TEXT(DP_CANTINIT,
+	"Impossible d'initialiser l'interface DirectPlay",
+	"Unable to initialize DirectPlay interface")
+GAME_TEXT(DP_CANTCREATEDP,
+	"Impossible de créer l'interface DirectPlay",
+	"Unable to create DirectPlay interface")
+GAME_TEXT(DP_CANTJOIN,
+	"Impossible de joindre la session",
+	"Unable to join the session")
+GAME_TEXT(DP_CANTRETINFO,
+	"Impossible d'obtenir les informations sur la session",
+	"Unable to obtain informations on the session")
+GAME_TEXT(DP_BADPROTO,
+	"Protocole incorrect",
+	"Bad protocol")
+GAME_TEXT(DP_FREEZEDSESSION,
+	"Session bloquée à la réinitialisation",
+	"Session freezed in reinitialization state")
+GAME_TEXT(DP_IA,
+	" (IA)",
+	" (AI)")
+GAME_TEXT(DP_CANTENUMSESSIONS,
+	"Impossible d'enumérer les sessions",
+	"Unable to enumerate sessions")
+GAME_TEXT(DP_CANTCREATEPLAYER,
+	"Impossible de créer un joueur",
+	"Unable to create a player")
+GAME_TEXT(DP_CANTCREATESPECT,
+	"Impossible de créer un joueur spectateur",
+	"Unable to create a spectator player")
+GAME_TEXT(DP_CANTENUMPLAYERS,
+	"Impossible d'énumérer les joueurs",
+	"Unable to enumerate players")
+GAME_TEXT(DP_BADPLNB,
+	"Nombre de joueurs erroné",
+	"Bad players number")
+GAME_TEXT(DP_ldPLAYERldSPECT,
+	"%ld joueurs dans la session dont %ld spectateurs",
+	"%ld players in the session, %ld are spectators")
+GAME_TEXT(DP_CANTRETPLINFO,
+	"Impossible d'obtenir les infosrmations d'un joueur",
+	"Unable to obtain player's informations")
+GAME_TEXT(DP_CANTCREATE,
+	"Impossible de créer la session",
+	"Unable to create the session")
+GAME_TEXT(DP_IANAME1,
+	"Joueur 1 (IA)",
+	"Player 1 (AI)")
+GAME_TEXT(DP_IANAME2,
+	"Joueur 2 (IA)",
+	"Player 2 (AI)")
+GAME_TEXT(DP_IANAME3,
+	"Joueur 3 (IA)",
+	"Player 3 (AI)")
+GAME_TEXT(DP_IANAME4,
+	"Joueur 4 (IA)",
+	"Player 4 (AI)")
+GAME_TEXT(DP_CANTINITCONN,
+	"Initialisation de la connection impossible",
+	"Unable to initialize connection")
+GAME_TEXT(DP_CANTCONNECTLOBBY,
+	"Lobby: Impossible de se connecter",
+	"Lobby: Unable to connect")
+GAME_TEXT(DP_sDED,
+	"%s (Dédié)",
+	"%s (Dedicated)")
+GAME_TEXT(DP_sMULTICAST,
+	"%s (Multicast)",
+	"%s (Multicast)")
+GAME_TEXT(DP_PING_NOPLAYERS,
+	"PING: Aucun joueurs",
+	"PING: No players")
+GAME_TEXT(DED_HELP,
+	"Ctrl+Alt+O: Affiche/cache la console\r\nCtrl+Alt+Q: Equivalent à la commande QUIT ou CLOSE",
+	"Ctrl+Alt+O: Show/Hide the console\r\nCtrl+Alt+Q: Equivalent to the QUIT command")
+GAME_TEXT(DED_HELPCMDLST,
+	"Commandes: QUIT/CLOSE/PING/STATS/HIDE/MINIMIZE/HELP",
+	"Commands: QUIT/CLOSE/PING/STATS/HIDE/MINIMIZE/HELP")
+GAME_TEXT(DED_SESSIONSTATS,
+	"Statistiques de la session:",
+	"Session statistics:")
+GAME_TEXT(DED_NUMPLAYERS,
+	"Nombre de joueurs: %ld",
+	"Players number: %ld")
+GAME_TEXT(DED_SESSIONNAME,
+	"Nom de la session: %s",
+	"Session name: %s")
+GAME_TEXT(DED_UNKNOWNCMD,
+	"Commande inconnue",
+	"Unknown command")
+GAME_TEXT(DED_TITLE,
+	"Serveur dédié Bomber - %s",
+	"Bomber dedicated server - %s")
+GAME_TEXT(DED_STARTED,
+	"Serveur dédié démarré",
+	"Dedicated server started")
+GAME_TEXT(DED_DPPROTOON,
+	"Protocole DirectPlay utilisé",
+	"DirectPlay protocol used")
+GAME_TEXT(DED_DPPROTOOFF,
+	"Protocole DirectPlay non utilisé",
+	"DirectPlay protocol not used")
+GAME_TEXT(DP_MPMODE,
+	"Mode Multijoueurs",
+	"Multiplayers mode")
+GAME_TEXT(DP_FULL,
+	"Nombre maximum de joueurs actifs atteint",
+	"The session has no room for more players")
+GAME_TEXT(DP_CANTRETOWNINFO,
+	"Impossible d'obtenir les informations sur votre joueur",
+	"Unable to obtain your player's informations")
+GAME_TEXT(DP_PINGsld,
+	"Ping de %s : %ld ms",
+	"Ping of %s: %ld ms")
+GAME_TEXT(DP_SDESCCHANGED,
+	"SessionDesc a changé",
+	"SessionDesc changed")
+GAME_TEXT(DP_ALLPLOUT,
+	"Tous les joueurs ont quitté la session !",
+	"All players exited the session !")
+GAME_TEXT(DP_CANTDELPLAYER,
+	"Impossible de supprimer votre joueur de la session",
+	"Unable to delete your player from the session")
+GAME_TEXT(DP_CANTRECREATEPL,
+	"Impossible de recréer votre joueur",
+	"Unable to recreate your player")
+GAME_TEXT(DP_SUCCESSRECON,
+	"Reconnexion réussie",
+	"Successful reconnection")
+GAME_TEXT(DP_NEWHOST,
+	"Vous êtes le nouvel hôte de cette session",
+	"You are the new host of this session")
+GAME_TEXT(DP_CANTFINDPL,
+	"Joueur introuvable",
+	"Player not found")
+GAME_TEXT(DP_NEWPLAYERd,
+	"Nouveau joueur %ld",
+	"New player %ld")
+GAME_TEXT(DP_sENTERED,
+	"%s est entré dans la partie",
+	"%s entered the game")
+GAME_TEXT(DP_sGOESWdANDd,
+	"%s est parti avec %ld Victimes et %ld Suicides",
+	"%s exited with %ld Victims and %ld Autokills")
+GAME_TEXT(DP_SPECTATORQUIT,
+	"Un spectateur a quitté la partie",
+	"A spectator exited")
+GAME_TEXT(DP_BLdON300,
+	"Envoi du bloc %ld/300",
+	"Sending block %ld/300")
+GAME_TEXT(DP_UNKNOWN_IDFROM,
+	"Joueur idFrom inconnu (Serveur dédié?)",
+	"Unknown idFrom player (Dedicated server?)")
+GAME_TEXT(DP_RECVALLBLOCS,
+	"Réception de tous les blocs",
+	"Receiving all blocks")
+GAME_TEXT(DP_RECVBLOCdON300,
+	"Réception du bloc %ld/300",
+	"Receiving block %ld/300")
+GAME_TEXT(DP_SPECTENTER,
+	"Un spectateur est entré dans la session",
+	"A spectator entered the session")
+GAME_TEXT(DP_EJECTED,
+	"Vous avez été déconnecté de la session",
+	"You have been deconnected from the session")
+GAME_TEXT(DP_HOSTQUIT,
+	"L'hôte a quitté, reconnexion en cours ...",
+	"Host has exited, reconnecting ...")

@@ -25,6 +25,12 @@ target_link_libraries(sdl_test PRIVATE bomber_core SDL3_ttf::SDL3_ttf SDL3::SDL3
 add_test(NAME sdl_test COMMAND sdl_test)
 set_tests_properties(sdl_test PROPERTIES TIMEOUT 120)
 
+add_executable(language_test language_test.cpp ${PROJECT_SOURCE_DIR}/src/lstrings.cpp)
+target_include_directories(language_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_link_libraries(language_test PRIVATE bomber_platform SDL3::SDL3)
+add_test(NAME language_test COMMAND language_test)
+set_tests_properties(language_test PROPERTIES TIMEOUT 120)
+
 # In the build folder: it writes files
 add_executable(sound_test sound_test.cpp)
 target_include_directories(sound_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
