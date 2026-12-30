@@ -64,6 +64,7 @@ void TriggerMines(Game& G,int Num); //Those that see the player
 int FreeDistance(const Game& G,int X1,int Y1,int X2,int Y2); //NO_FREE_WAY unless in line with nothing between
 void BurnBombs(Game& G); //One step of all fuses
 void BurnBlasts(Game& G); //One step of all blasts
+void ClearBombs(Game& G); //Without explosion. The blasts too
 void CountBombs(Game& G); //After a change of InUse
 void CountBlasts(Game& G);
 #endif

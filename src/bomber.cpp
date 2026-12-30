@@ -20,7 +20,8 @@
 #include "core/crates.h"
 #include "core/mapfile.h"
 #include "core/match.h"
-#include "core/scorefile.h"
+#include "core/scores.h"
+#include "core/suddendeath.h"
 #include "clock.h"
 #include "skins.h"
 #include "maps.h"
@@ -31,17 +32,12 @@
 #include "miniz.h"
 
 #define	PLAYSON(From,Pan,Num,Loop)	{SendGameMessage(From,-1,MSG_SNDFORME,Num,0,0,0);PlaySon(Pan,Num,Loop);}
-#define SCPOINTS(a)	(Settings.GO.MORTPNT*int(Score[a].Frag)-Settings.GO.AKPNT*int(Score[a].AK))
-#define SCSPOINTS(a)	(Settings.GO.MORTPNT*int((a).Frag)-Settings.GO.AKPNT*int((a).AK))
-#define CALCPOINTS(frag,ak) (Settings.GO.MORTPNT*int(frag)-Settings.GO.AKPNT*int(ak))
 #define KEY_CODE(dik,vk) (Settings.USEDINPUT?(dik):(vk))
 
 // New GUID: file transfers use zlib instead of UCL, so 1.0.2.8 and older must not join.
 // {844BB75F-DD3F-4BCD-8B5F-4400A218C942}
 static const GUID BOMBER_GUID =
  { 0x844bb75f, 0xdd3f, 0x4bcd, { 0x8b, 0x5f, 0x44, 0x0, 0xa2, 0x18, 0xc9, 0x42 } };
-
-const BYTE dwSign[4]={'B','S','C','R'};//'B'<<24+'S'<<16+'C'<<8+'R';
 
 const DWORD BLITFAST_WAIT=DDBLTFAST_WAIT;
 const DWORD BLIT_WAIT=DDBLT_WAIT;
@@ -127,7 +123,7 @@ char		Buff1[BMAX_PATH];
 HINSTANCE	hInst;
 HWND		hWndWin,hWndCon;
 int			TCount,FCount;
-DWORD		lGTC,TimerRef;
+DWORD		TimerRef;
 DWORD		StartTime,LastGTC;
 DWORD		LastNPCheck;
 BYTE		Keyboard[256];
@@ -155,7 +151,6 @@ int (&NumBombs)[MAX_PLAYERS]=TheGame.NumBombs;
 struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]=TheGame.Tiles;
 struct Bomber (&Bombers)[MAX_PLAYERS]=TheGame.Bombers;
 struct	ControlBomber	BCtrl[MAX_PLAYERS];
-struct	BomberScore		Score[MAX_SCORES];
 struct	RemotePlayerData	RemoteData[MAX_PLAYERS];
 struct	DPlayPlayer		DPlayer[MAX_PLAYERS];
 DPID	SpectatorID,MulticastID;
@@ -186,10 +181,6 @@ LPDIRECTPLAYLOBBY3A		lpDPL;
 int		AffScoreX;
 BOOL	bScoreRedraw;
 
-int		olddelta;
-DWORD	xSudden;
-DWORD	GameStartTime,SuddenStart;
-BOOL	bSudden;
 
 char	szLastFirst[BMAX_NAME];
 RECT	rect;
@@ -255,7 +246,7 @@ void InitTimers(void)
 {
 	StartTick=0;
 	StartTick=TickCount();
-	TCount=TimerRef=GameStartTime=StartTime=TickCount();
+	TCount=TimerRef=StartTime=TickCount();
 	FCount=0;
 	TheGame.StepSeconds=float(1.0/RefreshRate);
 	LastGTC=fTickCount();
@@ -285,7 +276,8 @@ int MainGame(void)
 	}
 
 	for(i=0;i<MAX_PLAYERS;i++)
-		Bombers[i].Parties=0;
+		Bombers[i].Rounds=0;
+	TheGame.Round=0;
 
 	//NetSendTime=Settings.NET_TOUT;
 	if(Settings.NET_TOUT<=2)
@@ -347,21 +339,9 @@ int MainGame(void)
 			if(!GetMessage(&msg,NULL,0,0))
 			{
 				bQuit=0;
-				if(!Settings.GO.TEAMPLAY)
-				{
-					for(i=0;i<NumPlayers;i++)
-						AddPlayerToScores(i);
-				}
-				else
-				{
-					for(i=0;i<NumPlayers;i++)
-						if(Bombers[i].Team==VOID_TEAM)
-							AddPlayerToScores(i);
-
-					for(i=1;i<NUM_TEAMS+1;i++)
-						if(GetTeamPop(i)>0)
-							AddTeamToScores(i);
-				}
+				const struct GameRules Rules=GetRules();
+				for(const struct SavedScore& Score: CurrentScores(TheGame,TeamName,Rules))
+					KeepScore(TheGame,Score,Rules);
 
 				if(!Settings.DBGMODE)
 					ShowCursor(TRUE);
@@ -534,9 +514,9 @@ void SendLobbyScores(DWORD Num)
 		dplSP->guidPlayer=PlayerGUID;
 		dplSP->guidPropertyTag=DPLPROPERTY_PlayerScore;
 		dplSP->dwDataSize=3*4;
-		dplSP->dwPropertyData[0]=BPOINTS(Num);
-		dplSP->dwPropertyData[1]=Bombers[Num].Frag;
-		dplSP->dwPropertyData[2]=Bombers[Num].AK;
+		dplSP->dwPropertyData[0]=Points(PlayerScore(Bombers[Num]),GetRules());
+		dplSP->dwPropertyData[1]=Bombers[Num].Kills;
+		dplSP->dwPropertyData[2]=Bombers[Num].Suicides;
 		lpDPL->SendLobbyMessage(DPLMSG_STANDARD,0,dplSP,sizeof(DPLMSG_SETPROPERTY)+3*4);
 		SAFE_DELETE_ARRAY(dplSP);
 	}
@@ -600,14 +580,11 @@ void GameLoop()
 	}
 
 	GereDemoMode();
-	GereSuddenDeath();
 	GereInput();
 	GereChatMessages();
 	GereTextMessages();
 	GereSynchro();
-	GereBlasts();
-	GereBombs();
-	GereBombers();
+	StepGame();
 	if(!bReseted&&!IsHost&&bSpectator)
 		ClearSurface(lpDDSBack,RGB(0,0,0));
 	AffMessage();
@@ -621,112 +598,6 @@ void GameLoop()
 		Sleep(15);
 	return;
 }
-
-void GereSuddenDeath(void)
-{
-	if(Settings.GO.SDDEATH_TOUT==0)
-		return;
-	if(bSudden)
-	{
-		bUpdateAllScreen=GetUpdateCount();
-
-		if(TickCount()-SuddenStart>=SDDEATH_PITCH)
-		{
-			SuddenStart=TickCount();
-			if(xSudden<10)
-			{
-				for(int ys=0;ys<15;ys++)
-				{
-					SuddenAdd(xSudden,ys,TRUE);
-					SuddenAdd(19-xSudden,ys,TRUE);
-				}
-				xSudden++;
-			}
-		}
-	}
-
-	if(!bSudden)
-	{
-		if(TickCount()-GameStartTime>=Settings.GO.SDDEATH_TOUT)
-		{
-			SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_SDDEATH,0,0,0,0);
-			PlaySon(0,Sons.SndBeep,0);
-			int nb;
-			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<MAX_BOMBS;bl++)
-					Bombs[nb][bl].InUse=FALSE;
-			CountBombs(TheGame);
-
-			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<MAX_BLASTS;bl++)
-					Blasts[nb][bl].InUse=FALSE;
-			CountBlasts(TheGame);
-
-			bSudden=TRUE;
-			xSudden=0;
-			SuddenStart=TickCount();
-		}
-		else
-			if(5000+TickCount()-GameStartTime>Settings.GO.SDDEATH_TOUT)
-			{
-				int delta=5000-(int(TickCount()-GameStartTime)-(int(Settings.GO.SDDEATH_TOUT)-5000));
-				delta=1+(delta/1000);
-				if(delta!=olddelta)
-				{
-					PlaySon(0,Sons.SndBeep,FALSE);
-					olddelta=delta;
-				}
-				if(delta!=1)
-					sprintf(Buff,LSZ_ldSECS,delta);
-				else
-					sprintf(Buff,LSZ_ldSEC,delta);
-				HDC hdc;
-				//A dedicated server draws nothing
-				if((lpDDSBack!=NULL)&&(DD_OK==lpDDSBack->GetDC(&hdc)))
-				{
-					ShowText(hdc,Buff,320,240,DEFAULT_FONT,RGB(240,0,0));
-					lpDDSBack->ReleaseDC(hdc);
-				}
-				bUpdateRow[7]=GetUpdateCount();
-				bUpdateRow[8]=GetUpdateCount();
-			}
-	}
-
-	return;
-}
-
-void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
-{
-	for(int pl=0;pl<NumPlayers;pl++)
-	{
-		if((!Bombers[pl].InGame)||(Bombers[pl].Look==LOOK_DEAD))
-			continue;
-		//Every computer runs this. Only the player's own one tells the others
-		if(!IsLocalPlayer(pl))
-			continue;
-		if((xSudden==(DWORD)lrintf(Bombers[pl].X)/32)&&(ySudden==(DWORD)lrintf(Bombers[pl].Y)/32))
-		{
-			Bombers[pl].AK++;
-			sprintf(Buff,LSZ_sSUICIDE,Bombers[pl].Nom);
-			AddMessage(Buff,2500,GetBomberColor(pl));
-			SendGameMessage(pl,-1,MSG_GETAK,0,0,0,0);
-			if(snd)
-				SendGameMessage(pl,-1,MSG_SNDFORME,Bombers[pl].SndAK,0,0,0);
-			UpdateRemoteData(pl);
-			Bombers[pl].Look=LOOK_DEAD;
-			if(snd)
-				PlaySon((Bombers[pl].X-320)/320.0,Bombers[pl].SndAK,0);
-			bScoreRedraw=TRUE;
-		}
-	}
-	Blocs[xSudden][ySudden].Type=TILE_WALL;
-	Blocs[xSudden][ySudden].Bonus=0;
-	RECT r={(LONG)xSudden,(LONG)ySudden,(LONG)xSudden+1,(LONG)ySudden+1};
-	UpdateBuffer(r);
-	bUpdateAllScreen=GetUpdateCount();
-	return;
-}
-
 
 void GereGeneral()
 {
@@ -1326,8 +1197,8 @@ const char* LoadRemotePlayers(const DPSESSIONDESC2* pDesc)
 		BCtrl[DPlayer[s].Num].Connected=B_PLAYING;
 		BCtrl[DPlayer[s].Num].Control=CTRL_NET;
 		Bombers[DPlayer[s].Num].InGame=TRUE;
-		Bombers[DPlayer[s].Num].Frag=RemoteData[s].Frag;
-		Bombers[DPlayer[s].Num].AK=RemoteData[s].AK;
+		Bombers[DPlayer[s].Num].Kills=RemoteData[s].Frag;
+		Bombers[DPlayer[s].Num].Suicides=RemoteData[s].AK;
 		Bombers[DPlayer[s].Num].Team=ValidTeam(RemoteData[s].Team);
 		if(Bombers[DPlayer[s].Num].Team!=VOID_TEAM)
 			Settings.GO.TEAMPLAY=TRUE;
@@ -1445,11 +1316,11 @@ int InitClientSession()
 			Bombers[r].Color=r;
 			Bombers[r].Team=Bombers[r-Me].Team;
 
-			strcpy(Bombers[r].Nom,Bombers[r-Me].Nom);
+			strcpy(Bombers[r].Name,Bombers[r-Me].Name);
 			if(Settings.IsIA[r-Me])
 			{
 				Bombers[r].Keys+=4;
-				strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
+				strncat(Bombers[r].Name,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Name));
 			}
 		}
 
@@ -1458,7 +1329,7 @@ int InitClientSession()
 			Sleep(SLEEP_TIME);
 			memset(&dpName,0,sizeof(DPNAME));
 			dpName.dwSize = sizeof(DPNAME);
-			dpName.lpszShortNameA = Bombers[r].Nom;
+			dpName.lpszShortNameA = Bombers[r].Name;
 			dpName.lpszLongNameA = NULL;
 			RemoteData[r].Me=r;
 			RemoteData[r].Frag=0;
@@ -1546,12 +1417,12 @@ int InitHostSession()
 		if(Settings.IsIA[r])
 		{
 			Bombers[r].Keys+=4;
-			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
+			strncat(Bombers[r].Name,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Name));
 		}
 
 		memset(&dpName,0,sizeof(DPNAME));
 		dpName.dwSize = sizeof(DPNAME);
-		dpName.lpszShortNameA = Bombers[r].Nom;
+		dpName.lpszShortNameA = Bombers[r].Name;
 		dpName.lpszLongNameA = NULL;
 		RemoteData[r].Me=r;
 		RemoteData[r].Frag=0;
@@ -1615,12 +1486,12 @@ int InitMulticastSession(void)
 		if(Settings.IsIA[r])
 		{
 			Bombers[r].Keys+=4;
-			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
+			strncat(Bombers[r].Name,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Name));
 		}
 
 		memset(&dpName,0,sizeof(DPNAME));
 		dpName.dwSize = sizeof(DPNAME);
-		dpName.lpszShortNameA = Bombers[r].Nom;
+		dpName.lpszShortNameA = Bombers[r].Name;
 		dpName.lpszLongNameA = NULL;
 		RemoteData[r].Me=r;
 		RemoteData[r].Frag=0;
@@ -1695,7 +1566,7 @@ int InitLocalSession()
 		if(Settings.IsIA[r])
 		{
 			Bombers[r].Keys+=4;
-			strncat(Bombers[r].Nom,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Nom));
+			strncat(Bombers[r].Name,LSZ_DP_IA,BMAX_NAME-1-strlen(Bombers[r].Name));
 		}
 	}
 return 1;
@@ -1712,10 +1583,10 @@ int InitDemoSession()
 		Bombers[r].Keys=r+4;
 	}
 
-	strcpy(Bombers[0].Nom,LSZ_DP_IANAME1);
-	strcpy(Bombers[1].Nom,LSZ_DP_IANAME2);
-	strcpy(Bombers[2].Nom,LSZ_DP_IANAME3);
-	strcpy(Bombers[3].Nom,LSZ_DP_IANAME4);
+	strcpy(Bombers[0].Name,LSZ_DP_IANAME1);
+	strcpy(Bombers[1].Name,LSZ_DP_IANAME2);
+	strcpy(Bombers[2].Name,LSZ_DP_IANAME3);
+	strcpy(Bombers[3].Name,LSZ_DP_IANAME4);
 	switchDemo=bDemoMode=TRUE;
 	LastDemo=TickCount();
 return 1;
@@ -1950,7 +1821,7 @@ int InitGameSession(void)
 	bDedicated=bScoring=bPause=bConnected=bSpectator=0;
 	MulticastID=OtherGrp=0;
 	memset(MulticastGrp,0,sizeof(MulticastGrp));
-	lGTC=0;
+	TheGame.WonAt=0;
 	bChat=0;
 	strcpy(ChatText,"\0");
 	bReseted=TRUE;
@@ -1958,8 +1829,7 @@ int InitGameSession(void)
 	SAFE_RELEASE(lpDP);
 	for(i=0;i<MAX_PLAYERS;i++)
 		InitBomber(i);
-	for(i=0;i<MAX_SCORES;i++)
-		Score[i].bSet=0;
+	TheGame.Scores.clear();
 	for(i=0;i<TOT_TXTMSG;i++)
 		txtMsg[i].Valide=0;
 	cl_id=NextRandom(Dice);
@@ -2574,7 +2444,7 @@ int GetMaxNameLength(void)
 	int ml=0;
 	int l;
 	for(int c=0;c<NumPlayers;c++)
-		if((l=strlen(Bombers[c].Nom))>ml)
+		if((l=strlen(Bombers[c].Name))>ml)
 			ml=l;
 
 	return ml;
@@ -2614,7 +2484,7 @@ void AllocScoreSurface(void)
 	if(!Settings.GO.TEAMPLAY)
 		ddsd.dwHeight=YperScore*NumPlayers;
 	else
-		ddsd.dwHeight=YperScore*GetNbEntities();
+		ddsd.dwHeight=YperScore*CountSides(TheGame,Among::Players);
 	if(ddsd.dwHeight==0)
 		return;
 	ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | VORM1;
@@ -2628,127 +2498,20 @@ void AllocScoreSurface(void)
 
 void GereLastFirst(void)
 {
-	struct BomberScore plt[MAX_PLAYERS+NUM_TEAMS];
-	int ns=0;
-
-	if(!Settings.GO.TEAMPLAY)
-	{
-		for(i=0;i<NumPlayers;i++)
-		{
-			strcpy(plt[i].Nom,Bombers[i].Nom);
-			plt[i].Frag=Bombers[i].Frag;
-			plt[i].AK=Bombers[i].AK;
-			plt[i].Parties=Bombers[i].Parties;
-			ns++;
-		}
-	}
-	else
-	{
-		for(i=0;i<NumPlayers;i++)
-			if(Bombers[i].Team==VOID_TEAM)
-			{
-				strcpy(plt[ns].Nom,Bombers[i].Nom);
-				plt[ns].Frag=Bombers[i].Frag;
-				plt[ns].AK=Bombers[i].AK;
-				plt[ns].Parties=Bombers[i].Parties;
-				ns++;
-			}
-
-		for(int ix=1;ix<NUM_TEAMS+1;ix++)
-			if(GetTeamPop(ix)>0)
-			{
-				strcpy(plt[ns].Nom,TeamName[ix]);
-				plt[ns].Frag=TFRAGS(ix);
-				plt[ns].AK=TAK(ix);
-				plt[ns].Parties=TPARTIES(ix);
-				ns++;
-			}
-	}
-	if(ns==0)
+	const struct GameRules Rules=GetRules();
+	std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
+	if(Scores.empty())
 		return;
 
-	int ms,idx;
-	DWORD mf;
-	ms=SCSPOINTS(plt[0]);
-	mf=plt[0].Frag;
-	idx=0;
-
-	for(i=0;i<ns;i++)
-		if((SCSPOINTS(plt[i])>ms)
-			||((SCSPOINTS(plt[i])==ms)
-			&&(plt[i].Frag>mf)))
-		{
-			ms=SCSPOINTS(plt[i]);
-			mf=plt[i].Frag;
-			idx=i;
-		}
-
-	if(strcmp(plt[idx].Nom,szLastFirst))
-	{
-		strcpy(szLastFirst,plt[idx].Nom);
-		int bp=SCSPOINTS(plt[idx]);
-		if(bp!=1)
-			sprintf(Buff,LSZ_ldWONWITHldPTS,plt[idx].Nom,bp);
-		else
-			sprintf(Buff,LSZ_ldWONWITHldPT,plt[idx].Nom,bp);
-		AddMessage(Buff,2500,0);//GetBomberColor(idx));
-	}
+	SortScores(Scores,Rules);
+	const struct SavedScore& First=Scores[0];
+	if(strcmp(First.Name,szLastFirst)==0)
+		return;
+	strcpy(szLastFirst,First.Name);
+	const int NbPoints=Points(First,Rules);
+	sprintf(Buff,NbPoints!=1?LSZ_ldWONWITHldPTS:LSZ_ldWONWITHldPT,First.Name,NbPoints);
+	AddMessage(Buff,2500,0);
 	return;
-}
-
-int GetTeamPop(BYTE team)
-{
-	if(!Settings.GO.TEAMPLAY)
-		return 0;
-	int pop=0;
-	for(int vi=0;vi<NumPlayers;vi++)
-		if(Bombers[vi].InGame&&(Bombers[vi].Team==team))
-			pop++;
-	return pop;
-}
-
-int TPOINTS(BYTE team)
-{
-	int pnt=0;
-	if(team==VOID_TEAM)
-		return 0;
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
-			pnt+=BPOINTS(bc);
-	return pnt;
-}
-
-int TFRAGS(BYTE team)
-{
-	int pnt=0;
-	if(team==VOID_TEAM)
-		return 0;
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
-			pnt+=Bombers[bc].Frag;
-	return pnt;
-}
-
-int TAK(BYTE team)
-{
-	int pnt=0;
-	if(team==VOID_TEAM)
-		return 0;
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
-			pnt+=Bombers[bc].AK;
-	return pnt;
-}
-
-int TPARTIES(BYTE team)
-{
-	DWORD p=0;
-	if(team==VOID_TEAM)
-		return 0;
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
-			p=max(p,Bombers[bc].Parties);
-	return p;
 }
 
 void GereAffScore()
@@ -2784,71 +2547,17 @@ void GereAffScore()
 		RECT txtRect;
 		if(bScoreRedraw)
 		{
-			struct BomberScore plt[MAX_PLAYERS+NUM_TEAMS],TmpSC;
-			int ns=0;
+			const struct GameRules Rules=GetRules();
+			std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
+			SortScores(Scores,Rules);
+			const int ns=Scores.size();
 
 			ClearSurface(lpDDSScore,RGB(0,0,0));
-			if(!Settings.GO.TEAMPLAY)
+			std::string szScores;
+			for(const struct SavedScore& S: Scores)
 			{
-				for(i=0;i<NumPlayers;i++)
-				{
-					strcpy(plt[i].Nom,Bombers[i].Nom);
-					plt[i].Frag=Bombers[i].Frag;
-					plt[i].AK=Bombers[i].AK;
-					plt[i].Parties=Bombers[i].Parties;
-					ns++;
-				}
-			}
-			else
-			{
-				for(i=0;i<NumPlayers;i++)
-					if(Bombers[i].Team==VOID_TEAM)
-					{
-						strcpy(plt[ns].Nom,Bombers[i].Nom);
-						plt[ns].Frag=Bombers[i].Frag;
-						plt[ns].AK=Bombers[i].AK;
-						plt[ns].Parties=Bombers[i].Parties;
-						ns++;
-					}
-
-				for(int ix=1;ix<NUM_TEAMS+1;ix++)
-					if(GetTeamPop(ix)>0)
-					{
-						strcpy(plt[ns].Nom,TeamName[ix]);
-						plt[ns].Frag=TFRAGS(ix);
-						plt[ns].AK=TAK(ix);
-						plt[ns].Parties=TPARTIES(ix);
-						ns++;
-					}
-			}
-
-			if(ns>1)
-			{
-				BOOL Xchg;
-				do
-				{
-					Xchg=0;
-					for(i=0;i<ns-1;i++)
-						if((SCSPOINTS(plt[i+1])>SCSPOINTS(plt[i]))
-							||((SCSPOINTS(plt[i+1])==SCSPOINTS(plt[i]))
-							&&(plt[i+1].Frag>plt[i].Frag)))
-						{
-							Xchg=TRUE;
-							TmpSC=plt[i+1];
-							plt[i+1]=plt[i];
-							plt[i]=TmpSC;
-						}
-
-				}
-				while(Xchg);
-			}
-
-			char szScores[(MAX_PLAYERS+NUM_TEAMS)*BMAX_PATH];
-			szScores[0]='\0';
-			for(i=0;i<ns;i++)
-			{
-				sprintf(Buff1,"%s\n%ld Points\n  %ld K/%ld AK\n\n",plt[i].Nom,SCSPOINTS(plt[i]),plt[i].Frag,plt[i].AK);
-				strcat(szScores,Buff1);
+				sprintf(Buff1,"%s\n%ld Points\n  %ld K/%ld AK\n\n",S.Name,Points(S,Rules),S.Kills,S.Suicides);
+				szScores+=Buff1;
 			}
 			HDC		hdc;
 
@@ -2870,7 +2579,7 @@ void GereAffScore()
 				txtRect.top=Y_SCORE_BIAS;
 				txtRect.right=XperScore;
 				txtRect.bottom=YperScore*ns+Y_SCORE_BIAS;
-				DrawText(hdc,szScores,-1,&txtRect,DT_CENTER|DT_NOPREFIX);
+				DrawText(hdc,szScores.c_str(),-1,&txtRect,DT_CENTER|DT_NOPREFIX);
 
 				lpDDSScore->ReleaseDC(hdc);
 				bScoreRedraw=0;
@@ -2883,7 +2592,7 @@ void GereAffScore()
 		if(!Settings.GO.TEAMPLAY)
 			txtRect.bottom=YperScore*NumPlayers;
 		else
-			txtRect.bottom=YperScore*GetNbEntities();
+			txtRect.bottom=YperScore*CountSides(TheGame,Among::Players);
 		lpDDSBack->BltFast(0,(480-txtRect.bottom)>>1,lpDDSScore,&txtRect,dwBltFastCK|BLITFAST_WAIT);
 	}
 	else
@@ -3000,7 +2709,7 @@ void ShowChatText(void)
 	if(!bChat)
 		return;
 	char szChatText[BMAX_PATH];
-	FormatText(szChatText,BMAX_PATH,"%s: %s",Bombers[ChatNum].Nom,ChatText);
+	FormatText(szChatText,BMAX_PATH,"%s: %s",Bombers[ChatNum].Name,ChatText);
 	DWORD len=strlen(szChatText);
 
 	HDC hDC;
@@ -3352,10 +3061,10 @@ void GereStats(void)
 	fprintf(Fans,"Nombre de joueurs: %ld\n",NumPlayers);
 	for(i=0;i<NumPlayers;i++)
 	{
-		fprintf(Fans,"%s\n",Bombers[i].Nom);
-		fprintf(Fans,"Frags: %ld\n",Bombers[i].Frag);
-		fprintf(Fans,"AK: %ld\n",Bombers[i].AK);
-		fprintf(Fans,"Points: %ld\n",BPOINTS(i));
+		fprintf(Fans,"%s\n",Bombers[i].Name);
+		fprintf(Fans,"Frags: %ld\n",Bombers[i].Kills);
+		fprintf(Fans,"AK: %ld\n",Bombers[i].Suicides);
+		fprintf(Fans,"Points: %ld\n",Points(PlayerScore(Bombers[i]),GetRules()));
 	}
 	fclose(Fans);
 	return;
@@ -3388,8 +3097,7 @@ if(shwScores)
 {
 	ShowScores();
 }
-	for(i=0;i<MAX_SCORES;i++)
-		memset(&Score[i],0,sizeof(struct BomberScore));
+	TheGame.Scores.clear();
 
 	return;
 }
@@ -3589,7 +3297,22 @@ void InitBomber(int Num)
 //szName may come from the network
 void SetBomberName(int Num,const char* szName)
 {
-	FormatText(Bombers[Num].Nom,BMAX_NAME,"%s",szName?szName:"");
+	FormatText(Bombers[Num].Name,BMAX_NAME,"%s",szName?szName:"");
+	return;
+}
+
+static void ShowCountdown(int Seconds)
+{
+	HDC hdc;
+	sprintf(Buff,Seconds!=1?LSZ_ldSECS:LSZ_ldSEC,Seconds);
+	//A dedicated server draws nothing
+	if((lpDDSBack!=NULL)&&(DD_OK==lpDDSBack->GetDC(&hdc)))
+	{
+		ShowText(hdc,Buff,320,240,DEFAULT_FONT,RGB(240,0,0));
+		lpDDSBack->ReleaseDC(hdc);
+	}
+	bUpdateRow[7]=GetUpdateCount();
+	bUpdateRow[8]=GetUpdateCount();
 	return;
 }
 
@@ -3598,7 +3321,7 @@ void HandleEvents(void)
 {
 	for(const struct Event& E: TheGame.Events)
 	{
-		//Not a player in BoardChanged
+		//Nobody: not used then
 		const struct Bomber& P=Bombers[max(E.Player,0)];
 		const double Pan=(P.X-320)/320.0;
 		switch(E.Type)
@@ -3622,6 +3345,10 @@ void HandleEvents(void)
 
 		case EventType::BoardChanged:
 			UpdateAll();
+			break;
+
+		case EventType::CountdownSeen:
+			ShowCountdown(E.Index);
 			break;
 
 		case EventType::BombExploded:
@@ -3685,7 +3412,7 @@ void HandleEvents(void)
 			SendGameMessage(E.Player,-1,MSG_GETFRAG,E.Other,0,0,0);
 			if(IsLocalPlayer(E.Other))
 				UpdateRemoteData(E.Other);
-			sprintf(Buff,LSZ_sKILLEDs,Bombers[E.Other].Nom,P.Nom);
+			sprintf(Buff,LSZ_sKILLEDs,Bombers[E.Other].Name,P.Name);
 			AddMessage(Buff,2500,GetBomberColor(E.Other));
 			bScoreRedraw=TRUE;
 			break;
@@ -3694,14 +3421,27 @@ void HandleEvents(void)
 			PLAYSON(E.Player,Pan,P.SndMort,0)
 			break;
 
+		case EventType::BeepHeard:
+			PlaySon(0,Sons.SndBeep,0);
+			break;
+
 		case EventType::PlayerSuicide:
 			SendGameMessage(E.Player,-1,MSG_GETAK,0,0,0,0);
-			sprintf(Buff,LSZ_sSUICIDE,P.Nom);
+			sprintf(Buff,LSZ_sSUICIDE,P.Name);
 			AddMessage(Buff,2500,GetBomberColor(E.Player));
 			if(IsLocalPlayer(E.Player))
 				UpdateRemoteData(E.Player);
 			PLAYSON(E.Player,Pan,P.SndAK,0)
 			bScoreRedraw=TRUE;
+			break;
+
+		case EventType::SuddenDeathStarted:
+			SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_SDDEATH,0,0,0,0);
+			PlaySon(0,Sons.SndBeep,0);
+			break;
+
+		case EventType::RoundOver:
+			bReset=TRUE;
 			break;
 		}
 	}
@@ -3723,10 +3463,14 @@ struct GameRules GetRules(void)
 	Rules.NormalFuseEndsReversed=GO.CANREV!=0;
 	Rules.ReversedMs=GO.REV_TOUT;
 	Rules.FuseMs=GO.MCH_TOUT;
+	Rules.SuddenDeathMs=GO.SDDEATH_TOUT;
 	Rules.IsTeamPlay=GO.TEAMPLAY!=0;
+	Rules.KillPoints=GO.MORTPNT;
+	Rules.SuicidePoints=GO.AKPNT;
 	for(int p=0;p<MAX_PLAYERS;p++)
 		Rules.IsRemote[p]=!IsLocalPlayer(p);
 	Rules.TellMs=NetSendTime;
+	Rules.EndsRounds=!bConnected||IsHost;
 	return Rules;
 }
 
@@ -3821,18 +3565,6 @@ void UpdateScreen(RECT upds)
 	return;
 }
 
-void GereBombs(void)
-{
-	TheGame.Now=TickCount();
-	BurnBombs(TheGame);
-	HandleEvents();
-	for(int p=0;p<NumPlayers;p++)
-		for(int b=0;Bombers[p].InGame&&(b<NumBombs[p]);b++)
-			if(Bombs[p][b].InUse)
-				BltBomb(p,b);
-	return;
-}
-
 void BltBomb(int a,int b)
 {
 	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
@@ -3863,18 +3595,6 @@ void ExploseBomb(int a,int b)
 	TheGame.Now=TickCount();
 	ExplodeBomb(TheGame,a,b);
 	HandleEvents();
-	return;
-}
-
-void GereBlasts(void)
-{
-	TheGame.Now=TickCount();
-	BurnBlasts(TheGame);
-	HandleEvents();
-	for(int p=0;p<NumPlayers;p++)
-		for(int b=0;Bombers[p].InGame&&(b<NumBlasts[p]);b++)
-			if(Blasts[p][b].InUse)
-				BltBlast(p,b);
 	return;
 }
 
@@ -3910,70 +3630,25 @@ static struct StepInput GetStepInput(void)
 	return In;
 }
 
-void GereBombers(void)
+void StepGame(void)
 {
 	TheGame.Now=TickCount();
-	StepPlayers(TheGame,GetStepInput(),GetRules());
+	StepMatch(TheGame,GetStepInput(),GetRules());
 	HandleEvents();
+	if(TheGame.IsSudden)
+		bUpdateAllScreen=GetUpdateCount();
+
+	for(int p=0;p<NumPlayers;p++)
+		for(int b=0;Bombers[p].InGame&&(b<NumBlasts[p]);b++)
+			if(Blasts[p][b].InUse)
+				BltBlast(p,b);
+	for(int p=0;p<NumPlayers;p++)
+		for(int b=0;Bombers[p].InGame&&(b<NumBombs[p]);b++)
+			if(Bombs[p][b].InUse)
+				BltBomb(p,b);
 	for(int p=0;p<NumPlayers;p++)
 		BltBomber(p);
-
-	int RealGere=CountAlive(TheGame);
-	if(Settings.GO.TEAMPLAY)
-		if(RemainingTeams()<=1)
-			RealGere=1;
-
-	if (((NumPlayers>1)||((NumPlayers==1)&&(RealGere==0)))&&((RealGere<=1)&&((!bConnected)||(IsHost))))
-	{
-		if(lGTC==0)
-			lGTC=TickCount();
-		else
-			if(TickCount()-lGTC>=MORT_TOUT)
-			{
-				bReset=TRUE;
-				lGTC=0;
-			}
-	}
-
 	return;
-}
-
-int RemainingTeams(void)
-{
-	BOOL t[NUM_TEAMS+1];
-	int ct=0;
-	memset(t,0,(NUM_TEAMS+1)*sizeof(BOOL));
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Look!=LOOK_DEAD))
-		{
-			if((Bombers[bc].Team==VOID_TEAM)&&t[VOID_TEAM])
-				ct++;
-			t[Bombers[bc].Team]=TRUE;
-		}
-
-	for(int tc=0;tc<NUM_TEAMS+1;tc++)
-		if(t[tc])
-			ct++;
-	return ct;
-}
-
-int GetNbEntities(void)
-{
-	BOOL t[NUM_TEAMS+1];
-	int ct=0;
-	memset(t,0,(NUM_TEAMS+1)*sizeof(BOOL));
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame)
-		{
-			if((Bombers[bc].Team==VOID_TEAM)&&t[VOID_TEAM])
-				ct++;
-			t[Bombers[bc].Team]=TRUE;
-		}
-
-	for(int tc=0;tc<NUM_TEAMS+1;tc++)
-		if(t[tc])
-			ct++;
-	return ct;
 }
 
 DWORD GetBomberColor(BYTE Coloridx)
@@ -3988,12 +3663,10 @@ DWORD GetBomberColor(BYTE Coloridx)
 
 void ResetAll(void)
 {
-	olddelta=0;
-	lGTC=0;
+	TheGame.WonAt=0;
 	bReset=0;
 	bMustReset=0;
-	bSudden=FALSE;
-	//GameStartTime=TickCount();
+	TheGame.IsSudden=false; //The network may start it again while this computer waits
 	bScoreRedraw=TRUE;
 	dwPlays++;
 	if((Settings.MAPDELAY!=0)&&(NbMaps>0)&&(IsHost||!bConnected))
@@ -4715,10 +4388,10 @@ void ConsoleExecute(const char* szCommand)
 		OutFileEx2(LSZ_DED_NUMPLAYERS,NumPlayers);
 		for(i=0;i<NumPlayers;i++)
 		{
-			OutFileEx2("%s",Bombers[i].Nom);
-			OutFileEx2("Frags: %ld",Bombers[i].Frag);
-			OutFileEx2("AK: %ld",Bombers[i].AK);
-			OutFileEx2("Points: %ld",BPOINTS(i));
+			OutFileEx2("%s",Bombers[i].Name);
+			OutFileEx2("Frags: %ld",Bombers[i].Kills);
+			OutFileEx2("AK: %ld",Bombers[i].Suicides);
+			OutFileEx2("Points: %ld",Points(PlayerScore(Bombers[i]),GetRules()));
 		}
 		OutFileLF();
 	}
@@ -5989,13 +5662,13 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_INITDIALOG:
 		CheckDlgButton(hDlg,IDC_SAVESCORES,Settings.SAVESCORES?BST_CHECKED:BST_UNCHECKED);
 		hWndCtrl=GetDlgItem(hDlg,IDC_NOM1);
-		SetWindowText(hWndCtrl,Bombers[0].Nom);
+		SetWindowText(hWndCtrl,Bombers[0].Name);
 		hWndCtrl=GetDlgItem(hDlg,IDC_NOM2);
-		SetWindowText(hWndCtrl,Bombers[1].Nom);
+		SetWindowText(hWndCtrl,Bombers[1].Name);
 		hWndCtrl=GetDlgItem(hDlg,IDC_NOM3);
-		SetWindowText(hWndCtrl,Bombers[2].Nom);
+		SetWindowText(hWndCtrl,Bombers[2].Name);
 		hWndCtrl=GetDlgItem(hDlg,IDC_NOM4);
-		SetWindowText(hWndCtrl,Bombers[3].Nom);
+		SetWindowText(hWndCtrl,Bombers[3].Name);
 
 		EnableWindow(GetDlgItem(hDlg,IDC_NOM2),TRUE);
 		EnableWindow(GetDlgItem(hDlg,IDC_NOM3),TRUE);
@@ -6119,15 +5792,15 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				else
 					Settings.GO.TEAMPLAY=TRUE;
 
-				if(GetWindowText(GetDlgItem(hDlg,IDC_NOM1),Bombers[0].Nom,BMAX_NAME)!=0)
-					if((GetWindowText(GetDlgItem(hDlg,IDC_NOM2),Bombers[1].Nom,BMAX_NAME)!=0)||(NumPlayers<2))
-						if((GetWindowText(GetDlgItem(hDlg,IDC_NOM3),Bombers[2].Nom,BMAX_NAME)!=0)||(NumPlayers<3))
-							if((GetWindowText(GetDlgItem(hDlg,IDC_NOM4),Bombers[3].Nom,BMAX_NAME)!=0)||(NumPlayers<4))
+				if(GetWindowText(GetDlgItem(hDlg,IDC_NOM1),Bombers[0].Name,BMAX_NAME)!=0)
+					if((GetWindowText(GetDlgItem(hDlg,IDC_NOM2),Bombers[1].Name,BMAX_NAME)!=0)||(NumPlayers<2))
+						if((GetWindowText(GetDlgItem(hDlg,IDC_NOM3),Bombers[2].Name,BMAX_NAME)!=0)||(NumPlayers<3))
+							if((GetWindowText(GetDlgItem(hDlg,IDC_NOM4),Bombers[3].Name,BMAX_NAME)!=0)||(NumPlayers<4))
 							{
-								strcpy(Settings.Nom[0],Bombers[0].Nom);
-								strcpy(Settings.Nom[1],Bombers[1].Nom);
-								strcpy(Settings.Nom[2],Bombers[2].Nom);
-								strcpy(Settings.Nom[3],Bombers[3].Nom);
+								strcpy(Settings.Nom[0],Bombers[0].Name);
+								strcpy(Settings.Nom[1],Bombers[1].Name);
+								strcpy(Settings.Nom[2],Bombers[2].Name);
+								strcpy(Settings.Nom[3],Bombers[3].Name);
 								Settings.IsIA[0]=(IsDlgButtonChecked(hDlg,IDC_IA1)==BST_CHECKED);
 								Settings.IsIA[1]=(IsDlgButtonChecked(hDlg,IDC_IA2)==BST_CHECKED);
 								Settings.IsIA[2]=(IsDlgButtonChecked(hDlg,IDC_IA3)==BST_CHECKED);
@@ -6502,7 +6175,7 @@ void SendFile(int player,const char* szFileName)
 		return;
 	}
 
-	sprintf(text,LSZ_SENDsTOs,szFileName,Bombers[player].Nom);
+	sprintf(text,LSZ_SENDsTOs,szFileName,Bombers[player].Name);
 	ShowNow(text);
 
 	SendGameMessage(FROM_FIRSTLOCALPLAYER,player,MSG_STARTFILE,Settings.FILE_BLOCK_SIZE,(int)szFileName,0,0);
@@ -6640,31 +6313,15 @@ void AffMessage(void)
 
 void ResetGame(void)
 {
-	int n,o;
-	olddelta=0;
-	lGTC=0;
 	bReset=0;
 	bMustReset=0;
-	bSudden=FALSE;
 	bReturnPress=FALSE;
-	GameStartTime=TickCount();
 	bScoreRedraw=TRUE;
 
 	PurgeKeyboard();
 
-	for(n=0;n<MAX_PLAYERS;n++)
-	   for(o=0;o<MAX_BLASTS;o++)
-		   Blasts[n][o].InUse=FALSE;
-	CountBlasts(TheGame);
-
-	for(n=0;n<MAX_PLAYERS;n++)
-	   for(o=0;o<MAX_BOMBS;o++)
-		   Bombs[n][o].InUse=FALSE;
-	CountBombs(TheGame);
-
 	TheGame.Now=TickCount();
-	for(n=0;n<MAX_PLAYERS;n++)
-		StartPlayer(TheGame,n,GetRules());
+	StartRound(TheGame,GetRules());
 
 	ResetIA();
 	if(bPause) //Only the rest of the pause does not count
@@ -6870,100 +6527,35 @@ int GetAsyncKState(BYTE touche)
 		}
 }
 
-void AddPlayerToScores(int Num)
-{
-	int scnt;
-	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(!Score[scnt].bSet||(strcmp(Score[scnt].Nom,Bombers[Num].Nom)==0))
-		{
-			Score[scnt].bSet=TRUE;
-			Score[scnt].Frag=Bombers[Num].Frag;
-			Score[scnt].AK=Bombers[Num].AK;
-			Score[scnt].Parties=Bombers[Num].Parties;
-			strcpy(Score[scnt].Nom,Bombers[Num].Nom);
-			return;
-		}
-
-	int LeastScore=BPOINTS(Num);
-	int Least=-1;
-	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(SCPOINTS(scnt)<LeastScore)
-		{
-			LeastScore=SCPOINTS(scnt);
-			Least=scnt;
-		}
-
-	if(Least>=0)
-	{
-		Score[Least].bSet=TRUE;
-		Score[Least].Frag=Bombers[Num].Frag;
-		Score[Least].AK=Bombers[Num].AK;
-		Score[Least].Parties=Bombers[Num].Parties;
-		strcpy(Score[Least].Nom,Bombers[Num].Nom);
-	}
-	return;
-}
-
-void AddTeamToScores(int Num)
-{
-	int scnt;
-	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(!Score[scnt].bSet||(strcmp(Score[scnt].Nom,TeamName[Num])==0))
-		{
-			Score[scnt].bSet=TRUE;
-			Score[scnt].Frag=TFRAGS(Num);
-			Score[scnt].AK=TAK(Num);
-			Score[scnt].Parties=TPARTIES(Num);
-			strcpy(Score[scnt].Nom,TeamName[Num]);
-			return;
-		}
-
-	int LeastScore=TPOINTS(Num);
-	int Least=-1;
-	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(SCPOINTS(scnt)<LeastScore)
-		{
-			LeastScore=SCPOINTS(scnt);
-			Least=scnt;
-		}
-
-	if(Least>=0)
-	{
-		Score[Least].bSet=TRUE;
-		Score[Least].Frag=TFRAGS(Num);
-		Score[Least].AK=TAK(Num);
-		Score[Least].Parties=TPARTIES(Num);
-		strcpy(Score[Least].Nom,TeamName[Num]);
-	}
-	return;
-}
-
 static std::string ScorePath(void)
 {
 	return Folders.Saves+szScoreFile;
+}
+
+static void SaveScores(void)
+{
+	std::string Data;
+	if(DoesFileExist(ScorePath())&&!LoadFileData(ScorePath(),Data))
+		return;
+	if(!AddScores(Data,TheGame.Scores))
+	{
+		if(IDYES!=MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
+			return;
+		Data.clear();
+		AddScores(Data,TheGame.Scores);
+	}
+	SaveFileData(ScorePath(),Data);
+	return;
 }
 
 void ShowScores(void)
 {
 	DWORD RunTime;
 	char Title[BMAX_PATH];
-	int NumScores=0;
-	int jo,pcnt,pcnt1;
-	struct SavedScore rscr;
-	struct ScoreRecord erscr;
-	FILE* F=0;
+	std::vector<struct SavedScore>& Scores=TheGame.Scores;
+	const struct GameRules Rules=GetRules();
 
-	for(pcnt=0;pcnt<MAX_SCORES;pcnt++)
-		if(Score[pcnt].bSet) 
-			NumScores++;
-		else
-		{
-			for(pcnt1=pcnt+1;pcnt1<MAX_SCORES;pcnt1++)
-				Score[pcnt1-1]=Score[pcnt1];
-			Score[MAX_SCORES-1].bSet=0;
-		}
-
-	if(NumScores<=1)
+	if(Scores.size()<=1)
 		return;
 
 	RunTime=TickCount()-StartTime;
@@ -6974,204 +6566,44 @@ void ShowScores(void)
 	else
 		sprintf(Title,LSZ_SCAFTERdS,(RunTime/1000)%60);
 
-	BOOL Xchg;
-	struct BomberScore ScTemp;
-	do
+	SortScores(Scores,Rules);
+	std::string szScores;
+	for(const struct SavedScore& S: Scores)
 	{
-		Xchg=0;
-		for(i=0;i<NumScores-1;i++)
-			if(SCPOINTS(i+1)>SCPOINTS(i))
-			{
-				Xchg=TRUE;
-				ScTemp=Score[i+1];
-				Score[i+1]=Score[i];
-				Score[i]=ScTemp;
-			}
-			else
-				if((SCPOINTS(i+1)==SCPOINTS(i))&&(Score[i+1].Frag>Score[i].Frag))
-				{
-					Xchg=TRUE;
-					ScTemp=Score[i+1];
-					Score[i+1]=Score[i];
-					Score[i]=ScTemp;
-				}
-
-	}
-	while(Xchg);
-
-	char szScores[MAX_SCORES*BMAX_PATH];
-	szScores[0]='\0';
-	for(i=0;i<NumScores;i++)
-	{
-		sprintf(Buff1,"%s\n",Score[i].Nom);
-		strcat(szScores,Buff1);
-		sprintf(Buff1,"%ld Points\n",SCPOINTS(i));
-		strcat(szScores,Buff1);
-		sprintf(Buff1,LSZ_dVICTIMES,Score[i].Frag);
-		strcat(szScores,Buff1);
-		sprintf(Buff1,LSZ_ANDdAK,Score[i].AK);
-		strcat(szScores,Buff1);
+		sprintf(Buff1,"%s\n",S.Name);
+		szScores+=Buff1;
+		sprintf(Buff1,"%ld Points\n",Points(S,Rules));
+		szScores+=Buff1;
+		sprintf(Buff1,LSZ_dVICTIMES,S.Kills);
+		szScores+=Buff1;
+		sprintf(Buff1,LSZ_ANDdAK,S.Suicides);
+		szScores+=Buff1;
 	}
 
-	MessageBox(0,szScores,Title,MB_OK);
+	MessageBox(0,szScores.c_str(),Title,MB_OK);
 
 	if(Settings.SAVESCORES&&!bDemoMode)
 	{
-		BOOL bOK=TRUE;
-		F=fopen(ScorePath().c_str(),"r+b");
-		if(F!=0)
-		{
-			DWORD s,s1;
-			BYTE dwS[4];
-			fread(dwS,4,1,F);
-			if(memcmp(dwS,dwSign,4)==0)
-			{
-				bOK=TRUE;
-				fseek(F,0,SEEK_END);
-				s=ftell(F)-4;
-				s/=sizeof(struct ScoreRecord);
-				fseek(F,4,SEEK_SET);
-			}
-			else
-			{
-				s=0;
-				bOK=0;
-			}
-
-			for(s1=0;s1<s;s1++)
-			{
-				memset(&erscr,0,sizeof(struct ScoreRecord));
-				fread(&erscr,sizeof(struct ScoreRecord),1,F);
-				if(!DecodeScore(erscr,rscr))
-				{
-					bOK=0;
-					break;
-				}
-				for (jo=0;jo<NumScores;jo++)
-					if(Score[jo].bSet)
-						if(strcmp(rscr.Name,Score[jo].Nom)==0)
-						{
-							Score[jo].bSet=0;
-							rscr.Kills+=Score[jo].Frag;
-							rscr.Suicides+=Score[jo].AK;
-							rscr.Rounds+=Score[jo].Parties;
-							erscr=EncodeScore(rscr);
-							int ft=ftell(F);
-							fseek(F,ft-sizeof(struct ScoreRecord),SEEK_SET);
-							fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
-							fseek(F,ft,SEEK_SET);
-						}
-			}
-			fclose(F);
-		}
-
-		if(!bOK)
-			if(IDYES==MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
-				remove(ScorePath().c_str());
-
-		int t=GetFileLength(ScorePath());
-		F=fopen(ScorePath().c_str(),"a+b");
-		if(F!=0)
-			fclose(F);
-		F=fopen(ScorePath().c_str(),"r+b");
-		if(F!=0)
-		{
-			fseek(F,0,SEEK_SET);
-			fwrite(dwSign,4,1,F);
-			fseek(F,t>4?t:4,SEEK_SET);
-			for (jo=0;jo<NumScores;jo++)
-				if(Score[jo].bSet)
-				{
-					memset(&rscr,0,sizeof(struct SavedScore));
-					Score[jo].bSet=0;
-					static_assert(sizeof(rscr.Name)==BMAX_NAME,"a name must fit in the file");
-					strcpy(rscr.Name,Score[jo].Nom);
-					rscr.Kills=Score[jo].Frag;
-					rscr.Suicides=Score[jo].AK;
-					rscr.Rounds=Score[jo].Parties;
-					erscr=EncodeScore(rscr);
-					fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
-				}
-
-			fclose(F);
-		}
+		SaveScores();
+		Scores.clear(); //Or they would be added again
 	}
 	return;
 }
 
-int GetFileLength(const std::string& Path)
-{
-	FILE* F=fopen(Path.c_str(),"rb");
-	int t;
-	if(F!=0)
-	{
-		fseek(F,0,SEEK_END);
-		t=ftell(F);
-		fclose(F);
-		return t;
-	}
-	else
-		return 0;
-}
-
 void MsgBoxScores(void)
 {
-const int AFF_SCORE=128;
-struct ScoreRecord eiScore;
-struct SavedScore	iScore[AFF_SCORE];
-int		iidx=0;
-FILE*	F=0;
-BYTE	dwS[4];
+std::string Data;
+std::vector<struct SavedScore> iScore;
+const struct GameRules Rules=GetRules();
+int		iidx;
 
-	F=fopen(ScorePath().c_str(),"rb");
-	if(F==0) goto Fail;
-	fread(dwS,4,1,F);
-	if(memcmp(dwS,dwSign,4)!=0)
-	{
-		fclose(F);
-		goto Fail1;
-	}
-	iidx=0;
-	while((fread(&eiScore,sizeof(struct ScoreRecord),1,F)==1)&&(iidx<AFF_SCORE))
-	{
-		if(DecodeScore(eiScore,iScore[iidx]))
-			iidx++;
-		else
-		{
-			fclose(F);
-			goto Fail1;
-		}
-	}
-	fclose(F);
+	if(!LoadFileData(ScorePath(),Data)) goto Fail;
+	if(!ReadScores(Data,iScore)) goto Fail1;
 
+	SortScores(iScore,Rules);
+	iidx=iScore.size();
 	BOOL Xchg;
 	struct SavedScore Temp;
-	do
-	{
-		Xchg=0;
-		for(i=0;i<iidx-1;i++)
-		{
-			int cip=CALCPOINTS(iScore[i+1].Kills,iScore[i+1].Suicides);
-			int ci=CALCPOINTS(iScore[i].Kills,iScore[i].Suicides);
-			if(cip>ci)
-			{
-				Xchg=TRUE;
-				Temp=iScore[i+1];
-				iScore[i+1]=iScore[i];
-				iScore[i]=Temp;
-			}
-			else
-				if((cip==ci)&&((iScore[i+1].Kills)>(iScore[i].Kills)))
-				{
-					Xchg=TRUE;
-					Temp=iScore[i+1];
-					iScore[i+1]=iScore[i];
-					iScore[i]=Temp;
-				}
-		}
-	}
-	while(Xchg);
-
 	char String[2048];
 	sprintf(String,LSZ_SCENTITLE);
 	for(i=0;i<iidx;i++)
@@ -7179,10 +6611,10 @@ BYTE	dwS[4];
 		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
 		if(strlen(iScore[i].Name)<8)
 			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
+				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		else
 			sprintf(Buff,"%d: %s\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
+				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		if(strlen(String)+strlen(Buff)>2000)
 		{
 			strcat(String,"...");
@@ -7200,11 +6632,10 @@ BYTE	dwS[4];
 		Xchg=0;
 		for(i=0;i<iidx-1;i++)
 		{
-			float cp=CALCPOINTS(iScore[i+1].Kills,iScore[i+1].Suicides)/(float)iScore[i+1].Rounds;
-			float c=CALCPOINTS(iScore[i].Kills,iScore[i].Suicides)/(float)iScore[i].Rounds;
+			float cp=Points(iScore[i+1],Rules)/(float)iScore[i+1].Rounds;
+			float c=Points(iScore[i],Rules)/(float)iScore[i].Rounds;
 			if(cp>c)
 			{
-				//OutFileEx2("%f contre %f",CALCPOINTS(iScore[i+1].Kills,iScore[i+1].Suicides)/(float)iScore[i+1].Rounds,CALCPOINTS(iScore[i].Kills,iScore[i].Suicides)/(float)iScore[i].Rounds);
 				Xchg=TRUE;
 				Temp=iScore[i+1];
 				iScore[i+1]=iScore[i];
@@ -7236,10 +6667,10 @@ BYTE	dwS[4];
 		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
 		if(strlen(iScore[i].Name)<8)
 			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
+				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		else
 			sprintf(Buff,"%d: %s\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
+				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		if(strlen(String)+strlen(Buff)>2000)
 		{
 			strcat(String,"...");

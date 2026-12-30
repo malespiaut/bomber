@@ -39,7 +39,7 @@ void BurnPlayer(Game& G,int Num,const GameRules& Rules)
 	{
 		if((p!=Num)&&IsHitBy(G,Num,p,Rules))
 		{
-			G.Bombers[p].Frag++;
+			G.Bombers[p].Kills++;
 			G.Events.push_back({EventType::PlayerKilled,Num,0,0,0,p});
 			IsKilled=true;
 		}
@@ -51,7 +51,7 @@ void BurnPlayer(Game& G,int Num,const GameRules& Rules)
 	}
 	else if(IsHitBy(G,Num,Num,Rules))
 	{
-		P.AK++;
+		P.Suicides++;
 		G.Events.push_back({EventType::PlayerSuicide,Num,0,0,0,NOBODY});
 	}
 	else

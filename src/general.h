@@ -14,7 +14,6 @@
 
 const int MAX_VIDMODES=8;
 const int MAX_SESSION_PLAYERS=0;
-const int MAX_SCORES=8;
 
 const int MAX_MAPS=64;
 const int MAX_CONFIGS=64;
@@ -138,15 +137,6 @@ struct TEXTMESSAGE
 	char	Text[BMAX_PATH];;
 	DWORD	Delay;
 	DWORD	Color;
-};
-
-struct BomberScore
-{
-	BOOL bSet;
-	char Nom[BMAX_NAME];
-	DWORD Frag;
-	DWORD AK;
-	DWORD Parties;
 };
 
 struct DPlayPlayer

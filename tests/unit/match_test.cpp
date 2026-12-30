@@ -1,5 +1,7 @@
 #include "core/match.h"
 #include "core/bonus.h"
+#include "core/crates.h"
+#include "core/mapfile.h"
 #include "core/rules.h"
 #include "core/walk.h"
 #include "testgame.h"
@@ -33,7 +35,7 @@ static void Step(int NbSteps)
 	for(int s=0;s<NbSteps;s++)
 	{
 		G.Now+=10;
-		StepPlayers(G,In,Rules);
+		StepMatch(G,In,Rules);
 	}
 }
 
@@ -129,12 +131,12 @@ static void TestDiesFirst(void)
 	MoveTo(1,10,7);
 	In.Held[0].Bomb=true;
 	Step(1);
-	CHECK((G.Bombers[0].Look==LOOK_DEAD)&&(G.Bombers[1].Frag==1)&&(G.NumBombs[0]==0));
-	CHECK(CountAlive(G)==3);
+	CHECK((G.Bombers[0].Look==LOOK_DEAD)&&(G.Bombers[1].Kills==1)&&(G.NumBombs[0]==0));
+	CHECK(CountSides(G,Among::Living)==3);
 	Step(5);
-	CHECK(G.Bombers[1].Frag==1); //Only once
+	CHECK(G.Bombers[1].Kills==1); //Only once
 	G.Bombers[2].InGame=false;
-	CHECK(CountAlive(G)==2);
+	CHECK(CountSides(G,Among::Living)==2);
 }
 
 static void TestRemote(void)
@@ -243,28 +245,164 @@ static void TestNewRound(void)
 	P.FuseType=BOMB_LONG;
 	P.Steering=-1;
 	P.HasRemote=P.HasFakes=1;
-	P.Frag=5;
-	P.AK=1;
-	P.Parties=7;
+	P.Kills=5;
+	P.Suicides=1;
+	P.Rounds=7;
 	P.Team=BLUE_TEAM;
 	P.Keys=6;
 	P.Does.Right=true;
 	StartPlayer(G,2,Rules);
 	CHECK(HasStartKit(P)&&(P.X==5*32+16)&&(P.Y==6*32+16)&&(P.Look==LOOK_RIGHT)&&!P.Does.Right);
-	CHECK((P.Frag==5)&&(P.AK==1)&&(P.Parties==8)&&(P.Team==BLUE_TEAM)&&(P.Keys==6));
+	CHECK((P.Kills==5)&&(P.Suicides==1)&&(P.Rounds==8)&&(P.Team==BLUE_TEAM)&&(P.Keys==6));
 }
 
 static void TestNewPlayer(void)
 {
 	SetStartRules();
 	struct Bomber& P=G.Bombers[3];
-	P.Frag=P.AK=P.Parties=9;
+	P.Kills=P.Suicides=P.Rounds=9;
 	P.LastAxis=Axis::Vertical;
 	AddPlayer(G,3,"\xC9milie",Rules);
-	CHECK(HasStartKit(P)&&(P.X==7*32+16)&&(P.Y==8*32+16)&&(strcmp(P.Nom,"\xC9milie")==0));
-	CHECK((P.Frag==0)&&(P.AK==0)&&(P.Parties==0)&&(P.Keys==3)&&(P.Color==3)&&(P.LastAxis==Axis::None));
+	CHECK(HasStartKit(P)&&(P.X==7*32+16)&&(P.Y==8*32+16)&&(strcmp(P.Name,"\xC9milie")==0));
+	CHECK((P.Kills==0)&&(P.Suicides==0)&&(P.Rounds==0)&&(P.Keys==3)&&(P.Color==3)&&(P.LastAxis==Axis::None));
 	AddPlayer(G,3,"a name of more than thirty-one characters",Rules);
-	CHECK(strcmp(P.Nom,"a name of more than thirty-one ")==0);
+	CHECK(strcmp(P.Name,"a name of more than thirty-one ")==0);
+}
+
+static void Kill(int Num)
+{
+	G.Bombers[Num].Look=LOOK_DEAD;
+}
+
+//How long after now the round ends, or 0 when it goes on
+static int TimeToEnd(void)
+{
+	G.Events.clear();
+	for(int Ms=0;Ms<10000;Ms+=10)
+	{
+		Step(1);
+		if(CountEvents(EventType::RoundOver)!=0)
+		{
+			return Ms;
+		}
+	}
+	return 0;
+}
+
+static void SetupRound(void)
+{
+	SetupMatch();
+	Rules.EndsRounds=true;
+}
+
+static void TestLastPlayerWins(void)
+{
+	SetupRound();
+	Kill(0);
+	Kill(1);
+	CHECK(TimeToEnd()==0);
+	Kill(3);
+	CHECK(TimeToEnd()==3000);
+
+	SetupRound();
+	for(int p=0;p<MAX_PLAYERS;p++)
+		Kill(p); //Nobody wins
+	CHECK(TimeToEnd()==3000);
+
+	Rules.EndsRounds=false;
+	CHECK(TimeToEnd()==0);
+}
+
+static void TestLastTeamWins(void)
+{
+	SetupRound();
+	Rules.IsTeamPlay=true;
+	G.Bombers[0].Team=G.Bombers[2].Team=RED_TEAM;
+	G.Bombers[1].Team=G.Bombers[3].Team=BLUE_TEAM;
+	Kill(1);
+	Kill(2);
+	CHECK((TimeToEnd()==0)&&(CountSides(G,Among::Living)==2));
+	Kill(3);
+	CHECK(TimeToEnd()==3000);
+	G.Bombers[2].Look=LOOK_RIGHT; //Two of the same team
+	CHECK(TimeToEnd()==3000);
+	Rules.IsTeamPlay=false;
+	CHECK(TimeToEnd()==0);
+}
+
+static void TestLonePlayers(void)
+{
+	SetupRound();
+	Rules.IsTeamPlay=true;
+	G.Bombers[0].Team=G.Bombers[1].Team=RED_TEAM;
+	CHECK((CountSides(G,Among::Players)==3)&&(CountSides(G,Among::Living)==3));
+	Kill(0);
+	Kill(1);
+	CHECK((CountSides(G,Among::Players)==3)&&(CountSides(G,Among::Living)==2));
+	CHECK(TimeToEnd()==0); //Players without a team fight each other
+	Kill(2);
+	CHECK(TimeToEnd()==3000);
+}
+
+static void TestPractice(void)
+{
+	SetupRound();
+	G.NumPlayers=1;
+	CHECK(TimeToEnd()==0);
+	Kill(0);
+	CHECK(TimeToEnd()==3000);
+}
+
+static void TestNextRound(void)
+{
+	SetStartRules();
+	Rules.EndsRounds=true;
+	Rules.SuddenDeathMs=5000;
+	PlaceBomb(G,0,BOMB_NORMAL);
+	Step(600);
+	CHECK(G.IsSudden);
+	StartRound(G,Rules);
+	CHECK((G.Round==1)&&!G.IsSudden&&(G.WonAt==0)&&(G.StartedAt==G.Now)&&!G.Bombs[0][0].InUse);
+	for(int p=0;p<MAX_PLAYERS;p++)
+		CHECK(HasStartKit(G.Bombers[p])&&(G.Bombers[p].Look==LOOK_RIGHT));
+	StartRound(G,Rules);
+	CHECK(G.Round==2);
+}
+
+//A match on the default map: bombs, crates, sudden death, then the next round
+static void TestWholeMatch(void)
+{
+	const uint8_t WEIGHTS[NUM_BONUS+1]={1,1,1,1};
+	SetupRound();
+	const struct MapPlan Plan=DefaultMap();
+	memcpy(Rules.Starts,Plan.Starts,sizeof(Rules.Starts));
+	Rules.StartBombs=Rules.StartReach=2;
+	Rules.MostBombs=8;
+	Rules.SuddenDeathMs=20000;
+	LayMap(G,Plan);
+	AddCrates(G,Rules.Starts,50,WEIGHTS);
+	StartRound(G,Rules);
+
+	int NbExploded=0;
+	int NbSteps=0;
+	int NbOver=0;
+	for(;(NbOver==0)&&(NbSteps<4000);NbSteps++)
+	{
+		for(int p=0;p<MAX_PLAYERS;p++)
+		{
+			In.Held[p]={};
+			In.Held[p].Right=NextRandom(G.Dice)%2!=0;
+			In.Held[p].Down=NextRandom(G.Dice)%2!=0;
+			In.Held[p].Bomb=NextRandom(G.Dice)%50==0;
+		}
+		Step(1);
+		NbExploded+=CountEvents(EventType::BombExploded);
+		NbOver+=CountEvents(EventType::RoundOver);
+		G.Events.clear();
+	}
+	CHECK((NbExploded>0)&&(NbOver==1)&&(NbSteps<2400)); //The walls leave nobody
+	StartRound(G,Rules);
+	CHECK((G.Round==2)&&(CountSides(G,Among::Living)==MAX_PLAYERS));
 }
 
 int main(int argc,char** argv)
@@ -282,6 +420,12 @@ int main(int argc,char** argv)
 	RUN(TestOwnMineWaits);
 	RUN(TestNewRound);
 	RUN(TestNewPlayer);
+	RUN(TestLastPlayerWins);
+	RUN(TestLastTeamWins);
+	RUN(TestLonePlayers);
+	RUN(TestPractice);
+	RUN(TestNextRound);
+	RUN(TestWholeMatch);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

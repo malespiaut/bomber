@@ -50,6 +50,24 @@ void CountBombs(Game& G)
 	}
 }
 
+void ClearBombs(Game& G)
+{
+	for(auto& Bombs: G.Bombs)
+	{
+		for(Bomb& B: Bombs)
+		{
+			B.InUse=false;
+		}
+	}
+	for(auto& Blasts: G.Blasts)
+	{
+		for(Blast& B: Blasts)
+		{
+			B.InUse=false;
+		}
+	}
+}
+
 void PlaceBomb(Game& G,int Num,uint8_t Kind)
 {
 	Bomber& P=G.Bombers[Num];

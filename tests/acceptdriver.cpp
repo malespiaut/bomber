@@ -2,6 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/scores.h"
 #include "clock.h"
 #include "maps.h"
 #include "check.h"
@@ -173,6 +174,7 @@ void StartMatch(const struct Match& M)
 	strcpy(szCurMap,Settings.szSelMap);
 	InitBlocs(Settings.GO.BLOC_COND);
 	InitTimers();
+	TheGame.Round=0;
 	ResetGame();
 	PlaceAll(M);
 }
@@ -197,20 +199,20 @@ struct Player GetPlayer(int NumPlayer)
 	P.Column=(B.X+CELL_SIZE/2)/CELL_SIZE;
 	P.Row=(B.Y+CELL_SIZE/2)/CELL_SIZE;
 	P.IsAlive=B.Look!=LOOK_DEAD;
-	P.Kills=B.Frag;
-	P.Suicides=B.AK;
-	P.Points=BPOINTS(NumPlayer-1);
+	P.Kills=B.Kills;
+	P.Suicides=B.Suicides;
+	P.Points=Points(PlayerScore(B),GetRules());
 	return P;
 }
 
 int GetTeamPoints(Team T)
 {
-	return TPOINTS(TeamNumber(T));
+	return Points(TeamScore(TheGame,TeamNumber(T),""),GetRules());
 }
 
 int GetRound(void)
 {
-	return Bombers[0].Parties;
+	return TheGame.Round;
 }
 
 int CountCrates(void)

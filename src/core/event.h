@@ -8,6 +8,7 @@ enum class EventType
 	TileMoved, //X, Y: something that stands on it
 	CrossMoved, //X, Y: something in the whole column and row
 	BoardChanged, //All of it
+	CountdownSeen, //Index: seconds before sudden death
 
 	//For the ears
 	BombExploded, //Player, X
@@ -15,6 +16,7 @@ enum class EventType
 	CowHeard, //Player: a bonus for others
 	TeleportHeard, //Player
 	DeathHeard, //Player
+	BeepHeard,
 
 	//For the other computers
 	BombSetOff, //Player, X, Y: by a detonator or near a mine. Other owns it. BombExploded follows
@@ -31,13 +33,15 @@ enum class EventType
 	//For all three
 	PlayerKilled, //Player, by Other
 	PlayerSuicide, //Player
+	SuddenDeathStarted,
+	RoundOver, //A new one must start
 };
 
 //What a rule did, for the screen, the sound and the network
 struct Event
 {
 	EventType Type;
-	int Player;
+	int Player; //-1 for nobody
 	int X;
 	int Y;
 	int Index;

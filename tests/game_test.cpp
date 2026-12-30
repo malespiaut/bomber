@@ -2,6 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/scores.h"
 #include "core/walk.h"
 #include "clock.h"
 #include "core/crates.h"
@@ -27,7 +28,7 @@
 extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
-extern struct BomberScore Score[MAX_SCORES];
+extern const char* TeamName[NUM_TEAMS+1];
 extern BOOL bConnected,bDedicated,bDemoMode,bPause;
 extern int NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
@@ -51,7 +52,6 @@ extern struct IACase Case[20][15];
 extern BOOL F2lck[];
 extern const char* szScoreFile;
 extern DWORD LastIAMove;
-extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
@@ -93,7 +93,7 @@ static void Setup(void)
 	memset(NumBombs,0,sizeof(NumBombs));
 	memset(NumBlasts,0,sizeof(NumBlasts));
 	memset(Blocs,0,sizeof(Blocs));
-	memset(Score,0,sizeof(Score));
+	TheGame.Scores.clear();
 	memset(txtMsg,0,sizeof(txtMsg));
 	memset(Keyboard,0,sizeof(Keyboard));
 	for(int x=0;x<20;x++)
@@ -120,28 +120,30 @@ static void MoveTo(int Num,int x,int y)
 //Eight players have left. Number 2 has the lowest score, all are below 20 victims
 static void FillScores(void)
 {
+	TheGame.Scores.resize(MAX_SCORES);
 	for(int s=0;s<MAX_SCORES;s++)
 	{
-		Score[s].bSet=TRUE;
-		sprintf(Score[s].Nom,"left%d",s);
-		Score[s].Frag=s==2?1:5+s;
+		TheGame.Scores[s]={};
+		sprintf(TheGame.Scores[s].Name,"left%d",s);
+		TheGame.Scores[s].Kills=s==2?1:5+s;
 	}
-	Bombers[0].Frag=20;
+	Bombers[0].Kills=20;
 }
 
 static void TestFullScores(void)
 {
 	FillScores();
-	AddPlayerToScores(0);
-	CHECK((strcmp(Score[2].Nom,Bombers[0].Nom)==0)&&(Score[2].Frag==20));
-	CHECK(strcmp(Score[7].Nom,"left7")==0);
+	const std::vector<struct SavedScore>& Scores=TheGame.Scores;
+	KeepLeaver(TheGame,0,TeamName,GetRules());
+	CHECK((strcmp(Scores[2].Name,Bombers[0].Name)==0)&&(Scores[2].Kills==20));
+	CHECK(strcmp(Scores[7].Name,"left7")==0);
 
 	FillScores();
 	Settings.GO.TEAMPLAY=TRUE;
 	Bombers[0].Team=RED_TEAM;
-	AddTeamToScores(RED_TEAM);
-	CHECK((strcmp(Score[2].Nom,LSZ_REDTEAM)==0)&&(Score[2].Frag==20));
-	CHECK(strcmp(Score[7].Nom,"left7")==0);
+	KeepScore(TheGame,CurrentScores(TheGame,TeamName,GetRules())[1],GetRules());
+	CHECK((strcmp(Scores[2].Name,LSZ_REDTEAM)==0)&&(Scores[2].Kills==20));
+	CHECK(strcmp(Scores[7].Name,"left7")==0);
 }
 
 static void SetLongNames(void)
@@ -149,8 +151,8 @@ static void SetLongNames(void)
 	NumPlayers=MAX_PLAYERS;
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
-		memset(Bombers[p].Nom,'a'+p,BMAX_NAME-1);
-		Bombers[p].Nom[BMAX_NAME-1]='\0';
+		memset(Bombers[p].Name,'a'+p,BMAX_NAME-1);
+		Bombers[p].Name[BMAX_NAME-1]='\0';
 	}
 }
 
@@ -301,7 +303,7 @@ static void TestSameMatchTwice(void)
 	ReadClock=ReadTestClock;
 	RefreshRate=100;
 	const std::vector<DWORD> First=PlayMatch(7);
-	CHECK(Bombers[0].Parties>1); //The bots fight, and new boards are part of it
+	CHECK(Bombers[0].Rounds>1); //The bots fight, and new boards are part of it
 	CHECK(PlayMatch(7)==First);
 	CHECK(PlayMatch(8)!=First);
 	ReadClock=RealClock;
@@ -345,6 +347,12 @@ static void WriteFile(const char* szFile,const std::string& Data)
 	FILE* F=fopen(szFile,"wb");
 	fwrite(Data.data(),1,Data.size(),F);
 	fclose(F);
+}
+
+static std::string ReadWholeFile(const char* szFile)
+{
+	std::ifstream F(szFile,std::ios::binary);
+	return std::string(std::istreambuf_iterator<char>(F),std::istreambuf_iterator<char>());
 }
 
 static void MakeMap(const char* szName,const std::string& Data)
@@ -411,7 +419,7 @@ static void TestLongFolder(void)
 	CHECK(IsLoaded("",&Settings)&&(Settings.MAPDELAY==42));
 	FillScores();
 	ShowScores();
-	CHECK(GetFileLength(Folders.Saves+szScoreFile)>0);
+	CHECK(ReadWholeFile((Folders.Saves+szScoreFile).c_str()).size()>0);
 	CHECK(!DoesFileExist("settings.txt")&&!DoesFileExist(szScoreFile));
 
 	remove((Map+"\\BMap.txt").c_str());
@@ -670,12 +678,6 @@ static void TestNewConfig(void)
 	CHECK(remove("Configs\\new.txt")==0);
 }
 
-static std::string ReadWholeFile(const char* szFile)
-{
-	std::ifstream F(szFile,std::ios::binary);
-	return std::string(std::istreambuf_iterator<char>(F),std::istreambuf_iterator<char>());
-}
-
 static BOOL HasText(const char* szFile,const char* szText)
 {
 	return ReadWholeFile(szFile).find(szText)!=std::string::npos;
@@ -820,7 +822,7 @@ static void TestResetInPause(void)
 	Sleep(100);
 	ResetGame();
 	ResetPause();
-	CHECK(TickCount()-GameStartTime<50);
+	CHECK(TickCount()-TheGame.StartedAt<50);
 }
 
 static void TestLastDirection(void)
@@ -837,34 +839,32 @@ static void TestScoresAfterDemo(void)
 	InitDemoSession();
 	FillScores();
 	ShowScores();
-	CHECK(GetFileLength(szScoreFile)==0);
+	CHECK(ReadWholeFile(szScoreFile).size()==0);
 
 	bDemoMode=FALSE;
 	FillScores();
 	ShowScores();
-	CHECK(GetFileLength(szScoreFile)==4+MAX_SCORES*sizeof(struct ScoreRecord));
+	CHECK(ReadWholeFile(szScoreFile).size()==4+MAX_SCORES*sizeof(struct ScoreRecord));
 	remove(szScoreFile);
 }
 
-static void AddScore(int s,const char* szName,DWORD Frag,DWORD AK,DWORD Parties)
+static void AddScore(const char* szName,DWORD Kills,DWORD Suicides,DWORD Rounds)
 {
-	Score[s].bSet=TRUE;
-	strcpy(Score[s].Nom,szName);
-	Score[s].Frag=Frag;
-	Score[s].AK=AK;
-	Score[s].Parties=Parties;
+	struct SavedScore Score={"",Kills,Suicides,Rounds};
+	strcpy(Score.Name,szName);
+	TheGame.Scores.push_back(Score);
 }
 
 //Two sessions give the file that the game wrote in December 2026
 static void TestScoreFileBytes(void)
 {
 	remove(szScoreFile);
-	AddScore(0,"Player 1",300,20,100);
-	AddScore(1,"\xC9milie",0x01020304,0x05060708,0x090a0b0c);
-	AddScore(2,"a name of thirty-one characters",2,1,3);
+	AddScore("Player 1",300,20,100);
+	AddScore("\xC9milie",0x01020304,0x05060708,0x090a0b0c);
+	AddScore("a name of thirty-one characters",2,1,3);
 	ShowScores();
-	AddScore(0,"Player 1",7,5,1);
-	AddScore(1,"",0,0,1);
+	AddScore("Player 1",7,5,1);
+	AddScore("",0,0,1);
 	ShowScores();
 
 	const std::string Expected=ReadWholeFile("..\\scores.dat");
@@ -1156,7 +1156,8 @@ static void TestBlastRedraw(void)
 	Blasts[1][0].LitAt=TickCount()-10000;
 	CountBlasts(TheGame);
 	memset(bUpdateCase,0,sizeof(bUpdateCase));
-	GereBlasts();
+	BurnBlasts(TheGame);
+	HandleEvents();
 	CHECK(!Blasts[1][0].InUse);
 	CHECK((bUpdateCase[7][8]!=0)&&(bUpdateCase[1][0]==0));
 }

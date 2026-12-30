@@ -21,7 +21,9 @@ add_library(bomber_core STATIC
 	src/core/player.cpp
 	src/core/random.cpp
 	src/core/scorefile.cpp
+	src/core/scores.cpp
 	src/core/settings.cpp
+	src/core/suddendeath.cpp
 	src/core/walk.cpp
 )
 target_include_directories(bomber_core PUBLIC src)

@@ -13,6 +13,7 @@ static const SavedScore SAVED[]={
 };
 static const int NB_SAVED=sizeof(SAVED)/sizeof(SAVED[0]);
 
+static std::string File; //The same
 static ScoreRecord Records[NB_SAVED]; //As the Windows game wrote them in 2026
 
 static void Setup(void)
@@ -26,6 +27,7 @@ static void Setup(void)
 	CHECK(fread(Records,sizeof(ScoreRecord),NB_SAVED,F)==NB_SAVED);
 	CHECK(fgetc(F)==EOF);
 	fclose(F);
+	File="BSCR"+std::string((const char*)Records,sizeof(Records));
 }
 
 static void TestReadsFile(void)
@@ -73,6 +75,62 @@ static void TestNameWithoutEnd(void)
 	CHECK(DecodeScore(EncodeScore(Wrong),Read));
 }
 
+static bool IsSame(const SavedScore& A,const SavedScore& B)
+{
+	return (strcmp(A.Name,B.Name)==0)&&(A.Kills==B.Kills)&&(A.Suicides==B.Suicides)&&(A.Rounds==B.Rounds);
+}
+
+static void TestLoadedAndSaved(void)
+{
+	std::vector<SavedScore> Scores;
+	CHECK(ReadScores(File,Scores)&&(Scores.size()==NB_SAVED));
+	for(int s=0;s<NB_SAVED;s++)
+		CHECK(IsSame(Scores[s],SAVED[s]));
+
+	std::string Saved=File;
+	CHECK(AddScores(Saved,{})&&(Saved==File));
+	std::string New;
+	std::vector<SavedScore> Again;
+	CHECK(AddScores(New,Scores)&&(New.size()==File.size())&&ReadScores(New,Again)&&(Again.size()==NB_SAVED));
+	for(int s=0;s<NB_SAVED;s++)
+		CHECK(IsSame(Again[s],SAVED[s]));
+}
+
+static void TestAddsUp(void)
+{
+	std::string Data=File;
+	CHECK(AddScores(Data,{{"New",1,2,3},{"\xC9milie",1,1,1}}));
+	std::vector<SavedScore> Scores;
+	CHECK(ReadScores(Data,Scores)&&(Scores.size()==NB_SAVED+1));
+	CHECK(IsSame(Scores[2],{"\xC9milie",0x01020305,0x05060709,0x090a0b0d}));
+	CHECK(IsSame(Scores[NB_SAVED],{"New",1,2,3}));
+
+	//The other records keep all their bytes, also the unused ones
+	const size_t Third=4+2*sizeof(ScoreRecord);
+	CHECK(Data.compare(0,Third,File,0,Third)==0);
+	CHECK(Data.compare(Third+sizeof(ScoreRecord),sizeof(ScoreRecord),File,Third+sizeof(ScoreRecord),sizeof(ScoreRecord))==0);
+}
+
+static void TestDamagedFile(void)
+{
+	std::string Data="not scores";
+	std::vector<SavedScore> Scores={SAVED[0]};
+	CHECK(!ReadScores(Data,Scores)&&!ReadScores("",Scores)&&(Scores.size()==1));
+	CHECK(!AddScores(Data,Scores)&&(Data=="not scores"));
+	Data=File;
+	Data[4+3*sizeof(ScoreRecord)]^=1;
+	const std::string Before=Data;
+	CHECK(!AddScores(Data,Scores)&&(Data==Before));
+}
+
+static void TestCutFile(void)
+{
+	std::string Data=File.substr(0,File.size()-1);
+	std::vector<SavedScore> Scores;
+	CHECK(AddScores(Data,{{"New",1,2,3}})&&ReadScores(Data,Scores)&&(Scores.size()==NB_SAVED));
+	CHECK(IsSame(Scores[NB_SAVED-1],{"New",1,2,3}));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -81,6 +139,10 @@ int main(int argc,char** argv)
 	RUN(TestWritesSameBytes);
 	RUN(TestDamaged);
 	RUN(TestNameWithoutEnd);
+	RUN(TestLoadedAndSaved);
+	RUN(TestAddsUp);
+	RUN(TestDamagedFile);
+	RUN(TestCutFile);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

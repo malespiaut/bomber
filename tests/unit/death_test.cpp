@@ -50,7 +50,7 @@ static void TestNoBlast(void)
 	AddBlast(1,10,7);
 	G.Blasts[1][1].InUse=false;
 	BurnPlayer(G,0,Rules);
-	CHECK(!IsDead(0)&&G.Events.empty()&&(G.Bombers[1].Frag==0));
+	CHECK(!IsDead(0)&&G.Events.empty()&&(G.Bombers[1].Kills==0));
 }
 
 static void TestKilled(void)
@@ -60,7 +60,7 @@ static void TestKilled(void)
 	AddBlast(1,10,7);
 	AddBlast(1,10,7); //One point for both
 	BurnPlayer(G,0,Rules);
-	CHECK(IsDead(0)&&(G.Bombers[1].Frag==1)&&(G.Bombers[0].AK==0)&&(G.Bombers[0].Frag==0));
+	CHECK(IsDead(0)&&(G.Bombers[1].Kills==1)&&(G.Bombers[0].Suicides==0)&&(G.Bombers[0].Kills==0));
 	CHECK((G.Events.size()==2)&&(CountEvents(EventType::DeathHeard)==1));
 	const struct Event& E=G.Events[0];
 	CHECK((E.Type==EventType::PlayerKilled)&&(E.Player==0)&&(E.Other==1));
@@ -73,7 +73,7 @@ static void TestTwoKillers(void)
 	AddBlast(1,10,7);
 	AddBlast(3,10,7);
 	BurnPlayer(G,0,Rules);
-	CHECK((G.Bombers[1].Frag==1)&&(G.Bombers[2].Frag==0)&&(G.Bombers[3].Frag==1)&&(G.Bombers[0].AK==0));
+	CHECK((G.Bombers[1].Kills==1)&&(G.Bombers[2].Kills==0)&&(G.Bombers[3].Kills==1)&&(G.Bombers[0].Suicides==0));
 	CHECK((CountEvents(EventType::PlayerKilled)==2)&&(CountEvents(EventType::DeathHeard)==1));
 }
 
@@ -82,7 +82,7 @@ static void TestSuicide(void)
 	SetupPlayer();
 	AddBlast(0,10,7);
 	BurnPlayer(G,0,Rules);
-	CHECK(IsDead(0)&&(G.Bombers[0].AK==1)&&(G.Bombers[0].Frag==0));
+	CHECK(IsDead(0)&&(G.Bombers[0].Suicides==1)&&(G.Bombers[0].Kills==0));
 	CHECK((G.Events.size()==1)&&(CountEvents(EventType::PlayerSuicide)==1));
 }
 
@@ -94,24 +94,24 @@ static void TestTeam(void)
 	Rules.IsTeamPlay=true;
 	AddBlast(1,10,7);
 	BurnPlayer(G,0,Rules);
-	CHECK(!IsDead(0)&&(G.Bombers[1].Frag==0));
+	CHECK(!IsDead(0)&&(G.Bombers[1].Kills==0));
 
 	AddBlast(2,10,7);
 	BurnPlayer(G,0,Rules);
-	CHECK(IsDead(0)&&(G.Bombers[1].Frag==0)&&(G.Bombers[2].Frag==1));
+	CHECK(IsDead(0)&&(G.Bombers[1].Kills==0)&&(G.Bombers[2].Kills==1));
 
 	//His own bomb still kills him
 	MoveTo(1,3,3);
 	AddBlast(1,3,3);
 	BurnPlayer(G,1,Rules);
-	CHECK(IsDead(1)&&(G.Bombers[1].AK==1));
+	CHECK(IsDead(1)&&(G.Bombers[1].Suicides==1));
 
 	//Without this rule, teams change nothing
 	SetupPlayer();
 	G.Bombers[0].Team=G.Bombers[1].Team=RED_TEAM;
 	AddBlast(1,10,7);
 	BurnPlayer(G,0,Rules);
-	CHECK(IsDead(0)&&(G.Bombers[1].Frag==1));
+	CHECK(IsDead(0)&&(G.Bombers[1].Kills==1));
 }
 
 int main(int argc,char** argv)

@@ -3,8 +3,6 @@
 #include "platform/files.h"
 #include "core/rules.h"
 
-#define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
-
 extern struct Game TheGame;
 extern struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]; //Those of TheGame
 extern struct Bomb (&Bombs)[MAX_PLAYERS][MAX_BOMBS];
@@ -34,12 +32,10 @@ void EnableConsole(void);
 void DisableConsole(void);
 void GereUpdateScreen(void);
 int GetAsyncKState(BYTE);
-void GereBombers(void);
+void StepGame(void);
 void BltBlast(int,int);
-void GereBlasts(void);
 void ExploseBomb(int,int);
 void BltBomb(int,int);
-void GereBombs(void);
 void UpdateScreen(RECT);
 void UpdateBuffer(RECT);
 void BltBomber(int);
@@ -58,8 +54,6 @@ void ClearSurface(const void*,DWORD);
 DWORD CounterToMs(LONGLONG,LONGLONG);
 DWORD TickCount(void);
 DWORD fTickCount(void);
-void AddPlayerToScores(int);
-void AddTeamToScores(int);
 void ResetAll(void);
 void ResetGame(void);
 void ResetMulti(void);
@@ -127,13 +121,10 @@ void GereMulti(void);
 void SetPause(void);
 void ResetPause(void);
 void ShowScores(void);
-int GetFileLength(const std::string&);
 void GereLastFirst(void);
 int GetMaxNameLength(void);
 void AllocScoreSurface(void);
 void InitVersionInfo(void);
-void GereSuddenDeath(void);
-void SuddenAdd(DWORD,DWORD,BOOL);
 void GereDemoMode(void);
 void LoadMapFile(const char*);
 void TryRestoreAll(void);
@@ -146,19 +137,12 @@ void RestoreSurfaces(void);
 void SetDefaultModes(void);
 void CreateDDObject(void);
 void ReleaseDDObject(void);
-int RemainingTeams(void);
-int GetNbEntities(void);
 void AfficheTeams(HWND,BYTE,BYTE,BYTE);
-int GetTeamPop(BYTE);
 void DrawMapPreview(HDC,const char*);
 void GereChatMessages(void);
 void DeleteChatChar(void);
 void AddChatChar(int);
 void ShowChatText(void);
-int TPOINTS(BYTE);
-int TFRAGS(BYTE);
-int TAK(BYTE);
-int TPARTIES(BYTE);
 void GereStats(void);
 
 #if	0 //Tmporisation init/clean ?
@@ -194,7 +178,6 @@ const int BONUSY=192;
 
 const int SLEEP_TIME=50;
 
-const int	SDDEATH_PITCH=25;
 
 const int X_PER_SCORE=96;
 const int Y_PER_SCORE=64;
@@ -207,7 +190,6 @@ const int STATS_TOUT=1500;
 const int LOBBY_TOUT=0;
 const int NPCHECK_TOUT=5000;
 const int DEMO_TOUT=60000;
-const int MORT_TOUT=3000;
 const int FRAME_TIME=500;
 
 const int BB_TEAMCOLORX=32;

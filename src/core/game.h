@@ -6,6 +6,7 @@
 #include "core/event.h"
 #include "core/player.h"
 #include "core/random.h"
+#include "core/scorefile.h"
 
 //All that the rules know and change
 struct Game
@@ -20,6 +21,15 @@ struct Game
 
 	struct Bomber Bombers[MAX_PLAYERS];
 	int NumPlayers;
+	std::vector<SavedScore> Scores; //Of this session, also of players who left
+
+	uint32_t Round; //The first is 1
+	uint32_t StartedAt; //The round
+	uint32_t WonAt; //0 while it goes on
+	bool IsSudden; //Sudden death
+	uint32_t WallsAt; //When the last ones fell
+	int WallColumn; //The next one, from the left
+	int SecondsLeft; //Of the countdown
 
 	uint32_t Now; //In milliseconds. The caller sets it before each rule that needs it
 	float StepSeconds; //Since the last step

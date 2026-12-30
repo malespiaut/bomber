@@ -1,6 +1,8 @@
 #ifndef _CORE_SCOREFILE_H_
 #define _CORE_SCOREFILE_H_
 #include <cstdint>
+#include <string>
+#include <vector>
 
 //What Scores.dat keeps of a player
 struct SavedScore
@@ -20,4 +22,9 @@ struct ScoreRecord
 
 ScoreRecord EncodeScore(const SavedScore& Score);
 bool DecodeScore(const ScoreRecord& Record,SavedScore& Score); //False if damaged
+
+//The whole file. False if it is damaged: then nothing changes
+bool ReadScores(const std::string& Data,std::vector<SavedScore>& Scores);
+//A name that is in the file already gets the sum. Empty data makes a new file
+bool AddScores(std::string& Data,const std::vector<SavedScore>& New);
 #endif
