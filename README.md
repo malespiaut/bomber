@@ -40,14 +40,14 @@ cmake --build build/native
 ctest --test-dir build/native --output-on-failure
 ```
 
-SDL3, SDL3_ttf and FreeType are built from their source here (20 MB to download),
+SDL3, SDL3_ttf, FreeType and HarfBuzz are built from source here (40 MB to download),
 with only the parts that are in use. They need no other package.
 
 The address and undefined-behaviour sanitizers are on. `-DSANITIZE=OFF` turns
 them off, and `-DCMAKE_CXX_COMPILER=clang++` chooses Clang.
 
-These tests play the acceptance scripts and the reference matches too, with the
-rules alone.
+These tests play the acceptance scripts, the reference matches and the reference
+pictures too, with the rules and the drawing alone.
 
 ## Run
 

@@ -28,6 +28,8 @@ static void TestFreeType(void)
 	CHECK(TTF_Init());
 	TTF_GetFreeTypeVersion(&Major,&Minor,&Patch);
 	CHECK((Major==2)&&(Minor==13)&&(Patch==2));
+	TTF_GetHarfBuzzVersion(&Major,&Minor,&Patch);
+	CHECK((Major==8)&&(Minor==5)&&(Patch==0));
 	TTF_Quit();
 }
 
