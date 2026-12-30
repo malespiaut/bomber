@@ -69,14 +69,21 @@ add_test(NAME menu_test COMMAND menu_test)
 set_tests_properties(menu_test PROPERTIES TIMEOUT 120)
 
 # Each screen of the menus in both languages
-add_executable(screens_test screens_test.cpp ${PROJECT_SOURCE_DIR}/tests/samplescreen.cpp ${PROJECT_SOURCE_DIR}/src/lstrings.cpp)
+add_executable(screens_test screens_test.cpp ${PROJECT_SOURCE_DIR}/tests/samplescreen.cpp)
 target_include_directories(screens_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(screens_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
 target_link_libraries(screens_test PRIVATE bomber_ui)
 add_test(NAME screens_test COMMAND screens_test)
 set_tests_properties(screens_test PROPERTIES TIMEOUT 120)
 
-add_executable(textline_test textline_test.cpp ${PROJECT_SOURCE_DIR}/src/lstrings.cpp)
+add_executable(startscreen_test startscreen_test.cpp)
+target_include_directories(startscreen_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_compile_definitions(startscreen_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
+target_link_libraries(startscreen_test PRIVATE bomber_ui)
+add_test(NAME startscreen_test COMMAND startscreen_test)
+set_tests_properties(startscreen_test PROPERTIES TIMEOUT 120)
+
+add_executable(textline_test textline_test.cpp)
 target_include_directories(textline_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(textline_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
 target_link_libraries(textline_test PRIVATE bomber_ui)
