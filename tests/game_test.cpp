@@ -1156,7 +1156,8 @@ static void TestBlastRedraw(void)
 	Blasts[1][0].LitAt=TickCount()-10000;
 	CountBlasts(TheGame);
 	memset(bUpdateCase,0,sizeof(bUpdateCase));
-	GereBlasts();
+	BurnBlasts(TheGame);
+	HandleEvents();
 	CHECK(!Blasts[1][0].InUse);
 	CHECK((bUpdateCase[7][8]!=0)&&(bUpdateCase[1][0]==0));
 }

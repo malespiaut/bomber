@@ -34,6 +34,7 @@ enum class EventType
 	PlayerKilled, //Player, by Other
 	PlayerSuicide, //Player
 	SuddenDeathStarted,
+	RoundOver, //A new one must start
 };
 
 //What a rule did, for the screen, the sound and the network

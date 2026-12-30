@@ -746,7 +746,9 @@ static void TestDedicatedCountdown(void)
 	RunDedicated();
 	Settings.GO.SDDEATH_TOUT=1000;
 	TheGame.StartedAt=TickCount();
-	GereSuddenDeath();
+	TheGame.IsSudden=false;
+	StepGame();
+	CHECK(TheGame.SecondsLeft!=0);
 }
 
 static void TestTypedChat(void)

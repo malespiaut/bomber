@@ -123,7 +123,7 @@ char		Buff1[BMAX_PATH];
 HINSTANCE	hInst;
 HWND		hWndWin,hWndCon;
 int			TCount,FCount;
-DWORD		lGTC,TimerRef;
+DWORD		TimerRef;
 DWORD		StartTime,LastGTC;
 DWORD		LastNPCheck;
 BYTE		Keyboard[256];
@@ -580,14 +580,11 @@ void GameLoop()
 	}
 
 	GereDemoMode();
-	GereSuddenDeath();
 	GereInput();
 	GereChatMessages();
 	GereTextMessages();
 	GereSynchro();
-	GereBlasts();
-	GereBombs();
-	GereBombers();
+	StepGame();
 	if(!bReseted&&!IsHost&&bSpectator)
 		ClearSurface(lpDDSBack,RGB(0,0,0));
 	AffMessage();
@@ -599,16 +596,6 @@ void GameLoop()
 
 	if(bDedicated&&(NumPlayers==0))
 		Sleep(15);
-	return;
-}
-
-void GereSuddenDeath(void)
-{
-	TheGame.Now=TickCount();
-	StepSuddenDeath(TheGame,GetRules());
-	HandleEvents();
-	if(TheGame.IsSudden)
-		bUpdateAllScreen=GetUpdateCount();
 	return;
 }
 
@@ -1834,7 +1821,7 @@ int InitGameSession(void)
 	bDedicated=bScoring=bPause=bConnected=bSpectator=0;
 	MulticastID=OtherGrp=0;
 	memset(MulticastGrp,0,sizeof(MulticastGrp));
-	lGTC=0;
+	TheGame.WonAt=0;
 	bChat=0;
 	strcpy(ChatText,"\0");
 	bReseted=TRUE;
@@ -2497,7 +2484,7 @@ void AllocScoreSurface(void)
 	if(!Settings.GO.TEAMPLAY)
 		ddsd.dwHeight=YperScore*NumPlayers;
 	else
-		ddsd.dwHeight=YperScore*GetNbEntities();
+		ddsd.dwHeight=YperScore*CountSides(TheGame,Among::Players);
 	if(ddsd.dwHeight==0)
 		return;
 	ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | VORM1;
@@ -2605,7 +2592,7 @@ void GereAffScore()
 		if(!Settings.GO.TEAMPLAY)
 			txtRect.bottom=YperScore*NumPlayers;
 		else
-			txtRect.bottom=YperScore*GetNbEntities();
+			txtRect.bottom=YperScore*CountSides(TheGame,Among::Players);
 		lpDDSBack->BltFast(0,(480-txtRect.bottom)>>1,lpDDSScore,&txtRect,dwBltFastCK|BLITFAST_WAIT);
 	}
 	else
@@ -3452,6 +3439,10 @@ void HandleEvents(void)
 			SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_SDDEATH,0,0,0,0);
 			PlaySon(0,Sons.SndBeep,0);
 			break;
+
+		case EventType::RoundOver:
+			bReset=TRUE;
+			break;
 		}
 	}
 	TheGame.Events.clear();
@@ -3479,6 +3470,7 @@ struct GameRules GetRules(void)
 	for(int p=0;p<MAX_PLAYERS;p++)
 		Rules.IsRemote[p]=!IsLocalPlayer(p);
 	Rules.TellMs=NetSendTime;
+	Rules.EndsRounds=!bConnected||IsHost;
 	return Rules;
 }
 
@@ -3573,18 +3565,6 @@ void UpdateScreen(RECT upds)
 	return;
 }
 
-void GereBombs(void)
-{
-	TheGame.Now=TickCount();
-	BurnBombs(TheGame);
-	HandleEvents();
-	for(int p=0;p<NumPlayers;p++)
-		for(int b=0;Bombers[p].InGame&&(b<NumBombs[p]);b++)
-			if(Bombs[p][b].InUse)
-				BltBomb(p,b);
-	return;
-}
-
 void BltBomb(int a,int b)
 {
 	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
@@ -3615,18 +3595,6 @@ void ExploseBomb(int a,int b)
 	TheGame.Now=TickCount();
 	ExplodeBomb(TheGame,a,b);
 	HandleEvents();
-	return;
-}
-
-void GereBlasts(void)
-{
-	TheGame.Now=TickCount();
-	BurnBlasts(TheGame);
-	HandleEvents();
-	for(int p=0;p<NumPlayers;p++)
-		for(int b=0;Bombers[p].InGame&&(b<NumBlasts[p]);b++)
-			if(Blasts[p][b].InUse)
-				BltBlast(p,b);
 	return;
 }
 
@@ -3662,70 +3630,25 @@ static struct StepInput GetStepInput(void)
 	return In;
 }
 
-void GereBombers(void)
+void StepGame(void)
 {
 	TheGame.Now=TickCount();
-	StepPlayers(TheGame,GetStepInput(),GetRules());
+	StepMatch(TheGame,GetStepInput(),GetRules());
 	HandleEvents();
+	if(TheGame.IsSudden)
+		bUpdateAllScreen=GetUpdateCount();
+
+	for(int p=0;p<NumPlayers;p++)
+		for(int b=0;Bombers[p].InGame&&(b<NumBlasts[p]);b++)
+			if(Blasts[p][b].InUse)
+				BltBlast(p,b);
+	for(int p=0;p<NumPlayers;p++)
+		for(int b=0;Bombers[p].InGame&&(b<NumBombs[p]);b++)
+			if(Bombs[p][b].InUse)
+				BltBomb(p,b);
 	for(int p=0;p<NumPlayers;p++)
 		BltBomber(p);
-
-	int RealGere=CountAlive(TheGame);
-	if(Settings.GO.TEAMPLAY)
-		if(RemainingTeams()<=1)
-			RealGere=1;
-
-	if (((NumPlayers>1)||((NumPlayers==1)&&(RealGere==0)))&&((RealGere<=1)&&((!bConnected)||(IsHost))))
-	{
-		if(lGTC==0)
-			lGTC=TickCount();
-		else
-			if(TickCount()-lGTC>=MORT_TOUT)
-			{
-				bReset=TRUE;
-				lGTC=0;
-			}
-	}
-
 	return;
-}
-
-int RemainingTeams(void)
-{
-	BOOL t[NUM_TEAMS+1];
-	int ct=0;
-	memset(t,0,(NUM_TEAMS+1)*sizeof(BOOL));
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Look!=LOOK_DEAD))
-		{
-			if((Bombers[bc].Team==VOID_TEAM)&&t[VOID_TEAM])
-				ct++;
-			t[Bombers[bc].Team]=TRUE;
-		}
-
-	for(int tc=0;tc<NUM_TEAMS+1;tc++)
-		if(t[tc])
-			ct++;
-	return ct;
-}
-
-int GetNbEntities(void)
-{
-	BOOL t[NUM_TEAMS+1];
-	int ct=0;
-	memset(t,0,(NUM_TEAMS+1)*sizeof(BOOL));
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame)
-		{
-			if((Bombers[bc].Team==VOID_TEAM)&&t[VOID_TEAM])
-				ct++;
-			t[Bombers[bc].Team]=TRUE;
-		}
-
-	for(int tc=0;tc<NUM_TEAMS+1;tc++)
-		if(t[tc])
-			ct++;
-	return ct;
 }
 
 DWORD GetBomberColor(BYTE Coloridx)
@@ -3740,7 +3663,7 @@ DWORD GetBomberColor(BYTE Coloridx)
 
 void ResetAll(void)
 {
-	lGTC=0;
+	TheGame.WonAt=0;
 	bReset=0;
 	bMustReset=0;
 	TheGame.IsSudden=false; //The network may start it again while this computer waits
@@ -6390,7 +6313,6 @@ void AffMessage(void)
 
 void ResetGame(void)
 {
-	lGTC=0;
 	bReset=0;
 	bMustReset=0;
 	bReturnPress=FALSE;

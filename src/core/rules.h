@@ -20,6 +20,7 @@ struct GameRules
 	bool IsTeamPlay;
 	uint32_t KillPoints;
 	uint32_t SuicidePoints; //That it costs
+	bool EndsRounds; //False when another computer decides that
 	bool IsRemote[MAX_PLAYERS]; //Another computer moves this player
 	uint32_t TellMs; //How often the other computers hear of a player
 };

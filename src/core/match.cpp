@@ -1,13 +1,16 @@
 #include "core/match.h"
+#include <algorithm>
 #include <cstdio>
 #include "core/bonus.h"
 #include "core/death.h"
 #include "core/game.h"
 #include "core/keys.h"
 #include "core/rules.h"
+#include "core/suddendeath.h"
 #include "core/walk.h"
 
 static const int NOBODY=-1;
+static const uint32_t WON_MS=3000; //From the end of a round to the next one
 
 void StartPlayer(Game& G,int Num,const GameRules& Rules)
 {
@@ -55,6 +58,7 @@ void StartRound(Game& G,const GameRules& Rules)
 	G.IsSudden=false;
 	G.SecondsLeft=0;
 	G.StartedAt=G.Now;
+	G.WonAt=0;
 	G.Round++;
 }
 
@@ -128,7 +132,7 @@ static void StepPlayer(Game& G,int Num,const StepInput& In,const GameRules& Rule
 	TellPosition(G,Num,DX,DY,Rules);
 }
 
-void StepPlayers(Game& G,const StepInput& In,const GameRules& Rules)
+static void StepPlayers(Game& G,const StepInput& In,const GameRules& Rules)
 {
 	for(int p=0;p<G.NumPlayers;p++)
 	{
@@ -143,12 +147,68 @@ void StepPlayers(Game& G,const StepInput& In,const GameRules& Rules)
 	}
 }
 
-int CountAlive(const Game& G)
+static bool IsAlive(const Bomber& P)
 {
+	return P.InGame&&(P.Look!=LOOK_DEAD);
+}
+
+int CountSides(const Game& G,Among Who)
+{
+	bool HasTeam[NUM_TEAMS+1]={};
 	int Nb=0;
 	for(int p=0;p<G.NumPlayers;p++)
 	{
-		Nb+=G.Bombers[p].InGame&&(G.Bombers[p].Look!=LOOK_DEAD);
+		const Bomber& P=G.Bombers[p];
+		if(!P.InGame||((Who==Among::Living)&&!IsAlive(P)))
+		{
+			continue;
+		}
+		if((P.Team==VOID_TEAM)||!HasTeam[P.Team])
+		{
+			Nb++;
+		}
+		HasTeam[P.Team]=true;
 	}
 	return Nb;
+}
+
+static bool IsWon(const Game& G,const GameRules& Rules)
+{
+	const int NumAlive=std::count_if(G.Bombers,G.Bombers+G.NumPlayers,IsAlive);
+	if(G.NumPlayers==1)
+	{
+		return !Rules.IsTeamPlay&&(NumAlive==0);
+	}
+	if(G.NumPlayers==0)
+	{
+		return false;
+	}
+	return (NumAlive<=1)||(Rules.IsTeamPlay&&(CountSides(G,Among::Living)<=1));
+}
+
+static void EndRound(Game& G,const GameRules& Rules)
+{
+	if(!Rules.EndsRounds||!IsWon(G,Rules))
+	{
+		return;
+	}
+	if(G.WonAt==0)
+	{
+		G.WonAt=G.Now;
+		return;
+	}
+	if(G.Now-G.WonAt>=WON_MS)
+	{
+		G.WonAt=0;
+		G.Events.push_back({EventType::RoundOver,NOBODY,0,0,0,NOBODY});
+	}
+}
+
+void StepMatch(Game& G,const StepInput& In,const GameRules& Rules)
+{
+	StepSuddenDeath(G,Rules);
+	BurnBlasts(G);
+	BurnBombs(G);
+	StepPlayers(G,In,Rules);
+	EndRound(G,Rules);
 }

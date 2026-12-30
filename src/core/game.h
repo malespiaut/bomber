@@ -25,6 +25,7 @@ struct Game
 
 	uint32_t Round; //The first is 1
 	uint32_t StartedAt; //The round
+	uint32_t WonAt; //0 while it goes on
 	bool IsSudden; //Sudden death
 	uint32_t WallsAt; //When the last ones fell
 	int WallColumn; //The next one, from the left
