@@ -1,102 +1,200 @@
 #include "platform/window.h"
 #include "platform/drawing.h"
-#include <windows.h>
-#include <ddraw.h>
+#include <SDL3/SDL.h>
+#ifdef _WIN32
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL_main.h>
+#endif
 
-const int FULL_SCREEN_BITS=32;
+static SDL_Window* pWindow;
+static SDL_Renderer* pRenderer;
+static SDL_Texture* pTexture; //Holds the picture. Belongs to the renderer
+static Pace CurrentPace;
 
-IDirectDraw7* pDirectDraw; //Only for the size of the full screen and its pace. The tests put their own one here
-static HWND hWindow;
-static ScreenMode CurrentMode;
-static bool IsInFront; //In the last frame
-
-static bool SetScreen(ScreenMode Mode)
+static bool MakeRenderer(void)
 {
-	if(pDirectDraw==NULL)
+	SDL_DestroyRenderer(pRenderer);
+	pTexture=NULL;
+	pRenderer=SDL_CreateRenderer(pWindow,NULL);
+	if(pRenderer==NULL)
 	{
-		CoCreateInstance(CLSID_DirectDraw,NULL,CLSCTX_INPROC_SERVER,IID_IDirectDraw7,(void**)&pDirectDraw);
-		if((pDirectDraw==NULL)||(pDirectDraw->Initialize(NULL)!=DD_OK))
-		{
-			return false;
-		}
-	}
-	if(Mode==ScreenMode::Window)
-	{
-		return pDirectDraw->SetCooperativeLevel(hWindow,DDSCL_NORMAL)==DD_OK;
-	}
-	return (pDirectDraw->SetCooperativeLevel(hWindow,DDSCL_EXCLUSIVE|DDSCL_FULLSCREEN|DDSCL_ALLOWREBOOT)==DD_OK)
-		&&(pDirectDraw->SetDisplayMode(PICTURE_WIDTH,PICTURE_HEIGHT,FULL_SCREEN_BITS,0,0)==DD_OK);
-}
-
-//In the middle of a desktop, or over all of it
-static void PlaceWindow(ScreenMode Mode)
-{
-	const int ScreenWidth=GetSystemMetrics(SM_CXSCREEN),ScreenHeight=GetSystemMetrics(SM_CYSCREEN);
-	const bool IsFull=Mode==ScreenMode::Full;
-	const int Width=IsFull?ScreenWidth:PICTURE_WIDTH,Height=IsFull?ScreenHeight:PICTURE_HEIGHT;
-	SetWindowPos(hWindow,IsFull?HWND_TOPMOST:HWND_NOTOPMOST,(ScreenWidth-Width)/2,(ScreenHeight-Height)/2,
-		Width,Height,SWP_SHOWWINDOW);
-}
-
-bool OpenGameWindow(void* Window,ScreenMode Mode)
-{
-	hWindow=(HWND)Window;
-	CurrentMode=Mode;
-	IsInFront=true;
-	if(!SetScreen(Mode))
-	{
-		CloseGameWindow();
 		return false;
 	}
-	PlaceWindow(Mode);
+	SDL_SetRenderVSync(pRenderer,CurrentPace==Pace::OfScreen?1:SDL_RENDERER_VSYNC_DISABLED);
+	SDL_SetRenderLogicalPresentation(pRenderer,PICTURE_WIDTH,PICTURE_HEIGHT,SDL_LOGICAL_PRESENTATION_LETTERBOX);
+	//As drawing.cpp: 0xBBGGRR
+	pTexture=SDL_CreateTexture(pRenderer,SDL_PIXELFORMAT_XBGR8888,SDL_TEXTUREACCESS_STREAMING,PICTURE_WIDTH,PICTURE_HEIGHT);
+	SDL_SetTextureScaleMode(pTexture,SDL_SCALEMODE_PIXELART); //Sharp, and all pixels look equally large
+	return pTexture!=NULL;
+}
+
+//Windows stops the program while the player drags an edge of the window: SDL calls this meanwhile
+static bool SDLCALL ShowAgain(void*,SDL_Event* pEvent)
+{
+	if(pEvent->type==SDL_EVENT_WINDOW_EXPOSED)
+	{
+		ShowPicture();
+	}
+	return true;
+}
+
+//SDL takes the class of its windows away with the last one. Wine 9 can refuse that, and then the
+//window of the next match has no class: keep it
+static void KeepWindowClass(void)
+{
+#ifdef _WIN32
+	static const bool IsKept=SDL_RegisterApp(NULL,0,NULL);
+	(void)IsKept;
+#endif
+}
+
+bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed)
+{
+	CloseGameWindow();
+	//The dialogs of Windows have the size that they had before: SDL would change it for the whole
+	//program. This name is not in the headers of SDL
+	SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS","unaware");
+	KeepWindowClass();
+	if(!SDL_InitSubSystem(SDL_INIT_VIDEO))
+	{
+		return false;
+	}
+	SDL_FlushEvents(SDL_EVENT_FIRST,SDL_EVENT_LAST); //Of the window before
+	const SDL_WindowFlags Flags=SDL_WINDOW_RESIZABLE|(Mode==ScreenMode::Full?SDL_WINDOW_FULLSCREEN:0);
+	pWindow=SDL_CreateWindow(Title.c_str(),PICTURE_WIDTH,PICTURE_HEIGHT,Flags);
+	CurrentPace=Speed;
+	if((pWindow==NULL)||!MakeRenderer())
+	{
+		SDL_DestroyWindow(pWindow);
+		pWindow=NULL;
+		pRenderer=NULL;
+		SDL_QuitSubSystem(SDL_INIT_VIDEO);
+		return false;
+	}
+	SDL_AddEventWatch(ShowAgain,NULL);
+	SDL_StartTextInput(pWindow);
+	SetScreenMode(Mode);
 	return true;
 }
 
 void CloseGameWindow(void)
 {
-	if(pDirectDraw!=NULL)
-	{
-		pDirectDraw->Release();
-	}
-	pDirectDraw=NULL;
-	hWindow=NULL;
-}
-
-//Windows takes it away when another program comes to the front
-static void KeepFullScreen(void)
-{
-	const bool WasInFront=IsInFront;
-	IsInFront=GetForegroundWindow()==hWindow;
-	if((CurrentMode==ScreenMode::Full)&&IsInFront&&!WasInFront)
-	{
-		SetScreen(CurrentMode);
-		PlaceWindow(CurrentMode);
-	}
-}
-
-void ShowPicture(Pace Speed)
-{
-	const uint32_t* const pPixels=GetPicture();
-	if((pPixels==NULL)||(hWindow==NULL))
+	if(pWindow==NULL)
 	{
 		return;
 	}
-	KeepFullScreen();
-	if(Speed==Pace::OfScreen)
+	SDL_RemoveEventWatch(ShowAgain,NULL);
+	SDL_DestroyRenderer(pRenderer);
+	SDL_DestroyWindow(pWindow);
+	pTexture=NULL;
+	pRenderer=NULL;
+	pWindow=NULL;
+	SDL_QuitSubSystem(SDL_INIT_VIDEO);
+}
+
+void SetScreenMode(ScreenMode Mode)
+{
+	if(pWindow==NULL)
 	{
-		pDirectDraw->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN,NULL);
+		return;
 	}
-	BITMAPV4HEADER Info={};
-	Info.bV4Size=sizeof(Info);
-	Info.bV4Width=PICTURE_WIDTH;
-	Info.bV4Height=-PICTURE_HEIGHT; //The first line is at the top
-	Info.bV4Planes=1;
-	Info.bV4BitCount=32;
-	Info.bV4V4Compression=BI_BITFIELDS;
-	Info.bV4RedMask=RGB(255,0,0);
-	Info.bV4GreenMask=RGB(0,255,0);
-	Info.bV4BlueMask=RGB(0,0,255);
-	const HDC hTo=GetDC(hWindow);
-	SetDIBitsToDevice(hTo,0,0,PICTURE_WIDTH,PICTURE_HEIGHT,0,0,0,PICTURE_HEIGHT,pPixels,(BITMAPINFO*)&Info,DIB_RGB_COLORS);
-	ReleaseDC(hWindow,hTo);
+	const bool IsFull=Mode==ScreenMode::Full;
+	SDL_SetWindowFullscreen(pWindow,IsFull); //The desktop keeps its size
+	if(IsFull)
+	{
+		SDL_HideCursor();
+	}
+	else
+	{
+		SDL_ShowCursor();
+	}
+}
+
+void SetWindowTitle(const std::string& Title)
+{
+	if(pWindow!=NULL)
+	{
+		SDL_SetWindowTitle(pWindow,Title.c_str());
+	}
+}
+
+void ShowPicture(void)
+{
+	const uint32_t* const pPixels=GetPicture();
+	if((pTexture==NULL)||(pPixels==NULL))
+	{
+		return;
+	}
+	SDL_UpdateTexture(pTexture,NULL,pPixels,PICTURE_WIDTH*sizeof(uint32_t));
+	SDL_RenderClear(pRenderer); //Black
+	SDL_RenderTexture(pRenderer,pTexture,NULL,NULL);
+	SDL_RenderPresent(pRenderer);
+}
+
+static void AddKey(std::vector<WindowEvent>& Events,SDL_Keycode Key,SDL_Scancode Place)
+{
+	if((Place>=SDL_SCANCODE_1)&&(Place<=SDL_SCANCODE_9))
+	{
+		Events.push_back({WindowEventType::NumberKey,"",Place-SDL_SCANCODE_1+1});
+	}
+	if(Key==SDLK_BACKSPACE)
+	{
+		Events.push_back({WindowEventType::EraseKey,""});
+	}
+	if((Key==SDLK_RETURN)||(Key==SDLK_KP_ENTER))
+	{
+		Events.push_back({WindowEventType::EnterKey,""});
+	}
+}
+
+std::vector<WindowEvent> ReadWindowEvents(void)
+{
+	std::vector<WindowEvent> Events;
+	SDL_Event E;
+	while((pWindow!=NULL)&&SDL_PollEvent(&E))
+	{
+		switch(E.type)
+		{
+		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+		case SDL_EVENT_QUIT:
+			Events.push_back({WindowEventType::Closed,""});
+			break;
+
+		case SDL_EVENT_KEY_UP:
+			Events.push_back({WindowEventType::KeyReleased,""});
+			break;
+
+		case SDL_EVENT_KEY_DOWN:
+			AddKey(Events,E.key.key,E.key.scancode);
+			break;
+
+		case SDL_EVENT_TEXT_INPUT:
+			Events.push_back({WindowEventType::Letters,E.text.text});
+			break;
+
+		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			Events.push_back({WindowEventType::FocusLost,""});
+			break;
+
+		case SDL_EVENT_WINDOW_MINIMIZED:
+			Events.push_back({WindowEventType::Minimised,""});
+			break;
+
+		//The graphics card took the texture away, for example after sleep
+		case SDL_EVENT_RENDER_DEVICE_RESET:
+		case SDL_EVENT_RENDER_DEVICE_LOST:
+			MakeRenderer();
+			break;
+		}
+	}
+	return Events;
+}
+
+void* GetWindowHandle(void)
+{
+	if(pWindow==NULL)
+	{
+		return NULL;
+	}
+	return SDL_GetPointerProperty(SDL_GetWindowProperties(pWindow),SDL_PROP_WINDOW_WIN32_HWND_POINTER,NULL);
 }

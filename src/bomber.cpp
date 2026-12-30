@@ -47,7 +47,6 @@ const char* szFontFile="LiberationSans-Bold.ttf";
 const char* szScoreFile="Scores.dat";
 
 const char* TeamName[NUM_TEAMS+1]={LSZ_NOTEAM,LSZ_REDTEAM,LSZ_BLUETEAM}; //UseLanguage changes them
-const wchar_t szAppName[]=L"Bomber";
 const char szTitle[]="Bomber";
 char szSessionName[BMAX_NAME]="Session";
 
@@ -102,7 +101,7 @@ DWORD		dwProto;
 char		Buff[BMAX_PATH];
 char		Buff1[BMAX_PATH];
 HINSTANCE	hInst;
-HWND		hWndWin,hWndCon;
+HWND		hWndCon;
 int			TCount,FCount;
 DWORD		TimerRef;
 DWORD		StartTime,LastGTC;
@@ -192,9 +191,6 @@ int APIENTRY WinMain(HINSTANCE hInstance,
 		FinalShutdown();
 		return 0;
 	}
-	if (!hPrevInstance)
-		if(!InitApplication())
-			return 0;
 
 	while(MainGame());
 
@@ -219,10 +215,14 @@ void DebugStart()
 {return;}
 #endif
 
+static ScreenMode ChosenMode(void)
+{
+	return Settings.DBGMODE?ScreenMode::Window:ScreenMode::Full;
+}
+
 int MainGame(void)
 {
-	MSG msg;
-
+	bQuit=FALSE;
 	switch(InitGameSession()) 
 	{
 	case 0:
@@ -243,12 +243,6 @@ int MainGame(void)
 	else
 		NetSendTime=150;
 
-	SetCursor(LoadCursor(0,IDC_APPSTARTING));
-	if(!InitInstance(SW_SHOW))
-	{
-		CleanUp(0);
-		return 0;
-	}
 	InitFileSystem();
 	strcpy(szCurMap,Settings.szSelMap);
 	InitBlocs(Settings.GO.BLOC_COND);
@@ -256,6 +250,8 @@ int MainGame(void)
 	Temporize();
 	if(!bDedicated)
 	{
+		if(!OpenGameWindow(szTitle,ChosenMode(),Settings.VSYNC?Pace::OfScreen:Pace::Free))
+			ErrorMsg(LSZ_CANTDRAW,LSZ_DRAWING);
 		InitDrawing();
 		Temporize();
 		InitSounds();
@@ -270,11 +266,7 @@ int MainGame(void)
 	ResetGame();
 	szLastFirst[0]='\0';
 
-	SetText(hWndWin,szTitle);
-
-	SetCursor(LoadCursor(0,IDC_ARROW));
-	if(!Settings.DBGMODE)
-		ShowCursor(FALSE);
+	SetWindowTitle(szTitle);
 
 	for(int pl=0;pl<NumPlayers;pl++)
 		Bombers[pl].StartTime=TickCount();
@@ -286,38 +278,24 @@ int MainGame(void)
 	InitMulti();
 
 //**************************** DEBUT ******************************
-	while(1) 
+	while(!bQuit)
 	{
 		DWORD timer;
 		timer=TickCount();
 
-		if(PeekMessageW(&msg,NULL,0,0,PM_NOREMOVE))
-		{
-			if(!GetMessageW(&msg,NULL,0,0))
-			{
-				bQuit=0;
-				const struct GameRules Rules=GetRules();
-				for(const struct SavedScore& Score: CurrentScores(TheGame,TeamName,Rules))
-					KeepScore(TheGame,Score,Rules);
-
-				if(!Settings.DBGMODE)
-					ShowCursor(TRUE);
-				CleanUp(TRUE);
-				if(!bLobby)
-					return -1;
-				else
-					return 0;
-			}
-			TranslateMessage(&msg);
-			DispatchMessageW(&msg);
-		}
+		HandleWindowEvents();
 		GameLoop();
 
 		timer=TickCount()-timer;
 		if(timer<SleepTime)
 			Sleep(SleepTime-timer);
 	}
-	return -1;
+
+	const struct GameRules Rules=GetRules();
+	for(const struct SavedScore& Score: CurrentScores(TheGame,TeamName,Rules))
+		KeepScore(TheGame,Score,Rules);
+	CleanUp(TRUE);
+	return bLobby?0:-1;
 }
 
 void GereMulti()
@@ -433,13 +411,7 @@ void GameLoop()
 				if(GetAsyncKState(KEY_CODE(DIK_LALT,VK_LMENU)))
 				{
 					Settings.DBGMODE=!Settings.DBGMODE;
-					if(!Settings.DBGMODE)
-						ShowCursor(FALSE);
-					else
-						ShowCursor(TRUE);
-					CloseGameWindow();
-					InitDrawing();
-					LoadSprites();
+					SetScreenMode(ChosenMode());
 				}
 			}
 		}
@@ -454,7 +426,7 @@ void GameLoop()
 		GereInput();
 		GereAffScore();
 		ShowChatText();
-		ShowPicture(Settings.VSYNC?Pace::OfScreen:Pace::Free);
+		ShowPicture();
 		GereDT(TRUE);
 		return;
 	}
@@ -462,7 +434,6 @@ void GameLoop()
 	DrawBoard(TheGame);
 	GereDemoMode();
 	GereInput();
-	GereChatMessages();
 	GereTextMessages();
 	GereSynchro();
 	StepGame();
@@ -472,7 +443,7 @@ void GameLoop()
 	GereAffScore();
 	GereDT(0);
 	ShowChatText();
-	ShowPicture(Settings.VSYNC?Pace::OfScreen:Pace::Free);
+	ShowPicture();
 
 	if(bDedicated&&(NumPlayers==0))
 		Sleep(15);
@@ -591,7 +562,6 @@ void GereGeneral()
 		if((GetAsyncKeyState(VK_ESCAPE)!=0)&&!bQuit)
 		{
 			bQuit=TRUE;
-			PostQuitMessage(0);
 			SendGameMessage(FROM_ALLLOCALPLAYERS,-1,MSG_QUIT,0,0,0,0);
 		}
 
@@ -1994,9 +1964,9 @@ void InitDInput(void)
 			ErrorMsg(LSZ_DI_CANTCREATEKB,LSZ_DI_INIT);
 		lpDIDevice->SetDataFormat(&c_dfDIKeyboard);
 		if(Settings.DBGMODE)
-			lpDIDevice->SetCooperativeLevel(hWndWin,DISCL_BACKGROUND|DISCL_NONEXCLUSIVE);
+			lpDIDevice->SetCooperativeLevel((HWND)GetWindowHandle(),DISCL_BACKGROUND|DISCL_NONEXCLUSIVE);
 		else
-			lpDIDevice->SetCooperativeLevel(hWndWin,DISCL_FOREGROUND|DISCL_NONEXCLUSIVE);
+			lpDIDevice->SetCooperativeLevel((HWND)GetWindowHandle(),DISCL_FOREGROUND|DISCL_NONEXCLUSIVE);
 		lpDIDevice->Acquire();
 	}
 	return;
@@ -2016,8 +1986,7 @@ BOOL CALLBACK DIEnumDeviceObjectsProc(
 */
 void InitDrawing(void)
 {
-	const ScreenMode Mode=Settings.DBGMODE?ScreenMode::Window:ScreenMode::Full;
-	if(!OpenDrawing()||((hWndWin!=NULL)&&!OpenGameWindow(hWndWin,Mode)))
+	if(!OpenDrawing())
 		ErrorMsg(LSZ_CANTDRAW,LSZ_DRAWING);
 	if(!LoadFont(Folders.Data+szFontFile))
 		ErrorMsg(LSZ_CANTLOADFONT,LSZ_DRAWING);
@@ -2073,73 +2042,6 @@ void GereAffScore()
 	return;
 }
 
-BOOL InitApplication()
-{
-	WNDCLASSEXW  wcex;
-
-	wcex.cbSize=sizeof(WNDCLASSEXW);
-	wcex.style=CS_NOCLOSE;
-	wcex.lpfnWndProc=(WNDPROC)WndProc;
-	wcex.cbClsExtra=0;
-	wcex.cbWndExtra=0;
-	wcex.hInstance=hInst;
-	wcex.hIcon=LoadIcon(GetModuleHandle(0),MAKEINTRESOURCE(IDI_ICON_MARBLE));
-	wcex.hIconSm=wcex.hIcon;
-	wcex.hCursor=LoadCursor(NULL, IDC_ARROW);
-	wcex.hbrBackground=(HBRUSH)COLOR_WINDOW;
-
-	wcex.lpszMenuName=NULL;
-	wcex.lpszClassName=szAppName;
-
-	return RegisterClassExW(&wcex);
-}
-
-BOOL InitInstance(int nCmdShow)
-{
-	if(hWndWin)
-		return FALSE;
-
-	if(!bDedicated)
-	{
-		hWndWin = CreateWindowExW(WS_EX_APPWINDOW,
-			szAppName,
-			ToWide(szTitle).c_str(),
-			WS_VISIBLE|WS_POPUP,
-			(GetSystemMetrics(SM_CXSCREEN)-640)>>1,
-			(GetSystemMetrics(SM_CYSCREEN)-480)>>1,
-			640,
-			480,
-			NULL,
-			NULL,
-			hInst,
-			NULL );
-
-		ShowWindow(hWndWin, nCmdShow);
-		UpdateWindow(hWndWin);
-		SetFocus(hWndWin);
-		SetActiveWindow(hWndWin);
-	}
-	else
-	{
-		hWndWin = CreateWindowExW(WS_EX_APPWINDOW,
-			szAppName,
-			ToWide(szTitle).c_str(),
-			WS_BORDER|WS_CAPTION|
-			WS_SYSMENU|WS_MINIMIZEBOX|WS_MINIMIZE,
-			(GetSystemMetrics(SM_CXSCREEN)-128)>>1,
-			(GetSystemMetrics(SM_CYSCREEN)-64)>>1,
-			128,
-			64,
-			NULL,
-			NULL,
-			hInst,
-			NULL );
-	}
-
-	
-   return hWndWin!=0;
-}
-
 void DeleteChatChar(void)
 {
 	DropLastLetter(ChatText);
@@ -2167,44 +2069,15 @@ void ShowChatText(void)
 	return;
 }
 
-void GereChatMessages(void)
+static void OpenChat(int Player)
 {
-	if(!bConnected)
-		return;
-	if(!bChat)
+	if(!bConnected||bPause||bChat||(Player>=NumPlayers)||!IsLocalPlayer(Player))
 	{
-		if(((NumPlayers>0)&&!bConnected)||IsLocalPlayer(0))
-			if(GetAsyncKState(KEY_CODE(DIK_1,'1')))
-			{
-				strcpy(ChatText,"\0");
-				bChat=bChatFirst=TRUE;
-				ChatNum=0;
-			}
-		
-		if(((NumPlayers>1)&&!bConnected)||IsLocalPlayer(1))
-			if(GetAsyncKState(KEY_CODE(DIK_2,'2')))
-			{
-				strcpy(ChatText,"\0");
-				bChat=bChatFirst=TRUE;
-				ChatNum=1;
-			}
-			
-		if(((NumPlayers>2)&&!bConnected)||IsLocalPlayer(2))
-			if(GetAsyncKState(KEY_CODE(DIK_3,'3')))
-			{
-				strcpy(ChatText,"\0");
-				bChat=bChatFirst=TRUE;
-				ChatNum=2;
-			}
-			
-		if(((NumPlayers>3)&&!bConnected)||IsLocalPlayer(3))
-			if(GetAsyncKState(KEY_CODE(DIK_4,'4')))
-			{
-				strcpy(ChatText,"\0");
-				bChat=bChatFirst=TRUE;
-				ChatNum=3;
-			}
+		return;
 	}
+	ChatText[0]='\0';
+	bChat=bChatFirst=TRUE;
+	ChatNum=Player;
 	return;
 }
 
@@ -2246,55 +2119,94 @@ void GereTextMessages(void)
 	return;
 }
 
-LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+static void TypeInChat(const struct WindowEvent& E)
 {
-	switch (message) {
-	case WM_CHAR:
-		if(!bChat)
-			break;
-		if(bChatFirst)
+	switch(E.Type)
+	{
+	case WindowEventType::Letters:
+		if(!bChatFirst) //The first one is of the key that opened the chat
 		{
-			bChatFirst=FALSE;
-			break;
+			AddChatChar(E.Text.c_str());
 		}
-		wchar_t c;
-		c=(wchar_t)wParam;
-		if(c=='\b')
-			DeleteChatChar();
-		else
-		if(c==13)
+		bChatFirst=FALSE;
+		break;
+
+	case WindowEventType::EraseKey:
+		DeleteChatChar();
+		break;
+
+	case WindowEventType::EnterKey:
+		if(ChatText[0]!='\0')
 		{
-			if(strlen(ChatText))
-			{
-				ChatMessage(ChatNum,-1,ChatText,TRUE);
-			}
-			strcpy(ChatText,"\0");
-			bChat=FALSE;
+			ChatMessage(ChatNum,-1,ChatText,TRUE);
 		}
-		else
-			AddChatChar(FromWide(std::wstring(1,c).c_str()).c_str());
+		ChatText[0]='\0';
+		bChat=FALSE;
 		break;
 
-	case WM_KEYUP:
-		if(bDemoMode)
-			PostQuitMessage(0);
+	default:
 		break;
-
-	case WM_ACTIVATE:
-		if(((0!=HIWORD(wParam))||(WA_INACTIVE==LOWORD(wParam)))&&!Settings.DBGMODE)
-			SetPause();
-		break;
-
-		case WM_CLOSE:
-			OutFile("WM_CLOSE");
-			PostQuitMessage(0);
-		break;
-
-		default:
-			return DefWindowProcW(hWnd, message, wParam, lParam);
 	}
-	return 0;
+	return;
 }
+
+void HandleWindowEvent(const struct WindowEvent& E)
+{
+	switch(E.Type)
+	{
+	case WindowEventType::NumberKey:
+		OpenChat(E.Number-1);
+		break;
+
+	case WindowEventType::Letters:
+	case WindowEventType::EraseKey:
+	case WindowEventType::EnterKey:
+		if(bChat)
+		{
+			TypeInChat(E);
+		}
+		break;
+
+	case WindowEventType::KeyReleased:
+		bQuit=bQuit||bDemoMode;
+		break;
+
+	case WindowEventType::FocusLost:
+		if(!Settings.DBGMODE)
+		{
+			SetPause();
+		}
+		break;
+
+	case WindowEventType::Minimised:
+		SetPause();
+		break;
+
+	case WindowEventType::Closed:
+		OutFile("Window closed");
+		bQuit=TRUE;
+		break;
+	}
+	return;
+}
+
+void HandleWindowEvents(void)
+{
+	for(const struct WindowEvent& E: ReadWindowEvents())
+	{
+		HandleWindowEvent(E);
+	}
+
+	//A dedicated server has only the dialog of its console
+	MSG msg;
+	while(bDedicated&&PeekMessageW(&msg,NULL,0,0,PM_REMOVE))
+	{
+		TranslateMessage(&msg);
+		DispatchMessageW(&msg);
+	}
+	return;
+}
+
 void GereStats(void)
 {
 	if(!bDedicated||!bConnected)
@@ -2355,10 +2267,6 @@ void CleanUp(BOOL shwScores)
 	CloseGameWindow();
 	CloseDrawing();
 	Temporize();
-
-	//ShowWindow(hWndWin,SW_HIDE);
-	DestroyWindow(hWndWin);
-	hWndWin=0;
 
 if(shwScores)
 {
@@ -4752,11 +4660,11 @@ void ShowText(const char* Text,int Middle,int Top,DWORD Color)
 
 void ShowNow(const char* text)
 {
-	SetText(hWndWin,text);
+	SetWindowTitle(text);
 	OutFile(text);
 	DrawBoard(TheGame);
 	ShowText(text,320,10,RGB(0,0,240));
-	ShowPicture(Pace::Free);
+	ShowPicture();
 	return;
 }
 
@@ -4855,7 +4763,7 @@ void ResetMulti(void)
 
 		ShowNow(LSZ_SYNC2);
 		WaitForPlayers(MSG_PLAY);
-		SetText(hWndWin,szTitle);
+		SetWindowTitle(szTitle);
 
 		if(lpDP!=0)
 		{
@@ -4869,7 +4777,7 @@ void ResetMulti(void)
 	{
 		char M;
 		SendGameMessage(FROM_ALLLOCALPLAYERS,-1,MSG_RESETREPLY,0,0,0,0);
-		SetText(hWndWin,LSZ_WAITBLOCS);
+		SetWindowTitle(LSZ_WAITBLOCS);
 
 		do
 		{
@@ -4893,7 +4801,7 @@ void ResetMulti(void)
 		While((M!=MSG_BLOC)&&(M!=MSG_ALLBLOCS)&&(M!=MSG_HOSTQUIT)&&(M!=MSG_RESET)&&!IsHost);
 		if((M==MSG_HOSTQUIT)||IsHost)
 		{
-			SetText(hWndWin,szTitle);
+			SetWindowTitle(szTitle);
 			return;
 		}
 		if(M==MSG_RESET) //From a new host
@@ -4913,7 +4821,7 @@ void ResetMulti(void)
 		While((M!=MSG_SYNC)&&(M!=MSG_HOSTQUIT)&&(M!=MSG_RESET)&&!IsHost);
 		if((M==MSG_HOSTQUIT)||IsHost)
 		{
-			SetText(hWndWin,szTitle);
+			SetWindowTitle(szTitle);
 			return;
 		}
 		if(M==MSG_RESET) //From a new host
@@ -4923,7 +4831,7 @@ void ResetMulti(void)
 		}
 
 		SendGameMessage(FROM_ALLLOCALPLAYERS,-1,MSG_PLAY,0,0,0,0);
-		SetText(hWndWin,szTitle);
+		SetWindowTitle(szTitle);
 	}
 	else
 	{
@@ -4936,7 +4844,7 @@ void ResetMulti(void)
 		While((M!=MSG_BLOC)&&(M!=MSG_ALLBLOCS)&&(M!=MSG_HOSTQUIT));
 		if(M==MSG_HOSTQUIT)
 		{
-			SetText(hWndWin,szTitle);
+			SetWindowTitle(szTitle);
 			return;
 		}
 
@@ -4949,11 +4857,11 @@ void ResetMulti(void)
 		While((M!=MSG_SYNC)&&(M!=MSG_HOSTQUIT));
 		if(M==MSG_HOSTQUIT)
 		{
-			SetText(hWndWin,szTitle);
+			SetWindowTitle(szTitle);
 			return;
 		}
 
-		SetText(hWndWin,szTitle);
+		SetWindowTitle(szTitle);
 	}
 	return;
 }

@@ -18,6 +18,7 @@
 #include "heardsound.h"
 #include "platform/drawing.h"
 #include "platform/language.h"
+#include "platform/window.h"
 #include "ui/matchview.h"
 #include "platform/sound.h"
 #include "ibomber.h"
@@ -31,7 +32,7 @@ extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern const char* TeamName[NUM_TEAMS+1];
-extern BOOL bConnected,bDedicated,bDemoMode,bPause;
+extern BOOL bConnected,bDedicated,bDemoMode,bPause,bQuit;
 extern int NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
 extern HINSTANCE hInst;
@@ -43,9 +44,8 @@ extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
 extern int i;
 extern char szCurMap[BMAX_PATH];
-extern BOOL bChat,bChatFirst;
+extern BOOL bChat;
 extern char ChatText[BMAX_PATH];
-LRESULT CALLBACK WndProc(HWND,UINT,WPARAM,LPARAM);
 extern const char* szScoreFile;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
@@ -658,17 +658,91 @@ static void TestForeignSkin(void)
 	InitFileSystem();
 }
 
+static void PushKey(SDL_Scancode Place,const char* szLetter)
+{
+	SDL_Event E={};
+	E.type=SDL_EVENT_KEY_DOWN;
+	E.key.scancode=Place;
+	CHECK(SDL_PushEvent(&E));
+	E={};
+	E.type=SDL_EVENT_TEXT_INPUT;
+	E.text.text=szLetter;
+	CHECK(SDL_PushEvent(&E));
+}
+
+//All keys can come in one frame. "&" is on the key 1 of a French keyboard
+static void TestChatKey(void)
+{
+	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	for(const char* szFirst: {"1","&"})
+	{
+		bConnected=TRUE;
+		PushKey(SDL_SCANCODE_1,szFirst);
+		PushKey(SDL_SCANCODE_H,"h");
+		PushKey(SDL_SCANCODE_1,"1");
+		HandleWindowEvents();
+		CHECK(bChat&&(strcmp(ChatText,"h1")==0));
+		bChat=FALSE;
+
+		//Only a player of a network game chats, and not in a pause
+		PushKey(SDL_SCANCODE_3,"3");
+		HandleWindowEvents();
+		CHECK(!bChat);
+		bPause=TRUE;
+		PushKey(SDL_SCANCODE_1,szFirst);
+		HandleWindowEvents();
+		CHECK(!bChat);
+		bPause=bConnected=FALSE;
+		PushKey(SDL_SCANCODE_1,szFirst);
+		HandleWindowEvents();
+		CHECK(!bChat);
+	}
+	CloseGameWindow();
+	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+}
+
 static void TestTypedLetters(void)
 {
-	const wchar_t LETTERS[]=L"x\u00e9\u20ac\u65e5\b!";
-	bChat=TRUE;
-	ChatText[0]='\0';
-	bChatFirst=FALSE;
-	for(int c=0;LETTERS[c]!='\0';c++)
-		WndProc(NULL,WM_CHAR,LETTERS[c],0);
-	CHECK(strcmp(ChatText,"xé€!")==0);
+	bConnected=TRUE;
+	HandleWindowEvent({WindowEventType::NumberKey,"",1});
+	bConnected=FALSE;
+	for(const char* szTyped: {"1","x","é","€","日"}) //"1" opened the chat
+		HandleWindowEvent({WindowEventType::Letters,szTyped});
+	HandleWindowEvent({WindowEventType::EraseKey,""});
+	HandleWindowEvent({WindowEventType::Letters,"😀!"});
+	CHECK(strcmp(ChatText,"xé€😀!")==0);
+	HandleWindowEvent({WindowEventType::EnterKey,""});
+	CHECK(!bChat&&(ChatText[0]=='\0'));
+	HandleWindowEvent({WindowEventType::Letters,"x"});
+	CHECK(ChatText[0]=='\0');
 	ChatText[0]='\0';
 	bChat=FALSE;
+}
+
+//In a window the match goes on behind another program
+static void TestLeavesWindow(void)
+{
+	bQuit=FALSE;
+	Settings.DBGMODE=TRUE;
+	HandleWindowEvent({WindowEventType::FocusLost,""});
+	CHECK(!bPause);
+	HandleWindowEvent({WindowEventType::Minimised,""});
+	CHECK(bPause);
+	ResetPause();
+	Settings.DBGMODE=FALSE;
+	HandleWindowEvent({WindowEventType::FocusLost,""});
+	CHECK(bPause);
+
+	HandleWindowEvent({WindowEventType::KeyReleased,""});
+	CHECK(!bQuit);
+	bDemoMode=TRUE;
+	HandleWindowEvent({WindowEventType::KeyReleased,""});
+	CHECK(bQuit);
+	bQuit=FALSE;
+	HandleWindowEvent({WindowEventType::Closed,""});
+	CHECK(bQuit);
+	bQuit=FALSE;
 }
 
 static void TestDirectPlayLetters(void)
@@ -1546,7 +1620,9 @@ int main(int argc,char** argv)
 	RUN(TestLettersOfDialogs);
 	RUN(TestForeignSkin);
 	RUN(TestLanguage);
+	RUN(TestChatKey);
 	RUN(TestTypedLetters);
+	RUN(TestLeavesWindow);
 	RUN(TestDirectPlayLetters);
 	RUN(TestDedicatedVSync);
 	RUN(TestCommandLine);

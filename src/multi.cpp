@@ -6,6 +6,7 @@
 #include "debug.h"
 #include "windowtext.h"
 #include "platform/sound.h"
+#include "platform/window.h"
 #include "core/bonus.h"
 #include "core/scores.h"
 #include "core/suddendeath.h"
@@ -18,7 +19,6 @@
 
 extern	LPDIRECTPLAY4A	lpDP;
 
-extern	HWND	hWndWin;
 
 extern	struct	ControlBomber	BCtrl[MAX_PLAYERS];
 extern	struct	SETTINGS		Settings;
@@ -1088,7 +1088,7 @@ void	SendGameMessage(int MeNum,int Num,int Msg,int p1,int p2,int p3,int p4)
 		lpBlUpd->TypeBType=(Blocs[p1][p2].Bonus<<2)|Blocs[p1][p2].Type;
 		Send(MeNum,Num,Buffer,sizeof(BlocUpdate)+3);
 		wsprintf(Buffer,LSZ_DP_BLdON300,p2+p1*15+1);
-		SetText(hWndWin,Buffer);
+		SetWindowTitle(Buffer);
 		OutFile(Buffer);
 		break;
 
@@ -1724,7 +1724,7 @@ int	ReceiveGameMessage(int To,int From)
 				lpBlUpd++;
 			}
 
-		SetText(hWndWin,LSZ_DP_RECVALLBLOCS);
+		SetWindowTitle(LSZ_DP_RECVALLBLOCS);
 		OutFile(LSZ_DP_RECVALLBLOCS);
 		break;
 
@@ -1736,7 +1736,7 @@ int	ReceiveGameMessage(int To,int From)
 		SetTile(TheGame,o1,o2,lpBlUpd->TypeBType&3,ValidBonus(lpBlUpd->TypeBType>>2));
 
 		wsprintf(Buffer,LSZ_DP_RECVBLOCdON300,o2+o1*15+1);
-		SetText(hWndWin,Buffer);
+		SetWindowTitle(Buffer);
 		//OutFile(Buffer);
 
 		//OutFile("Bloc recv");

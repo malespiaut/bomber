@@ -47,12 +47,14 @@ target_link_libraries(drawing_test PRIVATE bomber_platform SDL3::SDL3)
 add_test(NAME drawing_test COMMAND drawing_test)
 set_tests_properties(drawing_test PROPERTIES TIMEOUT 120)
 
+add_executable(window_test window_test.cpp)
+target_include_directories(window_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_link_libraries(window_test PRIVATE bomber_platform SDL3::SDL3)
+add_test(NAME window_test COMMAND window_test)
+set_tests_properties(window_test PROPERTIES TIMEOUT 120)
 if(WIN32)
-	add_executable(window_test window_test.cpp)
-	target_include_directories(window_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
-	target_link_libraries(window_test PRIVATE bomber_platform dxguid gdi32 ole32)
-	add_test(NAME window_test COMMAND window_test)
-	set_tests_properties(window_test PROPERTIES TIMEOUT 120 RUN_SERIAL ON) # Another window could cover its own one
+	target_link_libraries(window_test PRIVATE gdi32)
+	set_tests_properties(window_test PROPERTIES RUN_SERIAL ON) # Another window could cover its own one
 endif()
 
 add_test(NAME core_includes

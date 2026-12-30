@@ -37,19 +37,16 @@ target_compile_options(bomber_core
 	PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:-ffp-contract=off>
 )
 
-# Files, sound, and later the rest that depends on the system.
+# Files, drawing, window, sound, and later the rest that depends on the system.
 add_library(bomber_platform STATIC
 	src/platform/drawing.cpp
 	src/platform/files.cpp
 	src/platform/language.cpp
 	src/platform/sound.cpp
+	src/platform/window.cpp
 )
 target_compile_options(bomber_platform PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3_ttf::SDL3_ttf SDL3::SDL3)
-if(WIN32)
-	target_sources(bomber_platform PRIVATE src/platform/window.cpp) # Still DirectDraw
-	target_link_libraries(bomber_platform PRIVATE dxguid ole32 gdi32)
-endif()
 
 # What the player sees, drawn through the platform.
 add_library(bomber_ui STATIC src/ui/matchview.cpp)
