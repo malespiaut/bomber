@@ -30,10 +30,11 @@ Run the tests with `tools/test-wine.sh build`, which needs
 [Wine](https://www.winehq.org) and `xvfb-run`. On Windows, use
 `ctest --test-dir build --output-on-failure`.
 
-### Core only, on Linux
+### Without the game, on Linux
 
 The rules of the game are in `src/core/`, which needs no Windows. Without
-the toolchain file, only this library and its tests are built, by GCC or Clang:
+the toolchain file, GCC or Clang builds this library, `src/platform/`, `src/ui/`
+and their tests, but not the game:
 
 ```sh
 cmake -B build/native
@@ -87,7 +88,7 @@ and Ctrl+Alt+Q ends it.
 The [manual](docs/manual.fr.md) (in French) lists the controls, bonuses,
 options and command-line switches. It describes the older version 1.0.2.1: the
 switches `-CHECKDX`, `-HEL`, `-HAL`, `-COLOR`, `-FORCECOLOR`, `-ENUMMODES` and
-`-RATE`, and the options about DirectDraw, are gone.
+`-RATE`, and the options about DirectDraw and DirectInput, are gone.
 
 ### Network play
 
@@ -127,7 +128,7 @@ The game lists them by folder name.
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
 | `tests/` | Test programs, run by `ctest` |
-| `tests/unit/` | Tests of `src/core/` |
+| `tests/unit/` | Tests of `src/core/`, `src/platform/` and `src/ui/` |
 | `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
 | `tests/reference/` | [Matches and pictures](tests/reference/README.md) that must not change |
 | `cmake/` | Zig toolchain file and download of SDL3 and SDL3_ttf |
