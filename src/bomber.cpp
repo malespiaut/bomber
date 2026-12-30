@@ -1,10 +1,9 @@
 //#define _WIN32_WINNT 0x400
 
-#include "ui/playersscreen.h" //First: general.h makes macros of min and max
+#include "ui/optionsscreen.h" //First: general.h makes macros of min and max
+#include "ui/playersscreen.h"
 #include "ui/startscreen.h"
 #include "general.h"
-#include <shellapi.h>
-#include <commctrl.h>
 #include <dplobby.h>
 #include <string>
 #include <algorithm>
@@ -675,8 +674,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	bLobby=FALSE;
 
 	Dice.State=TickCount();
-	InitCommonControls();
-	Temporize();
 	CoInitialize(NULL);
 	Temporize();
     OSVERSIONINFO osVer;
@@ -1564,8 +1561,10 @@ static void OpenStartScreen(Menu& M,StartChoice& Choice)
 	const auto OpenOptions=[&](void)
 	{
 		M.Close();
-		ChangeOptions();
-		OpenStartScreen(M,Choice);
+		if(ChangeOptions())
+		{
+			OpenStartScreen(M,Choice);
+		}
 	};
 	sprintf(Buff,"v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
 	M.Open(MakeStartScreen(M,Choice,Buff,OpenOptions,MsgBoxScores));
@@ -1812,12 +1811,12 @@ static std::string OldConfigPath(const char* szCfg)
 	return Folders.Data+"configs/"+szCfg+".cfg";
 }
 
-void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
+bool SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 {
 	FILE* F;
-	WriteConfigFile(ConfigPath(""),pSettings);
+	bool IsSaved=WriteConfigFile(ConfigPath(""),pSettings);
 	if(szCfg[0]!='\0')
-		WriteConfigFile(ConfigPath(szCfg),pSettings);
+		IsSaved=WriteConfigFile(ConfigPath(szCfg),pSettings)&&IsSaved;
 
 	F=OpenFile(Folders.Saves+"Bomber.dat","wt");
 	if(F!=0)
@@ -1825,7 +1824,7 @@ void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 		fprintf(F,"%s",szCurConfig);
 		fclose(F);
 	}
-	return;
+	return IsSaved;
 }
 
 BOOL CreateNewConfigFile(const char* szFN)
@@ -2545,240 +2544,11 @@ BOOL CALLBACK DlgProcTxtMsg(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	return (FALSE);
 }
 
-void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
-{
-		char szdt[BMAX_PATH];
-		FormatText(szdt,BMAX_PATH,"%s%s",LSZ_OPTMENU,szCurConfig[0]!='\0'?szCurConfig:LSZ_DEFAULT);
-		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_DELETESTRING,0,0));
-
-		SetText(hDlg,szdt);
-		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CON9k6);
-		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CON14k4);
-		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CON33k6);
-		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CON1m);
-		AddLine(hDlg,IDC_NET_TOUT,CB_ADDSTRING,LSZ_CONmax);
-
-		SendDlgItemMessage(hDlg,IDC_VOLSLIDER,TBM_SETRANGE,TRUE,MAKELONG(85,100));
-
-		SendDlgItemMessage(hDlg,IDC_VOLSLIDER,TBM_SETPOS,TRUE,pSettings->Volume/100);
-
-		SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_SETCURSEL,pSettings->NET_TOUT,0);
-
-		CheckDlgButton(hDlg,IDC_DBGMODE,pSettings->DBGMODE? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_DPPROTO,pSettings->USEDPPROTO? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_ASYNCENUM,pSettings->ASYNCENUM? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_ENUMEVERY,pSettings->ENUMEVERY? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_ENABLESON,pSettings->ENABLESON? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_HISOUND,pSettings->HISOUND? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_TELCLNT,pSettings->TELCLNT? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_TELSVR,pSettings->TELSVR? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_SHOWPING,pSettings->SHOWPING? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_LOADSKIN,pSettings->LOADSKIN? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_ALLOWSPECTATORS,pSettings->ALLOWSPECTATORS? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_VSYNC,pSettings->VSYNC? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_MIGRATEHOST,pSettings->MIGRATEHOST? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_BOMBTCOLOR,pSettings->BOMBTCOLOR? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_PLAYERTCOLOR,pSettings->PLAYERTCOLOR? BST_CHECKED:BST_UNCHECKED);
-
-		EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),pSettings->ENABLESON);
-		EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),pSettings->ENABLESON);
-//		SendMessage(GetDlgItem(hDlg,IDC_TEVERY),WM_SETTEXT,0,(LPARAM)_ltoa(pSettings->TEVERY,Buff,10));
-		SetText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),_ltoa(pSettings->FILE_BLOCK_SIZE,Buff,10));
-		PostMessage(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),EM_SETLIMITTEXT,5,0);
-		SetText(GetDlgItem(hDlg,IDC_TEVERY),_ltoa(pSettings->TEVERY,Buff,10));
-		PostMessage(GetDlgItem(hDlg,IDC_TEVERY),EM_SETLIMITTEXT,5,0);
-		EnableWindow(GetDlgItem(hDlg,IDC_TEVERY),pSettings->ENUMEVERY);
-		SetText(GetDlgItem(hDlg,IDC_MAPDELAY),_ltoa(pSettings->MAPDELAY,Buff,10));
-		PostMessage(GetDlgItem(hDlg,IDC_MAPDELAY),EM_SETLIMITTEXT,2,0);
-		SetFocus(hDlg);
-return;
-}
-
-void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
-{
-	int iIndex=SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_GETCURSEL,0,0);
-	pSettings->NET_TOUT=iIndex;
-	/*
-	switch (iIndex)
-	{
-	case 0:
-		pSettings->NET_TOUT=250;
-		break;
-	case 1:
-		pSettings->NET_TOUT=200;
-		break;
-	case 2:
-		pSettings->NET_TOUT=150;
-		break;
-	case 3:
-		pSettings->NET_TOUT=75;
-		break;
-	case 4:
-		pSettings->NET_TOUT=25;
-		break;
-	default:
-		pSettings->NET_TOUT=150;
-		break;
-	}
-	*/
-
-	pSettings->Volume=100*SendDlgItemMessage(hDlg,IDC_VOLSLIDER,TBM_GETPOS,0,0);
-
-	pSettings->DBGMODE=(IsDlgButtonChecked(hDlg,IDC_DBGMODE)==BST_CHECKED);
-	pSettings->USEDPPROTO=(IsDlgButtonChecked(hDlg,IDC_DPPROTO)==BST_CHECKED);
-	pSettings->ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
-	pSettings->ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
-	pSettings->ENABLESON=(IsDlgButtonChecked(hDlg,IDC_ENABLESON)==BST_CHECKED);
-	pSettings->HISOUND=(IsDlgButtonChecked(hDlg,IDC_HISOUND)==BST_CHECKED);
-	pSettings->TELCLNT=(IsDlgButtonChecked(hDlg,IDC_TELCLNT)==BST_CHECKED);
-	pSettings->TELSVR=(IsDlgButtonChecked(hDlg,IDC_TELSVR)==BST_CHECKED);
-	pSettings->SHOWPING=(IsDlgButtonChecked(hDlg,IDC_SHOWPING)==BST_CHECKED);
-	pSettings->LOADSKIN=(IsDlgButtonChecked(hDlg,IDC_LOADSKIN)==BST_CHECKED);
-	pSettings->ALLOWSPECTATORS=(IsDlgButtonChecked(hDlg,IDC_ALLOWSPECTATORS)==BST_CHECKED);
-	pSettings->VSYNC=(IsDlgButtonChecked(hDlg,IDC_VSYNC)==BST_CHECKED);
-	pSettings->MIGRATEHOST=(IsDlgButtonChecked(hDlg,IDC_MIGRATEHOST)==BST_CHECKED);
-	pSettings->BOMBTCOLOR=(IsDlgButtonChecked(hDlg,IDC_BOMBTCOLOR)==BST_CHECKED);
-	pSettings->PLAYERTCOLOR=(IsDlgButtonChecked(hDlg,IDC_PLAYERTCOLOR)==BST_CHECKED);
-
-	GetText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),Buff,6);
-	pSettings->FILE_BLOCK_SIZE=atodw(Buff);
-	LimitBlockSize(pSettings);
-	GetText(GetDlgItem(hDlg,IDC_TEVERY),Buff,6);
-	pSettings->TEVERY=atol(Buff);
-	if((pSettings->TEVERY<500)||(pSettings->TEVERY>=100000)) 
-		pSettings->TEVERY=500;
-	GetText(GetDlgItem(hDlg,IDC_MAPDELAY),Buff,6);
-	pSettings->MAPDELAY=atol(Buff);
-	if(pSettings->MAPDELAY>99)
-		pSettings->MAPDELAY=99;
-return;
-}
-
 //After Cancel. The file may have been deleted since
 static void RestoreCurConfig(const char* szOldConfig)
 {
 	strcpy(szCurConfig,DoesFileExist(ConfigPath(szOldConfig))?szOldConfig:"");
 	return;
-}
-
-BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	struct SETTINGS SettingsL;
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		SettingsL=Settings;
-		TmpGO=Settings.GO;
-		TmpC=Settings.C;
-		TmpTM=Settings.TM;
-		SetOptionsDialog(hDlg,&SettingsL);
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_WEBSITE))
-		{
-			ShellExecute(0,NULL,"http://perso.club-internet.fr/fabienpg",0,0,SW_SHOWNORMAL);
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			break;
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_CFGMGR))
-		{
-			GetOptionsDialog(hDlg,&Settings);
-			Settings.GO=TmpGO;
-			Settings.C=TmpC;
-			Settings.TM=TmpTM;
-			SaveConfigFile(szCurConfig,&Settings);
-			char szOldConfig[BMAX_PATH];
-			strcpy(szOldConfig,szCurConfig);
-			if(!OpenDialog(IDD_CONFIGS,hDlg,(DLGPROC)DlgProcConfigs))
-				RestoreCurConfig(szOldConfig);
-			SendMessage(hDlg,WM_INITDIALOG,0,0);
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			break;
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_SKINS))
-		{
-			OpenDialog(IDD_SKINS,hDlg,(DLGPROC)DlgProcSkins);
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			break;
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_MAPSELECT))
-		{
-			OpenDialog(IDD_MAPS,hDlg,(DLGPROC)DlgProcMaps);
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			break;
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_GAMEOPT))
-		{
-			TmpGO1=TmpGO;
-			OpenDialog(IDD_GAMEOPT,hDlg,(DLGPROC)DlgProcGameOptions);
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			break;
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_TXTMSG))
-		{
-			TmpTM1=TmpTM;
-			OpenDialog(IDD_TXTMSG,hDlg,(DLGPROC)DlgProcTxtMsg);
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			break;
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_CONTROLS))
-		{
-			OpenDialog(IDD_CONTROLS,hDlg,(DLGPROC)DlgProcControls);
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			break;
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_RESET))
-		{
-			SetDefaultOptions(&SettingsL);
-			SettingsL.GO=TmpGO;
-			SettingsL.C=TmpC;
-			SettingsL.TM=TmpTM;
-			SetOptionsDialog(hDlg,&SettingsL);
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			break;
-		}
-
-		switch(wParam)
-		{
-			case IDOK:
-				GetOptionsDialog(hDlg,&Settings);
-				Settings.GO=TmpGO;
-				Settings.C=TmpC;
-				Settings.TM=TmpTM;
-				SaveConfigFile(szCurConfig,&Settings);
-				EndDialog(hDlg,0);
-			break;
-
-			case IDCANCEL:
-				EndDialog(hDlg,-1);
-			break;
-
-			default:
-				SettingsL.DBGMODE=(IsDlgButtonChecked(hDlg,IDC_DBGMODE)==BST_CHECKED);
-				SettingsL.USEDPPROTO=(IsDlgButtonChecked(hDlg,IDC_DPPROTO)==BST_CHECKED);
-				SettingsL.ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
-				SettingsL.ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
-				SettingsL.ENABLESON=(IsDlgButtonChecked(hDlg,IDC_ENABLESON)==BST_CHECKED);
-				SettingsL.VSYNC=(IsDlgButtonChecked(hDlg,IDC_VSYNC)==BST_CHECKED);
-
-				EnableWindow(GetDlgItem(hDlg,IDC_TEVERY),SettingsL.ENUMEVERY);
-				EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),SettingsL.ENABLESON);
-				EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),SettingsL.ENABLESON);
-			break;
-		}
-		break;
-	}
-
-	return (FALSE);
 }
 
 //Ends with the place of the key
@@ -2943,21 +2713,76 @@ void ConsoleExecute(const char* szCommand)
 	return;
 }
 
-//The dialog of the options. After Cancel all is as before
-void ChangeOptions(void)
+static void SaveOptions(void)
+{
+	if(!SaveConfigFile(szCurConfig,&Settings))
+	{
+		WarningMsg(LSZ_CANTSAVE,LSZ_OPTIONS);
+	}
+}
+
+static void OpenOptionsScreen(Menu& M,bool& IsConfirmed)
+{
+	struct SETTINGS Defaults;
+	SetDefaultOptions(&Defaults);
+	struct OptionsLinks Links;
+	Links.OpenRules=[](void)
+	{
+		TmpGO=TmpGO1=Settings.GO;
+		OpenDialog(IDD_GAMEOPT,NULL,(DLGPROC)DlgProcGameOptions);
+		Settings.GO=TmpGO;
+	};
+	Links.OpenControls=[](void)
+	{
+		TmpC=Settings.C;
+		OpenDialog(IDD_CONTROLS,NULL,(DLGPROC)DlgProcControls);
+		Settings.C=TmpC;
+	};
+	Links.OpenSkins=[](void) {OpenDialog(IDD_SKINS,NULL,(DLGPROC)DlgProcSkins);};
+	Links.OpenMaps=[](void) {OpenDialog(IDD_MAPS,NULL,(DLGPROC)DlgProcMaps);};
+	Links.OpenMessages=[](void)
+	{
+		TmpTM=TmpTM1=Settings.TM;
+		OpenDialog(IDD_TXTMSG,NULL,(DLGPROC)DlgProcTxtMsg);
+		Settings.TM=TmpTM;
+	};
+	Links.OpenConfigs=[&M,&IsConfirmed](void)
+	{
+		const std::string OldConfig=szCurConfig;
+		SaveOptions();
+		if(!OpenDialog(IDD_CONFIGS,NULL,(DLGPROC)DlgProcConfigs))
+		{
+			RestoreCurConfig(OldConfig.c_str());
+		}
+		//The new one can have another language and another screen mode
+		M.Close();
+		SetScreenMode(ChosenMode());
+		OpenOptionsScreen(M,IsConfirmed);
+	};
+	M.Open(MakeOptionsScreen(M,Settings,Defaults,szCurConfig,Links,IsConfirmed));
+}
+
+//After Cancel all is as before. False if the player closed the window, which cancels too
+bool ChangeOptions(void)
 {
 	const struct SETTINGS OldSettings=Settings;
-	char szOldConfig[BMAX_PATH];
-	strcpy(szOldConfig,szCurConfig);
-	if(OpenDialog(IDD_OPTIONS,NULL,(DLGPROC)DlgProcOptions)==0)
+	const std::string OldConfig=szCurConfig;
+	bool IsConfirmed=false;
+	Menu M;
+	OpenOptionsScreen(M,IsConfirmed);
+	const bool IsWindowOpen=RunGameMenu(M);
+	if(IsConfirmed)
 	{
-		return;
+		UseLanguage();
+		SaveOptions();
+		return true;
 	}
 	Settings=OldSettings;
 	UseLanguage();
-	RestoreCurConfig(szOldConfig);
+	RestoreCurConfig(OldConfig.c_str());
 	//The configuration manager may have saved the cancelled options
 	SaveConfigFile(szCurConfig,&Settings);
+	return IsWindowOpen;
 }
 
 BOOL CALLBACK DlgProcConsole(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)

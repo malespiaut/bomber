@@ -72,9 +72,8 @@ key above `S`, also where that key writes Z. In the options, keys have the names
 of your own keyboard.
 
 The texts are in French on a French system, and in English on any other. The
-line `language = system` of the settings chooses: write `fr` or `en`. The labels
-in the dialogs stay in French: they are part of the program until the dialogs
-are replaced.
+options can choose another language. The labels in the dialogs stay in French:
+they are part of the program until the dialogs are replaced.
 
 To move the game elsewhere, take both DLLs along with `bomber.exe` and the data.
 

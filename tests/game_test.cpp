@@ -1,4 +1,5 @@
-#include <windows.h> //First: general.h leaves the hooks out
+#include "ui/optionsscreen.h" //Before the macros min and max of Windows
+#include <windows.h> //Then: general.h leaves the hooks out
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
@@ -40,8 +41,6 @@ extern HINSTANCE hInst;
 extern BOOL bConsole;
 extern HWND hWndCon;
 extern LPDIRECTPLAY4A lpDP;
-extern struct GameOptions TmpGO;
-extern struct TextMessages TmpTM;
 extern struct Controls TmpC;
 extern int i;
 extern char szCurMap[BMAX_PATH];
@@ -557,30 +556,6 @@ static void Cancel(HWND hDlg)
 	Click(hDlg,IDCANCEL);
 }
 
-static char szTitleText[2*BMAX_PATH];
-
-static void ReadTitle(HWND hDlg)
-{
-	GetWindowText(hDlg,szTitleText,sizeof(szTitleText));
-	Click(hDlg,IDCANCEL);
-}
-
-const int OLD_IDC_VOICE=1038;
-static BOOL bVoiceOffered;
-
-static void FindVoiceOption(HWND hDlg)
-{
-	bVoiceOffered=GetDlgItem(hDlg,OLD_IDC_VOICE)!=NULL;
-	Click(hDlg,IDCANCEL);
-}
-
-static void TestNoVoiceOption(void)
-{
-	bVoiceOffered=TRUE;
-	RunDialog(IDD_OPTIONS,(DLGPROC)DlgProcOptions,FindVoiceOption);
-	CHECK(!bVoiceOffered);
-}
-
 static void TypeLongName(HWND hDlg)
 {
 	HWND hEdit=GetDlgItem(hDlg,IDC_CFGNAME);
@@ -592,11 +567,6 @@ static void TypeLongName(HWND hDlg)
 
 static void TestLongConfigName(void)
 {
-	memset(szCurConfig,'c',BMAX_PATH-5);
-	szCurConfig[BMAX_PATH-5]='\0';
-	RunDialog(IDD_OPTIONS,(DLGPROC)DlgProcOptions,ReadTitle);
-	CHECK(strlen(szTitleText)==BMAX_PATH-1);
-
 	CHECK(RunDialog(IDD_CFGNAME,(DLGPROC)DlgProcCfgName,TypeLongName)==TRUE);
 	CHECK(strlen(szCurConfig)==BMAX_PATH-5);
 	EnumAll();
@@ -1644,49 +1614,127 @@ static void CreateThenCancel(HWND hDlg)
 	Click(hDlg,IDCANCEL);
 }
 
-static void OpenManager(HWND hDlg)
+static void TypeMines(HWND hDlg)
 {
-	TmpGO.NBMINE=5; //As the rules dialog does
-	strcpy(TmpTM.F1TxtMsg,"new");
-	NextStep(CreateThenCancel,20);
-	Click(hDlg,IDB_CFGMGR);
-	CHECK((TmpGO.NBMINE==5)&&(strcmp(TmpTM.F1TxtMsg,"new")==0));
-	CHECK(strcmp(szCurConfig,"mine")==0);
-	Click(hDlg,IDCANCEL);
+	SetWindowText(GetDlgItem(hDlg,IDC_NBMINE),"5");
+	NextStep(CreateThenCancel,20); //In the next dialog
+	Click(hDlg,IDOK);
 }
 
-static void ChooseThenCancelOptions(HWND hDlg)
+static void ChangeMessage(HWND hDlg)
 {
-	TmpGO.NBMINE=7; //The manager saves it in "mine"
+	SetWindowText(GetDlgItem(hDlg,IDC_F1TXT),"new");
 	NextStep(SelectSecondConfig,20);
-	Click(hDlg,IDB_CFGMGR);
-	CHECK(strcmp(szCurConfig,"mine")!=0);
-	Click(hDlg,IDCANCEL);
+	Click(hDlg,IDOK);
+}
+
+//A click on a control of the options
+static void PushClick(const char* szLabel)
+{
+	Menu M;
+	bool IsConfirmed;
+	for(const struct Control& C: MakeOptionsScreen(M,Settings,Settings,szCurConfig,{},IsConfirmed).Controls)
+	{
+		if(C.Label==szLabel)
+		{
+			SDL_Event E={};
+			E.type=SDL_EVENT_MOUSE_BUTTON_DOWN;
+			E.button.button=SDL_BUTTON_LEFT;
+			E.button.clicks=1;
+			E.button.x=C.Place.Left+C.Place.Width/2;
+			E.button.y=C.Place.Top+C.Place.Height/2;
+			CHECK(SDL_PushEvent(&E));
+			E.type=SDL_EVENT_MOUSE_BUTTON_UP;
+			CHECK(SDL_PushEvent(&E));
+			return;
+		}
+	}
+	CHECK(false);
+}
+
+//Step: in the first dialog that opens
+static bool UseOptions(const std::vector<const char*>& Clicks,DialogStep Step=NULL)
+{
+	for(const char* szLabel: Clicks)
+	{
+		PushClick(szLabel);
+	}
+	bRefuseWindows=Step==NULL;
+	if(Step!=NULL)
+	{
+		NextStep(Step,20);
+	}
+	const bool Result=ChangeOptions();
+	KillTimer(NULL,idStepTimer);
+	bRefuseWindows=TRUE;
+	return Result;
+}
+
+static void OpenForOptions(void)
+{
+	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free)&&OpenDrawing());
+	strcpy(Settings.szLanguage,"en");
+	UseLanguage();
+	strcpy(szCurConfig,"mine");
+	SaveConfigFile("mine",&Settings);
+}
+
+static void CloseAfterOptions(void)
+{
+	CloseGameWindow();
+	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+	strcpy(Settings.szLanguage,"system");
+	UseLanguage();
+	remove("Configs\\mine.txt");
+	remove("settings.txt");
+	remove("Bomber.dat");
+}
+
+static void TestConfirmedOptions(void)
+{
+	OpenForOptions();
+	CHECK(UseOptions({LSZ_LANGUAGE,LSZ_SOUND,LSZ_OK}));
+	CHECK(Settings.ENABLESON&&(strcmp(Settings.szLanguage,"system")==0));
+	CHECK((strcmp(LSZ_PAUSE,"PAUSED")!=0)==(SystemLanguage()=="fr"));
+	CHECK(HasText("settings.txt","\nsound = yes\n")&&HasText("Configs\\mine.txt","\nsound = yes\n"));
+
+	//The dialogs that open from there change the same settings
+	CHECK(UseOptions({LSZ_RULES,LSZ_CONFIGS,LSZ_SOUND,LSZ_OK},TypeMines));
+	CHECK((strcmp(szCurConfig,"mine")==0)&&HasText("Configs\\mine.txt","\nmines at start = 5\n")&&!Settings.ENABLESON);
+	remove("Configs\\other.txt");
+
+	//The player hears of it when they can not be saved
+	remove("settings.txt");
+	_mkdir("settings.txt");
+	NbRefused=0;
+	CHECK(UseOptions({LSZ_SOUND,LSZ_OK}));
+	CHECK((NbRefused==1)&&Settings.ENABLESON);
+	CHECK(_rmdir("settings.txt")==0);
+	remove("settings.txt.tmp");
+	CloseAfterOptions();
 }
 
 static void TestCancelledOptions(void)
 {
-	strcpy(szCurConfig,"mine");
-	SaveConfigFile("mine",&Settings);
-	RunDialog(IDD_OPTIONS,(DLGPROC)DlgProcOptions,OpenManager);
-
-	remove("Configs\\other.txt");
+	OpenForOptions();
 	CreateNewConfigFile("a");
-	const int NbMine=Settings.GO.NBMINE;
-	CHECK(NbMine!=7);
-	bRefuseWindows=FALSE;
-	NextStep(ChooseThenCancelOptions,20);
-	ChangeOptions();
-	KillTimer(NULL,idStepTimer);
-	bRefuseWindows=TRUE;
+	const struct SETTINGS Before=Settings;
+	PushClick(LSZ_FULLSCREEN);
+	CHECK(UseOptions({LSZ_SOUND,LSZ_MESSAGES,LSZ_CONFIGS,LSZ_CANCEL},ChangeMessage)); //The manager saves them in "mine"
+	CHECK(memcmp(&Settings,&Before,sizeof(Before))==0);
 	CHECK(strcmp(szCurConfig,"mine")==0);
 	struct SETTINGS Loaded;
-	CHECK(IsLoaded("mine",&Loaded)&&(Loaded.GO.NBMINE==NbMine));
+	CHECK(IsLoaded("mine",&Loaded)&&(SettingsToText(Loaded)==SettingsToText(Before)));
 
+	//The close button cancels too, and ends the program
+	PushClick(LSZ_SOUND);
+	SDL_Event Close={};
+	Close.type=SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+	CHECK(SDL_PushEvent(&Close));
+	CHECK(!UseOptions({})&&(memcmp(&Settings,&Before,sizeof(Before))==0));
 	remove("Configs\\a.txt");
-	remove("Configs\\mine.txt");
-	remove("settings.txt");
-	remove("Bomber.dat");
+	CloseAfterOptions();
 }
 
 static void JoinNothing(HWND hDlg)
@@ -2004,7 +2052,6 @@ int main(int argc,char** argv)
 	RUN(TestLongFolder);
 	RUN(TestReadOnlyGame);
 	RUN(TestLongNames);
-	RUN(TestNoVoiceOption);
 	RUN(TestLongConfigName);
 	RUN(TestLettersOfDialogs);
 	RUN(TestForeignSkin);
@@ -2049,6 +2096,7 @@ int main(int argc,char** argv)
 	RUN(TestPlaceOfExplosion);
 	RUN(TestNoSounds);
 	RUN(TestSoundTurnedOff);
+	RUN(TestConfirmedOptions);
 	RUN(TestCancelledOptions);
 	RUN(TestNoSessionChosen);
 	RUN(TestLostSession);
