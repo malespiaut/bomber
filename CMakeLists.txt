@@ -46,6 +46,11 @@ if(WIN32)
 	target_link_libraries(bomber_platform PRIVATE SDL3_ttf::SDL3_ttf dxguid ole32 gdi32)
 endif()
 
+# What the player sees, drawn through the platform.
+add_library(bomber_ui STATIC src/ui/matchview.cpp)
+target_compile_options(bomber_ui PRIVATE -Wall -Wextra)
+target_link_libraries(bomber_ui PUBLIC bomber_platform)
+
 if(NOT WIN32)
 	option(SANITIZE "Stop at bad memory access and undefined behaviour" ON)
 	if(SANITIZE)
@@ -100,7 +105,7 @@ target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
 >)
 
 target_link_libraries(bomber_objects PUBLIC
-	bomber_platform
+	bomber_ui
 	shell32 dinput version comctl32 dxguid
 	advapi32 ole32 kernel32 user32 gdi32
 )

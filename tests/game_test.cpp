@@ -19,6 +19,7 @@
 #include "heardsound.h"
 #include "platform/drawing.h"
 #include "platform/language.h"
+#include "ui/matchview.h"
 #include "platform/sound.h"
 #include "ibomber.h"
 #include "resource.h"
@@ -51,7 +52,7 @@ extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
-extern int XperScore,AffScoreX;
+extern int AffScoreX;
 extern IDirectDraw7* pDirectDraw;
 extern IDirectDrawSurface7* pPicture;
 extern IDirectDrawSurface7* pSprites;
@@ -164,14 +165,17 @@ static void OpenWithFont(void)
 static void TestScorePanel(void)
 {
 	const DWORD BLUE=0x000080;
-	SetLongNames();
 	OpenWithFont();
+	NumPlayers=1;
+	const int USUAL_WIDTH=MeasurePanel(TheGame).Width;
+	SetLongNames();
+	const int XperScore=MeasurePanel(TheGame).Width;
 	SoftBack.FillFrom(0,0);
 	Keyboard[DIK_TAB]=0x80;
 	do
 		GereAffScore();
 	while(AffScoreX<XperScore);
-	CHECK(XperScore>X_PER_SCORE); //The names need more than the usual size
+	CHECK(XperScore>USUAL_WIDTH);
 	CHECK((SoftBack.GetColor(XperScore-2,240)==BLUE)&&(SoftBack.GetColor(XperScore-1,240)==0));
 
 	Keyboard[DIK_TAB]=0;
@@ -1054,7 +1058,7 @@ static std::vector<DWORD> ReadBack(void)
 static void TestBlastRedraw(void)
 {
 	DrawInMemory();
-	DrawBoard();
+	DrawBoard(TheGame);
 	const std::vector<DWORD> Empty=ReadBack();
 	Blasts[1][0].InUse=TRUE;
 	Blasts[1][0].Type=TILE_CRATE;
@@ -1063,13 +1067,13 @@ static void TestBlastRedraw(void)
 	Blasts[1][0].PictureMs=1;
 	Blasts[1][0].LitAt=TickCount()-10000;
 	CountBlasts(TheGame);
-	DrawBoard();
-	BltBlast(1,0);
+	DrawBoard(TheGame);
+	DrawBlast(Blasts[1][0]);
 	CHECK(ReadBack()!=Empty);
 	BurnBlasts(TheGame);
 	HandleEvents();
 	CHECK(!Blasts[1][0].InUse);
-	DrawBoard();
+	DrawBoard(TheGame);
 	CHECK(ReadBack()==Empty);
 }
 
@@ -1078,6 +1082,7 @@ static void TestPanelWithoutPlayers(void)
 {
 	NumPlayers=0;
 	pPicture=&SoftBack;
+	const int XperScore=MeasurePanel(TheGame).Width;
 	SoftBack.FillFrom(0,0);
 	Keyboard[DIK_TAB]=0x80;
 	do
@@ -1095,18 +1100,18 @@ static void TestMessagesMoveUp(void)
 	DrawInMemory();
 	for(int m=1;m<4;m++)
 		AddMessage(TEXTS[m],100000,0);
-	DrawBoard();
+	DrawBoard(TheGame);
 	AffMessage();
 	const std::vector<DWORD> LastThree=ReadBack();
 
 	memset(txtMsg,0,sizeof(txtMsg));
 	for(int m=0;m<4;m++)
 		AddMessage(TEXTS[m],m==0?10:100000,0);
-	DrawBoard();
+	DrawBoard(TheGame);
 	AffMessage();
 	CHECK(ReadBack()!=LastThree);
 	Sleep(50);
-	DrawBoard();
+	DrawBoard(TheGame);
 	AffMessage();
 	CHECK(!txtMsg[0].Valide&&txtMsg[3].Valide);
 	CHECK(ReadBack()==LastThree);

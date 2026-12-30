@@ -7,13 +7,12 @@
 #include "skins.h"
 #include "picturedriver.h"
 #include "textpicture.h"
-#include <dinput.h>
+#include "ui/matchview.h"
+#include "core/scores.h"
 #include <algorithm>
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
-extern BYTE Keyboard[256];
-extern int XperScore,AffScoreX;
 extern IDirectDraw7* pDirectDraw;
 extern IDirectDrawSurface7* pPicture;
 
@@ -69,12 +68,14 @@ struct Picture TakeScreen(void)
 	return Take(pPicture,PICTURE_WIDTH,PICTURE_HEIGHT);
 }
 
+static const struct TeamMarks MARKS={true,true}; //Players without a team have none
+
 static void DrawBomb(int X,int Y,int Frame)
 {
 	Bombs[0][0].X=X;
 	Bombs[0][0].Y=Y;
 	Bombs[0][0].Picture=Frame;
-	BltBomb(0,0);
+	DrawBomb(TheGame,0,Bombs[0][0],MARKS);
 }
 
 static void DrawBlast(int X,int Y,int Type,int Frame)
@@ -83,7 +84,7 @@ static void DrawBlast(int X,int Y,int Type,int Frame)
 	Blasts[0][0].Y=Y;
 	Blasts[0][0].Type=Type;
 	Blasts[0][0].Picture=Frame;
-	BltBlast(0,0);
+	DrawBlast(Blasts[0][0]);
 }
 
 static void DrawPlayer(int X,int Y,int Color,int Direction,int Step)
@@ -93,7 +94,7 @@ static void DrawPlayer(int X,int Y,int Color,int Direction,int Step)
 	Bombers[0].Color=Color;
 	Bombers[0].Look=Direction;
 	Bombers[0].Sprite=Step;
-	BltBomber(0);
+	DrawPlayer(Bombers[0],MARKS);
 }
 
 static void LayBoard(void)
@@ -107,7 +108,7 @@ static void LayBoard(void)
 	for(int b=BONUS_LONGER_BLAST;b<=BONUS_REVERSED_KEYS;b++)
 		if(b!=NO_BONUS)
 			Blocs[b-BONUS_LONGER_BLAST][BONUS_ROW].Bonus=b;
-	DrawBoard();
+	DrawBoard(TheGame);
 	static_cast<SoftSurface*>(pPicture)->FillFrom(BOMB_ROW*SPRITE_SIZE,PLAIN);
 }
 
@@ -130,7 +131,6 @@ struct Picture DrawAllSprites(void)
 		DrawPlayer(p,LAST_ROW,p,LOOK_DEAD,0);
 	}
 
-	Settings.GO.TEAMPLAY=Settings.BOMBTCOLOR=Settings.PLAYERTCOLOR=TRUE;
 	for(int t=RED_TEAM;t<=BLUE_TEAM;t++)
 	{
 		Bombers[0].Team=t;
@@ -155,12 +155,10 @@ struct Picture DrawScorePanel(void)
 	OpenDrawing(NULL,ScreenMode::Full);
 	LoadSprites();
 
-	//It slides in while the key is down
-	DrawBoard();
-	Keyboard[DIK_TAB]=0x80;
-	TheGame.StepSeconds=0.1f;
-	do
-		GereAffScore();
-	while(AffScoreX<XperScore);
-	return Take(pPicture,XperScore+SPRITE_SIZE,PICTURE_HEIGHT);
+	const char* const NO_TEAMS[NUM_TEAMS+1]={"","",""};
+	const struct PanelSize Size=MeasurePanel(TheGame);
+	DrawBoard(TheGame);
+	for(const int Shown: {40,80,Size.Width}) //It slides in over the same board
+		DrawPanel(CurrentScores(TheGame,NO_TEAMS,GetRules()),GetRules(),Size,Shown-Size.Width);
+	return Take(pPicture,Size.Width+SPRITE_SIZE,PICTURE_HEIGHT);
 }

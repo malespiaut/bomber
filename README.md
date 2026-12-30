@@ -110,6 +110,7 @@ The game lists them by folder name.
 | `src/` | Game code and resources |
 | `src/core/` | Rules of the game, for every system |
 | `src/platform/` | What depends on the system |
+| `src/ui/` | What the player sees |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
 | `third_party/LiberationSans/` | Licence of the font of the game |
 | `third_party/SDL3/`, `third_party/SDL3_ttf/` | Licences of what the build downloads |

@@ -13,6 +13,7 @@
 #include "multi.h"
 #include "platform/drawing.h"
 #include "platform/language.h"
+#include "ui/matchview.h"
 #include "platform/sound.h"
 #include "debug.h"
 #include "core/bonus.h"
@@ -111,7 +112,6 @@ BOOL		bWin_NT,bQuit;
 BOOL		bScoring;
 BOOL		bExit;
 
-int		XperScore,YperScore;
 BOOL	switchDemo,bDemoMode;
 DWORD	LastDemo;
 BOOL	bLastPing,bLastPause,bLastRestart;
@@ -448,7 +448,7 @@ void GameLoop()
 
 	if(bPause)
 	{
-		DrawBoard();
+		DrawBoard(TheGame);
 		ShowText(LSZ_PAUSE,320,240,RGB(0,0,240));
 		GereInput();
 		GereAffScore();
@@ -458,7 +458,7 @@ void GameLoop()
 		return;
 	}
 
-	DrawBoard();
+	DrawBoard(TheGame);
 	GereDemoMode();
 	GereInput();
 	GereChatMessages();
@@ -2022,34 +2022,6 @@ void InitDrawing(void)
 	return;
 }
 
-int GetMaxNameLength(void)
-{
-	int ml=0;
-	int l;
-	for(int c=0;c<NumPlayers;c++)
-		if((l=CountLetters(Bombers[c].Name))>ml)
-			ml=l;
-
-	return ml;
-}
-
-const int PANEL_LINES=4; //For each player or team. The last one is empty
-
-//Without a font, the panel keeps its size
-static void MeasurePanel(void)
-{
-	const int SHORTEST_NAME=12;
-	const struct TextSize Letters=GetTextSize();
-	XperScore=X_PER_SCORE;
-	YperScore=Y_PER_SCORE;
-	if(Letters.Height!=0)
-	{
-		XperScore=(max(GetMaxNameLength(),SHORTEST_NAME)+1)*Letters.Width;
-		YperScore=PANEL_LINES*Letters.Height;
-	}
-	return;
-}
-
 void GereLastFirst(void)
 {
 	const struct GameRules Rules=GetRules();
@@ -2068,49 +2040,10 @@ void GereLastFirst(void)
 	return;
 }
 
-//It comes in from the left
-static void DrawPanel(void)
-{
-	//Of a corner, line by line from the edge: the columns without colour
-	const int CORNER[]={16,13,10,9,8,6,6,5,4,3,3,3,2,2,2};
-	const int NB_LINES=sizeof(CORNER)/sizeof(CORNER[0]);
-	const DWORD BLUE=RGB(0,0,128);
-	const DWORD GREEN=RGB(0,128,0);
-
-	const struct GameRules Rules=GetRules();
-	std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
-	if(Scores.empty())
-	{
-		return;
-	}
-	SortScores(Scores,Rules);
-	const int Height=YperScore*(int)Scores.size();
-	const int Left=AffScoreX-XperScore,Top=(480-Height)/2,Bottom=Top+Height;
-	for(int l=0;l<NB_LINES;l++)
-	{
-		const int First=Left+CORNER[l],Width=XperScore-2*CORNER[l];
-		FillArea(First,Top+1+l,Width,1,BLUE);
-		FillArea(First,Bottom-2-l,Width,1,BLUE);
-	}
-	FillArea(Left+1,Top+1+NB_LINES,XperScore-2,Height-2-2*NB_LINES,BLUE);
-
-	int Line=Top+Y_SCORE_BIAS;
-	for(const struct SavedScore& S: Scores)
-	{
-		sprintf(Buff,"%ld Points",Points(S,Rules));
-		sprintf(Buff1,"  %ld K/%ld AK",S.Kills,S.Suicides);
-		const int LineHeight=YperScore/PANEL_LINES;
-		WriteText(S.Name,Left+XperScore/2,Line,GREEN,XperScore);
-		WriteText(Buff,Left+XperScore/2,Line+LineHeight,GREEN,XperScore);
-		WriteText(Buff1,Left+XperScore/2,Line+2*LineHeight,GREEN,XperScore);
-		Line+=YperScore;
-	}
-	return;
-}
-
 void GereAffScore()
 {
-	MeasurePanel();
+	const struct PanelSize Size=MeasurePanel(TheGame);
+	const int XperScore=Size.Width;
 	if(GetAsyncKState(KEY_CODE(DIK_TAB,VK_TAB)))
 	{
 		bScoring=TRUE;
@@ -2134,7 +2067,7 @@ void GereAffScore()
 	}
 
 	if(AffScoreX>0)
-		DrawPanel();
+		DrawPanel(CurrentScores(TheGame,TeamName,GetRules()),GetRules(),Size,AffScoreX-XperScore); //It comes in from the left
 	return;
 }
 
@@ -2529,26 +2462,6 @@ struct Actions GetHeldKeys(int Set)
 }
 
 //Everything else is drawn over it
-void DrawBoard(void)
-{
-	for(int x=0;x<BOARD_WIDTH;x++)
-		for(int y=0;y<BOARD_HEIGHT;y++)
-		{
-			const struct Tile& T=Blocs[x][y];
-			if(T.Type==TILE_WALL)
-			{
-				DrawSprite(MURX,MURY,x*32,y*32,ColorKey::Ignored);
-				continue;
-			}
-			DrawSprite(SOLX+32*T.FloorPicture,SOLY,x*32,y*32,ColorKey::Ignored);
-			if(T.Type==TILE_CRATE)
-				DrawSprite(CAISSEX,CAISSEY,x*32,y*32,ColorKey::Used);
-			else if(T.Bonus!=0)
-				DrawSprite(BONUSX+32*(T.Bonus-1),BONUSY,x*32,y*32,ColorKey::Used);
-		}
-	return;
-}
-
 void InitBomber(int Num)
 {
 	TheGame.Now=TickCount();
@@ -2707,73 +2620,11 @@ void NuclearEffect(void)
 	return;
 }
 
-static void DrawTeamMark(int Team,int X,int Y)
-{
-	if(Settings.GO.TEAMPLAY&&(Team!=VOID_TEAM))
-		DrawSprite(BB_TEAMCOLORX+32*(Team-1),BB_TEAMCOLORY,X,Y,ColorKey::Used);
-	return;
-}
-
-void BltBomber(int Num)
-{
-	const struct Bomber& P=Bombers[Num];
-	if(!P.InGame)
-		return;
-	const int X=(int)lrintf(P.X)-16,Y=(int)lrintf(P.Y)-16;
-	const int Row=64*P.Color;
-	switch(P.Look)
-	{
-	case LOOK_RIGHT:
-		DrawSprite(B_DROITEX+32*P.Sprite,B_DROITEY+Row,X,Y,ColorKey::Used);
-		break;
-
-	case LOOK_LEFT:
-		DrawSprite(B_GAUCHEX+32*P.Sprite,B_GAUCHEY+Row,X,Y,ColorKey::Used);
-		break;
-
-	case LOOK_UP:
-		DrawSprite(B_HAUTX+32*P.Sprite,B_HAUTY+Row,X,Y,ColorKey::Used);
-		break;
-
-	case LOOK_DOWN:
-		DrawSprite(B_BASX+32*P.Sprite,B_BASY+Row,X,Y,ColorKey::Used);
-		break;
-
-	case LOOK_DEAD:
-		DrawSprite(B_MORTX,B_HAUTY+Row,X,Y,ColorKey::Used);
-		break;
-	}
-	if(Settings.PLAYERTCOLOR)
-		DrawTeamMark(P.Team,X,Y);
-	return;
-}
-
-void BltBomb(int a,int b)
-{
-	const struct Bomb& B=Bombs[a][b];
-	if(Blocs[B.X][B.Y].Type==TILE_WALL)
-		return;
-	DrawSprite(BB_BOMBX+32*min(B.Picture,14),BB_BOMBY,B.X*32,B.Y*32,ColorKey::Used);
-	if(Settings.BOMBTCOLOR)
-		DrawTeamMark(Bombers[a].Team,B.X*32,B.Y*32);
-	return;
-}
-
 void ExploseBomb(int a,int b)
 {
 	TheGame.Now=TickCount();
 	ExplodeBomb(TheGame,a,b);
 	HandleEvents();
-	return;
-}
-
-void BltBlast(int a,int b)
-{
-	const struct Blast& B=Blasts[a][b];
-	if(B.Type!=TILE_CRATE)
-		DrawSprite(BB_BLASTX+32*B.Picture,BB_BLASTY,B.X*32,B.Y*32,ColorKey::Used);
-	else
-		DrawSprite(CAISSEX+32*B.Picture,CAISSEY,B.X*32,B.Y*32,ColorKey::Used);
 	return;
 }
 
@@ -2786,22 +2637,19 @@ static struct StepInput GetStepInput(void)
 	return In;
 }
 
+static struct TeamMarks GetTeamMarks(void)
+{
+	const bool AreTeams=Settings.GO.TEAMPLAY;
+	return {AreTeams&&Settings.BOMBTCOLOR,AreTeams&&Settings.PLAYERTCOLOR};
+}
+
 void StepGame(void)
 {
 	TheGame.Now=TickCount();
 	StepMatch(TheGame,GetStepInput(),GetRules());
 	HandleEvents();
 
-	for(int p=0;p<NumPlayers;p++)
-		for(int b=0;Bombers[p].InGame&&(b<NumBlasts[p]);b++)
-			if(Blasts[p][b].InUse)
-				BltBlast(p,b);
-	for(int p=0;p<NumPlayers;p++)
-		for(int b=0;Bombers[p].InGame&&(b<NumBombs[p]);b++)
-			if(Bombs[p][b].InUse)
-				BltBomb(p,b);
-	for(int p=0;p<NumPlayers;p++)
-		BltBomber(p);
+	DrawMoving(TheGame,GetTeamMarks());
 	return;
 }
 
@@ -4903,7 +4751,7 @@ void ShowNow(const char* text)
 {
 	SetText(hWndWin,text);
 	OutFile(text);
-	DrawBoard();
+	DrawBoard(TheGame);
 	ShowText(text,320,10,RGB(0,0,240));
 	ShowPicture(Pace::Free);
 	return;
