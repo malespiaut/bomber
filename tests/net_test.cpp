@@ -7,6 +7,8 @@
 #include "debug.h"
 #include "check.h"
 #include "fakedplay.h"
+#include "heardsound.h"
+#include "platform/sound.h"
 #include "miniz.h"
 
 extern LPDIRECTPLAY4A lpDP;
@@ -19,7 +21,6 @@ extern DPID MulticastGrp[MAX_PLAYERS];
 extern DPID SpectatorID,MulticastID,OtherGrp;
 extern BOOL bConsole;
 extern char ChatText[BMAX_PATH];
-extern struct SndGlobals Sons;
 extern int i;
 extern BOOL Gar; //DirectPlay can guarantee delivery
 
@@ -465,11 +466,11 @@ static void TestJoiningPlayer(void)
 	CHECK(NumPlayers==2);
 	CHECK((DP.Destroyed.size()==2)&&(DP.Destroyed[1]==501));
 
-	Bombers[2].SndExplose=77;
+	Bombers[2].DX=77;
 	PlayerJoins(502,LongName.c_str(),&RD,sizeof(RD));
 	CHECK(NumPlayers==3);
 	CHECK(strlen(Bombers[2].Name)==BMAX_NAME-1);
-	CHECK(Bombers[2].SndExplose==77);
+	CHECK(Bombers[2].DX==77);
 	PlayerJoins(503,NULL,&RD,sizeof(RD));
 	CHECK(NumPlayers==4);
 	CHECK(strlen(Bombers[3].Name)==0);
@@ -500,10 +501,10 @@ static void TestPlayersOfJoinedSession(void)
 	Join(0,0);
 	AddRemote(500,LongName.c_str(),1);
 	AddRemote(501,NULL,0);
-	Bombers[1].SndExplose=77;
+	Bombers[1].DX=77;
 	CHECK(LoadRemotePlayers(&Desc)==NULL);
 	CHECK((BCtrl[1].dpid==500)&&(BCtrl[0].dpid==501)&&(Bombers[0].Kills==7));
-	CHECK((strlen(Bombers[1].Name)==BMAX_NAME-1)&&(Bombers[1].SndExplose==77));
+	CHECK((strlen(Bombers[1].Name)==BMAX_NAME-1)&&(Bombers[1].DX==77));
 
 	//Number 2 is the first of this computer's own players
 	Join(0,0);
@@ -1162,44 +1163,70 @@ static void TestLongSkinNames(void)
 	CHECK(_rmdir("Skins\\s")==0);
 }
 
-const char* const SoundFile[]={"Bomber.wav","Beep.wav","Explosion.wav","Bonus.wav","Vache.wav","Mort.wav","Suicide.wav","Teleport.wav"};
-const int NUM_SOUNDS=sizeof(SoundFile)/sizeof(SoundFile[0]);
+const int SOUND_LENGTH=2000;
 
-static void WriteSounds(void)
+static void OpenTestSounds(const char* szFile,int Level)
 {
-	for(int f=0;f<NUM_SOUNDS;f++)
-		WriteAll(SoundFile[f],"");
+	SaveWave(szFile,Flat(SOUND_LENGTH,Level));
+	UseFileAsCard();
+	Settings.ENABLESON=TRUE;
+	Settings.Volume=10000;
+	InitSounds();
+	remove(szFile);
 }
 
-static void RemoveSounds(void)
+static struct Frame HeardLevel(void)
 {
-	for(int f=0;f<NUM_SOUNDS;f++)
-		remove(SoundFile[f]);
+	Listen(SOUND_LENGTH);
+	CloseSounds();
+	const std::vector<struct Frame> Heard=ReadHeard();
+	return Heard.empty()?Frame():Heard[Heard.size()/2];
 }
 
 static void TestBeepOption(void)
 {
-	WriteSounds();
-
 	//The host turns Sudden Death on after this computer loaded the sounds
-	Sons.SndBeep=0;
 	Settings.GO.SDDEATH_TOUT=0;
-	InitDSound();
-	CHECK(Sons.SndBeep!=Bombers[0].SndExplose);
-	RemoveSounds();
+	OpenTestSounds("beep.wav",500);
+	Receive(Bytes(1,MSG_SDDEATH));
+	const struct Frame F=HeardLevel();
+	CHECK(IsAbout(F.Left,500)&&IsAbout(F.Right,500));
 }
 
-//LoadSkin numbers the sounds again
+//Where the player is on this computer
+static void TestReceivedSound(void)
+{
+	OpenTestSounds("teleport.wav",10000);
+	Bombers[1].X=480;
+	Receive(Bytes(1,MSG_SNDFORME)+Int(-1));
+	Receive(Bytes(1,MSG_SNDFORME)+Int(1000000));
+	Receive(Bytes(1,MSG_SNDFORME)+Int(SoundNumber(Sound::Teleport,1)));
+	const struct Frame F=HeardLevel();
+	CHECK(IsAbout(F.Left,4870)&&IsAbout(F.Right,10000)); //6.25 dB
+}
+
+static void TestDedicatedIsSilent(void)
+{
+	remove(HEARD);
+	bDedicated=TRUE;
+	OpenTestSounds("beep.wav",500);
+	CHECK(!Exists(HEARD));
+
+	bDedicated=FALSE;
+	OpenTestSounds("beep.wav",500);
+	CHECK(Exists(HEARD));
+	CloseSounds();
+}
+
 static BOOL IsSkinLoaded(void)
 {
-	Sons.SndBeep=-1;
+	Folders.Skin.clear();
 	Receive(Text(MSG_LOADSKIN,"","got"));
-	return Sons.SndBeep!=-1;
+	return !Folders.Skin.empty();
 }
 
 static void TestUpdatedSkin(void)
 {
-	WriteSounds();
 	_mkdir("Skins\\got");
 	CHECK(IsSkinLoaded());
 	CHECK(!IsSkinLoaded());
@@ -1212,7 +1239,6 @@ static void TestUpdatedSkin(void)
 	CHECK(ReadAll(szReceived)=="new");
 	remove(szReceived);
 	CHECK(_rmdir("Skins\\got")==0);
-	RemoveSounds();
 }
 
 static void TestRelayToHostPlayers(void)
@@ -1389,6 +1415,8 @@ int main(int argc,char** argv)
 	RUN(TestFakeRelay);
 	RUN(TestLongSkinNames);
 	RUN(TestBeepOption);
+	RUN(TestReceivedSound);
+	RUN(TestDedicatedIsSilent);
 	RUN(TestUpdatedSkin);
 	RUN(TestRelayToHostPlayers);
 	RUN(TestReversedBot);

@@ -1,5 +1,6 @@
 #ifndef _PLATFORM_FILES_H_
 #define _PLATFORM_FILES_H_
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -23,7 +24,7 @@ std::vector<std::string> ListFiles(const std::string& Folder,const std::string& 
 
 bool DoesFileExist(const std::string& Path);
 
-bool LoadFileData(const std::string& Path,std::string& Data);
+bool LoadFileData(const std::string& Path,std::string& Data,size_t MaxSize=SIZE_MAX); //False for a longer file
 //The old file stays whole until the new one is complete
 bool SaveFileData(const std::string& Path,const std::string& Data);
 #endif

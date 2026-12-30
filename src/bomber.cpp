@@ -12,7 +12,7 @@
 #include "bomber.h"
 #include "ibomber.h"
 #include "multi.h"
-#include "son.h"
+#include "platform/sound.h"
 #include "debug.h"
 #include "ddutil.h"
 #include "getdxver.h"
@@ -30,7 +30,6 @@
 
 #include "miniz.h"
 
-#define	PLAYSON(From,Pan,Num,Loop)	{SendGameMessage(From,-1,MSG_SNDFORME,Num,0,0,0);PlaySon(Pan,Num,Loop);}
 #define KEY_CODE(dik,vk) (Settings.USEDINPUT?(dik):(vk))
 
 // New GUID: file transfers use zlib instead of UCL, so 1.0.2.8 and older must not join.
@@ -72,7 +71,6 @@ struct SETTINGS Settings;
 struct GameOptions	TmpGO,TmpGO1;
 struct TextMessages	TmpTM,TmpTM1;
 struct Controls		TmpC,TmpC1;
-struct SndGlobals	Sons;
 char tszName[256][BMAX_PATH];
 char szGenericKey[64];
 int LastF1,LastF2,LastF3,LastF4;
@@ -297,7 +295,7 @@ int MainGame(void)
 	{
 		InitDDraw();
 		Temporize();
-		InitDSound();
+		InitSounds();
 		Temporize();
 		InitDInput();
 		Temporize();
@@ -3068,8 +3066,8 @@ void CleanUp(BOOL shwScores)
 	remove((Folders.Saves+"req").c_str());
 	remove((Folders.Saves+"ans").c_str());
 	DisableConsole();
-	OutFile("FinSon...");
-	FinSon();
+	OutFile("CloseSounds...");
+	CloseSounds();
 	Temporize();
 	OutFile("FinDPlay...");
 	FinDPlay();
@@ -3307,6 +3305,15 @@ static void ShowCountdown(int Seconds)
 	return;
 }
 
+//For everyone, where the player is
+static void PlayForAll(Sound Which,int Player)
+{
+	const int Number=SoundNumber(Which,Player);
+	SendGameMessage(Player,-1,MSG_SNDFORME,Number,0,0,0);
+	StartSound(Number,(Bombers[Player].X-320)/320.0);
+	return;
+}
+
 //Shows, plays and sends what the rules did
 void HandleEvents(void)
 {
@@ -3314,7 +3321,6 @@ void HandleEvents(void)
 	{
 		//Nobody: not used then
 		const struct Bomber& P=Bombers[max(E.Player,0)];
-		const double Pan=(P.X-320)/320.0;
 		switch(E.Type)
 		{
 		case EventType::TileChanged:
@@ -3343,19 +3349,19 @@ void HandleEvents(void)
 			break;
 
 		case EventType::BombExploded:
-			PlaySon((E.X-10)/10.0,Bombers[E.Player].SndExplose,0);
+			StartSound(SoundNumber(Sound::Explosion,E.Player),(E.X-10)/10.0);
 			break;
 
 		case EventType::BonusHeard:
-			PLAYSON(E.Player,Pan,P.SndBonus,0)
+			PlayForAll(Sound::Bonus,E.Player);
 			break;
 
 		case EventType::CowHeard:
-			PLAYSON(E.Player,Pan,P.SndVache,0)
+			PlayForAll(Sound::Cow,E.Player);
 			break;
 
 		case EventType::TeleportHeard:
-			PLAYSON(E.Player,Pan,P.SndTeleport,0)
+			PlayForAll(Sound::Teleport,E.Player);
 			break;
 
 		case EventType::BombSetOff:
@@ -3409,11 +3415,11 @@ void HandleEvents(void)
 			break;
 
 		case EventType::DeathHeard:
-			PLAYSON(E.Player,Pan,P.SndMort,0)
+			PlayForAll(Sound::Death,E.Player);
 			break;
 
 		case EventType::BeepHeard:
-			PlaySon(0,Sons.SndBeep,0);
+			StartSound(SoundNumber(Sound::Beep),0);
 			break;
 
 		case EventType::PlayerSuicide:
@@ -3422,13 +3428,13 @@ void HandleEvents(void)
 			AddMessage(Buff,2500,GetBomberColor(E.Player));
 			if(IsLocalPlayer(E.Player))
 				UpdateRemoteData(E.Player);
-			PLAYSON(E.Player,Pan,P.SndAK,0)
+			PlayForAll(Sound::Suicide,E.Player);
 			bScoreRedraw=TRUE;
 			break;
 
 		case EventType::SuddenDeathStarted:
 			SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_SDDEATH,0,0,0,0);
-			PlaySon(0,Sons.SndBeep,0);
+			StartSound(SoundNumber(Sound::Beep),0);
 			break;
 
 		case EventType::RoundOver:
@@ -3779,7 +3785,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		CheckDlgButton(hDlg,IDC_DPPROTO,pSettings->USEDPPROTO? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_DINPUT,pSettings->USEDINPUT? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_TBUFFER,pSettings->USETBUFFER? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_DUPSBUFF,pSettings->DUPSBUFF? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_SPRVIDEO,pSettings->SPRVIDEO? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ASYNCENUM,pSettings->ASYNCENUM? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ENUMEVERY,pSettings->ENUMEVERY? BST_CHECKED:BST_UNCHECKED);
@@ -3802,7 +3807,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		EnableWindow(GetDlgItem(hDlg,IDC_DEPTH),!pSettings->DBGMODE);
 		EnableWindow(GetDlgItem(hDlg,IDC_TBUFFER),pSettings->USEFLIP&&!pSettings->DBGMODE);
 		EnableWindow(GetDlgItem(hDlg,IDC_SPRVIDEO),!pSettings->DBGMODE);
-		EnableWindow(GetDlgItem(hDlg,IDC_DUPSBUFF),pSettings->ENABLESON);
 		EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),pSettings->ENABLESON);
 		EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),pSettings->ENABLESON);
 		EnableWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),!pSettings->DBGMODE);
@@ -3876,7 +3880,6 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 	pSettings->USEDINPUT=(IsDlgButtonChecked(hDlg,IDC_DINPUT)==BST_CHECKED);
 	pSettings->USEFLIP=(IsDlgButtonChecked(hDlg,IDC_RADIO1)==BST_CHECKED);
 	pSettings->USETBUFFER=(IsDlgButtonChecked(hDlg,IDC_TBUFFER)==BST_CHECKED);
-	pSettings->DUPSBUFF=(IsDlgButtonChecked(hDlg,IDC_DUPSBUFF)==BST_CHECKED);
 	pSettings->SPRVIDEO=(IsDlgButtonChecked(hDlg,IDC_SPRVIDEO)==BST_CHECKED);
 	pSettings->ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
 	pSettings->ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
@@ -4020,7 +4023,6 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				SettingsL.USEDINPUT=(IsDlgButtonChecked(hDlg,IDC_DINPUT)==BST_CHECKED);
 				SettingsL.USEFLIP=(IsDlgButtonChecked(hDlg,IDC_RADIO1)==BST_CHECKED);
 				SettingsL.USETBUFFER=(IsDlgButtonChecked(hDlg,IDC_TBUFFER)==BST_CHECKED);
-				SettingsL.DUPSBUFF=(IsDlgButtonChecked(hDlg,IDC_DUPSBUFF)==BST_CHECKED);
 				SettingsL.SPRVIDEO=(IsDlgButtonChecked(hDlg,IDC_SPRVIDEO)==BST_CHECKED);
 				SettingsL.ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
 				SettingsL.ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
@@ -4033,7 +4035,6 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				EnableWindow(GetDlgItem(hDlg,IDC_TBUFFER),SettingsL.USEFLIP&&!SettingsL.DBGMODE);
 				EnableWindow(GetDlgItem(hDlg,IDC_SPRVIDEO),!SettingsL.DBGMODE);
 				EnableWindow(GetDlgItem(hDlg,IDC_TEVERY),SettingsL.ENUMEVERY);
-				EnableWindow(GetDlgItem(hDlg,IDC_DUPSBUFF),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),!SettingsL.DBGMODE);
@@ -6313,72 +6314,14 @@ void PurgeKeyboard(void)
 	return;
 }
 
-void InitDSound(void)
+void InitSounds(void)
 {
-	int cnt=0;
-	int Num;
-	if(!bConnected)
-		Num=NumPlayers;
-	else
-		Num=MAX_PLAYERS;
-
-	if(FindSkinFile(Folders,"bomber.wav").empty()) ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	InitSon("bomber.wav",Settings.Volume-10000,Settings.HISOUND);
-
-	Temporize();
-	//Always: the options of a host can turn Sudden Death on later
-	if(FindSkinFile(Folders,"beep.wav").empty()) 
-		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(FindSkinFile(Folders,"explosion.wav").empty()) 
-		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(FindSkinFile(Folders,"bonus.wav").empty()) 
-		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(FindSkinFile(Folders,"vache.wav").empty()) 
-		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(FindSkinFile(Folders,"mort.wav").empty()) 
-		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(FindSkinFile(Folders,"suicide.wav").empty()) 
-		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	if(FindSkinFile(Folders,"teleport.wav").empty()) 
-		ErrorMsg(LSZ_NOWAV,LSZ_ERROR);
-	Temporize();
-
-	if(Settings.DUPSBUFF)
-	{
-		CreateWaveBuffer(Bombers[0].SndExplose=cnt++,"explosion.wav");
-		CreateWaveBuffer(Bombers[0].SndBonus=cnt++,"bonus.wav");
-		CreateWaveBuffer(Bombers[0].SndVache=cnt++,"vache.wav");
-		CreateWaveBuffer(Bombers[0].SndMort=cnt++,"mort.wav");
-		CreateWaveBuffer(Bombers[0].SndAK=cnt++,"suicide.wav");
-		CreateWaveBuffer(Bombers[0].SndTeleport=cnt++,"teleport.wav");
-		for(int p=1;p<Num;p++)
-		{
-			Bombers[p].SndExplose=DupliqueSon(Bombers[0].SndExplose,cnt++);
-			Bombers[p].SndBonus=DupliqueSon(Bombers[0].SndBonus,cnt++);
-			Bombers[p].SndVache=DupliqueSon(Bombers[0].SndVache,cnt++);
-			Bombers[p].SndMort=DupliqueSon(Bombers[0].SndMort,cnt++);
-			Bombers[p].SndAK=DupliqueSon(Bombers[0].SndAK,cnt++);
-			Bombers[p].SndTeleport=DupliqueSon(Bombers[0].SndTeleport,cnt++);
-		}
-	}
-	else
-	{
-		for(int p=0;p<Num;p++)
-		{
-			Temporize();
-			CreateWaveBuffer(Bombers[p].SndExplose=cnt++,"explosion.wav");
-			CreateWaveBuffer(Bombers[p].SndBonus=cnt++,"bonus.wav");
-			CreateWaveBuffer(Bombers[p].SndVache=cnt++,"vache.wav");
-			CreateWaveBuffer(Bombers[p].SndMort=cnt++,"mort.wav");
-			CreateWaveBuffer(Bombers[p].SndAK=cnt++,"suicide.wav");
-			CreateWaveBuffer(Bombers[p].SndTeleport=cnt++,"teleport.wav");
-		}
-	}
-	
-	CreateWaveBuffer(Sons.SndBeep=cnt++,"beep.wav");
-
-	Temporize();
-  return;
+	if(!Settings.ENABLESON||bDedicated)
+		return;
+	const int NbHeard=OpenSounds(Folders,Settings.Volume-10000,Settings.HISOUND?Placement::Stereo:Placement::None);
+	if(NbHeard<NUM_SOUNDS)
+		OutFileEx2("Sounds without a card or a good file: %ld",NUM_SOUNDS-NbHeard);
+	return;
 }
 
 void LoadSkin(const char* szSkin)
@@ -6390,10 +6333,10 @@ void LoadSkin(const char* szSkin)
 		return;
 	bSkinReceived=FALSE;
 	strcpy(Settings.szSelSkin,szSkin);
-	FinSon();
+	CloseSounds();
 	InitFileSystem();
 	LoadSprites();
-	InitDSound();
+	InitSounds();
 	return;
 }
 
@@ -6690,7 +6633,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	pSettings->USEFLIP=TRUE;
 	pSettings->USETBUFFER=FALSE;
 	pSettings->DEBUG=FALSE;
-	pSettings->DUPSBUFF=TRUE;
 	pSettings->SPRVIDEO=TRUE;
 	pSettings->ASYNCENUM=TRUE;
 	pSettings->ENUMEVERY=TRUE;

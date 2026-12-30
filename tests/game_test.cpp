@@ -16,6 +16,8 @@
 #include "check.h"
 #include "fakeddraw.h"
 #include "fakedplay.h"
+#include "heardsound.h"
+#include "platform/sound.h"
 #include "ddutil.h"
 #include "ibomber.h"
 #include "resource.h"
@@ -1134,22 +1136,100 @@ static void TestFonts(void)
 	DeleteDC(hDC);
 }
 
-static void TestSoundsInLoop(void)
+static void ListenToSounds(void)
 {
-	const char* Files[]={"Bomber.wav","Beep.wav","Explosion.wav","Bonus.wav","Vache.wav","Mort.wav","Suicide.wav","Teleport.wav"};
-	int f;
-	InitFileSystem();
-	for(f=0;f<8;f++)
-		WriteFile(Files[f],"");
-	for(int Dup=0;Dup<2;Dup++)
+	UseFileAsCard();
+	Settings.ENABLESON=TRUE;
+	Settings.HISOUND=FALSE;
+	Settings.Volume=10000;
+	InitSounds();
+}
+
+//Each file has its own level
+static void TestSoundsOfEvents(void)
+{
+	const int LENGTH=2000;
+	const struct {const char* szFile;EventType Type;int Level;} SOUNDS[]=
 	{
-		Settings.DUPSBUFF=Dup;
-		i=0;
-		InitDSound();
-		CHECK(i==0);
+		{"explosion.wav",EventType::BombExploded,1000},
+		{"bonus.wav",EventType::BonusHeard,2000},
+		{"vache.wav",EventType::CowHeard,3000},
+		{"teleport.wav",EventType::TeleportHeard,4000},
+		{"mort.wav",EventType::DeathHeard,5000},
+		{"suicide.wav",EventType::PlayerSuicide,6000},
+		{"beep.wav",EventType::BeepHeard,7000},
+		{"beep.wav",EventType::SuddenDeathStarted,7000}
+	};
+	InitFileSystem();
+	for(const auto& S: SOUNDS)
+		SaveWave(S.szFile,Flat(LENGTH,S.Level));
+
+	for(int Player=0;Player<2;Player++)
+	{
+		for(const auto& S: SOUNDS)
+		{
+			ListenToSounds();
+			TheGame.Events.push_back({S.Type,Player,3,3,0,0});
+			HandleEvents();
+			Listen(LENGTH);
+			CloseSounds();
+			const std::vector<struct Frame> Heard=ReadHeard();
+			CHECK((Heard.size()==size_t(LENGTH))&&IsAbout(Heard[0].Left,S.Level)&&IsAbout(Heard[LENGTH-1].Right,S.Level));
+		}
 	}
-	for(f=0;f<8;f++)
-		remove(Files[f]);
+	for(const auto& S: SOUNDS)
+		remove(S.szFile);
+}
+
+static void TestPlaceOfExplosion(void)
+{
+	const int LEVEL=10000;
+	const int FAINT=1388; //0.7 of the way to one side: 17.15 dB less
+	const int LENGTH=2000;
+	InitFileSystem();
+	SaveWave("explosion.wav",Flat(LENGTH,LEVEL));
+	for(int Column: {3,17})
+	{
+		ListenToSounds();
+		Settings.HISOUND=TRUE;
+		InitSounds();
+		TheGame.Events.push_back({EventType::BombExploded,0,Column,3,0,0});
+		HandleEvents();
+		Listen(LENGTH);
+		CloseSounds();
+		const std::vector<struct Frame> Heard=ReadHeard();
+		CHECK(Heard.size()==size_t(LENGTH));
+		const struct Frame F=Heard.empty()?Frame():Heard[0];
+		CHECK(IsAbout(F.Left,Column<10?LEVEL:FAINT)&&IsAbout(F.Right,Column<10?FAINT:LEVEL));
+	}
+	remove("explosion.wav");
+}
+
+//Without the files or without the card, the game goes on and shows no message
+static void TestNoSounds(void)
+{
+	InitFileSystem();
+	NbRefused=0;
+	ListenToSounds();
+	StartSound(SoundNumber(Sound::Beep),0);
+	CloseSounds();
+
+	SDL_SetHint(SDL_HINT_AUDIO_DRIVER,"none");
+	InitSounds();
+	StartSound(SoundNumber(Sound::Beep),0);
+	CloseSounds();
+	CHECK(NbRefused==0);
+}
+
+static void TestSoundTurnedOff(void)
+{
+	SaveWave("beep.wav",Flat(100,1000));
+	remove(HEARD);
+	UseFileAsCard();
+	Settings.ENABLESON=FALSE;
+	InitSounds();
+	CHECK(!DoesFileExist(HEARD));
+	remove("beep.wav");
 }
 
 static void CreateThenCancel(HWND hDlg)
@@ -1490,7 +1570,10 @@ int main(int argc,char** argv)
 	RUN(TestChatOnLostScreen);
 	RUN(TestMapFiles);
 	RUN(TestFonts);
-	RUN(TestSoundsInLoop);
+	RUN(TestSoundsOfEvents);
+	RUN(TestPlaceOfExplosion);
+	RUN(TestNoSounds);
+	RUN(TestSoundTurnedOff);
 	RUN(TestCancelledOptions);
 	RUN(TestNoSessionChosen);
 	RUN(TestLostSession);

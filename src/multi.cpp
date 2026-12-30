@@ -4,7 +4,7 @@
 #include "bomber.h"
 #include "multi.h"
 #include "debug.h"
-#include "son.h"
+#include "platform/sound.h"
 #include "core/bonus.h"
 #include "core/scores.h"
 #include "core/suddendeath.h"
@@ -19,7 +19,6 @@ extern	LPDIRECTPLAY4A	lpDP;
 extern	HWND	hWndWin;
 
 extern	struct	ControlBomber	BCtrl[MAX_PLAYERS];
-extern	struct	SndGlobals		Sons;
 extern	struct	SETTINGS		Settings;
 extern	BOOL	IsHost;
 extern	DPID	SpectatorID;
@@ -1362,7 +1361,7 @@ int	ReceiveGameMessage(int To,int From)
 		TRAITERCV(break;)
 		if(!TheGame.IsSudden)
 		{
-			PlaySon(0,Sons.SndBeep,0);
+			StartSound(SoundNumber(Sound::Beep),0);
 			StartSuddenDeath(TheGame);
 		}
 		OutFile("StartSudden recv");
@@ -1644,7 +1643,7 @@ int	ReceiveGameMessage(int To,int From)
 	case	MSG_SNDFORME:
 		TRAITERCV(break;)
 		x=*(int*)&Buffer[1];
-		PlaySon((Bombers[Num].X-320)/320.0,x,0);
+		StartSound(x,(Bombers[Num].X-320)/320.0);
 		OutFile("Son recv");
 		break;
 

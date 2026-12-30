@@ -183,7 +183,7 @@ static void TestSavedAndLoaded(void)
 	//The other value of each choice
 	struct SETTINGS Opposite=Saved;
 	for(int32_t* pFlag: {&Opposite.ALLOWSPECTATORS,&Opposite.DBGMODE,&Opposite.USEDPPROTO,&Opposite.MIGRATEHOST,
-		&Opposite.USEDINPUT,&Opposite.USEFLIP,&Opposite.USETBUFFER,&Opposite.DUPSBUFF,&Opposite.SPRVIDEO,
+		&Opposite.USEDINPUT,&Opposite.USEFLIP,&Opposite.USETBUFFER,&Opposite.SPRVIDEO,
 		&Opposite.ASYNCENUM,&Opposite.ENUMEVERY,&Opposite.ENABLESON,&Opposite.HISOUND,&Opposite.VSYNC,
 		&Opposite.SHOWPING,&Opposite.TELSVR,&Opposite.TELCLNT,&Opposite.LOADSKIN,&Opposite.SAVESCORES,
 		&Opposite.BOMBTCOLOR,&Opposite.PLAYERTCOLOR,&Opposite.IsIA[0],&Opposite.IsIA[1],&Opposite.IsIA[2],

@@ -87,7 +87,6 @@ struct SETTINGS
 	int32_t USEFLIP;
 	int32_t USETBUFFER;
 	int32_t DEBUG;
-	int32_t DUPSBUFF;
 	int32_t SPRVIDEO;
 	int32_t ASYNCENUM;
 	int32_t ENUMEVERY;

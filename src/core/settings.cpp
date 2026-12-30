@@ -136,6 +136,7 @@ static void VisitSettings(SettingsType& S,Visitor& V)
 	V.Flag("players in team colour",S.PLAYERTCOLOR);
 	V.Flag("sound",S.ENABLESON);
 	V.Number("volume",S.Volume);
+	V.Flag("high quality sound",S.HISOUND);
 
 	V.Section("Network");
 	V.Flag("allow spectators",S.ALLOWSPECTATORS);
@@ -198,10 +199,8 @@ static void VisitSettings(SettingsType& S,Visitor& V)
 		V.Number(Player+"key fake bomb",S.C.Key_FIRE3[p]);
 	}
 
-	//To remove with DirectSound, DirectDraw, DirectInput and DirectPlay
+	//To remove with DirectDraw, DirectInput and DirectPlay
 	V.Section("DirectX");
-	V.Flag("high quality sound",S.HISOUND);
-	V.Flag("shared sound buffers",S.DUPSBUFF);
 	V.Number("colour depth",S.Depth);
 	V.Number("brightness",S.Brightness);
 	V.Number("contrast",S.Contrast);

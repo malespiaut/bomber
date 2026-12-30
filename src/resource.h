@@ -57,7 +57,6 @@
 #define IDC_DPPROTO                     1018
 #define IDC_DBGMODE                     1019
 #define IDC_TBUFFER                     1020
-#define IDC_DUPSBUFF                    1021
 #define IDC_SPRVIDEO                    1022
 #define IDC_F1TXT                       1023
 #define IDC_F2TXT                       1024

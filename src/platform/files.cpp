@@ -105,7 +105,7 @@ bool DoesFileExist(const std::string& Path)
 	return fs::is_regular_file(Path,Error);
 }
 
-bool LoadFileData(const std::string& Path,std::string& Data)
+bool LoadFileData(const std::string& Path,std::string& Data,size_t MaxSize)
 {
 	FILE* F=fopen(Path.c_str(),"rb");
 	if(F==NULL)
@@ -113,9 +113,9 @@ bool LoadFileData(const std::string& Path,std::string& Data)
 
 	Data.clear();
 	char Part[4096];
-	for(size_t Read=fread(Part,1,sizeof(Part),F);Read>0;Read=fread(Part,1,sizeof(Part),F))
+	for(size_t Read=fread(Part,1,sizeof(Part),F);(Read>0)&&(Data.size()<=MaxSize);Read=fread(Part,1,sizeof(Part),F))
 		Data.append(Part,Read);
-	const bool IsRead=ferror(F)==0;
+	const bool IsRead=(ferror(F)==0)&&(Data.size()<=MaxSize);
 	fclose(F);
 	return IsRead;
 }

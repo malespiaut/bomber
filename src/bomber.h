@@ -69,7 +69,7 @@ void SetDefaultControls(struct Controls*);
 void SetDefaultTextMessages(struct TextMessages*);
 void InitDDraw(void);
 void InitDInput(void);
-void InitDSound(void);
+void InitSounds(void);
 BOOL CheckOSAndDX(void);
 int InitGameSession(void);
 int InitDemoSession(void);
