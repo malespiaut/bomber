@@ -76,9 +76,8 @@ rounding can change the whole match.
 
 ## Pictures
 
-Real pixels of the real game, drawn on a DirectDraw screen in memory
-([softddraw.h](../softddraw.h)). The comparison is exact and names the first
-different pixel. The scenes are defined in
+Real pixels of the real game, drawn in memory. The comparison is exact and names
+the first different pixel. The scenes are defined in
 [referencepicture.cpp](../referencepicture.cpp).
 
 | File | Scene |

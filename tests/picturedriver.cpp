@@ -1,6 +1,5 @@
 //Draws the real game in memory, without window
 #include "general.h"
-#include "softddraw.h"
 #include "bomber.h"
 #include "core/bonus.h"
 #include "platform/drawing.h"
@@ -13,9 +12,6 @@
 #include <stdexcept>
 
 extern struct SETTINGS Settings;
-extern IDirectDraw7* pDirectDraw;
-extern IDirectDrawSurface7* pPicture;
-
 
 //The rows of the picture of all sprites
 static const int FLOOR_ROW=0; //Then a wall and a crate
@@ -32,20 +28,16 @@ static const int NB_BURNS=6;
 static const int NB_STEPS=5;
 static const int NO_BONUS=13; //A number without bonus
 
-static const DWORD PLAIN=0x40a080; //Behind the moving sprites
+static const uint32_t PLAIN=0x80a040; //Behind the moving sprites
 
-static struct Picture Take(LPDIRECTDRAWSURFACE7 pFrom,int Width,int Height)
+static struct Picture Take(int Width,int Height)
 {
-	const SoftSurface& From=*static_cast<SoftSurface*>(pFrom);
+	const uint32_t* const pPixels=GetPicture();
 	struct Picture P={Width,Height,{}};
 	for(int y=0;y<Height;y++)
 		for(int x=0;x<Width;x++)
-		{
-			const DWORD Color=From.GetColor(x,y);
-			P.Colors.push_back((Color>>16)&0xff);
-			P.Colors.push_back((Color>>8)&0xff);
-			P.Colors.push_back(Color&0xff);
-		}
+			for(int c=0;c<3;c++) //Red is the lowest byte
+				P.Colors.push_back((unsigned char)(pPixels[y*PICTURE_WIDTH+x]>>8*c));
 	return P;
 }
 
@@ -58,14 +50,13 @@ void OpenScreen(const std::string& Skin)
 	strcpy(Settings.szSelSkin,Skin.c_str());
 	InitFileSystem();
 
-	pDirectDraw=new SoftDDraw;
 	InitDrawing();
 	LoadSprites();
 }
 
 struct Picture TakeScreen(void)
 {
-	return Take(pPicture,PICTURE_WIDTH,PICTURE_HEIGHT);
+	return Take(PICTURE_WIDTH,PICTURE_HEIGHT);
 }
 
 static const struct TeamMarks MARKS={true,true}; //Players without a team have none
@@ -109,7 +100,7 @@ static void LayBoard(void)
 		if(b!=NO_BONUS)
 			Blocs[b-BONUS_LONGER_BLAST][BONUS_ROW].Bonus=b;
 	DrawBoard(TheGame);
-	static_cast<SoftSurface*>(pPicture)->FillFrom(BOMB_ROW*SPRITE_SIZE,PLAIN);
+	FillArea(0,BOMB_ROW*SPRITE_SIZE,PICTURE_WIDTH,PICTURE_HEIGHT,PLAIN);
 }
 
 struct Picture DrawAllSprites(void)
@@ -137,12 +128,12 @@ struct Picture DrawAllSprites(void)
 		DrawBomb(MAX_PLAYERS+2*(t-RED_TEAM),LAST_ROW,PICTURE_NORMAL);
 		DrawPlayer(MAX_PLAYERS+2*(t-RED_TEAM)+1,LAST_ROW,0,LOOK_DOWN,0);
 	}
-	return Take(pPicture,PICTURE_WIDTH,(LAST_ROW+1)*SPRITE_SIZE);
+	return Take(PICTURE_WIDTH,(LAST_ROW+1)*SPRITE_SIZE);
 }
 
 struct Picture DrawLetters(void)
 {
-	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,PLAIN);
+	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,0x40a080);
 	DrawTexts();
 	return TakeScreen();
 }
@@ -150,9 +141,7 @@ struct Picture DrawLetters(void)
 struct Picture DrawScorePanel(void)
 {
 	//Without a font, the game writes nothing and takes a fixed size
-	CloseDrawing();
-	pDirectDraw=new SoftDDraw;
-	OpenDrawing(NULL,ScreenMode::Full);
+	OpenDrawing();
 	LoadSprites();
 
 	const char* const NO_TEAMS[NUM_TEAMS+1]={"","",""};
@@ -160,5 +149,5 @@ struct Picture DrawScorePanel(void)
 	DrawBoard(TheGame);
 	for(const int Shown: {40,80,Size.Width}) //It slides in over the same board
 		DrawPanel(CurrentScores(TheGame,NO_TEAMS,GetRules()),GetRules(),Size,Shown-Size.Width);
-	return Take(pPicture,Size.Width+SPRITE_SIZE,PICTURE_HEIGHT);
+	return Take(Size.Width+SPRITE_SIZE,PICTURE_HEIGHT);
 }

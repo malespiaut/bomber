@@ -12,6 +12,7 @@
 #include "ibomber.h"
 #include "multi.h"
 #include "platform/drawing.h"
+#include "platform/window.h"
 #include "platform/language.h"
 #include "ui/matchview.h"
 #include "platform/sound.h"
@@ -436,7 +437,7 @@ void GameLoop()
 						ShowCursor(FALSE);
 					else
 						ShowCursor(TRUE);
-					CloseDrawing();
+					CloseGameWindow();
 					InitDrawing();
 					LoadSprites();
 				}
@@ -2015,7 +2016,8 @@ BOOL CALLBACK DIEnumDeviceObjectsProc(
 */
 void InitDrawing(void)
 {
-	if(!OpenDrawing(hWndWin,Settings.DBGMODE?ScreenMode::Window:ScreenMode::Full))
+	const ScreenMode Mode=Settings.DBGMODE?ScreenMode::Window:ScreenMode::Full;
+	if(!OpenDrawing()||((hWndWin!=NULL)&&!OpenGameWindow(hWndWin,Mode)))
 		ErrorMsg(LSZ_CANTDRAW,LSZ_DRAWING);
 	if(!LoadFont(Folders.Data+szFontFile))
 		ErrorMsg(LSZ_CANTLOADFONT,LSZ_DRAWING);
@@ -2350,6 +2352,7 @@ void CleanUp(BOOL shwScores)
 	FinDInput();
 	Temporize();
 	OutFile("CloseDrawing...");
+	CloseGameWindow();
 	CloseDrawing();
 	Temporize();
 

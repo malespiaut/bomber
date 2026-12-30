@@ -14,7 +14,6 @@
 #include "skins.h"
 #include "configs.h"
 #include "check.h"
-#include "softddraw.h"
 #include "fakedplay.h"
 #include "heardsound.h"
 #include "platform/drawing.h"
@@ -53,9 +52,6 @@ extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern int AffScoreX;
-extern IDirectDraw7* pDirectDraw;
-extern IDirectDrawSurface7* pPicture;
-extern IDirectDrawSurface7* pSprites;
 
 static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
@@ -151,40 +147,46 @@ static void SetLongNames(void)
 	}
 }
 
-static SoftSurface SoftBack(640,480),SoftSprites(512,512);
+static const uint32_t BLACK=0;
 
 static void OpenWithFont(void)
 {
-	static FakeDDraw NoSprites;
-	pDirectDraw=&NoSprites;
-	OpenDrawing(NULL,ScreenMode::Window);
-	CHECK(LoadFont(DATA_FOLDER "LiberationSans-Bold.ttf"));
-	pPicture=&SoftBack;
+	CHECK(OpenDrawing()&&LoadFont(DATA_FOLDER "LiberationSans-Bold.ttf"));
+}
+
+static void Erase(void)
+{
+	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,BLACK);
+}
+
+static uint32_t ColorAt(int X,int Y)
+{
+	return GetPicture()[Y*PICTURE_WIDTH+X]&0xffffff;
 }
 
 static void TestScorePanel(void)
 {
-	const DWORD BLUE=0x000080;
+	const uint32_t BLUE=0x800000;
 	OpenWithFont();
 	NumPlayers=1;
 	const int USUAL_WIDTH=MeasurePanel(TheGame).Width;
 	SetLongNames();
 	const int XperScore=MeasurePanel(TheGame).Width;
-	SoftBack.FillFrom(0,0);
+	Erase();
 	Keyboard[DIK_TAB]=0x80;
 	do
 		GereAffScore();
 	while(AffScoreX<XperScore);
 	CHECK(XperScore>USUAL_WIDTH);
-	CHECK((SoftBack.GetColor(XperScore-2,240)==BLUE)&&(SoftBack.GetColor(XperScore-1,240)==0));
+	CHECK((ColorAt(XperScore-2,240)==BLUE)&&(ColorAt(XperScore-1,240)==0));
 
 	Keyboard[DIK_TAB]=0;
 	GereAffScore(); //It stays one frame more
 	while(AffScoreX>0)
 		GereAffScore();
-	SoftBack.FillFrom(0,0);
+	Erase();
 	GereAffScore();
-	CHECK(SoftBack.GetColor(1,240)==0);
+	CHECK(ColorAt(1,240)==0);
 }
 
 static void TestFinalScores(void)
@@ -1036,28 +1038,18 @@ static void TestMineRange(void)
 	}
 }
 
-//Each cell of the sprites has its own colour
-static void DrawInMemory(void)
-{
-	for(int y=0;y<512;y+=32)
-		for(int x=0;x<512;x+=32)
-			SoftSprites.FillCell(x,y,0x010000+x*256+y/2);
-	pSprites=&SoftSprites;
-	pPicture=&SoftBack;
-}
-
 static std::vector<DWORD> ReadBack(void)
 {
 	std::vector<DWORD> Colors;
 	for(int y=0;y<480;y++)
 		for(int x=0;x<640;x++)
-			Colors.push_back(SoftBack.GetColor(x,y));
+			Colors.push_back(ColorAt(x,y));
 	return Colors;
 }
 
 static void TestBlastRedraw(void)
 {
-	DrawInMemory();
+	CHECK(OpenDrawing()&&LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
 	DrawBoard(TheGame);
 	const std::vector<DWORD> Empty=ReadBack();
 	Blasts[1][0].InUse=TRUE;
@@ -1081,9 +1073,9 @@ static void TestBlastRedraw(void)
 static void TestPanelWithoutPlayers(void)
 {
 	NumPlayers=0;
-	pPicture=&SoftBack;
+	CHECK(OpenDrawing());
 	const int XperScore=MeasurePanel(TheGame).Width;
-	SoftBack.FillFrom(0,0);
+	Erase();
 	Keyboard[DIK_TAB]=0x80;
 	do
 		GereAffScore();
@@ -1097,7 +1089,7 @@ static void TestMessagesMoveUp(void)
 {
 	const char* const TEXTS[]={"first","second","third","fourth"};
 	OpenWithFont();
-	DrawInMemory();
+	CHECK(LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
 	for(int m=1;m<4;m++)
 		AddMessage(TEXTS[m],100000,0);
 	DrawBoard(TheGame);
