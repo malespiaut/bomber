@@ -7,6 +7,7 @@
 #include "core/walk.h"
 #include "clock.h"
 #include "core/crates.h"
+#include "core/keyboard.h"
 #include "core/scorefile.h"
 #include "debug.h"
 #include "windowtext.h"
@@ -24,7 +25,6 @@
 #include "platform/sound.h"
 #include "ibomber.h"
 #include "resource.h"
-#include <dinput.h>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -33,9 +33,9 @@ extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern const char* TeamName[NUM_TEAMS+1];
-extern BOOL bConnected,bDedicated,bDemoMode,bPause,bQuit;
+extern BOOL bReset,bConnected,bDedicated,bDemoMode,bPause,bQuit;
 extern int NbSkins,NbMaps,NbConfigs;
-extern BYTE Keyboard[256];
+extern class HeldKeys Keyboard;
 extern HINSTANCE hInst;
 extern BOOL bConsole;
 extern HWND hWndCon;
@@ -43,6 +43,7 @@ extern HBITMAP hBmpLogo;
 extern LPDIRECTPLAY4A lpDP;
 extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
+extern struct Controls TmpC;
 extern int i;
 extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
@@ -87,7 +88,7 @@ static void Setup(void)
 	memset(Blocs,0,sizeof(Blocs));
 	TheGame.Scores.clear();
 	memset(txtMsg,0,sizeof(txtMsg));
-	memset(Keyboard,0,sizeof(Keyboard));
+	Keyboard.ReleaseAll();
 	for(int x=0;x<20;x++)
 		for(int y=0;y<15;y++)
 			Blocs[x][y].Type=TILE_FLOOR;
@@ -179,14 +180,14 @@ static void TestScorePanel(void)
 	SetLongNames();
 	const int XperScore=PanelWidth();
 	Erase();
-	Keyboard[DIK_TAB]=0x80;
+	Keyboard.Press(PLACE_TAB);
 	do
 		GereAffScore();
 	while(AffScoreX<XperScore);
 	CHECK(XperScore>USUAL_WIDTH);
 	CHECK((ColorAt(XperScore-2,240)==BLUE)&&(ColorAt(XperScore-1,240)==0));
 
-	Keyboard[DIK_TAB]=0;
+	Keyboard.ReleaseAll();
 	GereAffScore(); //It stays one frame more
 	while(AffScoreX>0)
 		GereAffScore();
@@ -708,6 +709,100 @@ static void TestChatKey(void)
 	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
 }
 
+static void PressKey(int Place)
+{
+	HandleWindowEvent({WindowEventType::KeyPressed,"",Place});
+}
+
+static void ReleaseKey(int Place)
+{
+	HandleWindowEvent({WindowEventType::KeyReleased,"",Place});
+}
+
+static const int CONTROL=FindKey("Left Ctrl"),E_KEY=FindKey("E"); //Bomb and up of the first player
+
+//What is typed does not move the players, and what is still down afterwards does nothing
+static void TestKeysInChat(void)
+{
+	bConnected=TRUE;
+	PressKey(E_KEY);
+	PressKey(CONTROL);
+	CHECK(GetHeldKeys(0).Up&&GetHeldKeys(0).Bomb);
+	HandleWindowEvent({WindowEventType::NumberKey,"",1});
+	CHECK(bChat&&!GetHeldKeys(0).Up&&!GetHeldKeys(0).Bomb);
+	PressKey(9); //F
+	PressKey(PLACE_PAUSE);
+	PressKey(PLACE_MENU);
+	CHECK(!GetHeldKeys(0).Right&&!bPause&&!bReset);
+
+	PressKey(PLACE_RETURN);
+	HandleWindowEvent({WindowEventType::EnterKey,""});
+	CHECK(!bChat&&!GetHeldKeys(0).Up&&!GetHeldKeys(0).Bomb&&!GetHeldKeys(0).Right);
+	ReleaseKey(E_KEY);
+	PressKey(E_KEY);
+	CHECK(GetHeldKeys(0).Up);
+
+	//With Ctrl, the key 1 has no letter: the next one is of the text
+	HandleWindowEvent({WindowEventType::NumberKey,"",1});
+	PressKey(E_KEY);
+	HandleWindowEvent({WindowEventType::Letters,"e"});
+	CHECK(strcmp(ChatText,"e")==0);
+	ChatText[0]='\0';
+	bChat=bConnected=FALSE;
+}
+
+static void TestHotkeys(void)
+{
+	PressKey(PLACE_PAUSE);
+	CHECK(bPause);
+	PressKey(PLACE_PAUSE);
+	CHECK(!bPause);
+
+	const int32_t bWindow=Settings.DBGMODE;
+	PressKey(PLACE_RETURN);
+	CHECK(Settings.DBGMODE==bWindow);
+	PressKey(PLACE_LEFT_ALT);
+	PressKey(PLACE_RETURN);
+	CHECK(Settings.DBGMODE==!bWindow);
+
+	bReset=FALSE;
+	PressKey(PLACE_MENU);
+	CHECK(bReset);
+	bReset=FALSE;
+	bQuit=FALSE;
+	PressKey(PLACE_ESCAPE);
+	CHECK(bQuit);
+	bQuit=FALSE;
+}
+
+//Four players at one keyboard
+static void TestKeysOfAll(void)
+{
+	const uint8_t (&PLACES)[MAX_PLAYERS][NUM_ACTIONS]=Settings.C.Keys;
+	for(const auto& Of: PLACES)
+	{
+		for(const int Place: Of)
+		{
+			PressKey(Place);
+		}
+	}
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		const struct Actions All=GetHeldKeys(p);
+		CHECK(All.Up&&All.Down&&All.Left&&All.Right&&All.Bomb&&All.Detonator&&All.Fake);
+		ReleaseKey(PLACES[p][0]);
+		HandleWindowEvents(); //The next frame
+		CHECK(!GetHeldKeys(p).Up&&GetHeldKeys(p).Down);
+	}
+	Settings.DBGMODE=TRUE;
+	HandleWindowEvent({WindowEventType::FocusLost,""});
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		const struct Actions None=GetHeldKeys(p);
+		CHECK(!None.Down&&!None.Left&&!None.Right&&!None.Bomb&&!None.Detonator&&!None.Fake);
+	}
+}
+
 static void TestTypedLetters(void)
 {
 	bConnected=TRUE;
@@ -865,7 +960,7 @@ static void TestSavedConfig(void)
 	strcpy(Settings.Nom[0],"Émilie = #1 ");
 	strcpy(Settings.TM.F8TxtMsg,"ça dépasse…");
 	Settings.GO.NBMINE=7;
-	Settings.C.DIKey_FIRE3[3]=200;
+	Settings.C.Keys[3][6]=PLACE_F12;
 	strcpy(szCurConfig,"été");
 	SaveConfigFile(szCurConfig,&Settings);
 	CHECK(HasText("Configs\\\xE9t\xE9.txt","\nplayer 1 name = \xC3\x89milie = #1 \n"));
@@ -878,7 +973,7 @@ static void TestSavedConfig(void)
 	CHECK(IsLoaded("été",&Loaded));
 	CHECK(strcmp(Loaded.Nom[0],Settings.Nom[0])==0);
 	CHECK(strcmp(Loaded.TM.F8TxtMsg,Settings.TM.F8TxtMsg)==0);
-	CHECK((Loaded.GO.NBMINE==7)&&(Loaded.C.DIKey_FIRE3[3]==200)&&(Loaded.GO.StartPos[2]==19));
+	CHECK((Loaded.GO.NBMINE==7)&&(Loaded.C.Keys[3][6]==PLACE_F12)&&(Loaded.GO.StartPos[2]==19));
 	remove("Configs\\\xE9t\xE9.txt");
 	remove("settings.txt");
 	remove("Bomber.dat");
@@ -1156,7 +1251,7 @@ static void TestPanelWithoutPlayers(void)
 	CHECK(OpenDrawing());
 	const int XperScore=PanelWidth();
 	Erase();
-	Keyboard[DIK_TAB]=0x80;
+	Keyboard.Press(PLACE_TAB);
 	do
 		GereAffScore();
 	while(AffScoreX<XperScore);
@@ -1203,7 +1298,6 @@ static void TestPause(void)
 {
 	struct ClockTime (*const RealClock)(void)=ReadClock;
 	ReadClock=ReadTestClock;
-	Settings.USEDINPUT=FALSE;
 	InitTimers();
 	OpenWithFont();
 	CHECK(LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
@@ -1562,31 +1656,109 @@ static void TestLostSession(void)
 	lpDP=NULL;
 }
 
-static void PressA(HWND)
+//As Windows tells a dialog about the keyboard
+static void SendKey(HWND hDlg,UINT Message,WPARAM Virtual,uint8_t Place,WORD Flags=0)
 {
-	BYTE Keys[256];
-	memset(Keys,0,sizeof(Keys));
-	Keys['A']=0x80;
-	SetKeyboardState(Keys);
+	const uint8_t Scan=ScanOfPlace(Place);
+	PostMessage(hDlg,Message,Virtual,MAKELPARAM(1,(Scan&0x7f)|((Scan&0x80)!=0?KF_EXTENDED:0)|Flags));
+}
+
+//A button of the mouse, and a key that stayed down, are not the answer
+static void PressMouseThenA(HWND hDlg)
+{
+	PostMessage(hDlg,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(5,5));
+	PostMessage(hDlg,WM_LBUTTONUP,0,MAKELPARAM(5,5));
+	SendKey(hDlg,WM_KEYDOWN,VK_SPACE,FindKey("Space"),KF_REPEAT);
+	SendKey(hDlg,WM_KEYDOWN,'A',FindKey("A"));
 	NextStep(GiveUp,2000);
 }
 
-static void PressMouse(HWND)
+static struct {UINT Message; WPARAM Virtual; const char* szName;} NextKey;
+
+static void PressNextKey(HWND hDlg)
 {
-	BYTE Keys[256];
-	memset(Keys,0,sizeof(Keys));
-	Keys[VK_LBUTTON]=0x80;
-	SetKeyboardState(Keys);
-	NextStep(PressA,500);
+	CHECK(GetFocus()==hDlg); //It gets the real keys too
+	SendKey(hDlg,NextKey.Message,NextKey.Virtual,FindKey(NextKey.szName));
+	NextStep(GiveUp,2000);
 }
 
-static void TestMouseIsNoKey(void)
+static void PressAltGr(HWND hDlg)
 {
-	const int Result=RunDialog(IDD_PRESSKEY,(DLGPROC)DlgProcPressKey,PressMouse);
-	BYTE Keys[256];
-	memset(Keys,0,sizeof(Keys));
-	SetKeyboardState(Keys);
-	CHECK(((Result>>8)&0xff)=='A');
+	keybd_event(VK_RMENU,0x38,KEYEVENTF_EXTENDEDKEY,0);
+	SendKey(hDlg,WM_KEYDOWN,VK_CONTROL,FindKey("Left Ctrl"));
+	SendKey(hDlg,WM_SYSKEYDOWN,VK_MENU,FindKey("Right Alt"));
+	NextStep(GiveUp,2000);
+}
+
+static int AskKey(DialogStep Step)
+{
+	return RunDialog(IDD_PRESSKEY,(DLGPROC)DlgProcPressKey,Step);
+}
+
+static void TestPressedKey(void)
+{
+	CHECK(AskKey(PressMouseThenA)==FindKey("A"));
+	const decltype(NextKey) KEYS[]={{WM_KEYDOWN,VK_RETURN,"Return"},{WM_KEYDOWN,VK_ESCAPE,"Escape"},{WM_KEYDOWN,VK_TAB,"Tab"},
+		{WM_KEYDOWN,VK_UP,"Up"},{WM_KEYDOWN,VK_UP,"Keypad 8"},{WM_SYSKEYDOWN,VK_MENU,"Left Alt"},{WM_SYSKEYDOWN,VK_F10,"F10"},
+		{WM_KEYDOWN,VK_CONTROL,"Left Ctrl"},{WM_KEYDOWN,VK_CONTROL,"Right Ctrl"},{WM_KEYDOWN,VK_NUMLOCK,"Numlock"}};
+	for(const auto& K: KEYS)
+	{
+		NextKey=K;
+		CHECK(AskKey(PressNextKey)==FindKey(K.szName));
+	}
+	CHECK(AskKey(PressAltGr)==FindKey("Right Alt"));
+	keybd_event(VK_RMENU,0x38,KEYEVENTF_EXTENDEDKEY|KEYEVENTF_KEYUP,0);
+}
+
+static std::string TextOf(HWND hDlg,int Id)
+{
+	char szText[BMAX_PATH];
+	GetText(GetDlgItem(hDlg,Id),szText,BMAX_PATH);
+	return szText;
+}
+
+static void AnswerW(HWND hDlg)
+{
+	SendKey(hDlg,WM_KEYDOWN,'Z',FindKey("W")); //As on a French keyboard
+}
+
+static void ChooseKeys(HWND hDlg)
+{
+	CHECK(TextOf(hDlg,IDC_UPLBL)=="E");
+	Click(hDlg,IDC_CTRL4);
+	CHECK((TextOf(hDlg,IDC_UPLBL)==KeyLabel(FindKey("Up")))&&(TextOf(hDlg,IDC_FIRE2LBL)==KeyLabel(FindKey("Delete"))));
+	NextStep(AnswerW,20);
+	Click(hDlg,IDB_DOWN);
+	CHECK(TextOf(hDlg,IDC_DOWNLBL)==KeyLabel(FindKey("W")));
+	Click(hDlg,IDOK);
+}
+
+static void CancelKeys(HWND hDlg)
+{
+	NextStep(AnswerW,20);
+	Click(hDlg,IDB_FIRE3);
+	Click(hDlg,IDCANCEL);
+}
+
+static void ResetKeys(HWND hDlg)
+{
+	Click(hDlg,IDB_RESETCTRL);
+	Click(hDlg,IDOK);
+}
+
+static void TestControlsDialog(void)
+{
+	struct Controls Expected=TmpC=Settings.C;
+	Expected.Keys[3][1]=FindKey("W");
+	RunDialog(IDD_CONTROLS,(DLGPROC)DlgProcControls,ChooseKeys);
+	CHECK(memcmp(&TmpC,&Expected,sizeof(TmpC))==0);
+	RunDialog(IDD_CONTROLS,(DLGPROC)DlgProcControls,CancelKeys);
+	CHECK(memcmp(&TmpC,&Expected,sizeof(TmpC))==0);
+	RunDialog(IDD_CONTROLS,(DLGPROC)DlgProcControls,ResetKeys);
+	CHECK(memcmp(&TmpC,&Settings.C,sizeof(TmpC))==0);
+
+	//The arrows and the keypad share numbers in Windows
+	CHECK(!KeyLabel(FindKey("Up")).empty()&&(KeyLabel(FindKey("Up"))!=KeyLabel(FindKey("Keypad 8"))));
 }
 
 static void StartDemo(HWND hDlg)
@@ -1781,6 +1953,9 @@ int main(int argc,char** argv)
 	RUN(TestForeignSkin);
 	RUN(TestLanguage);
 	RUN(TestChatKey);
+	RUN(TestKeysInChat);
+	RUN(TestHotkeys);
+	RUN(TestKeysOfAll);
 	RUN(TestTypedLetters);
 	RUN(TestLeavesWindow);
 	RUN(TestDirectPlayLetters);
@@ -1818,7 +1993,8 @@ int main(int argc,char** argv)
 	RUN(TestCancelledOptions);
 	RUN(TestNoSessionChosen);
 	RUN(TestLostSession);
-	RUN(TestMouseIsNoKey);
+	RUN(TestPressedKey);
+	RUN(TestControlsDialog);
 	RUN(TestLogoFreed);
 	RUN(TestDoubleClick);
 	RUN(TestCancelConfigName);

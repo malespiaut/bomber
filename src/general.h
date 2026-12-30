@@ -120,8 +120,10 @@ const int BS_DEDICATED=1<<3;
 #include "resource.h"
 #include "lstrings.h"
 #include "core/game.h"
+#include "platform/window.h"
 
-#define While(c) while((c)&&((GetAsyncKeyState(VK_RETURN)&0x80000000)==0))
+//The player can end it with Enter
+#define While(c) while((c)&&!IsEnterDown())
 
 struct TEXTMESSAGE
 {

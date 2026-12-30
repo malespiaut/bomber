@@ -66,6 +66,10 @@ The settings are text that you can edit: `settings.txt` for the last ones, and a
 file in `configs/` for each configuration. The binary files of older versions
 (`Bomber` and `.cfg`) are not read, nor changed.
 
+In them, a key has the name of its place on a keyboard of the USA. `W` is the
+key above `S`, also where that key writes Z. In the options, keys have the names
+of your own keyboard.
+
 The texts are in French on a French system, and in English on any other. The
 line `language = system` of the settings chooses: write `fr` or `en`. The labels
 in the dialogs stay in French: they are part of the program until the dialogs

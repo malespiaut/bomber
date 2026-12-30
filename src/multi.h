@@ -76,7 +76,7 @@ std::string SkinPath(const char*);
 void InitMulti(void);
 int DPIDtoIDX(DPID);
 int allDPIDtoIDX(DPID);
-void ChatMessage(int,int,char*,BOOL);
+void ChatMessage(int,int,const char*,BOOL);
 void SendGameMessage(int,int,int,int,int,int,int);
 int ReceiveGameMessage(int,int); 
 void Send(int,int,LPVOID,DWORD);

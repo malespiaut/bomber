@@ -6,6 +6,7 @@
 #include <limits>
 #include <map>
 #include "core/bonus.h"
+#include "core/keyboard.h"
 #include "core/mapfile.h"
 #include "core/text.h"
 
@@ -182,7 +183,8 @@ static void VisitSettings(SettingsType& S,Visitor& V)
 	for(const auto& B: BONUSES)
 		V.Number(std::string("chance of ")+B.Name,S.GO.BonusRepart[B.Bonus]);
 
-	V.Section("Players. Teams: 0 none, 1 red, 2 blue. Keys: numbers of Windows");
+	V.Section("Players. Teams: 0 none, 1 red, 2 blue.\n# Keys: names of a keyboard of the USA, by their place: W is the key above S");
+	const char* const ACTIONS[NUM_ACTIONS]={"up","down","left","right","bomb","detonator","fake bomb"};
 	const decltype(&S.GO.TEAM1) TEAMS[]={&S.GO.TEAM1,&S.GO.TEAM2,&S.GO.TEAM3,&S.GO.TEAM4};
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
@@ -190,17 +192,12 @@ static void VisitSettings(SettingsType& S,Visitor& V)
 		V.String(Player+"name",S.Nom[p]);
 		V.Flag(Player+"is the computer",S.IsIA[p]);
 		V.Number(Player+"team",*TEAMS[p]);
-		V.Number(Player+"key up",S.C.Key_UP[p]);
-		V.Number(Player+"key down",S.C.Key_DOWN[p]);
-		V.Number(Player+"key left",S.C.Key_LEFT[p]);
-		V.Number(Player+"key right",S.C.Key_RIGHT[p]);
-		V.Number(Player+"key bomb",S.C.Key_FIRE1[p]);
-		V.Number(Player+"key detonator",S.C.Key_FIRE2[p]);
-		V.Number(Player+"key fake bomb",S.C.Key_FIRE3[p]);
+		for(int a=0;a<NUM_ACTIONS;a++)
+			V.Key(Player,ACTIONS[a],S.C.Keys[p][a]);
 	}
 
-	//To remove with DirectInput and DirectPlay
-	V.Section("DirectX");
+	//To remove with DirectPlay
+	V.Section("DirectPlay");
 	V.Flag("directplay protocol",S.USEDPPROTO);
 	V.Flag("search games in background",S.ASYNCENUM);
 	V.Flag("search games again",S.ENUMEVERY);
@@ -208,18 +205,6 @@ static void VisitSettings(SettingsType& S,Visitor& V)
 	V.Number("connection speed",S.NET_TOUT);
 	V.Number("type of server",S.SERVER_TYPE);
 	V.Number("block size of sent files",S.FILE_BLOCK_SIZE);
-	V.Flag("directinput",S.USEDINPUT);
-	for(int p=0;p<MAX_PLAYERS;p++)
-	{
-		const std::string Player="player "+std::to_string(p+1)+" directinput ";
-		V.Number(Player+"up",S.C.DIKey_UP[p]);
-		V.Number(Player+"down",S.C.DIKey_DOWN[p]);
-		V.Number(Player+"left",S.C.DIKey_LEFT[p]);
-		V.Number(Player+"right",S.C.DIKey_RIGHT[p]);
-		V.Number(Player+"bomb",S.C.DIKey_FIRE1[p]);
-		V.Number(Player+"detonator",S.C.DIKey_FIRE2[p]);
-		V.Number(Player+"fake bomb",S.C.DIKey_FIRE3[p]);
-	}
 }
 
 static const char FORMAT_NAME[]="format";
@@ -253,6 +238,11 @@ public:
 	void Flag(const std::string& Name,int32_t Value)
 	{
 		String(Name,Value?YES:NO);
+	}
+
+	void Key(const std::string& Player,const std::string& Action,uint8_t Place)
+	{
+		String(Player+"key "+Action,KeyName(Place));
 	}
 };
 
@@ -320,6 +310,17 @@ public:
 		const std::string Word=Trim(Found->second);
 		if((Word==YES)||(Word==NO))
 			Value=(Word==YES);
+	}
+
+	void Key(const std::string& Player,const std::string& Action,uint8_t& Place) const
+	{
+		//An older file has numbers: of DirectInput under this name, and of Windows under the present one
+		uint8_t OldNumber=0;
+		Number(Player+"directinput "+Action,OldNumber);
+		const auto Found=Values.find(Player+"key "+Action);
+		const uint8_t Read=OldNumber!=0?PlaceOfDirectInput(OldNumber):Found!=Values.end()?FindKey(Trim(Found->second)):0;
+		if(Read!=0)
+			Place=Read;
 	}
 
 private:

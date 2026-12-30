@@ -1,7 +1,9 @@
 #include "platform/window.h"
+#include "core/keyboard.h"
 #include "platform/drawing.h"
 #include <SDL3/SDL.h>
 #ifdef _WIN32
+#include <windows.h>
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_main.h>
 #endif
@@ -48,6 +50,28 @@ static void KeepWindowClass(void)
 #endif
 }
 
+#ifdef _WIN32
+//SDL knows a key by its scan number, and Wine gives some a wrong one
+static bool SDLCALL CorrectKey(void*,MSG* pMessage)
+{
+	switch(pMessage->message)
+	{
+	case WM_KEYDOWN:
+	case WM_KEYUP:
+	case WM_SYSKEYDOWN:
+	case WM_SYSKEYUP:
+		const uint8_t Scan=ScanOfPlace(PlaceOfMessage(pMessage->wParam,pMessage->lParam));
+		if(Scan!=0)
+		{
+			const LPARAM SCAN_BITS=0x1ff0000;
+			pMessage->lParam=(pMessage->lParam&~SCAN_BITS)|((Scan&0x7f)<<16)|((Scan&0x80)!=0?KF_EXTENDED<<16:0);
+		}
+		break;
+	}
+	return true;
+}
+#endif
+
 bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed)
 {
 	CloseGameWindow();
@@ -72,6 +96,9 @@ bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed)
 		return false;
 	}
 	SDL_AddEventWatch(ShowAgain,NULL);
+#ifdef _WIN32
+	SDL_SetWindowsMessageHook(CorrectKey,NULL);
+#endif
 	SDL_StartTextInput(pWindow);
 	SetScreenMode(Mode);
 	return true;
@@ -131,15 +158,25 @@ void ShowPicture(void)
 	SDL_RenderPresent(pRenderer);
 }
 
-static void AddKey(std::vector<WindowEvent>& Events,SDL_Keycode Key,SDL_Scancode Place)
+static void AddKey(std::vector<WindowEvent>& Events,const SDL_KeyboardEvent& E)
 {
-	if((Place>=SDL_SCANCODE_1)&&(Place<=SDL_SCANCODE_9))
+	const SDL_Keycode Key=E.key;
+	const SDL_Scancode Place=E.scancode;
+	if(!E.repeat)
 	{
-		Events.push_back({WindowEventType::NumberKey,"",Place-SDL_SCANCODE_1+1});
+		Events.push_back({WindowEventType::KeyPressed,"",Place});
 	}
 	if(Key==SDLK_BACKSPACE)
 	{
 		Events.push_back({WindowEventType::EraseKey,""});
+	}
+	if(E.repeat)
+	{
+		return;
+	}
+	if((Place>=SDL_SCANCODE_1)&&(Place<=SDL_SCANCODE_9))
+	{
+		Events.push_back({WindowEventType::NumberKey,"",Place-SDL_SCANCODE_1+1});
 	}
 	if((Key==SDLK_RETURN)||(Key==SDLK_KP_ENTER))
 	{
@@ -161,11 +198,11 @@ std::vector<WindowEvent> ReadWindowEvents(void)
 			break;
 
 		case SDL_EVENT_KEY_UP:
-			Events.push_back({WindowEventType::KeyReleased,""});
+			Events.push_back({WindowEventType::KeyReleased,"",E.key.scancode});
 			break;
 
 		case SDL_EVENT_KEY_DOWN:
-			AddKey(Events,E.key.key,E.key.scancode);
+			AddKey(Events,E.key);
 			break;
 
 		case SDL_EVENT_TEXT_INPUT:
@@ -188,6 +225,16 @@ std::vector<WindowEvent> ReadWindowEvents(void)
 		}
 	}
 	return Events;
+}
+
+bool IsEnterDown(void)
+{
+	if(pWindow==NULL)
+	{
+		return false;
+	}
+	SDL_PumpEvents(); //They stay in the queue
+	return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_RETURN];
 }
 
 void* GetWindowHandle(void)

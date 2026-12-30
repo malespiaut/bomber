@@ -3,7 +3,6 @@
 #include "general.h"
 #include <shellapi.h>
 #include <commctrl.h>
-#include <dinput.h>
 #include <dplobby.h>
 #include <string>
 #include <algorithm>
@@ -21,6 +20,7 @@
 #include "debug.h"
 #include "core/bonus.h"
 #include "core/crates.h"
+#include "core/keyboard.h"
 #include "core/mapfile.h"
 #include "core/match.h"
 #include "core/scores.h"
@@ -33,8 +33,6 @@
 #include "windowtext.h"
 
 #include "miniz.h"
-
-#define KEY_CODE(dik,vk) (Settings.USEDINPUT?(dik):(vk))
 
 // New GUID: file transfers use zlib instead of UCL, so 1.0.2.8 and older must not join.
 // {844BB75F-DD3F-4BCD-8B5F-4400A218C942}
@@ -57,10 +55,6 @@ struct SETTINGS Settings;
 struct GameOptions	TmpGO,TmpGO1;
 struct TextMessages	TmpTM,TmpTM1;
 struct Controls		TmpC,TmpC1;
-char tszName[256][BMAX_PATH];
-char szGenericKey[64];
-int LastF1,LastF2,LastF3,LastF4;
-int LastF5,LastF6,LastF7,LastF8;
 
 DWORD LastGereStats;
 
@@ -92,7 +86,6 @@ DWORD		SleepTime;
 BOOL		bLockedSessionName;
 BOOL		bChat;
 BOOL		bChatFirst;
-BOOL		bReturnPress;
 char		ChatText[BMAX_PATH];
 BYTE		ChatNum;
 
@@ -108,7 +101,7 @@ int			TCount,FCount;
 DWORD		TimerRef;
 DWORD		StartTime,LastGTC;
 DWORD		LastNPCheck;
-BYTE		Keyboard[256];
+class HeldKeys	Keyboard;
 
 BOOL		bWin_NT,bQuit;
 BOOL		bScoring;
@@ -116,7 +109,6 @@ BOOL		bExit;
 
 BOOL	switchDemo,bDemoMode;
 DWORD	LastDemo;
-BOOL	bLastPing,bLastPause,bLastRestart;
 BOOL	bShowPing,IsHost;
 BOOL	bPause;
 DWORD	StartTick,StartPauseTick;
@@ -141,8 +133,6 @@ int& NumPlayers=TheGame.NumPlayers;
 //DPID grp;
 
 
-LPDIRECTINPUT2			lpDI;
-LPDIRECTINPUTDEVICE		lpDIDevice;
 LPDIRECTPLAY4A			lpDP;
 LPDIRECTPLAYLOBBY3A		lpDPL;
 
@@ -257,8 +247,6 @@ int MainGame(void)
 		InitDrawing();
 		Temporize();
 		InitSounds();
-		Temporize();
-		InitDInput();
 		Temporize();
 		LoadSprites();
 		Temporize();
@@ -403,29 +391,10 @@ void GameLoop()
 	GereStats();
 	GereMulti();
 
-	if(!bDedicated)
-	{
-		if(GetAsyncKState(KEY_CODE(DIK_RETURN,VK_RETURN)))
-		{
-			if(!bReturnPress)
-			{
-				bReturnPress=TRUE;
-				if(GetAsyncKState(KEY_CODE(DIK_LALT,VK_LMENU)))
-				{
-					Settings.DBGMODE=!Settings.DBGMODE;
-					SetScreenMode(ChosenMode());
-				}
-			}
-		}
-		else
-			bReturnPress=FALSE;
-	}
-
 	if(bPause)
 	{
 		DrawBoard(TheGame);
 		DrawMessage(LSZ_PAUSE,240,RGB(0,0,240));
-		GereInput();
 		GereAffScore();
 		ShowChatText();
 		ShowPicture();
@@ -435,8 +404,6 @@ void GameLoop()
 
 	DrawBoard(TheGame);
 	GereDemoMode();
-	GereInput();
-	GereTextMessages();
 	GereSynchro();
 	StepGame();
 	if(!bReseted&&!IsHost&&bSpectator)
@@ -521,52 +488,6 @@ void GereGeneral()
 		}
 	}
 
-	if(!bDedicated)
-	{
-		if(GetAsyncKState(KEY_CODE(DIK_F12,VK_F12)))
-		{
-			if(!bLastPing)
-			{
-				SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_PING,0,0,0,0);
-				bShowPing=TRUE;
-			}
-			bLastPing=TRUE;
-		}
-		else
-			bLastPing=0;
-	}
-
-	if((GetAsyncKState(KEY_CODE(DIK_APPS,VK_APPS))!=0)&&(!bConnected||IsHost))
-	{
-		if(!bLastRestart)
-			bReset=TRUE;
-		bLastRestart=TRUE;
-	}
-	else
-		bLastRestart=0;
-#ifdef DIK_PAUSE
-	if(GetAsyncKState(KEY_CODE(DIK_PAUSE,VK_PAUSE)))
-#else
-	if(GetAsyncKeyState(VK_PAUSE)
-#endif
-	{
-		if(!bLastPause)
-			if(!bPause)
-				SetPause();
-			else
-				ResetPause();
-		bLastPause=TRUE;
-	}
-	else
-		bLastPause=0;
-
-	if(!bDedicated)
-		if((GetAsyncKeyState(VK_ESCAPE)!=0)&&!bQuit)
-		{
-			bQuit=TRUE;
-			SendGameMessage(FROM_ALLLOCALPLAYERS,-1,MSG_QUIT,0,0,0,0);
-		}
-
 	return;
 }
 
@@ -599,21 +520,6 @@ void ResetPause(void)
 		return;
 	bPause=0;
 	StartTick+=TickCount()-StartPauseTick;
-	return;
-}
-
-void GereInput()
-{
-	if(bDedicated)
-		return;
-	if(Settings.USEDINPUT)
-	{
-		int hr=lpDIDevice->GetDeviceState(256,Keyboard);
-		if((hr==DIERR_INPUTLOST)||(hr==DIERR_NOTACQUIRED))
-			lpDIDevice->Acquire();
-		if(hr!=DI_OK)
-			memset(Keyboard,0,256);
-	}
 	return;
 }
 
@@ -817,13 +723,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	InitFolders(FolderOf(FromWide(szProgram)),UserFolder());
 	EnumAll();
 	Temporize();
-
-	for(i=0;i<256;i++)
-	{
-		wchar_t szKey[BMAX_PATH]=L"";
-		GetKeyNameTextW(i<<16,szKey,BMAX_PATH);
-		CopyText(tszName[i],BMAX_PATH,FromWide(szKey).c_str());
-	}
 
 	sprintf(Buff,"Bomber v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
 	CopyText(szCmdLine,sizeof(szCmdLine),FromAnsi(lpCmdLine).c_str());
@@ -1660,6 +1559,7 @@ int InitGameSession(void)
 	memset(MulticastGrp,0,sizeof(MulticastGrp));
 	TheGame.WonAt=0;
 	bChat=0;
+	Keyboard.ReleaseAll();
 	strcpy(ChatText,"\0");
 	bReseted=TRUE;
 	bDemoMode=FALSE;
@@ -1951,41 +1851,6 @@ ConfigState LoadConfigFile(const char* szCfg,struct SETTINGS* pSettings)
 	return ConfigState::Good;
 }
 
-void InitDInput(void)
-{
-	if(Settings.USEDINPUT)
-	{
-		CoCreateInstance(CLSID_DirectInput,
-			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput2, (void**)&lpDI);
-		if(lpDI==0) ErrorMsg(LSZ_DI_FAILED,LSZ_DI_INIT);
-
-		if(lpDI->Initialize(hInst,DIRECTINPUT_VERSION)!=DI_OK) 
-			ErrorMsg(LSZ_DI_CANTINIT,LSZ_DI_INIT);
-		lpDI->CreateDevice(GUID_SysKeyboard,&lpDIDevice,0);
-		if(lpDIDevice==0) 
-			ErrorMsg(LSZ_DI_CANTCREATEKB,LSZ_DI_INIT);
-		lpDIDevice->SetDataFormat(&c_dfDIKeyboard);
-		if(Settings.DBGMODE)
-			lpDIDevice->SetCooperativeLevel((HWND)GetWindowHandle(),DISCL_BACKGROUND|DISCL_NONEXCLUSIVE);
-		else
-			lpDIDevice->SetCooperativeLevel((HWND)GetWindowHandle(),DISCL_FOREGROUND|DISCL_NONEXCLUSIVE);
-		lpDIDevice->Acquire();
-	}
-	return;
-}
-/*
-BOOL CALLBACK DIEnumDeviceObjectsProc(
-    LPCDIDEVICEOBJECTINSTANCE lpddoi, LPVOID pvRef)
-{
-	if(lpddoi->guidType!=GUID_Key) 
-		return DIENUM_CONTINUE;
-	if(lpddoi->dwOfs>255) 
-		return DIENUM_CONTINUE;
-	strcpy(tszName[lpddoi->dwOfs],lpddoi->tszName);
-
-	return DIENUM_CONTINUE;
-}
-*/
 void InitDrawing(void)
 {
 	if(!OpenDrawing())
@@ -2013,13 +1878,18 @@ void GereLastFirst(void)
 	return;
 }
 
+static bool IsKeyHeld(uint8_t Place)
+{
+	return !bChat&&Keyboard.IsHeld(Place);
+}
+
 void GereAffScore()
 {
 	const struct GameRules Rules=GetRules();
 	const std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
 	const struct PanelSize Size=MeasurePanel(Scores,Rules);
 	const int XperScore=Size.Width;
-	if(GetAsyncKState(KEY_CODE(DIK_TAB,VK_TAB)))
+	if(IsKeyHeld(PLACE_TAB))
 	{
 		bScoring=TRUE;
 		int sc=int(lrint(400.0*TheGame.StepSeconds));
@@ -2082,41 +1952,64 @@ static void OpenChat(int Player)
 	return;
 }
 
-void GereTextMessages(void)
+//Message: 0 for F1
+static void SendPreparedText(int Message)
 {
-	if(!bConnected||(NumPlayers<=1)) return;
-	if((GetAsyncKState(KEY_CODE(DIK_F1,VK_F1)))&&(LastF1==0))
-		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,Settings.TM.F1TxtMsg,TRUE);
-	LastF1=GetAsyncKState(KEY_CODE(DIK_F1,VK_F1));
+	const struct TextMessages& TM=Settings.TM;
+	const char* const TEXTS[]={TM.F1TxtMsg,TM.F2TxtMsg,TM.F3TxtMsg,TM.F4TxtMsg,TM.F5TxtMsg,TM.F6TxtMsg,TM.F7TxtMsg,TM.F8TxtMsg};
+	if(bConnected&&(NumPlayers>1))
+	{
+		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,TEXTS[Message],TRUE);
+	}
+	return;
+}
 
-	if((GetAsyncKState(KEY_CODE(DIK_F2,VK_F2)))&&(LastF2==0))
-		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,Settings.TM.F2TxtMsg,TRUE);
-	LastF2=GetAsyncKState(KEY_CODE(DIK_F2,VK_F2));
+static void UseHotkey(int Place)
+{
+	if((Place==PLACE_ESCAPE)&&!bQuit)
+	{
+		bQuit=TRUE;
+		SendGameMessage(FROM_ALLLOCALPLAYERS,-1,MSG_QUIT,0,0,0,0);
+	}
+	if(bChat)
+	{
+		return;
+	}
 
-	if((GetAsyncKState(KEY_CODE(DIK_F3,VK_F3)))&&(LastF3==0))
-		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,Settings.TM.F3TxtMsg,TRUE);
-	LastF3=GetAsyncKState(KEY_CODE(DIK_F3,VK_F3));
+	if((Place>=PLACE_F1)&&(Place<=PLACE_F8))
+	{
+		SendPreparedText(Place-PLACE_F1);
+	}
+	switch(Place)
+	{
+	case PLACE_RETURN:
+		if(Keyboard.IsHeld(PLACE_LEFT_ALT))
+		{
+			Settings.DBGMODE=!Settings.DBGMODE;
+			SetScreenMode(ChosenMode());
+		}
+		break;
 
-	if((GetAsyncKState(KEY_CODE(DIK_F4,VK_F4)))&&(LastF4==0))
-		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,Settings.TM.F4TxtMsg,TRUE);
-	LastF4=GetAsyncKState(KEY_CODE(DIK_F4,VK_F4));
+	case PLACE_F12:
+		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_PING,0,0,0,0);
+		bShowPing=TRUE;
+		break;
 
-	if((GetAsyncKState(KEY_CODE(DIK_F5,VK_F5)))&&(LastF5==0))
-		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,Settings.TM.F5TxtMsg,TRUE);
-	LastF5=GetAsyncKState(KEY_CODE(DIK_F5,VK_F5));
+	case PLACE_MENU:
+		bReset=bReset||!bConnected||IsHost;
+		break;
 
-	if((GetAsyncKState(KEY_CODE(DIK_F6,VK_F6)))&&(LastF6==0))
-		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,Settings.TM.F6TxtMsg,TRUE);
-	LastF6=GetAsyncKState(KEY_CODE(DIK_F6,VK_F6));
-
-	if((GetAsyncKState(KEY_CODE(DIK_F7,VK_F7)))&&(LastF7==0))
-		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,Settings.TM.F7TxtMsg,TRUE);
-	LastF7=GetAsyncKState(KEY_CODE(DIK_F7,VK_F7));
-
-	if((GetAsyncKState(KEY_CODE(DIK_F8,VK_F8)))&&(LastF8==0))
-		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,Settings.TM.F8TxtMsg,TRUE);
-	LastF8=GetAsyncKState(KEY_CODE(DIK_F8,VK_F8));
-
+	case PLACE_PAUSE:
+		if(bPause)
+		{
+			ResetPause();
+		}
+		else
+		{
+			SetPause();
+		}
+		break;
+	}
 	return;
 }
 
@@ -2143,6 +2036,7 @@ static void TypeInChat(const struct WindowEvent& E)
 		}
 		ChatText[0]='\0';
 		bChat=FALSE;
+		Keyboard.ReleaseAll(); //What is still down was for the chat
 		break;
 
 	default:
@@ -2168,11 +2062,19 @@ void HandleWindowEvent(const struct WindowEvent& E)
 		}
 		break;
 
+	case WindowEventType::KeyPressed:
+		bChatFirst=FALSE; //The key that opened the chat had no letter
+		Keyboard.Press(E.Number);
+		UseHotkey(E.Number);
+		break;
+
 	case WindowEventType::KeyReleased:
+		Keyboard.Release(E.Number);
 		bQuit=bQuit||bDemoMode;
 		break;
 
 	case WindowEventType::FocusLost:
+		Keyboard.ReleaseAll();
 		if(!Settings.DBGMODE)
 		{
 			SetPause();
@@ -2193,6 +2095,7 @@ void HandleWindowEvent(const struct WindowEvent& E)
 
 void HandleWindowEvents(void)
 {
+	Keyboard.NextStep();
 	for(const struct WindowEvent& E: ReadWindowEvents())
 	{
 		HandleWindowEvent(E);
@@ -2261,9 +2164,6 @@ void CleanUp(BOOL shwScores)
 	OutFile("FinDPlay...");
 	FinDPlay();
 	Temporize();
-	OutFile("FinDInput...");
-	FinDInput();
-	Temporize();
 	OutFile("CloseDrawing...");
 	CloseGameWindow();
 	CloseDrawing();
@@ -2289,17 +2189,6 @@ void FinDPlay(void)
 	OutFile("Releassing DP");
 	SAFE_RELEASE(lpDP);
 	SAFE_RELEASE(lpDPL);
-	return;
-}
-
-void FinDInput(void)
-{
-	if(lpDIDevice!=0)
-		lpDIDevice->Unacquire();
-
-	SAFE_RELEASE(lpDIDevice)
-	SAFE_RELEASE(lpDI)
-
 	return;
 }
 
@@ -2353,23 +2242,18 @@ void InitBlocs(int NBl)
 	return;
 }
 
-static bool IsHeld(BYTE DIKey,BYTE Key)
-{
-	return GetAsyncKState(KEY_CODE(DIKey,Key))!=0;
-}
-
 //Set: one for each player on this computer
 struct Actions GetHeldKeys(int Set)
 {
-	const struct Controls& C=Settings.C;
+	const uint8_t (&Keys)[NUM_ACTIONS]=Settings.C.Keys[Set];
 	struct Actions Held;
-	Held.Up=IsHeld(C.DIKey_UP[Set],C.Key_UP[Set]);
-	Held.Down=IsHeld(C.DIKey_DOWN[Set],C.Key_DOWN[Set]);
-	Held.Left=IsHeld(C.DIKey_LEFT[Set],C.Key_LEFT[Set]);
-	Held.Right=IsHeld(C.DIKey_RIGHT[Set],C.Key_RIGHT[Set]);
-	Held.Bomb=IsHeld(C.DIKey_FIRE1[Set],C.Key_FIRE1[Set]);
-	Held.Detonator=IsHeld(C.DIKey_FIRE2[Set],C.Key_FIRE2[Set]);
-	Held.Fake=IsHeld(C.DIKey_FIRE3[Set],C.Key_FIRE3[Set]);
+	Held.Up=IsKeyHeld(Keys[0]);
+	Held.Down=IsKeyHeld(Keys[1]);
+	Held.Left=IsKeyHeld(Keys[2]);
+	Held.Right=IsKeyHeld(Keys[3]);
+	Held.Bomb=IsKeyHeld(Keys[4]);
+	Held.Detonator=IsKeyHeld(Keys[5]);
+	Held.Fake=IsKeyHeld(Keys[6]);
 	return Held;
 }
 
@@ -2683,7 +2567,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 
 		CheckDlgButton(hDlg,IDC_DBGMODE,pSettings->DBGMODE? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_DPPROTO,pSettings->USEDPPROTO? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_DINPUT,pSettings->USEDINPUT? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ASYNCENUM,pSettings->ASYNCENUM? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ENUMEVERY,pSettings->ENUMEVERY? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ENABLESON,pSettings->ENABLESON? BST_CHECKED:BST_UNCHECKED);
@@ -2744,7 +2627,6 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 
 	pSettings->DBGMODE=(IsDlgButtonChecked(hDlg,IDC_DBGMODE)==BST_CHECKED);
 	pSettings->USEDPPROTO=(IsDlgButtonChecked(hDlg,IDC_DPPROTO)==BST_CHECKED);
-	pSettings->USEDINPUT=(IsDlgButtonChecked(hDlg,IDC_DINPUT)==BST_CHECKED);
 	pSettings->ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
 	pSettings->ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
 	pSettings->ENABLESON=(IsDlgButtonChecked(hDlg,IDC_ENABLESON)==BST_CHECKED);
@@ -2884,7 +2766,6 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			default:
 				SettingsL.DBGMODE=(IsDlgButtonChecked(hDlg,IDC_DBGMODE)==BST_CHECKED);
 				SettingsL.USEDPPROTO=(IsDlgButtonChecked(hDlg,IDC_DPPROTO)==BST_CHECKED);
-				SettingsL.USEDINPUT=(IsDlgButtonChecked(hDlg,IDC_DINPUT)==BST_CHECKED);
 				SettingsL.ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
 				SettingsL.ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
 				SettingsL.ENABLESON=(IsDlgButtonChecked(hDlg,IDC_ENABLESON)==BST_CHECKED);
@@ -2901,273 +2782,107 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	return (FALSE);
 }
 
+//Ends with the place of the key
 BOOL CALLBACK DlgProcPressKey(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-	BYTE DIkeyboard[256];
-	BYTE keyboard[256];
-	BYTE vkt=0;
-	BYTE DIvkt=0;
-	BYTE tcnt=0;
-	DWORD vret;
-	BOOL DIok;
-
 	switch (msg)
 	{
 	case WM_INITDIALOG:
-		PurgeKeyboard();
-		SetTimer(hDlg,1,100,0);
+		SetFocus(hDlg);
+		return FALSE;
+
+	case WM_SETFOCUS:
+		return TRUE; //Else Windows gives the keys to the text in the dialog
+
+	case WM_GETDLGCODE:
+		SetWindowLongPtr(hDlg,DWLP_MSGRESULT,DLGC_WANTALLKEYS); //Also Enter, Tab and the arrows
 		return TRUE;
-		break;
 
-	case WM_TIMER:
-		GetKeyboardState(keyboard);
-		keyboard[VK_LBUTTON]=keyboard[VK_RBUTTON]=keyboard[VK_MBUTTON]=0;
-		keyboard[VK_XBUTTON1]=keyboard[VK_XBUTTON2]=0;
-		DIok=FALSE;
-		if(lpDIDevice!=0)
+	case WM_KEYDOWN:
+	case WM_SYSKEYDOWN:
+	{
+		const bool WasDown=(HIWORD(lParam)&KF_REPEAT)!=0;
+		//Windows adds a left Ctrl before AltGr
+		const bool IsAdded=(wParam==VK_CONTROL)&&((GetAsyncKeyState(VK_RMENU)&0x8000)!=0);
+		const uint8_t Place=PlaceOfMessage(wParam,lParam);
+		if(!WasDown&&!IsAdded&&(Place!=0))
 		{
-			lpDIDevice->Acquire();
-			DIok=(lpDIDevice->GetDeviceState(256,DIkeyboard)==DI_OK);
+			EndDialog(hDlg,Place);
 		}
-		tcnt=0;
-		for(i=0;(i<256)&&(vkt==0);i++)
-		{
-			if((keyboard[tcnt]&0x80)&&(tcnt!=0xc))
-				vkt=tcnt;
-			tcnt++;
-		}
-
-		if(DIok)
-		{
-			tcnt=0;
-			for(i=0;(i<256)&&(DIvkt==0);i++)
-			{
-				if(DIkeyboard[tcnt]&0x80)
-					DIvkt=tcnt;
-				tcnt++;
-			}
-		}
-		else
-			DIvkt=0xff;
-
-		if(DIvkt==0)
-			DIvkt=0xff;
-		if((vkt!=0)&&(DIvkt!=0))
-		{
-			KillTimer(hDlg,1);
-			vret=vkt;
-			vret=(vret<<8)|(DWORD)DIvkt;
-			if(DIok)
-				EndDialog(hDlg,vret|0xff0000);
-			else
-				EndDialog(hDlg,vret);
-		}
-		break;
-
+		return TRUE;
 	}
-//	if(GetAsyncKeyState(VK_ESCAPE)) EndDialog(hDlg,0);
+	}
 	return (FALSE);
+}
+
+//As the keyboard of the player has it
+std::string KeyLabel(uint8_t Place)
+{
+	const uint8_t Scan=ScanOfPlace(Place);
+	wchar_t szLabel[BMAX_PATH]=L"";
+	GetKeyNameTextW(MAKELONG(0,(Scan&0x7f)|((Scan&0x80)!=0?KF_EXTENDED:0)),szLabel,BMAX_PATH);
+	return szLabel[0]!=L'\0'?FromWide(szLabel):KeyName(Place);
 }
 
 BOOL CALLBACK DlgProcControls(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+	//The actions in their order in struct Controls
+	const int LABELS[NUM_ACTIONS]={IDC_UPLBL,IDC_DOWNLBL,IDC_LEFTLBL,IDC_RIGHTLBL,IDC_FIRE1LBL,IDC_FIRE2LBL,IDC_FIRE3LBL};
+	const int BUTTONS[NUM_ACTIONS]={IDB_UP,IDB_DOWN,IDB_LEFT,IDB_RIGHT,IDB_FIRE1,IDB_FIRE2,IDB_FIRE3};
 	static int nCtrl=0;
-	DWORD rc;
+	const auto ShowKeys=[&](void)
+	{
+		CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL1+nCtrl);
+		for(int a=0;a<NUM_ACTIONS;a++)
+		{
+			SetText(GetDlgItem(hDlg,LABELS[a]),KeyLabel(TmpC.Keys[nCtrl][a]).c_str());
+		}
+	};
+
 	switch (msg)
 	{
 	case WM_INITDIALOG:
 		TmpC1=TmpC;
-		CoCreateInstance(CLSID_DirectInput,
-			NULL, CLSCTX_INPROC_SERVER, IID_IDirectInput2, (void**)&lpDI);
-		if(lpDI==0) return TRUE;
-
-		if(lpDI->Initialize(GetModuleHandle(0),DIRECTINPUT_VERSION)!=DI_OK)
-			ErrorMsg(LSZ_DI_CANTINIT,LSZ_DI_INIT);
-		lpDI->CreateDevice(GUID_SysKeyboard,&lpDIDevice,0);
-		if(lpDIDevice==0) 
-		{
-			lpDI->Release();
-			lpDI=NULL;
-			return TRUE;
-		}
-		lpDIDevice->SetDataFormat(&c_dfDIKeyboard);
-		lpDIDevice->SetCooperativeLevel(hDlg,DISCL_BACKGROUND|DISCL_NONEXCLUSIVE);
-		lpDIDevice->Acquire();
-
 		nCtrl=0;
-		CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL1);
-
-		SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[0]));
-		SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[0]));
-		SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[0]));
-		SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[0]));
-		SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[0]));
-		SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[0]));
-		SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[0]));
+		ShowKeys();
 		SetFocus(hDlg);
 		return(FALSE);
-		break;
 
 	case WM_COMMAND:
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_RESETCTRL))
+		if(HIWORD(wParam)!=BN_CLICKED)
+		{
+			break;
+		}
+		if(LOWORD(wParam)==IDB_RESETCTRL)
 		{
 			SetDefaultControls(&TmpC);
-			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[nCtrl]));
-			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[nCtrl]));
-			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[nCtrl]));
-			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[nCtrl]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[nCtrl]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[nCtrl]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[nCtrl]));
-			break;
+			ShowKeys();
 		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDC_CTRL1))
+		if((LOWORD(wParam)>=IDC_CTRL1)&&(LOWORD(wParam)<=IDC_CTRL4))
 		{
-			nCtrl=0;
-			CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL1);
-			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[0]));
-			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[0]));
-			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[0]));
-			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[0]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[0]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[0]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[0]));
-			break;
+			nCtrl=LOWORD(wParam)-IDC_CTRL1;
+			ShowKeys();
 		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDC_CTRL2))
+		for(int a=0;a<NUM_ACTIONS;a++)
 		{
-			nCtrl=1;
-			CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL2);
-			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[1]));
-			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[1]));
-			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[1]));
-			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[1]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[1]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[1]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[1]));
-			break;
-		}
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDC_CTRL3))
-		{
-			nCtrl=2;
-			CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL3);
-			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[2]));
-			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[2]));
-			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[2]));
-			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[2]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[2]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[2]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[2]));
-			break;
-		}
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDC_CTRL4))
-		{
-			nCtrl=3;
-			CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL4);
-			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[3]));
-			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[3]));
-			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[3]));
-			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[3]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[3]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[3]));
-			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[3]));
-			break;
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_UP))
-		{
-			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
-			TmpC.Key_UP[nCtrl]=(BYTE)(rc>>8);
-			if((rc&0xff0000)!=0)
-				TmpC.DIKey_UP[nCtrl]=(BYTE)(rc&0xff);
-			SetText(GetDlgItem(hDlg,IDC_UPLBL),KeyName(TmpC.Key_UP[nCtrl]));
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_DOWN))
-		{
-			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
-			TmpC.Key_DOWN[nCtrl]=(BYTE)(rc>>8);
-			if((rc&0xff0000)!=0)
-				TmpC.DIKey_DOWN[nCtrl]=(BYTE)(rc&0xff);
-			SetText(GetDlgItem(hDlg,IDC_DOWNLBL),KeyName(TmpC.Key_DOWN[nCtrl]));
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_LEFT))
-		{
-			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
-			TmpC.Key_LEFT[nCtrl]=(BYTE)(rc>>8);
-			if((rc&0xff0000)!=0)
-				TmpC.DIKey_LEFT[nCtrl]=(BYTE)(rc&0xff);
-			SetText(GetDlgItem(hDlg,IDC_LEFTLBL),KeyName(TmpC.Key_LEFT[nCtrl]));
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_RIGHT))
-		{
-			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
-			TmpC.Key_RIGHT[nCtrl]=(BYTE)(rc>>8);
-			if((rc&0xff0000)!=0)
-				TmpC.DIKey_RIGHT[nCtrl]=(BYTE)(rc&0xff);
-			SetText(GetDlgItem(hDlg,IDC_RIGHTLBL),KeyName(TmpC.Key_RIGHT[nCtrl]));
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_FIRE1))
-		{
-			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
-			TmpC.Key_FIRE1[nCtrl]=(BYTE)(rc>>8);
-			if((rc&0xff0000)!=0)
-				TmpC.DIKey_FIRE1[nCtrl]=(BYTE)(rc&0xff);
-			SetText(GetDlgItem(hDlg,IDC_FIRE1LBL),KeyName(TmpC.Key_FIRE1[nCtrl]));
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_FIRE2))
-		{
-			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
-			TmpC.Key_FIRE2[nCtrl]=(BYTE)(rc>>8);
-			if((rc&0xff0000)!=0)
-				TmpC.DIKey_FIRE2[nCtrl]=(BYTE)(rc&0xff);
-			SetText(GetDlgItem(hDlg,IDC_FIRE2LBL),KeyName(TmpC.Key_FIRE2[nCtrl]));
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_FIRE3))
-		{
-			rc=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
-			TmpC.Key_FIRE3[nCtrl]=(BYTE)(rc>>8);
-			if((rc&0xff0000)!=0)
-				TmpC.DIKey_FIRE3[nCtrl]=(BYTE)(rc&0xff);
-			SetText(GetDlgItem(hDlg,IDC_FIRE3LBL),KeyName(TmpC.Key_FIRE3[nCtrl]));
+			if(LOWORD(wParam)==BUTTONS[a])
+			{
+				const int Place=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
+				if(Place>0)
+				{
+					TmpC.Keys[nCtrl][a]=Place;
+				}
+				ShowKeys();
+			}
 		}
 
 		switch(wParam)
 		{
 			case IDOK:
-				if(lpDIDevice!=0)
-				{
-					lpDIDevice->Unacquire();
-					lpDIDevice->Release();
-					lpDIDevice=0;
-				}
-				if(lpDI!=0)
-				{
-					lpDI->Release();
-					lpDI=0;
-				}
 				EndDialog(hDlg,TRUE);
 			break;
 
 			case IDCANCEL:
-				if(lpDIDevice!=0)
-				{
-					lpDIDevice->Unacquire();
-					lpDIDevice->Release();
-					lpDIDevice=0;
-				}
-				if(lpDI!=0)
-				{
-					lpDI->Release();
-					lpDI=0;
-				}
 				TmpC=TmpC1;
 				EndDialog(hDlg,0);
 			break;
@@ -5013,26 +4728,12 @@ void ResetGame(void)
 {
 	bReset=0;
 	bMustReset=0;
-	bReturnPress=FALSE;
-
-	PurgeKeyboard();
 
 	TheGame.Now=TickCount();
 	StartRound(TheGame,GetRules());
 
 	if(bPause) //Only the rest of the pause does not count
 		StartPauseTick=TickCount();
-	return;
-}
-
-void PurgeKeyboard(void)
-{
-//	if(Settings.USEDINPUT) return;
-	int key;
-	BYTE Keyb[256];
-	for(key=0;key<256;key++)
-		GetAsyncKeyState(key);
-	GetKeyboardState(Keyb);
 	return;
 }
 
@@ -5130,22 +4831,6 @@ BOOL FAR PASCAL EnumCountRealPlayersCallback(DPID dpId,DWORD dwPlayerType,
 		return TRUE;
 	(*(DWORD*)lpContext)++;
 	return TRUE;
-}
-
-int GetAsyncKState(BYTE touche) 
-{
-	if(bChat)
-		return 0;
-	if(Settings.USEDINPUT)
-		return (Keyboard[touche]&0x80);
-	else
-		switch(touche)
-		{
-			case VK_PAUSE:
-			return GetAsyncKeyState(touche);
-			default:
-			return GetAsyncKeyState(touche)&0x80000000;
-		}
 }
 
 static std::string ScorePath(void)
@@ -5334,7 +5019,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	memset(pSettings,0,sizeof(struct SETTINGS));
 	pSettings->DBGMODE=FALSE;
 	pSettings->USEDPPROTO=TRUE;
-	pSettings->USEDINPUT=TRUE;
 	pSettings->DEBUG=FALSE;
 	pSettings->ASYNCENUM=TRUE;
 	pSettings->ENUMEVERY=TRUE;
@@ -5378,50 +5062,20 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 
 void SetDefaultControls(struct Controls* pC)
 {
-BYTE	Def_Key_UP[4]={'E',VK_NUMPAD8,'I',VK_UP};
-BYTE	Def_Key_DOWN[4]={'D',VK_NUMPAD5,'K',VK_DOWN};
-BYTE	Def_Key_LEFT[4]={'S',VK_NUMPAD4,'J',VK_LEFT};
-BYTE	Def_Key_RIGHT[4]={'F',VK_NUMPAD6,'L',VK_RIGHT};
-BYTE	Def_Key_FIRE1[4]={VK_CONTROL,VK_NUMPAD0,VK_SPACE,VK_END};
-BYTE	Def_Key_FIRE2[4]={VK_SHIFT,VK_NUMPAD7,'B',VK_DELETE};
-BYTE	Def_Key_FIRE3[4]={VK_MENU,VK_ADD,'N',VK_HOME};
-
-BYTE	Def_DIKey_UP[4]={DIK_E,DIK_NUMPAD8,DIK_I,DIK_UP};
-BYTE	Def_DIKey_DOWN[4]={DIK_D,DIK_NUMPAD5,DIK_K,DIK_DOWN};
-BYTE	Def_DIKey_LEFT[4]={DIK_S,DIK_NUMPAD4,DIK_J,DIK_LEFT};
-BYTE	Def_DIKey_RIGHT[4]={DIK_F,DIK_NUMPAD6,DIK_L,DIK_RIGHT};
-BYTE	Def_DIKey_FIRE1[4]={DIK_LCONTROL,DIK_NUMPAD0,DIK_SPACE,DIK_END};
-BYTE	Def_DIKey_FIRE2[4]={DIK_LSHIFT,DIK_NUMPAD7,DIK_B,DIK_DELETE};
-BYTE	Def_DIKey_FIRE3[4]={DIK_LMENU,DIK_ADD,DIK_N,DIK_HOME};
-
-	memcpy(pC->Key_UP,Def_Key_UP,4);
-	memcpy(pC->Key_DOWN,Def_Key_DOWN,4);
-	memcpy(pC->Key_LEFT,Def_Key_LEFT,4);
-	memcpy(pC->Key_RIGHT,Def_Key_RIGHT,4);
-	memcpy(pC->Key_FIRE1,Def_Key_FIRE1,4);
-	memcpy(pC->Key_FIRE2,Def_Key_FIRE2,4);
-	memcpy(pC->Key_FIRE3,Def_Key_FIRE3,4);
-
-	memcpy(pC->DIKey_UP,Def_DIKey_UP,4);
-	memcpy(pC->DIKey_DOWN,Def_DIKey_DOWN,4);
-	memcpy(pC->DIKey_LEFT,Def_DIKey_LEFT,4);
-	memcpy(pC->DIKey_RIGHT,Def_DIKey_RIGHT,4);
-	memcpy(pC->DIKey_FIRE1,Def_DIKey_FIRE1,4);
-	memcpy(pC->DIKey_FIRE2,Def_DIKey_FIRE2,4);
-	memcpy(pC->DIKey_FIRE3,Def_DIKey_FIRE3,4);
-	return;
-}
-
-char* KeyName(BYTE vcode)
-{
-	BYTE scancode=(BYTE)(255&MapVirtualKey(vcode,0));
-	if((scancode==0)||(strlen(tszName[scancode])==0))
+	const char* const NAMES[MAX_PLAYERS][NUM_ACTIONS]={
+		{"E","D","S","F","Left Ctrl","Left Shift","Left Alt"},
+		{"Keypad 8","Keypad 5","Keypad 4","Keypad 6","Keypad 0","Keypad 7","Keypad +"},
+		{"I","K","J","L","Space","B","N"},
+		{"Up","Down","Left","Right","End","Delete","Home"},
+	};
+	for(int p=0;p<MAX_PLAYERS;p++)
 	{
-		sprintf(szGenericKey,LSZ_KEYd,vcode);
-		return szGenericKey;
+		for(int a=0;a<NUM_ACTIONS;a++)
+		{
+			pC->Keys[p][a]=FindKey(NAMES[p][a]);
+		}
 	}
-	else
-		return tszName[scancode];
+	return;
 }
 
 BYTE atob(const char* string)

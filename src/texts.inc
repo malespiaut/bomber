@@ -282,9 +282,6 @@ GAME_TEXT(NAME3,
 GAME_TEXT(NAME4,
 	"Joueur 4",
 	"Player 4")
-GAME_TEXT(KEYd,
-	"Touche #%ld",
-	"Key #%ld")
 GAME_TEXT(DP_INIT,
 	"Initialisation Multijoueurs",
 	"Multiplayer initialization")
