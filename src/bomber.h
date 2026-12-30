@@ -56,6 +56,7 @@ void SetDefaultOptions(struct SETTINGS*);
 void SetDefaultControls(struct Controls*);
 void SetDefaultTextMessages(struct TextMessages*);
 void InitDrawing(void);
+void ChangeOptions(void);
 void InitSounds(void);
 int InitGameSession(void);
 int InitDemoSession(void);
@@ -132,7 +133,6 @@ const int CTRL_NET=2;
 const int STATS_TOUT=1500;
 const int LOBBY_TOUT=0;
 const int NPCHECK_TOUT=5000;
-const int DEMO_TOUT=60000;
 const int FRAME_TIME=500;
 
 const int B_DISABLED=0;

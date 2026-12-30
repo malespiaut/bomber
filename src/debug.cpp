@@ -3,7 +3,6 @@
 #include "debug.h"
 #include "windowtext.h"
 #include "core/text.h"
-#include "platform/window.h"
 #include <stdlib.h>
 
 extern	HWND	hWndCon;
@@ -133,7 +132,7 @@ void ClearOutFile(void)
 void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 {
 	char TmpBuff[BMAX_PATH];
-	ShowMessage((HWND)GetWindowHandle(),Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
+	ShowMessage(NULL,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
 
 	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);
@@ -147,7 +146,7 @@ void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 void WarningMsg(LPCSTR Prompt,LPCSTR Title)
 {
 	char TmpBuff[BMAX_PATH];
-	ShowMessage((HWND)GetWindowHandle(),Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
+	ShowMessage(NULL,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
 	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);
 	return;

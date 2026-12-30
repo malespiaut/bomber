@@ -33,13 +33,12 @@ extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern const char* TeamName[NUM_TEAMS+1];
-extern BOOL bReset,bConnected,bDedicated,bDemoMode,bPause,bQuit;
+extern BOOL bReset,bConnected,bDedicated,bDemoMode,bPause,bQuit,bExit;
 extern int NbSkins,NbMaps,NbConfigs;
 extern class HeldKeys Keyboard;
 extern HINSTANCE hInst;
 extern BOOL bConsole;
 extern HWND hWndCon;
-extern HBITMAP hBmpLogo;
 extern LPDIRECTPLAY4A lpDP;
 extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
@@ -79,7 +78,7 @@ static void Setup(void)
 	SetDefaultOptions(&Settings);
 	Settings.ENABLESON=FALSE;
 	szCurConfig[0]='\0';
-	bConnected=bDedicated=bDemoMode=bPause=FALSE;
+	bConnected=bDedicated=bDemoMode=bPause=bExit=FALSE;
 	CloseDrawing();
 	memset(Bombs,0,sizeof(Bombs));
 	memset(Blasts,0,sizeof(Blasts));
@@ -841,8 +840,9 @@ static void TestLeavesWindow(void)
 	HandleWindowEvent({WindowEventType::KeyReleased,""});
 	CHECK(bQuit);
 	bQuit=FALSE;
+	CHECK(!bExit); //Only back to the menu
 	HandleWindowEvent({WindowEventType::Closed,""});
-	CHECK(bQuit);
+	CHECK(bQuit&&bExit);
 	bQuit=FALSE;
 }
 
@@ -895,16 +895,10 @@ static void TestCommandLine(void)
 
 static void TestNameOfNextSession(void)
 {
-	strcpy(szCmdLine,"-SNAME\"MINE\"");
+	strcpy(szCmdLine,"-DEMO -SNAME\"MINE\"");
 	ReadSessionOptions();
 	strcpy(szSessionName,"Chez Paul"); //As when this computer becomes the host of a joined session
-
-	hInst=GetModuleHandle(NULL);
-	bRefuseWindows=FALSE;
-	NextStep(Cancel,20);
-	InitGameSession();
-	KillTimer(NULL,idStepTimer);
-	bRefuseWindows=TRUE;
+	CHECK((InitGameSession()==1)&&bDemoMode);
 	CHECK(strcmp(szSessionName,"MINE")==0);
 
 	szCmdLine[0]='\0';
@@ -1103,6 +1097,23 @@ static void TestLastDirection(void)
 	Bombers[1].LastAxis=Axis::Horizontal;
 	WalkPlayer(TheGame,1,WALK_SPEED,WALK_SPEED,GetRules());
 	CHECK((Bombers[1].X>5*32+16)&&(Bombers[1].Y==5*32+16));
+}
+
+static void TestScoresAfterClose(void)
+{
+	remove(szScoreFile);
+	for(const BOOL bClosed: {FALSE,TRUE})
+	{
+		TheGame.Scores.resize(2);
+		strcpy(TheGame.Scores[0].Name,"a");
+		strcpy(TheGame.Scores[1].Name,"b");
+		NbRefused=0;
+		bExit=bClosed;
+		ShowScores();
+		CHECK((NbRefused>0)==!bClosed);
+		CHECK(DoesFileExist(szScoreFile)); //Saved all the same
+		remove(szScoreFile);
+	}
 }
 
 static void TestScoresAfterDemo(void)
@@ -1456,7 +1467,16 @@ static void TestMapPreview(void)
 	MakeMap("m",Floor+"\n.1");
 	ShowMapPreview(hDC,"m");
 	CHECK((GetPixel(hDC,0,0)==RGB(200,20,20))&&(GetPixel(hDC,4,4)==WALL)&&(GetPixel(hDC,8,4)==FLOOR));
-	CHECK(!txtMsg[0].Valide);
+	CHECK(!txtMsg[0].Valide&&(GetPicture()==NULL));
+
+	//The menu behind the dialog stays as it was
+	CHECK(OpenDrawing());
+	for(int y=0;y<PICTURE_HEIGHT;y+=2)
+		FillArea(y,y,3,1,RGB(y,200,y/2));
+	const std::vector<uint32_t> Before(GetPicture(),GetPicture()+PICTURE_WIDTH*PICTURE_HEIGHT);
+	ShowMapPreview(hDC,"m");
+	CHECK(std::equal(Before.begin(),Before.end(),GetPicture()));
+	CloseDrawing();
 	RemoveMap("m");
 
 	SelectObject(hDC,hOld);
@@ -1588,13 +1608,6 @@ static void ChooseThenCancelOptions(HWND hDlg)
 	Click(hDlg,IDCANCEL);
 }
 
-static void OpenOptions(HWND hDlg)
-{
-	NextStep(ChooseThenCancelOptions,20);
-	Click(hDlg,IDB_OPTIONS);
-	Click(hDlg,IDCANCEL);
-}
-
 static void TestCancelledOptions(void)
 {
 	strcpy(szCurConfig,"mine");
@@ -1605,7 +1618,11 @@ static void TestCancelledOptions(void)
 	CreateNewConfigFile("a");
 	const int NbMine=Settings.GO.NBMINE;
 	CHECK(NbMine!=7);
-	RunDialog(IDD_START,(DLGPROC)DlgProcStart,OpenOptions);
+	bRefuseWindows=FALSE;
+	NextStep(ChooseThenCancelOptions,20);
+	ChangeOptions();
+	KillTimer(NULL,idStepTimer);
+	bRefuseWindows=TRUE;
 	CHECK(strcmp(szCurConfig,"mine")==0);
 	struct SETTINGS Loaded;
 	CHECK(IsLoaded("mine",&Loaded)&&(Loaded.GO.NBMINE==NbMine));
@@ -1759,22 +1776,6 @@ static void TestControlsDialog(void)
 
 	//The arrows and the keypad share numbers in Windows
 	CHECK(!KeyLabel(FindKey("Up")).empty()&&(KeyLabel(FindKey("Up"))!=KeyLabel(FindKey("Keypad 8"))));
-}
-
-static void StartDemo(HWND hDlg)
-{
-	CHECK(GetObjectType(hBmpLogo)==OBJ_BITMAP);
-	CHECK((HBITMAP)SendDlgItemMessage(hDlg,IDC_LOGO,STM_GETIMAGE,IMAGE_BITMAP,0)==hBmpLogo);
-	SendMessage(hDlg,WM_TIMER,1,0);
-}
-
-static void TestLogoFreed(void)
-{
-	hInst=GetModuleHandle(NULL);
-	CHECK(RunDialog(IDD_START,(DLGPROC)DlgProcStart,StartDemo)==2);
-	CHECK(GetObjectType(hBmpLogo)==0);
-	CHECK(RunDialog(IDD_START,(DLGPROC)DlgProcStart,Cancel)==-1);
-	CHECK(GetObjectType(hBmpLogo)==0);
 }
 
 static void DoubleClick(HWND hDlg,int IdList)
@@ -1972,6 +1973,7 @@ int main(int argc,char** argv)
 	RUN(TestPause);
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);
+	RUN(TestScoresAfterClose);
 	RUN(TestScoresAfterDemo);
 	RUN(TestScoreFileBytes);
 	RUN(TestDamagedScores);
@@ -1995,7 +1997,6 @@ int main(int argc,char** argv)
 	RUN(TestLostSession);
 	RUN(TestPressedKey);
 	RUN(TestControlsDialog);
-	RUN(TestLogoFreed);
 	RUN(TestDoubleClick);
 	RUN(TestCancelConfigName);
 	RUN(TestLogNotWritable);

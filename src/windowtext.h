@@ -12,6 +12,8 @@ void SetText(HWND hWindow,const char* szText);
 int GetText(HWND hWindow,char* szTo,int Size); //Cuts what does not fit. Returns the length
 int AddLine(HWND hDlg,int Id,UINT Message,const char* szText); //LB_ADDSTRING or CB_ADDSTRING
 void GetLine(HWND hDlg,int IdList,int Line,char* szTo,int Size); //Empty if there is no such line
+
+//Without a parent: in front of the window of the game and its other dialogs, which wait
 int ShowMessage(HWND hParent,const char* szText,const char* szTitle,UINT Flags);
 int OpenDialog(int Id,HWND hParent,DLGPROC pProc);
 
