@@ -225,6 +225,200 @@ static void TestRepeatedKeys(void)
 	CHECK((Events.size()==1)&&(Events[0].Type==WindowEventType::EraseKey));
 }
 
+static void PushKey(SDL_Keycode Key,SDL_Keymod Held=SDL_KMOD_NONE,bool IsRepeat=false)
+{
+	SDL_Event E={};
+	E.type=SDL_EVENT_KEY_DOWN;
+	E.key.key=Key;
+	E.key.mod=Held;
+	E.key.repeat=IsRepeat;
+	CHECK(SDL_PushEvent(&E));
+}
+
+static std::vector<WindowEvent> ReadOnly(WindowEventType Type)
+{
+	std::vector<WindowEvent> Found;
+	for(const WindowEvent& E: ReadWindowEvents())
+	{
+		if(E.Type==Type)
+		{
+			Found.push_back(E);
+		}
+	}
+	return Found;
+}
+
+static void TestMenuKeys(void)
+{
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	ReadWindowEvents();
+	const struct {SDL_Keycode Code; SDL_Keymod Held; MenuKey Key;} KEYS[]={
+		{SDLK_UP,SDL_KMOD_NONE,MenuKey::Up},{SDLK_DOWN,SDL_KMOD_NONE,MenuKey::Down},
+		{SDLK_LEFT,SDL_KMOD_NONE,MenuKey::Left},{SDLK_RIGHT,SDL_KMOD_NONE,MenuKey::Right},
+		{SDLK_PAGEUP,SDL_KMOD_NONE,MenuKey::PageUp},{SDLK_PAGEDOWN,SDL_KMOD_NONE,MenuKey::PageDown},
+		{SDLK_HOME,SDL_KMOD_NONE,MenuKey::Home},{SDLK_END,SDL_KMOD_NONE,MenuKey::End},
+		{SDLK_TAB,SDL_KMOD_NONE,MenuKey::Next},{SDLK_TAB,SDL_KMOD_LSHIFT,MenuKey::Previous},
+		{SDLK_DELETE,SDL_KMOD_NONE,MenuKey::Delete},{SDLK_A,SDL_KMOD_RCTRL,MenuKey::MarkAll},
+	};
+	for(const bool IsRepeat: {false,true})
+	{
+		for(const auto& K: KEYS)
+		{
+			PushKey(K.Code,K.Held,IsRepeat);
+			const std::vector<WindowEvent> Events=ReadOnly(WindowEventType::MenuKey);
+			CHECK((Events.size()==1)&&(Events[0].Key==K.Key));
+		}
+	}
+	PushKey(SDLK_A);
+	PushKey(SDLK_A,SDL_KMOD_LCTRL|SDL_KMOD_RALT); //Alt Gr
+	CHECK(ReadOnly(WindowEventType::MenuKey).empty());
+
+	PushKey(SDLK_RETURN);
+	PushKey(SDLK_RETURN,SDL_KMOD_LALT);
+	const std::vector<WindowEvent> Enters=ReadOnly(WindowEventType::EnterKey);
+	CHECK((Enters.size()==2)&&!Enters[0].IsAltDown&&Enters[1].IsAltDown);
+}
+
+static void TestPaste(void)
+{
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	CHECK(SDL_SetClipboardText("Élodie\n日"));
+	PushKey(SDLK_V);
+	PushKey(SDLK_V,SDL_KMOD_LCTRL|SDL_KMOD_RALT);
+	PushKey(SDLK_V,SDL_KMOD_LCTRL,true);
+	CHECK(ReadOnly(WindowEventType::Pasted).empty());
+	PushKey(SDLK_V,SDL_KMOD_LCTRL);
+	std::vector<WindowEvent> Events=ReadOnly(WindowEventType::Pasted);
+	CHECK((Events.size()==1)&&(Events[0].Text=="Élodie\n日"));
+
+	//Another program can put anything there. The last letter stays whole
+	std::string Long="a";
+	while(Long.size()<100000)
+	{
+		Long+="é";
+	}
+	CHECK(SDL_SetClipboardText(Long.c_str()));
+	PushKey(SDLK_V,SDL_KMOD_RCTRL);
+	Events=ReadOnly(WindowEventType::Pasted);
+	CHECK((Events.size()==1)&&(Events[0].Text==Long.substr(0,MAX_PASTED-1)));
+	CHECK(SDL_ClearClipboardData());
+	PushKey(SDLK_V,SDL_KMOD_LCTRL);
+	Events=ReadOnly(WindowEventType::Pasted);
+	CHECK((Events.size()==1)&&Events[0].Text.empty());
+}
+
+static void PushButton(SDL_EventType Type,float X,float Y,Uint8 Button=SDL_BUTTON_LEFT)
+{
+	SDL_Event E={};
+	E.type=Type;
+	if(Type==SDL_EVENT_MOUSE_MOTION)
+	{
+		E.motion.windowID=SDL_GetWindowID(GetWindow());
+		E.motion.x=X;
+		E.motion.y=Y;
+	}
+	else
+	{
+		E.button.windowID=SDL_GetWindowID(GetWindow());
+		E.button.button=Button;
+		E.button.clicks=2;
+		E.button.x=X;
+		E.button.y=Y;
+	}
+	CHECK(SDL_PushEvent(&E));
+}
+
+//The mouse is where the player sees it in the picture
+static void TestMousePlace(void)
+{
+	const struct {SDL_Point Size; float X,Y; int PictureX,PictureY;} PLACES[]={
+		{{640,480},0,0,0,0},{{640,480},639,479,639,479},
+		{{1280,960},1279,959,639,479},{{1280,960},101,51,50,25},
+		{{1000,480},180,0,0,0},{{1000,480},179,10,-1,10},{{1000,480},820,10,640,10}, //Bands on the sides
+		{{640,1000},5,260,5,0},{{640,1000},5,259,5,-1},{{640,1000},5,740,5,480}, //Above and below
+		{{320,240},319,239,638,478},
+	};
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	for(const auto& P: PLACES)
+	{
+		CHECK(SDL_SetWindowSize(GetWindow(),P.Size.x,P.Size.y));
+		ReadWindowEvents();
+		PushButton(SDL_EVENT_MOUSE_MOTION,P.X,P.Y);
+		PushButton(SDL_EVENT_MOUSE_BUTTON_DOWN,P.X,P.Y,SDL_BUTTON_RIGHT);
+		PushButton(SDL_EVENT_MOUSE_BUTTON_DOWN,P.X,P.Y);
+		PushButton(SDL_EVENT_MOUSE_BUTTON_UP,P.X,P.Y);
+		const std::vector<WindowEvent> Events=ReadWindowEvents();
+		CHECK((Events.size()==3)&&(Events[0].Type==WindowEventType::MouseMoved)
+			&&(Events[1].Type==WindowEventType::MousePressed)&&(Events[1].Number==2)&&(Events[2].Type==WindowEventType::MouseReleased));
+		for(const WindowEvent& E: Events)
+		{
+			CHECK((E.X==P.PictureX)&&(E.Y==P.PictureY));
+		}
+	}
+
+	SDL_Event Wheel={};
+	Wheel.type=SDL_EVENT_MOUSE_WHEEL;
+	Wheel.wheel.windowID=SDL_GetWindowID(GetWindow());
+	Wheel.wheel.mouse_x=10;
+	Wheel.wheel.mouse_y=20;
+	CHECK(SDL_PushEvent(&Wheel)); //Less than a line
+	CHECK(ReadWindowEvents().empty());
+	Wheel.wheel.integer_y=-3;
+	CHECK(SDL_PushEvent(&Wheel));
+	const std::vector<WindowEvent> Events=ReadWindowEvents();
+	CHECK((Events.size()==1)&&(Events[0].Type==WindowEventType::WheelTurned)&&(Events[0].Number==3)&&(Events[0].X==20)&&(Events[0].Y==40));
+}
+
+//Without waiting for more than a second in all
+static void TestMouseHeld(void)
+{
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	ReadWindowEvents();
+	PushButton(SDL_EVENT_MOUSE_BUTTON_DOWN,10,20);
+	CHECK(ReadOnly(WindowEventType::MouseHeld).empty());
+	PushButton(SDL_EVENT_MOUSE_MOTION,30,40);
+	SDL_Delay(450);
+	std::vector<WindowEvent> Events=ReadOnly(WindowEventType::MouseHeld);
+	CHECK((Events.size()==1)&&(Events[0].X==30)&&(Events[0].Y==40));
+	SDL_Delay(60);
+	CHECK(ReadOnly(WindowEventType::MouseHeld).size()==1);
+	SDL_Delay(60);
+	PushButton(SDL_EVENT_MOUSE_BUTTON_UP,30,40);
+	CHECK(ReadOnly(WindowEventType::MouseHeld).empty());
+
+	PushButton(SDL_EVENT_MOUSE_BUTTON_DOWN,10,20);
+	Push(SDL_EVENT_WINDOW_FOCUS_LOST); //The release goes to another program
+	ReadWindowEvents();
+	SDL_Delay(450);
+	CHECK(ReadOnly(WindowEventType::MouseHeld).empty());
+}
+
+static void TestPointer(void)
+{
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Full,Pace::Free));
+	SetPointer(Pointer::Shown);
+	CHECK(SDL_CursorVisible());
+	SetScreenMode(ScreenMode::Window);
+	SetScreenMode(ScreenMode::Full);
+	CHECK(SDL_CursorVisible());
+	SetPointer(Pointer::HiddenInFullScreen);
+	CHECK(!SDL_CursorVisible());
+	SetScreenMode(ScreenMode::Window);
+	CHECK(SDL_CursorVisible());
+}
+
+static void TestWait(void)
+{
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	ReadWindowEvents();
+	const Uint64 Start=SDL_GetTicks();
+	PushKey(SDLK_UP);
+	WaitForEvents(60000);
+	CHECK(SDL_GetTicks()-Start<30000);
+	CHECK(ReadOnly(WindowEventType::MenuKey).size()==1); //It is still there
+	WaitForEvents(10);
+}
+
 static void TestComesBack(void)
 {
 	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
@@ -268,6 +462,8 @@ static void TestNoWindow(void)
 	ShowPicture();
 	SetScreenMode(ScreenMode::Full);
 	SetWindowTitle("Bomber");
+	SetPointer(Pointer::Shown);
+	WaitForEvents(60000);
 	CHECK(ReadWindowEvents().empty()&&(GetWindowHandle()==NULL)&&!IsEnterDown());
 	CHECK(!SDL_WasInit(SDL_INIT_VIDEO));
 	CloseGameWindow();
@@ -412,6 +608,12 @@ int main(int argc,char** argv)
 	RUN(TestFullScreen);
 	RUN(TestEvents);
 	RUN(TestRepeatedKeys);
+	RUN(TestMenuKeys);
+	RUN(TestPaste);
+	RUN(TestMousePlace);
+	RUN(TestMouseHeld);
+	RUN(TestPointer);
+	RUN(TestWait);
 	RUN(TestComesBack);
 	RUN(TestTitle);
 	RUN(TestNoWindow);

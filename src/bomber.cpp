@@ -2040,6 +2040,9 @@ void HandleWindowEvent(const struct WindowEvent& E)
 		OutFile("Window closed");
 		bQuit=TRUE;
 		break;
+
+	default: //For the menus
+		break;
 	}
 	return;
 }
