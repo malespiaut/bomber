@@ -1,8 +1,7 @@
 #ifndef _SOFTDDRAW_H_
 #define _SOFTDDRAW_H_
 #include "fakeddraw.h"
-#include <memory>
-#include <utility>
+#include <algorithm>
 
 //A surface that really holds pixels: 0x00RRGGBB, first line at the top
 class SoftSurface: public FakeSurface
@@ -24,11 +23,17 @@ public:
 
 	DWORD GetColor(int x,int y) const {return pPixels[y*Desc.dwWidth+x]&0xffffff;}
 
-	//Fonts will change. Text then goes to a place outside of the surface
-	void HideText(void)
+	//32 pixels wide and high
+	void FillCell(int X,int Y,DWORD Color)
 	{
-		SetTextAlign(hPixels,TA_UPDATECP);
-		MoveToEx(hPixels,-10000,-10000,NULL);
+		for(int y=Y;y<Y+32;y++)
+			std::fill_n(pPixels+y*Desc.dwWidth+X,32,Color);
+	}
+
+	//From this line down
+	void FillFrom(DWORD Line,DWORD Color)
+	{
+		std::fill(pPixels+Line*Desc.dwWidth,pPixels+Desc.dwHeight*Desc.dwWidth,Color);
 	}
 
 	STDMETHODIMP GetDC(HDC* phDC)
@@ -41,6 +46,7 @@ public:
 	STDMETHODIMP ReleaseDC(HDC)
 	{
 		GdiFlush();
+		NbReleasedDC++;
 		return DD_OK;
 	}
 
@@ -57,12 +63,17 @@ public:
 		return DD_OK;
 	}
 
-	//The game only fills whole surfaces
+	//The game only fills
 	STDMETHODIMP Blt(LPRECT pTo,LPDIRECTDRAWSURFACE7,LPRECT,DWORD Flags,LPDDBLTFX pEffects)
 	{
-		if((pTo!=NULL)||((Flags&DDBLT_COLORFILL)==0))
+		if((Flags&DDBLT_COLORFILL)==0)
 			return DDERR_UNSUPPORTED;
-		std::fill(pPixels,pPixels+Desc.dwWidth*Desc.dwHeight,pEffects->dwFillColor);
+		const RECT All={0,0,(LONG)Desc.dwWidth,(LONG)Desc.dwHeight};
+		const RECT To=pTo!=NULL?*pTo:All;
+		if((To.left<0)||(To.top<0)||(To.right>All.right)||(To.bottom>All.bottom)||(To.left>=To.right)||(To.top>=To.bottom))
+			return DDERR_INVALIDRECT;
+		for(LONG y=To.top;y<To.bottom;y++)
+			std::fill(pPixels+y*All.right+To.left,pPixels+y*All.right+To.right,pEffects->dwFillColor);
 		return DD_OK;
 	}
 
@@ -88,26 +99,10 @@ public:
 		return DD_OK;
 	}
 
-	//The screen and its back buffer change places
-	STDMETHODIMP GetAttachedSurface(LPDDSCAPS2,LPDIRECTDRAWSURFACE7* ppBack)
-	{
-		pBack.reset(new SoftSurface(Desc.dwWidth,Desc.dwHeight));
-		*ppBack=pBack.get();
-		return DD_OK;
-	}
-
-	STDMETHODIMP Flip(LPDIRECTDRAWSURFACE7,DWORD)
-	{
-		std::swap(pPixels,pBack->pPixels);
-		std::swap(hPixels,pBack->hPixels);
-		return DD_OK;
-	}
-
 private:
 	HDC hPixels;
 	DWORD* pPixels;
 	DWORD ColorKey=0;
-	std::unique_ptr<SoftSurface> pBack;
 };
 
 class SoftDDraw: public FakeDDraw

@@ -22,7 +22,7 @@ static void Take(uint8_t Bonus,const struct GameRules& Rules)
 	G.Now=NOW;
 	TakeBonus(G,0,Rules);
 	CHECK(G.Tiles[10][7].Bonus==0);
-	CHECK((CountEvents(EventType::BonusGone)==1)&&(CountEvents(EventType::TileChanged)>=1));
+	CHECK(CountEvents(EventType::BonusGone)==1);
 }
 
 static bool HasEvent(EventType Type,int Player,int Other)
@@ -42,7 +42,7 @@ static void TestNothingToTake(void)
 
 	//A number without bonus goes away without a sound
 	Take(13,GetRules());
-	CHECK(G.Events.size()==2);
+	CHECK(G.Events.size()==1);
 }
 
 static void TestReach(void)
@@ -168,7 +168,7 @@ static void TestNoVictim(void)
 	for(uint8_t Bonus: FOR_ENEMIES)
 	{
 		Take(Bonus,GetRules());
-		CHECK(G.Events.size()==2);
+		CHECK(G.Events.size()==1);
 	}
 	CHECK((G.Dice.State==Before)&&(G.Bombers[0].FuseType==BOMB_NORMAL)&&(G.Bombers[0].Steering==1));
 }
@@ -230,7 +230,7 @@ static void TestNuclear(void)
 	for(int p=0;p<MAX_PLAYERS;p++)
 		CHECK((G.Bombers[p].MaxBombs==5)&&(G.Bombers[p].Reach==20));
 	CHECK((G.Bombers[0].BombsLeft==5)&&(G.Bombers[1].BombsLeft==3)&&G.Bombers[1].HasRemote);
-	CHECK((CountEvents(EventType::NuclearTaken)==1)&&(CountEvents(EventType::BoardChanged)==1));
+	CHECK(CountEvents(EventType::NuclearTaken)==1);
 
 	struct GameRules Rules=GetRules();
 	Rules.NuclearTakesRemote=Rules.NuclearRemovesRemote=true;

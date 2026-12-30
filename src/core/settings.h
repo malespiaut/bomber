@@ -84,13 +84,9 @@ struct SETTINGS
 	int32_t USEDPPROTO;
 	int32_t MIGRATEHOST;
 	int32_t USEDINPUT;
-	int32_t USEFLIP;
-	int32_t USETBUFFER;
 	int32_t DEBUG;
-	int32_t SPRVIDEO;
 	int32_t ASYNCENUM;
 	int32_t ENUMEVERY;
-	int32_t Depth;
 	uint32_t TEVERY;
 	uint32_t NET_TOUT;
 	int32_t ENABLESON;
@@ -107,8 +103,6 @@ struct SETTINGS
 	uint32_t FILE_BLOCK_SIZE;
 	uint32_t MAPDELAY;
 	int32_t Volume;
-	int32_t Brightness;
-	int32_t Contrast;
 	struct TextMessages TM;
 	struct Controls	C;
 	struct GameOptions GO;

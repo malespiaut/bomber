@@ -23,6 +23,9 @@ public:
 		Desc.lPitch=Pitch;
 		Desc.ddpfPixelFormat.dwSize=sizeof(Desc.ddpfPixelFormat);
 		Desc.ddpfPixelFormat.dwRGBBitCount=BitCount;
+		Desc.ddpfPixelFormat.dwRBitMask=BitCount==16?0xf800:0xff0000;
+		Desc.ddpfPixelFormat.dwGBitMask=BitCount==16?0x07e0:0x00ff00;
+		Desc.ddpfPixelFormat.dwBBitMask=BitCount==16?0x001f:0x0000ff;
 		hrGetDC=hrLock=DD_OK;
 		hDC=NULL;
 		NbReleasedDC=0;
@@ -111,8 +114,8 @@ class FakeDDraw: public IDirectDraw7
 {
 public:
 	std::vector<DWORD> Caps; //Of each surface created
-	DWORD dwRefreshRate;
 	FakeSurface Surface; //Returned each time
+	int NbFullScreens=0; //How often the game asked for its size of the screen
 
 	STDMETHOD_(HRESULT,QueryInterface)(REFIID,void**) {return E_NOINTERFACE;}
 	STDMETHOD_(ULONG,AddRef)(void) {return 1;}
@@ -125,11 +128,9 @@ public:
 		return DD_OK;
 	}
 
-	STDMETHODIMP GetDisplayMode(LPDDSURFACEDESC2 pDesc)
+	STDMETHODIMP SetDisplayMode(DWORD,DWORD,DWORD,DWORD,DWORD)
 	{
-		if(pDesc->dwSize!=sizeof(DDSURFACEDESC2))
-			return DDERR_INVALIDPARAMS;
-		pDesc->dwRefreshRate=dwRefreshRate;
+		NbFullScreens++;
 		return DD_OK;
 	}
 
@@ -142,6 +143,7 @@ public:
 	STDMETHODIMP EnumSurfaces(DWORD,LPDDSURFACEDESC2,LPVOID,LPDDENUMSURFACESCALLBACK7) {return DD_OK;}
 	STDMETHODIMP FlipToGDISurface(void) {return DD_OK;}
 	STDMETHODIMP GetCaps(LPDDCAPS,LPDDCAPS) {return DD_OK;}
+	STDMETHODIMP GetDisplayMode(LPDDSURFACEDESC2) {return DD_OK;}
 	STDMETHODIMP GetFourCCCodes(LPDWORD,LPDWORD) {return DD_OK;}
 	STDMETHODIMP GetGDISurface(LPDIRECTDRAWSURFACE7*) {return DD_OK;}
 	STDMETHODIMP GetMonitorFrequency(LPDWORD) {return DD_OK;}
@@ -150,7 +152,6 @@ public:
 	STDMETHODIMP Initialize(GUID*) {return DD_OK;}
 	STDMETHODIMP RestoreDisplayMode(void) {return DD_OK;}
 	STDMETHODIMP SetCooperativeLevel(HWND,DWORD) {return DD_OK;}
-	STDMETHODIMP SetDisplayMode(DWORD,DWORD,DWORD,DWORD,DWORD) {return DD_OK;}
 	STDMETHODIMP WaitForVerticalBlank(DWORD,HANDLE) {return DD_OK;}
 	STDMETHODIMP GetAvailableVidMem(LPDDSCAPS2,LPDWORD,LPDWORD) {return DD_OK;}
 	STDMETHODIMP GetSurfaceFromDC(HDC,LPDIRECTDRAWSURFACE7*) {return DD_OK;}

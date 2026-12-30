@@ -43,7 +43,6 @@
 #define IDC_THREE                       1003
 #define IDC_FOUR                        1004
 #define IDC_SPCOMBO                     1005
-#define IDC_DEPTH                       1006
 #define IDC_RADIO1                      1007
 #define IDC_RADIO2                      1008
 #define IDC_SESSIONLIST                 1009
@@ -56,8 +55,6 @@
 #define IDC_NOM4                        1017
 #define IDC_DPPROTO                     1018
 #define IDC_DBGMODE                     1019
-#define IDC_TBUFFER                     1020
-#define IDC_SPRVIDEO                    1022
 #define IDC_F1TXT                       1023
 #define IDC_F2TXT                       1024
 #define IDC_F3TXT                       1025
@@ -93,10 +90,6 @@
 #define IDC_FIRE3LBL                    1055
 #define IDC_SKINLIST                    1056
 #define IDC_VOLSLIDER                   1057
-#define IDC_BRIGHTSLIDER                1058
-#define IDC_CONTRASTSLIDER              1059
-#define IDC_BRIGHTLBL                   1061
-#define IDC_CONTRASTLBL                 1062
 #define IDC_CFGLIST                     1064
 #define IDC_CFGNAME                     1065
 #define IDC_BONUS0                      1066

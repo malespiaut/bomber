@@ -21,8 +21,7 @@ static struct Picture PlayUntil(const std::string& MatchName,int Ms)
 	return TakeScreen();
 }
 
-//The times are chosen without message on the screen. The first two frames are
-//black: the board is in neither buffer yet
+//The times are chosen without message on the screen
 static struct Picture MakePicture(const std::string& Name)
 {
 	if(Name=="board_default")

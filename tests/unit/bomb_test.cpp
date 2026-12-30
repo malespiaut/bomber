@@ -126,7 +126,7 @@ static void TestBlastReach(void)
 	ExplodeBomb(G,0,0);
 	CHECK(CountAllBlasts()==9);
 	CHECK(HasBlast(8,7)&&HasBlast(12,7)&&HasBlast(10,5)&&HasBlast(10,9));
-	CHECK(G.Blasts[0][0].IsCentre&&!G.Blasts[0][1].IsCentre);
+	CHECK((G.Blasts[0][0].X==10)&&(G.Blasts[0][0].Y==7)); //The place of the bomb comes first
 
 	//The edges of the board
 	Setup();
@@ -146,7 +146,8 @@ static void TestWallsStopBlast(void)
 	G.Now=5000;
 	ExplodeBomb(G,0,0);
 	CHECK((CountAllBlasts()==3)&&HasBlast(9,7)&&HasBlast(10,7)&&HasBlast(10,6));
-	CHECK((G.Tiles[8][7].Type==TILE_WALL)&&(CountEvents(EventType::TileChanged)==0));
+	CHECK((G.Tiles[8][7].Type==TILE_WALL)&&(G.Tiles[11][7].Type==TILE_WALL));
+	CHECK((G.Tiles[10][5].Type==TILE_WALL)&&(G.Tiles[10][8].Type==TILE_WALL));
 }
 
 //Two crates on each side: only the nearest goes
@@ -163,7 +164,7 @@ static void TestFirstCrates(void)
 		}
 	G.Now=5000;
 	ExplodeBomb(G,0,0);
-	CHECK((CountAllBlasts()==9)&&(CountEvents(EventType::TileChanged)==4)&&(CountEvents(EventType::BonusGone)==0));
+	CHECK((CountAllBlasts()==9)&&(CountEvents(EventType::BonusGone)==0));
 	for(int d=0;d<4;d++)
 	{
 		const struct Tile& Near=G.Tiles[10+2*DX[d]][7+2*DY[d]];
@@ -194,10 +195,10 @@ static void TestBlastTime(void)
 	CHECK((G.Blasts[0][0].Picture==0)&&(CountAllBlasts()==9));
 	G.Now=5000+90+4*17-1;
 	BurnBlasts(G);
-	CHECK((G.Blasts[0][0].Picture==3)&&(CountAllBlasts()==9)&&(CountEvents(EventType::CrossMoved)==0));
+	CHECK((G.Blasts[0][0].Picture==3)&&(CountAllBlasts()==9));
 	G.Now=5000+90+4*17;
 	BurnBlasts(G);
-	CHECK((CountAllBlasts()==0)&&(CountEvents(EventType::CrossMoved)==1));
+	CHECK(CountAllBlasts()==0);
 }
 
 static void TestBlastBurnsBonus(void)
@@ -208,7 +209,7 @@ static void TestBlastBurnsBonus(void)
 	G.Now=5000;
 	ExplodeBomb(G,0,0);
 	CHECK((G.Tiles[11][7].Bonus==0)&&(G.Tiles[12][7].Bonus==0)&&HasBlast(13,7));
-	CHECK((CountEvents(EventType::BonusGone)==2)&&(CountEvents(EventType::TileChanged)==2));
+	CHECK(CountEvents(EventType::BonusGone)==2);
 }
 
 static void TestChain(void)
@@ -279,7 +280,7 @@ static void TestTooManyBlasts(void)
 	LayBomb(10,7,5);
 	G.Tiles[11][7].Type=TILE_CRATE;
 	for(struct Blast& B: G.Blasts[0])
-		B={0,0,0,true,5000,17,false,TILE_FLOOR};
+		B={0,0,0,true,5000,17,TILE_FLOOR};
 	G.Now=5000;
 	ExplodeBomb(G,0,0);
 	CHECK(!G.Bombs[0][0].InUse&&(CountAllBlasts()==1)&&(G.Tiles[11][7].Type==TILE_CRATE));

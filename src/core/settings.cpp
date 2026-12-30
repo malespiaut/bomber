@@ -108,11 +108,7 @@ void LimitSettings(struct SETTINGS* pSettings)
 		pSettings->SERVER_TYPE=ST_NORMAL;
 	if(pSettings->NET_TOUT>4) //One of the five connections of the dialog
 		pSettings->NET_TOUT=2;
-	if((pSettings->Depth%8!=0)||(pSettings->Depth<8)||(pSettings->Depth>32))
-		pSettings->Depth=16;
 	pSettings->Volume=std::clamp<int32_t>(pSettings->Volume,8500,10000);
-	pSettings->Brightness=std::clamp<int32_t>(pSettings->Brightness,0,10000);
-	pSettings->Contrast=std::clamp<int32_t>(pSettings->Contrast,0,20000);
 	pSettings->TEVERY=std::clamp<uint32_t>(pSettings->TEVERY,500,99999);
 	pSettings->MAPDELAY=std::min<uint32_t>(pSettings->MAPDELAY,99);
 	LimitBlockSize(pSettings);
@@ -199,14 +195,8 @@ static void VisitSettings(SettingsType& S,Visitor& V)
 		V.Number(Player+"key fake bomb",S.C.Key_FIRE3[p]);
 	}
 
-	//To remove with DirectDraw, DirectInput and DirectPlay
+	//To remove with DirectInput and DirectPlay
 	V.Section("DirectX");
-	V.Number("colour depth",S.Depth);
-	V.Number("brightness",S.Brightness);
-	V.Number("contrast",S.Contrast);
-	V.Flag("page flip",S.USEFLIP);
-	V.Flag("triple buffer",S.USETBUFFER);
-	V.Flag("sprites in video memory",S.SPRVIDEO);
 	V.Flag("directplay protocol",S.USEDPPROTO);
 	V.Flag("search games in background",S.ASYNCENUM);
 	V.Flag("search games again",S.ENUMEVERY);

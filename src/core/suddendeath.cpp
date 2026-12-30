@@ -34,7 +34,6 @@ void DropWall(Game& G,int X,int Y,const GameRules& Rules)
 	}
 	G.Tiles[X][Y].Type=TILE_WALL;
 	G.Tiles[X][Y].Bonus=0;
-	G.Events.push_back({EventType::TileChanged,NOBODY,X,Y,0,NOBODY});
 }
 
 static void CloseIn(Game& G,const GameRules& Rules)

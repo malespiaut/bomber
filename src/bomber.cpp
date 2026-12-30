@@ -3,7 +3,6 @@
 #include "general.h"
 #include <shellapi.h>
 #include <commctrl.h>
-#include <ddraw.h>
 #include <dinput.h>
 #include <dplobby.h>
 #include <string>
@@ -12,10 +11,9 @@
 #include "bomber.h"
 #include "ibomber.h"
 #include "multi.h"
+#include "platform/drawing.h"
 #include "platform/sound.h"
 #include "debug.h"
-#include "ddutil.h"
-#include "getdxver.h"
 #include "core/bonus.h"
 #include "core/crates.h"
 #include "core/mapfile.h"
@@ -26,7 +24,6 @@
 #include "skins.h"
 #include "maps.h"
 #include "configs.h"
-#include "font.h"
 
 #include "miniz.h"
 
@@ -37,26 +34,8 @@
 static const GUID BOMBER_GUID =
  { 0x844bb75f, 0xdd3f, 0x4bcd, { 0x8b, 0x5f, 0x44, 0x0, 0xa2, 0x18, 0xc9, 0x42 } };
 
-const DWORD BLITFAST_WAIT=DDBLTFAST_WAIT;
-const DWORD BLIT_WAIT=DDBLT_WAIT;
-const DWORD FLIP_WAIT=DDFLIP_WAIT;
-/*
-const DWORD BLITFAST_WAIT=0;
-const DWORD BLIT_WAIT=0;
-const DWORD FLIP_WAIT=DDFLIP_DONOTWAIT;
-*/
-
-const DWORD dwBltFastCK=DDBLTFAST_SRCCOLORKEY;
-
-const char* DEFAULT_FONTFACE="MS Sans Serif";
-const char* DEFAULT_SCORE_FONTFACE="MS Sans Serif";
-const int POINT_SIZE=10;
-const int SCORE_POINT_SIZE=10;
-int DEFAULT_FONT,DEFAULT_SCORE_FONT;
-
 const int FRAME_SLEEP_TIME=5;
-const DWORD SPR_SIZEX=512;
-const DWORD SPR_SIZEY=512;
+const float FIRST_STEP=0.01f; //In seconds
 
 const char* szSprFile="sprites.bmp";
 const char* szScoreFile="Scores.dat";
@@ -78,7 +57,6 @@ int LastF5,LastF6,LastF7,LastF8;
 
 DWORD LastGereStats;
 
-int	Depth[MAX_VIDMODES],NumModes;
 HBITMAP hBmpLogo;
 
 /*
@@ -126,13 +104,12 @@ DWORD		LastNPCheck;
 BYTE		Keyboard[256];
 
 BOOL		bWin_NT,bQuit;
-BOOL		bClrCtrl,bScoring;
+BOOL		bScoring;
 BOOL		bExit;
 
 int		XperScore,YperScore;
 BOOL	switchDemo,bDemoMode;
 DWORD	LastDemo;
-BOOL	bCheckRestore;
 BOOL	bLastPing,bLastPause,bLastRestart;
 BOOL	bShowPing,IsHost;
 BOOL	bPause;
@@ -154,39 +131,24 @@ DPID	SpectatorID,MulticastID;
 extern DPID MulticastGrp[MAX_PLAYERS],OtherGrp;
 int& NumPlayers=TheGame.NumPlayers;
 
-RECT	Window;
-DWORD	RefreshRate;
 
 //DPID grp;
 
-DWORD	Buffer_pagelock_cnt;
-DWORD	Sprites_pagelock_cnt;
 
-LPDIRECTDRAWCOLORCONTROL lpDDCC;
 LPDIRECTINPUT2			lpDI;
 LPDIRECTINPUTDEVICE		lpDIDevice;
-LPDIRECTDRAW7	 		lpDD;
-LPDIRECTDRAWSURFACE7	lpDDSPrimary;
-LPDIRECTDRAWSURFACE7	lpDDSBack;
-LPDIRECTDRAWSURFACE7	lpDDSBuffer;
-LPDIRECTDRAWSURFACE7	lpDDSprites;
-LPDIRECTDRAWSURFACE7	lpDDSScore;
 LPDIRECTPLAY4A			lpDP;
 LPDIRECTPLAYLOBBY3A		lpDPL;
 
 
 int		AffScoreX;
-BOOL	bScoreRedraw;
 
 
 char	szLastFirst[BMAX_NAME];
-RECT	rect;
-RECT	updBuff;
-int		i,j,k,l,m;
+int		i,j;
 struct Random& Dice=TheGame.Dice;
 BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
-int		VORM,VORM1;
 extern BOOL bSkinReceived;
 BOOL	bReset,bMustReset,bReseted;
 BOOL	bResetReady[MAX_PLAYERS];
@@ -202,10 +164,6 @@ char	ConfigName[MAX_CONFIGS][BMAX_PATH];
 int		NbConfigs;
 char	szCurConfig[BMAX_PATH];
 
-int	bUpdateAllScreen;
-int	bUpdateCol[20];
-int	bUpdateRow[15];
-int	bUpdateCase[20][15];
 BOOL bLobby;
 DWORD NetSendTime;
 DWORD cl_id;
@@ -245,7 +203,7 @@ void InitTimers(void)
 	StartTick=TickCount();
 	TCount=TimerRef=StartTime=TickCount();
 	FCount=0;
-	TheGame.StepSeconds=float(1.0/RefreshRate);
+	TheGame.StepSeconds=FIRST_STEP;
 	LastGTC=fTickCount();
 	return;
 }
@@ -293,7 +251,7 @@ int MainGame(void)
 	Temporize();
 	if(!bDedicated)
 	{
-		InitDDraw();
+		InitDrawing();
 		Temporize();
 		InitSounds();
 		Temporize();
@@ -305,7 +263,6 @@ int MainGame(void)
 
 	InitTimers();
 	ResetGame();
-	UpdateAll();
 	szLastFirst[0]='\0';
 
 	SetWindowText(hWndWin,szTitle);
@@ -356,69 +313,6 @@ int MainGame(void)
 			Sleep(SleepTime-timer);
 	}
 	return -1;
-}
-
-void GereUpdateScreen()
-{
-	if(bCheckRestore)
-		TryRestoreAll();
-	RECT rct;
-	if(bUpdateAllScreen<=0)
-	{
-		int col,row;
-		for(col=0;col<NumPlayers;col++)
-			for(row=0;row<NumBlasts[col];row++)
-				if(Blasts[col][row].InUse&&Blasts[col][row].IsCentre)
-				{
-					bUpdateCol[Blasts[col][row].X]=GetUpdateCount();
-					bUpdateRow[Blasts[col][row].Y]=GetUpdateCount();
-				}
-
-		for(col=0;col<20;col++)
-			if(bUpdateCol[col]>0)
-			{
-				rct.top=0;
-				rct.bottom=480;
-				rct.left=col*32;
-				rct.right=rct.left+32;
-				UpdateScreen(rct);
-				bUpdateCol[col]--;
-			}
-
-		for(row=0;row<15;row++)
-			if(bUpdateRow[row]>0)
-			{
-				rct.top=row*32;
-				rct.bottom=rct.top+32;
-				rct.left=0;
-				rct.right=640;
-				UpdateScreen(rct);
-				bUpdateRow[row]--;
-			}
-
-		for(col=0;col<20;col++)
-			for(row=0;row<15;row++)
-				if(bUpdateCase[col][row]>0)
-				{
-					rct.top=row*32;
-					rct.bottom=rct.top+32;
-					rct.left=col*32;
-					rct.right=rct.left+32;
-					UpdateScreen(rct);
-					bUpdateCase[col][row]--;
-				}
-	}
-	else
-	{
-		bUpdateAllScreen--;
-		rct.top=0;
-		rct.bottom=480;
-		rct.left=0;
-		rct.right=640;
-		UpdateScreen(rct);
-	}
-
-	return;
 }
 
 void GereMulti()
@@ -538,17 +432,9 @@ void GameLoop()
 						ShowCursor(FALSE);
 					else
 						ShowCursor(TRUE);
-					ReInitDDraw();
-					SetWindowLong(hWndWin,GWL_EXSTYLE,(Settings.DBGMODE? 0:WS_EX_TOPMOST)|WS_EX_APPWINDOW);
-					SetWindowPos(hWndWin,HWND_TOP,
-						Window.left=(GetSystemMetrics(SM_CXSCREEN)-640)>>1,
-						Window.top=(GetSystemMetrics(SM_CYSCREEN)-480)>>1,
-						0,
-						0,
-						SWP_NOSIZE|SWP_SHOWWINDOW);
-
-					Window.bottom=Window.top+480;
-					Window.right=Window.left+640;
+					CloseDrawing();
+					InitDrawing();
+					LoadSprites();
 				}
 			}
 		}
@@ -558,22 +444,17 @@ void GameLoop()
 
 	if(bPause)
 	{
-		HDC hdc;
-		if(DD_OK==lpDDSBack->GetDC(&hdc))
-		{
-			ShowText(hdc,LSZ_PAUSE,320,240,DEFAULT_FONT,RGB(0,0,240));
-			lpDDSBack->ReleaseDC(hdc);
-		}
+		DrawBoard();
+		ShowText(LSZ_PAUSE,320,240,RGB(0,0,240));
 		GereInput();
 		GereAffScore();
 		ShowChatText();
-		ShowBack();
-		GereUpdateScreen();
-		bUpdateAllScreen=GetUpdateCount();
+		ShowPicture(Settings.VSYNC?Pace::OfScreen:Pace::Free);
 		GereDT(TRUE);
 		return;
 	}
 
+	DrawBoard();
 	GereDemoMode();
 	GereInput();
 	GereChatMessages();
@@ -581,13 +462,12 @@ void GameLoop()
 	GereSynchro();
 	StepGame();
 	if(!bReseted&&!IsHost&&bSpectator)
-		ClearSurface(lpDDSBack,RGB(0,0,0));
+		FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,RGB(0,0,0));
 	AffMessage();
 	GereAffScore();
 	GereDT(0);
 	ShowChatText();
-	ShowBack();
-	GereUpdateScreen();
+	ShowPicture(Settings.VSYNC?Pace::OfScreen:Pace::Free);
 
 	if(bDedicated&&(NumPlayers==0))
 		Sleep(15);
@@ -720,24 +600,10 @@ void GereDemoMode(void)
 	if(TickCount()-LastDemo>=1000)
 	{
 		switchDemo=!switchDemo;
-		if(!switchDemo)
-		{
-			bUpdateRow[7]=GetUpdateCount();
-			bUpdateRow[8]=GetUpdateCount();
-		}
 		LastDemo=TickCount();
 	}
 	if(switchDemo)
-	{
-		HDC hdc;
-		if(DD_OK==lpDDSBack->GetDC(&hdc))
-		{
-			ShowText(hdc,LSZ_DEMO,320,240,DEFAULT_FONT,RGB(240,0,0));
-			lpDDSBack->ReleaseDC(hdc);
-		}
-		bUpdateRow[7]=GetUpdateCount();
-		bUpdateRow[8]=GetUpdateCount();
-	}
+		ShowText(LSZ_DEMO,320,240,RGB(240,0,0));
 	return;
 }
 
@@ -790,17 +656,6 @@ void GereDT(BOOL bJustCalc)
 
 	TheGame.StepSeconds=float(fTickCount()-LastGTC)/float(ReadClock().Freq);
 	LastGTC=fTickCount();
-	
-	if(!bJustCalc)
-		if(!bDedicated&&(TheGame.StepSeconds<1.0/RefreshRate)&&Settings.VSYNC)
-//		{
-//			BOOL status;
-			//while((lpDD->GetVerticalBlankStatus(&status)==DD_OK)&&!status);
-			lpDD->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN,0);
-//			if(bWin_NT)
-//				SwitchToThread();
-//		}
-
 	TheGame.StepSeconds=LimitStep(TheGame.StepSeconds);
 	return;
 }
@@ -965,30 +820,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	if(ReadClock().Freq==0)
 		ErrorMsg(LSZ_REQU586,LSZ_NORDTSC);
 	
-	if(strstr(szCmdLine,"-HEL"))
-	{
-		VORM=DDSCAPS_SYSTEMMEMORY;
-		VORM1=DDSCAPS_SYSTEMMEMORY;
-	}
-	else
-	{
-		VORM=0;
-		VORM1=0;
-	}
-
-	if(strstr(szCmdLine,"-FORCECOLOR"))
-		bClrCtrl=TRUE;
-	else
-		if(strstr(szCmdLine,"-COLOR"))
-			bClrCtrl=TestColorControl();
-		else
-			bClrCtrl=0;
-
-	if(strstr(szCmdLine,"-ENUMMODES"))
-		GetDisplayModes();
-	else
-		SetDefaultModes();
-
 	Temporize();
 	ClearOutFile();
 	GetCmdLineConfig(szCurConfig);
@@ -1029,10 +860,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	if(!Settings.DEBUG)
 		remove((Folders.Saves+"debug.txt").c_str());
 
-	if(strstr(szCmdLine,"-CHECKDX"))
-		if(!CheckOSAndDX())
-			return FALSE;;
-
 	Temporize();
 	if(strstr(szCmdLine,"-REGISTER"))
 	{
@@ -1065,7 +892,6 @@ BOOL InitStartup(const char* lpCmdLine)
 
 	dwLastNumPlayers=2;
 	dwLastNetNumPlayers=1;
-	CreateDDObject();
 	return TRUE;
 }
 
@@ -2138,294 +1964,10 @@ BOOL CALLBACK DIEnumDeviceObjectsProc(
 	return DIENUM_CONTINUE;
 }
 */
-BOOL TestColorControl()
+void InitDrawing(void)
 {
-	int hr;
-	DDCAPS HALCaps,HELCaps;
-	HALCaps.dwSize=HELCaps.dwSize=sizeof(DDCAPS);
-	CreateDDObject();
-	hr=lpDD->GetCaps(&HALCaps,&HELCaps);
-	if(hr!=DD_OK)
-		return FALSE;
-	if((hr==DD_OK)&&((HALCaps.dwCaps2&DDCAPS2_COLORCONTROLPRIMARY)||
-		(HELCaps.dwCaps2&DDCAPS2_COLORCONTROLPRIMARY)))
-		return TRUE;
-	else
-		return FALSE;
-	return FALSE;
-}
-
-void GetDisplayModes(void)
-{
-	int hr;
-
-	CreateDDObject();
-	DDSURFACEDESC2 ddsded;
-	ddsded.dwSize=sizeof(DDSURFACEDESC2);
-	ddsded.dwFlags=DDSD_WIDTH|DDSD_HEIGHT;
-	ddsded.dwWidth=640;
-	ddsded.dwHeight=480;
-	NumModes=0;
-	hr=lpDD->EnumDisplayModes(0,&ddsded,NULL,EnumsModesCallback);
-
-	if(hr!=DD_OK)
-	{
-		WarningMsg(LSZ_CANTENUMMODES,LSZ_VMENUM);
-		SetDefaultModes();
-	}
-
-	if(NumModes==0)
-	{
-		WarningMsg(LSZ_NOVM,LSZ_VMENUM);
-		SetDefaultModes();
-	}
-	return;
-}
-
-void SetDefaultModes(void)
-{
-	NumModes=4;
-	Depth[0]=8;
-	Depth[1]=16;
-	Depth[2]=24;
-	Depth[3]=32;
-	return;
-}
-
-HRESULT WINAPI EnumsModesCallback(LPDDSURFACEDESC2 lpDDSurfaceDesc,
-								  LPVOID lpContext)
-{
-	if(NumModes<MAX_VIDMODES)
-	{
-		Depth[NumModes]=lpDDSurfaceDesc->ddpfPixelFormat.dwRGBBitCount;
-		NumModes++;
-		return DDENUMRET_OK;
-	}
-	else
-	{
-		OutFile(LSZ_TOOMANYVM);
-		return DDENUMRET_CANCEL;
-	}
-	return DDENUMRET_OK;
-}
-
-void ReleaseDDObject()
-{
-	SAFE_RELEASE(lpDD)
-	return;
-}
-void CreateDDObject()
-{
-	if(lpDD!=0)
-		return;
-	CoCreateInstance(CLSID_DirectDraw,
-		NULL, CLSCTX_INPROC_SERVER, IID_IDirectDraw7, (void**)&lpDD);
-	if(lpDD==0) ErrorMsg(LSZ_DD_FAILED,LSZ_DD_INIT);
-
-	if(strstr(szCmdLine,"-HEL"))
-	{
-		if(lpDD->Initialize((LPGUID)DDCREATE_EMULATIONONLY)!=DD_OK) 
-			ErrorMsg(LSZ_DD_CANTINIT,LSZ_DD_INIT);
-	}
-		else
-		if(strstr(szCmdLine,"-HAL"))
-		{
-			if(lpDD->Initialize((LPGUID)DDCREATE_HARDWAREONLY)!=DD_OK) 
-				ErrorMsg(LSZ_DD_CANTINIT,LSZ_DD_INIT);
-		}
-			else
-				if(lpDD->Initialize(0)!=DD_OK) 
-					ErrorMsg(LSZ_DD_CANTINIT,LSZ_DD_INIT);
-	return;
-}
-
-void InitDDraw()
-{
-	DDSURFACEDESC2	ddsd;
-	DDSCAPS2		ddscaps;
-	int hr;
-
-	CreateDDObject();
-	memset(&ddsd,0,sizeof(ddsd));
-	if(!Settings.DBGMODE)
-	{
-		hr=lpDD->SetCooperativeLevel(hWndWin,DDSCL_EXCLUSIVE|DDSCL_FULLSCREEN|DDSCL_ALLOWREBOOT);
-		if(hr!=DD_OK)
-			ErrorMsg(LSZ_DD_CANTSETCOOP,LSZ_DD_INIT);
-
-		hr=lpDD->SetDisplayMode(640,480,Settings.Depth,0,0);
-		if(hr!=DD_OK)
-			ErrorMsg(LSZ_DD_UNSUPPVM,LSZ_DD_INIT);
-/*
-	SIZE sdm={640,480};
-	hr=lpDD->StartModeTest(&sdm,1,5000);
-	OutFileInt(DDERR_CURRENTLYNOTAVAIL);
-	OutFileInt(DDERR_INVALIDOBJECT);
-	OutFileInt(DDERR_NOEXCLUSIVEMODE);
-	OutFileInt(DDERR_NOTFOUND);
-	OutFileInt(DDERR_TESTFINISHED);
-	OutFileInt(DDERR_NODRIVERSUPPORT);
-	OutFileInt(DDERR_NOMONITORINFORMATION);
-	OutFileInt(hr);
-	DWORD dw=0;
-	hr=lpDD->EvaluateMode(DDEM_MODEPASSED,&dw);
-*/
-
-	OutFileInt(hr);
-
-		if(Settings.USEFLIP)
-		{
-			ddsd.dwSize = sizeof(ddsd);
-			ddsd.dwFlags = DDSD_CAPS|DDSD_BACKBUFFERCOUNT;
-			ddsd.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE|DDSCAPS_COMPLEX|DDSCAPS_FLIP;
-			ddsd.dwBackBufferCount=Settings.USETBUFFER? 2:1;
-			lpDD->CreateSurface( &ddsd,&lpDDSPrimary, NULL );
-			if(lpDDSPrimary==0)
-				ErrorMsg(LSZ_DD_CANTCREATESP,LSZ_DD_INIT);
-
-			memset(&ddscaps,0,sizeof(ddscaps));
-			ddscaps.dwCaps = DDSCAPS_BACKBUFFER;
-			lpDDSPrimary->GetAttachedSurface(&ddscaps,&lpDDSBack);
-			if(lpDDSBack==0)
-				ErrorMsg(LSZ_DD_CANTGETATTACHED,LSZ_DD_INIT);
-		}
-		else
-		{
-			ddsd.dwSize = sizeof(ddsd);
-			ddsd.dwFlags = DDSD_CAPS;
-			ddsd.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
-			lpDD->CreateSurface( &ddsd,&lpDDSPrimary, NULL );
-			if(lpDDSPrimary==0)
-				ErrorMsg(LSZ_DD_CANTCREATESP,LSZ_DD_INIT);
-
-			ddsd.dwSize = sizeof(ddsd);
-			ddsd.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;
-			ddsd.dwWidth=640;
-			ddsd.dwHeight=480;
-			ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | VORM;
-			lpDD->CreateSurface( &ddsd,&lpDDSBack, NULL );
-			if(lpDDSBack==0)
-				ErrorMsg(LSZ_DD_CANTCREATESS,LSZ_DD_INIT);
-		}
-		memset(&ddsd,0,sizeof(ddsd));
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;// | DDSD_PIXELFORMAT;
-		ddsd.dwWidth=SPR_SIZEX;
-		ddsd.dwHeight=SPR_SIZEY;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | (Settings.SPRVIDEO? 0:DDSCAPS_SYSTEMMEMORY);
-		lpDD->CreateSurface( &ddsd, &lpDDSprites, NULL );
-		if(lpDDSprites==0)
-			ErrorMsg(LSZ_DD_CANTCREATESPR,LSZ_DD_INIT);
-		ClearSurface(lpDDSprites,0);
-
-		memset(&ddsd,0,sizeof(ddsd));
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS|DDSD_WIDTH|DDSD_HEIGHT;// | DDSD_PIXELFORMAT;
-		ddsd.dwWidth=640;
-		ddsd.dwHeight=480;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN|VORM;
-		lpDD->CreateSurface( &ddsd,&lpDDSBuffer, NULL );
-		if(lpDDSBuffer==0)
-			ErrorMsg(LSZ_DD_CANTCREATEBUFF,LSZ_DD_INIT);
-	}
-	else
-	{
-		lpDD->SetCooperativeLevel(hWndWin,DDSCL_NORMAL);
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
-		lpDD->CreateSurface( &ddsd,&lpDDSPrimary, NULL );
-		if(lpDDSPrimary==0)
-			ErrorMsg(LSZ_DD_CANTCREATESP,LSZ_DD_INIT);
-
-		LPDIRECTDRAWCLIPPER lpClipper;
-		lpDD->CreateClipper( 0, &lpClipper, NULL );
-		if(lpClipper==0)
-			ErrorMsg(LSZ_DD_CANTCREATECLIP,LSZ_DD_INIT);
-
-		lpClipper->SetHWnd( 0, hWndWin );
-		lpDDSPrimary->SetClipper( lpClipper );
-		lpClipper->Release();
-
-		memset(&ddsd,0,sizeof(ddsd));
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;
-		ddsd.dwWidth=640;
-		ddsd.dwHeight=480;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | VORM1;
-		lpDD->CreateSurface( &ddsd,&lpDDSBack, NULL );
-		if(lpDDSBack==0)
-			ErrorMsg(LSZ_DD_CANTCREATESS,LSZ_DD_INIT);
-
-		memset(&ddsd,0,sizeof(ddsd));
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;// | DDSD_PIXELFORMAT;
-		ddsd.dwWidth=SPR_SIZEX;
-		ddsd.dwHeight=SPR_SIZEY;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | VORM1;
-		lpDD->CreateSurface( &ddsd, &lpDDSprites, NULL );
-		if(lpDDSprites==0)
-			ErrorMsg(LSZ_DD_CANTCREATESPR,LSZ_DD_INIT);
-
-		memset(&ddsd,0,sizeof(ddsd));
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;// | DDSD_PIXELFORMAT;
-		ddsd.dwWidth=640;
-		ddsd.dwHeight=480;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | VORM1;
-		lpDD->CreateSurface( &ddsd,&lpDDSBuffer, NULL );
-		if(lpDDSBuffer==0)
-			ErrorMsg(LSZ_DD_CANTCREATEBUFF,LSZ_DD_INIT);
-	}
-
-	HDC hDC;
-	if(DD_OK==lpDDSBack->GetDC(&hDC))
-	{
-		DEFAULT_FONT=NewFont(hDC,DEFAULT_FONTFACE,POINT_SIZE);
-		DEFAULT_SCORE_FONT=NewFont(hDC,DEFAULT_SCORE_FONTFACE,SCORE_POINT_SIZE);
-		lpDDSBack->ReleaseDC(hDC);
-	}
-	DDSetColorKey(lpDDSBack,RGB(255,0,255));
-
-	lpDDSprites->PageLock(0);
-	lpDDSBuffer->PageLock(0);
-	Buffer_pagelock_cnt=Sprites_pagelock_cnt=1;
-
-	if((!Settings.DBGMODE)&&bClrCtrl)
-	{
-		lpDDSPrimary->QueryInterface(IID_IDirectDrawColorControl,(void**)&lpDDCC);
-		if(lpDDCC!=0)
-		{
-			DDCOLORCONTROL ddcc;
-			OutFile("DirectDrawColorControl OK");
-			ddcc.dwSize=sizeof(DDCOLORCONTROL);
-			lpDDCC->GetColorControls(&ddcc);
-			ddcc.dwFlags|=DDCOLOR_BRIGHTNESS|DDCOLOR_CONTRAST;
-			ddcc.lBrightness=Settings.Brightness;
-			ddcc.lContrast=Settings.Contrast;
-			lpDDCC->SetColorControls(&ddcc);
-		}
-		else
-			OutFile(LSZ_DD_NOCC);
-	}
-
-	AllocScoreSurface();
-	memset(&ddsd,0,sizeof(ddsd));
-	ddsd.dwSize=sizeof(ddsd);
-	lpDD->GetDisplayMode(&ddsd);
-	RefreshRate=ddsd.dwRefreshRate;
-	if(RefreshRate==0)
-		if(i=(int)strstr(szCmdLine,"-RATE"))
-			RefreshRate=atoi((char*)i+5);
-
-	if(RefreshRate==0)
-		RefreshRate=100;
-
-	DDCAPS HALcaps;
-	DDCAPS HELcaps;
-	HALcaps.dwSize=sizeof(DDCAPS);
-	HELcaps.dwSize=sizeof(DDCAPS);
-	lpDD->GetCaps(&HALcaps,&HELcaps);
+	if(!OpenDrawing(hWndWin,Settings.DBGMODE?ScreenMode::Window:ScreenMode::Full))
+		ErrorMsg(LSZ_CANTDRAW,LSZ_DRAWING);
 	return;
 }
 
@@ -2440,49 +1982,20 @@ int GetMaxNameLength(void)
 	return ml;
 }
 
-void AllocScoreSurface(void)
+const int PANEL_LINES=4; //For each player or team. The last one is empty
+
+//Without a font, the panel keeps its size
+static void MeasurePanel(void)
 {
-	if(lpDDSBack==NULL)
-		return;
-	int ml=GetMaxNameLength();
-
-	ml=ml>12?ml:12;
-	if(lpDDSScore!=0)
-		lpDDSScore->Release();
-	lpDDSScore=NULL;
-
+	const int SHORTEST_NAME=12;
+	const struct TextSize Letters=GetTextSize();
 	XperScore=X_PER_SCORE;
 	YperScore=Y_PER_SCORE;
-	DDSURFACEDESC2 ddsd;
-	HDC hdcb;
-	TEXTMETRIC tm;
-	if(DD_OK==lpDDSBack->GetDC(&hdcb))
+	if(Letters.Height!=0)
 	{
-		AttachFont(hdcb,DEFAULT_SCORE_FONT);
-		if(GetTextMetrics(hdcb,&tm)!=0)
-		{
-			XperScore=(ml+1)*tm.tmAveCharWidth;
-			YperScore=4*tm.tmHeight;
-		}
-		lpDDSBack->ReleaseDC(hdcb);
+		XperScore=(max(GetMaxNameLength(),SHORTEST_NAME)+1)*Letters.Width;
+		YperScore=PANEL_LINES*Letters.Height;
 	}
-
-	memset(&ddsd,0,sizeof(ddsd));
-	ddsd.dwSize = sizeof(ddsd);
-	ddsd.dwFlags = DDSD_CAPS|DDSD_WIDTH|DDSD_HEIGHT;// | DDSD_PIXELFORMAT;
-	ddsd.dwWidth=XperScore;
-	if(!Settings.GO.TEAMPLAY)
-		ddsd.dwHeight=YperScore*NumPlayers;
-	else
-		ddsd.dwHeight=YperScore*CountSides(TheGame,Among::Players);
-	if(ddsd.dwHeight==0)
-		return;
-	ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | VORM1;
-	lpDD->CreateSurface( &ddsd,&lpDDSScore, NULL );
-	if(lpDDSScore==0)
-		ErrorMsg(LSZ_DD_CANTCREATESC,LSZ_DD_INIT);
-	DDSetColorKey(lpDDSScore,RGB(0,0,0));
-	bScoreRedraw=TRUE;
 	return;
 }
 
@@ -2504,12 +2017,52 @@ void GereLastFirst(void)
 	return;
 }
 
+//It comes in from the left
+static void DrawPanel(void)
+{
+	//Of a corner, line by line from the edge: the columns without colour
+	const int CORNER[]={16,13,10,9,8,6,6,5,4,3,3,3,2,2,2};
+	const int NB_LINES=sizeof(CORNER)/sizeof(CORNER[0]);
+	const DWORD BLUE=RGB(0,0,128);
+	const DWORD GREEN=RGB(0,128,0);
+
+	const struct GameRules Rules=GetRules();
+	std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
+	if(Scores.empty())
+	{
+		return;
+	}
+	SortScores(Scores,Rules);
+	const int Height=YperScore*(int)Scores.size();
+	const int Left=AffScoreX-XperScore,Top=(480-Height)/2,Bottom=Top+Height;
+	for(int l=0;l<NB_LINES;l++)
+	{
+		const int First=Left+CORNER[l],Width=XperScore-2*CORNER[l];
+		FillArea(First,Top+1+l,Width,1,BLUE);
+		FillArea(First,Bottom-2-l,Width,1,BLUE);
+	}
+	FillArea(Left+1,Top+1+NB_LINES,XperScore-2,Height-2-2*NB_LINES,BLUE);
+
+	int Line=Top+Y_SCORE_BIAS;
+	for(const struct SavedScore& S: Scores)
+	{
+		sprintf(Buff,"%ld Points",Points(S,Rules));
+		sprintf(Buff1,"  %ld K/%ld AK",S.Kills,S.Suicides);
+		const int LineHeight=YperScore/PANEL_LINES;
+		WriteText(S.Name,Left+XperScore/2,Line,GREEN,XperScore);
+		WriteText(Buff,Left+XperScore/2,Line+LineHeight,GREEN,XperScore);
+		WriteText(Buff1,Left+XperScore/2,Line+2*LineHeight,GREEN,XperScore);
+		Line+=YperScore;
+	}
+	return;
+}
+
 void GereAffScore()
 {
+	MeasurePanel();
 	if(GetAsyncKState(KEY_CODE(DIK_TAB,VK_TAB)))
 	{
 		bScoring=TRUE;
-		bUpdateCol[0]=GetUpdateCount();
 		int sc=int(lrint(400.0*TheGame.StepSeconds));
 		if(AffScoreX<XperScore-sc)
 			AffScoreX+=sc;
@@ -2518,9 +2071,6 @@ void GereAffScore()
 	}
 	else
 	{
-		if(AffScoreX>0)
-			for(int c=0;c<=XperScore/32;c++)
-				bUpdateCol[c]=GetUpdateCount();
 		if(!bScoring)
 		{
 			int sc=int(lrint(400.0*TheGame.StepSeconds));
@@ -2532,62 +2082,8 @@ void GereAffScore()
 		bScoring=0;
 	}
 
-	if((AffScoreX>0)&&(lpDDSScore!=NULL)&&(lpDDSBack!=NULL))
-	{
-		RECT txtRect;
-		if(bScoreRedraw)
-		{
-			const struct GameRules Rules=GetRules();
-			std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
-			SortScores(Scores,Rules);
-			const int ns=Scores.size();
-
-			ClearSurface(lpDDSScore,RGB(0,0,0));
-			std::string szScores;
-			for(const struct SavedScore& S: Scores)
-			{
-				sprintf(Buff1,"%s\n%ld Points\n  %ld K/%ld AK\n\n",S.Name,Points(S,Rules),S.Kills,S.Suicides);
-				szScores+=Buff1;
-			}
-			HDC		hdc;
-
-			if(DD_OK==lpDDSScore->GetDC(&hdc))
-			{
-				HBRUSH hb=0,hbr=0;
-				AttachFont(hdc,DEFAULT_SCORE_FONT);
-				hbr=CreateSolidBrush(RGB(0,0,128));
-				hb=(HBRUSH)SelectObject(hdc,hbr);
-				RoundRect(hdc,0,0,XperScore,YperScore*ns,40,40);
-				SelectObject(hdc,hb);
-				DeleteObject(hbr);
-
-				SetBkMode(hdc,TRANSPARENT);
-				SetTextColor(hdc, RGB(0,128,0));
-				SetBkColor(hdc, RGB(0,0,0));
-
-				txtRect.left=0;
-				txtRect.top=Y_SCORE_BIAS;
-				txtRect.right=XperScore;
-				txtRect.bottom=YperScore*ns+Y_SCORE_BIAS;
-				DrawText(hdc,szScores.c_str(),-1,&txtRect,DT_CENTER|DT_NOPREFIX);
-
-				lpDDSScore->ReleaseDC(hdc);
-				bScoreRedraw=0;
-			}
-		}
-
-		txtRect.left=XperScore-AffScoreX;
-		txtRect.top=0;
-		txtRect.right=XperScore;
-		if(!Settings.GO.TEAMPLAY)
-			txtRect.bottom=YperScore*NumPlayers;
-		else
-			txtRect.bottom=YperScore*CountSides(TheGame,Among::Players);
-		lpDDSBack->BltFast(0,(480-txtRect.bottom)>>1,lpDDSScore,&txtRect,dwBltFastCK|BLITFAST_WAIT);
-	}
-	else
-		bScoreRedraw=TRUE;
-
+	if(AffScoreX>0)
+		DrawPanel();
 	return;
 }
 
@@ -2619,12 +2115,12 @@ BOOL InitInstance(int nCmdShow)
 
 	if(!bDedicated)
 	{
-		hWndWin = CreateWindowEx((Settings.DBGMODE? 0:WS_EX_TOPMOST)|WS_EX_APPWINDOW,
+		hWndWin = CreateWindowEx(WS_EX_APPWINDOW,
 			szAppName,
 			szTitle,
 			WS_VISIBLE|WS_POPUP,
-			Window.left=(GetSystemMetrics(SM_CXSCREEN)-640)>>1,
-			Window.top=(GetSystemMetrics(SM_CYSCREEN)-480)>>1,
+			(GetSystemMetrics(SM_CXSCREEN)-640)>>1,
+			(GetSystemMetrics(SM_CYSCREEN)-480)>>1,
 			640,
 			480,
 			NULL,
@@ -2636,10 +2132,6 @@ BOOL InitInstance(int nCmdShow)
 		UpdateWindow(hWndWin);
 		SetFocus(hWndWin);
 		SetActiveWindow(hWndWin);
-		
-		Window.bottom=Window.top+480;
-		Window.right=Window.left+640;
-
 	}
 	else
 	{
@@ -2648,17 +2140,14 @@ BOOL InitInstance(int nCmdShow)
 			szTitle,
 			WS_BORDER|WS_CAPTION|
 			WS_SYSMENU|WS_MINIMIZEBOX|WS_MINIMIZE,
-			Window.left=(GetSystemMetrics(SM_CXSCREEN)-128)>>1,
-			Window.top=(GetSystemMetrics(SM_CYSCREEN)-64)>>1,
+			(GetSystemMetrics(SM_CXSCREEN)-128)>>1,
+			(GetSystemMetrics(SM_CYSCREEN)-64)>>1,
 			128,
 			64,
 			NULL,
 			NULL,
 			hInst,
 			NULL );
-	
-		Window.bottom=Window.top+64;
-		Window.right=Window.left+128;
 	}
 
 	
@@ -2686,11 +2175,6 @@ void AddChatChar(int add_c)
 	sc[1]='\0';
 	strcat(ChatText,sc);
 
-/*	if(isalnum(add_c)||(add_c==' '))
-	{
-		bUpdateAllScreen=GetUpdateCount();
-	}
-*/
 	return;
 }
 
@@ -2700,29 +2184,10 @@ void ShowChatText(void)
 		return;
 	char szChatText[BMAX_PATH];
 	FormatText(szChatText,BMAX_PATH,"%s: %s",Bombers[ChatNum].Name,ChatText);
-	DWORD len=strlen(szChatText);
 
-	HDC hDC;
-	if(lpDDSBack->GetDC(&hDC)!=DD_OK)
-		return;
-	SetBkMode(hDC,TRANSPARENT);
-	SetBkColor(hDC, RGB(0,0,0));
-	AttachFont(hDC,DEFAULT_FONT);
-	RECT r;
-	r.left=1;
-	r.top=399;
-	r.right=641;
-	r.bottom=479;
-	SetTextColor(hDC, GetBomberColor(ChatNum));
-	DrawText(hDC,szChatText,len,&r,DT_CENTER|DT_SINGLELINE|DT_NOCLIP|DT_BOTTOM|DT_NOPREFIX);
-
-	r.left=0;
-	r.top=400;
-	r.right=640;
-	r.bottom=480;
-	SetTextColor(hDC, 0);
-	DrawText(hDC,szChatText,len,&r,DT_CENTER|DT_SINGLELINE|DT_NOCLIP|DT_BOTTOM|DT_NOPREFIX);
-	lpDDSBack->ReleaseDC(hDC);
+	const int Top=PICTURE_HEIGHT-GetTextSize().Height;
+	WriteText(szChatText,321,Top-1,GetBomberColor(ChatNum));
+	WriteText(szChatText,320,Top,RGB(0,0,0));
 	return;
 }
 
@@ -2819,10 +2284,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		char c;
 		c=(TCHAR)wParam;
 		if(c=='\b')
-		{
 			DeleteChatChar();
-			bUpdateRow[14]=GetUpdateCount();
-		}
 		else
 		if(c==13)
 		{
@@ -2831,14 +2293,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 				ChatMessage(ChatNum,-1,ChatText,TRUE);
 			}
 			strcpy(ChatText,"\0");
-			bUpdateRow[14]=GetUpdateCount();
 			bChat=FALSE;
 		}
 		else
-		{
 			AddChatChar(c);
-			bUpdateRow[14]=GetUpdateCount();
-		}
 		break;
 
 	case WM_KEYUP:
@@ -2847,74 +2305,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case WM_ACTIVATE:
-		if ((0!=HIWORD(wParam))||(WA_INACTIVE==LOWORD(wParam)))
-		{
-			//OutFile("WA_INACTIVATE");
-			if(lpDDSBuffer&&Buffer_pagelock_cnt)
-			{
-				lpDDSBuffer->PageUnlock(0);
-				Buffer_pagelock_cnt--;
-			}
-			if(lpDDSprites&&Sprites_pagelock_cnt)
-			{
-				lpDDSprites->PageUnlock(0);
-				Sprites_pagelock_cnt--;
-			}
-			if(!Settings.DBGMODE)
-				SetPause();
-			bCheckRestore=0;
-
-		}
-		else
-		{
-			//OutFile("WA_ACTIVATE");
-			bCheckRestore=TRUE;
-		}
+		if(((0!=HIWORD(wParam))||(WA_INACTIVE==LOWORD(wParam)))&&!Settings.DBGMODE)
+			SetPause();
 		break;
-/*
-	case WM_ACTIVATEAPP:
-		if (!(BOOL)wParam)
-		{
-			OutFile("WA_INACTIVATEAPP");
-			if(!bPause&&!bConnected)
-			{
-				bPause=TRUE;
-				StartPauseTick=TickCount();
-			}
-			bCheckRestore=0;
-		}
-		else
-		{
-			OutFile("WA_ACTIVATEAPP");
-			bCheckRestore=TRUE;
-		}
-		break;
-*/
-	case WM_DISPLAYCHANGE:
-		TryRestoreAll();
-		break;
-
-	case WM_PAINT:
-		PAINTSTRUCT	pst;
-		BeginPaint(hWndWin,&pst);
-		EndPaint(hWndWin,&pst);
-		//OutFile("WM_PAINT");
-		bUpdateAllScreen=GetUpdateCount();
-		if(bCheckRestore)
-			TryRestoreAll();
-
-		if(lpDDSBuffer&&(Buffer_pagelock_cnt==0))
-		{
-			lpDDSBuffer->PageLock(0);
-			Buffer_pagelock_cnt++;
-		}
-		if(lpDDSprites&&(Sprites_pagelock_cnt==0))
-		{
-			lpDDSprites->PageLock(0);
-			Sprites_pagelock_cnt++;
-		}
-		break;
-
 
 		case WM_CLOSE:
 			OutFile("WM_CLOSE");
@@ -2926,99 +2319,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 	}
 	return 0;
 }
-void ReInitDDraw()
-{
-	FinDDraw();
-	InitDDraw();
-	LoadSprites();
-	updBuff.top=updBuff.left=0;
-	updBuff.right=20;
-	updBuff.bottom=15;
-	UpdateBuffer(updBuff);
-	bScoreRedraw=TRUE;
-	bUpdateAllScreen=GetUpdateCount();
-	bCheckRestore=FALSE;
-	return;
-}
-
-void RestoreSurfaces()
-{
-	if(bDedicated)
-		return;
-if(lpDDSPrimary!=0)
-	if(lpDDSPrimary->IsLost()==DDERR_SURFACELOST)
-	{
-		bCheckRestore=TRUE;
-		int hr;
-		hr=lpDD->RestoreAllSurfaces();
-		if(hr!=DD_OK)
-			if(Settings.DBGMODE)
-			{
-				ReInitDDraw();
-				return;
-			}
-			else
-				return;
-
-		if((hr!=DD_OK)&&(hr!=DDERR_IMPLICITLYCREATED))
-			if(Settings.DBGMODE)
-			{
-				ReInitDDraw();
-				return;
-			}
-			else
-				return;
-
-		LoadSprites();
-		updBuff.top=updBuff.left=0;
-		updBuff.right=20;
-		updBuff.bottom=15;
-		UpdateBuffer(updBuff);
-		bUpdateAllScreen=GetUpdateCount();
-		bScoreRedraw=TRUE;
-		bCheckRestore=FALSE;
-	}
-	else
-		bCheckRestore=FALSE;
-	return;
-}
-
-void TryRestoreAll()
-{
-	if(lpDIDevice!=0)
-		lpDIDevice->Acquire();
-
-	if(bDedicated)
-		return;
-	if(lpDD!=0)
-	{
-		HRESULT hr=lpDD->TestCooperativeLevel();
-		if(hr!=DD_OK)
-			bCheckRestore=TRUE;
-		else
-			bCheckRestore=0;
-
-		if(Settings.DBGMODE&&(hr==DDERR_WRONGMODE))
-			ReInitDDraw();
-
-		if(Settings.DBGMODE&&(hr==DDERR_EXCLUSIVEMODEALREADYSET))
-			While(DD_OK!=lpDD->TestCooperativeLevel())
-				Sleep(SLEEP_TIME);
-
-		if(hr!=0)
-		{
-			if(DD_OK==lpDD->TestCooperativeLevel())
-				ReInitDDraw();
-		}
-		else
-			RestoreSurfaces();
-		return;
-	}
-	return;
-	RestoreSurfaces();
-	return;
-}
-
 void GereStats(void)
 {
 	if(!bDedicated||!bConnected)
@@ -3075,8 +2375,8 @@ void CleanUp(BOOL shwScores)
 	OutFile("FinDInput...");
 	FinDInput();
 	Temporize();
-	OutFile("FinDDraw...");
-	FinDDraw();
+	OutFile("CloseDrawing...");
+	CloseDrawing();
 	Temporize();
 
 	//ShowWindow(hWndWin,SW_HIDE);
@@ -3117,27 +2417,6 @@ void FinDInput(void)
 	return;
 }
 
-void FinDDraw(void)
-{
-	if(lpDDSBuffer!=NULL)
-		lpDDSBuffer->PageUnlock(0);
-	if(lpDDSprites!=NULL)
-		lpDDSprites->PageUnlock(0);
-	SAFE_RELEASE(lpDDSBuffer)
-	SAFE_RELEASE(lpDDSprites)
-	SAFE_RELEASE(lpDDSBack)
-	SAFE_RELEASE(lpDDSScore)
-	SAFE_RELEASE(lpDDSPrimary)
-
-	SAFE_RELEASE(lpDDCC)
-
-	ReleaseDDObject();
-
-	DeleteFont(DEFAULT_SCORE_FONT);
-	DeleteFont(DEFAULT_FONT);
-	return;
-}
-
 void FinalShutdown(void)
 {
 //	SetSysColors(NumSysColors,SysID,oldSysColors);
@@ -3148,18 +2427,6 @@ void FinalShutdown(void)
 	EndOutFile();
 	CoUninitialize();
 	return;
-}
-
-void ClearSurface(const void* vpdds,DWORD color)
-{
-	LPDIRECTDRAWSURFACE4 pdds=(LPDIRECTDRAWSURFACE4)vpdds;
-	if(pdds==NULL)
-		return;
-	DDBLTFX ddbltfx;
-	ddbltfx.dwSize=sizeof(DDBLTFX);
-	ddbltfx.dwFillColor=color;
-	pdds->Blt(0,0,0,DDBLT_WAIT|DDBLT_COLORFILL,&ddbltfx);
-return;
 }
 
 //szError has a %s for the name of the map
@@ -3220,58 +2487,24 @@ struct Actions GetHeldKeys(int Set)
 	return Held;
 }
 
-void UpdateBuffer(RECT updrect)
+//Everything else is drawn over it
+void DrawBoard(void)
 {
-	if((lpDDSBuffer==NULL)||(lpDDSprites==NULL))
-		return;
-	RECT urect;
-	int x,y;
-	for(x=updrect.left;x<updrect.right;x++)
-		for(y=updrect.top;y<updrect.bottom;y++)
-			if(Blocs[x][y].Type==TILE_WALL)
+	for(int x=0;x<BOARD_WIDTH;x++)
+		for(int y=0;y<BOARD_HEIGHT;y++)
+		{
+			const struct Tile& T=Blocs[x][y];
+			if(T.Type==TILE_WALL)
 			{
-				urect.top=MURY;
-				urect.left=MURX;
-				urect.right=MURX+32;
-				urect.bottom=MURY+32;
-				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
+				DrawSprite(MURX,MURY,x*32,y*32,ColorKey::Ignored);
+				continue;
 			}
-			else if(Blocs[x][y].Type==TILE_FLOOR)
-			{
-				k=Blocs[x][y].FloorPicture;
-				urect.left=32*k+SOLX;
-				urect.right=32*k+SOLX+32;
-				urect.top=SOLY;
-				urect.bottom=SOLY+32;
-				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
-				k=Blocs[x][y].Bonus;
-				if (k!=0)
-				{
-					k--;
-					urect.left=32*k+BONUSX;
-					urect.right=32*k+BONUSX+32;
-					urect.top=BONUSY;
-					urect.bottom=BONUSY+32;
-					lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,dwBltFastCK|BLITFAST_WAIT);
-				}
-
-			}
-			else if(Blocs[x][y].Type==TILE_CRATE)
-			{
-				k=Blocs[x][y].FloorPicture;
-				urect.left=32*k+SOLX;
-				urect.right=32*k+SOLX+32;
-				urect.top=SOLY;
-				urect.bottom=SOLY+32;
-				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
-
-				urect.left=CAISSEX;
-				urect.right=CAISSEX+32;
-				urect.top=CAISSEY;
-				urect.bottom=CAISSEY+32;
-				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,dwBltFastCK|BLITFAST_WAIT);
-			}
-
+			DrawSprite(SOLX+32*T.FloorPicture,SOLY,x*32,y*32,ColorKey::Ignored);
+			if(T.Type==TILE_CRATE)
+				DrawSprite(CAISSEX,CAISSEY,x*32,y*32,ColorKey::Used);
+			else if(T.Bonus!=0)
+				DrawSprite(BONUSX+32*(T.Bonus-1),BONUSY,x*32,y*32,ColorKey::Used);
+		}
 	return;
 }
 
@@ -3292,16 +2525,8 @@ void SetBomberName(int Num,const char* szName)
 
 static void ShowCountdown(int Seconds)
 {
-	HDC hdc;
 	sprintf(Buff,Seconds!=1?LSZ_ldSECS:LSZ_ldSEC,Seconds);
-	//A dedicated server draws nothing
-	if((lpDDSBack!=NULL)&&(DD_OK==lpDDSBack->GetDC(&hdc)))
-	{
-		ShowText(hdc,Buff,320,240,DEFAULT_FONT,RGB(240,0,0));
-		lpDDSBack->ReleaseDC(hdc);
-	}
-	bUpdateRow[7]=GetUpdateCount();
-	bUpdateRow[8]=GetUpdateCount();
+	ShowText(Buff,320,240,RGB(240,0,0));
 	return;
 }
 
@@ -3323,27 +2548,6 @@ void HandleEvents(void)
 		const struct Bomber& P=Bombers[max(E.Player,0)];
 		switch(E.Type)
 		{
-		case EventType::TileChanged:
-			{
-				const RECT Changed={E.X,E.Y,E.X+1,E.Y+1};
-				UpdateBuffer(Changed);
-				bUpdateCase[E.X][E.Y]=GetUpdateCount();
-			}
-			break;
-
-		case EventType::TileMoved:
-			bUpdateCase[E.X][E.Y]=GetUpdateCount();
-			break;
-
-		case EventType::CrossMoved:
-			bUpdateCol[E.X]=GetUpdateCount();
-			bUpdateRow[E.Y]=GetUpdateCount();
-			break;
-
-		case EventType::BoardChanged:
-			UpdateAll();
-			break;
-
 		case EventType::CountdownSeen:
 			ShowCountdown(E.Index);
 			break;
@@ -3411,7 +2615,6 @@ void HandleEvents(void)
 				UpdateRemoteData(E.Other);
 			sprintf(Buff,LSZ_sKILLEDs,Bombers[E.Other].Name,P.Name);
 			AddMessage(Buff,2500,GetBomberColor(E.Other));
-			bScoreRedraw=TRUE;
 			break;
 
 		case EventType::DeathHeard:
@@ -3429,7 +2632,6 @@ void HandleEvents(void)
 			if(IsLocalPlayer(E.Player))
 				UpdateRemoteData(E.Player);
 			PlayForAll(Sound::Suicide,E.Player);
-			bScoreRedraw=TRUE;
 			break;
 
 		case EventType::SuddenDeathStarted:
@@ -3464,111 +2666,55 @@ void NuclearEffect(void)
 	return;
 }
 
-void BltBomber(int Num)
+static void DrawTeamMark(int Team,int X,int Y)
 {
-	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
-		return;
-	if (!Bombers[Num].InGame) return;
-
-	int col=int(lrintf(Bombers[Num].X+16))/32;
-	int row=int(lrintf(Bombers[Num].Y+16))/32;
-	for(int c=col-2;c<col+1;c++)
-		for(int r=row-2;r<row+1;r++)
-			if((c>=0)&&(r>=0)&&(c<20)&&(r<15))
-				bUpdateCase[c][r]=GetUpdateCount();
-
-	i=Bombers[Num].Sprite;
-	switch (Bombers[Num].Look)
-	{
-	case LOOK_RIGHT:
-		rect.left=i*32+B_DROITEX;
-		rect.right=i*32+B_DROITEX+32;
-		rect.top=B_DROITEY+64*Bombers[Num].Color;
-		rect.bottom=B_DROITEY+32+64*Bombers[Num].Color;
-
-		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
-		break;
-
-	case LOOK_LEFT:
-		rect.left=i*32+B_GAUCHEX;
-		rect.right=i*32+B_GAUCHEX+32;
-		rect.top=B_GAUCHEY+64*Bombers[Num].Color;;
-		rect.bottom=B_GAUCHEY+32+64*Bombers[Num].Color;;
-		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
-		break;
-
-	case LOOK_UP:
-		rect.left=i*32+B_HAUTX;
-		rect.right=i*32+B_HAUTX+32;
-		rect.top=B_HAUTY+64*Bombers[Num].Color;;
-		rect.bottom=B_HAUTY+32+64*Bombers[Num].Color;;
-		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
-		break;
-
-	case LOOK_DOWN:
-		rect.left=i*32+B_BASX;
-		rect.right=i*32+B_BASX+32;
-		rect.top=B_BASY+64*Bombers[Num].Color;;
-		rect.bottom=B_BASY+32+64*Bombers[Num].Color;;
-		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
-		break;
-
-	case LOOK_DEAD:
-		rect.left=5*32+B_HAUTX;
-		rect.right=5*32+B_HAUTX+32;
-		rect.top=B_HAUTY+64*Bombers[Num].Color;;
-		rect.bottom=B_HAUTY+32+64*Bombers[Num].Color;;
-		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
-		break;
-
-	default:
-		break;
-	}
-	if(Settings.GO.TEAMPLAY&&(Bombers[Num].Team!=VOID_TEAM)&&Settings.PLAYERTCOLOR)
-	{
-		rect.top=BB_TEAMCOLORY;
-		rect.bottom=rect.top+32;
-		rect.left=BB_TEAMCOLORX+32*(Bombers[Num].Team-1);
-		rect.right=rect.left+32;
-		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
-	}
+	if(Settings.GO.TEAMPLAY&&(Team!=VOID_TEAM))
+		DrawSprite(BB_TEAMCOLORX+32*(Team-1),BB_TEAMCOLORY,X,Y,ColorKey::Used);
 	return;
 }
 
-void UpdateScreen(RECT upds)
+void BltBomber(int Num)
 {
-	if((lpDDSBack==NULL)||(lpDDSBuffer==NULL))
+	const struct Bomber& P=Bombers[Num];
+	if(!P.InGame)
 		return;
-	if (upds.top<0) upds.top=0;
-	if (upds.left<0) upds.left=0;
-	if (upds.right>640) upds.right=640;
-	if (upds.bottom>480) upds.bottom=480;
-	lpDDSBack->BltFast(upds.left,upds.top,lpDDSBuffer,&upds,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
+	const int X=(int)lrintf(P.X)-16,Y=(int)lrintf(P.Y)-16;
+	const int Row=64*P.Color;
+	switch(P.Look)
+	{
+	case LOOK_RIGHT:
+		DrawSprite(B_DROITEX+32*P.Sprite,B_DROITEY+Row,X,Y,ColorKey::Used);
+		break;
+
+	case LOOK_LEFT:
+		DrawSprite(B_GAUCHEX+32*P.Sprite,B_GAUCHEY+Row,X,Y,ColorKey::Used);
+		break;
+
+	case LOOK_UP:
+		DrawSprite(B_HAUTX+32*P.Sprite,B_HAUTY+Row,X,Y,ColorKey::Used);
+		break;
+
+	case LOOK_DOWN:
+		DrawSprite(B_BASX+32*P.Sprite,B_BASY+Row,X,Y,ColorKey::Used);
+		break;
+
+	case LOOK_DEAD:
+		DrawSprite(B_MORTX,B_HAUTY+Row,X,Y,ColorKey::Used);
+		break;
+	}
+	if(Settings.PLAYERTCOLOR)
+		DrawTeamMark(P.Team,X,Y);
 	return;
 }
 
 void BltBomb(int a,int b)
 {
-	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
+	const struct Bomb& B=Bombs[a][b];
+	if(Blocs[B.X][B.Y].Type==TILE_WALL)
 		return;
-	if(Blocs[Bombs[a][b].X][Bombs[a][b].Y].Type==TILE_WALL)
-		return;
-
-	int NSpr=Bombs[a][b].Picture<=14?Bombs[a][b].Picture:14;
-	rect.top=BB_BOMBY;
-	rect.bottom=rect.top+32;
-	rect.left=NSpr*32+BB_BOMBX;
-	rect.right=rect.left+32;
-	lpDDSBack->BltFast(Bombs[a][b].X*32,Bombs[a][b].Y*32,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
-
-	if(Settings.GO.TEAMPLAY&&(Bombers[a].Team!=VOID_TEAM)&&Settings.BOMBTCOLOR)
-	{
-		rect.top=BB_TEAMCOLORY;
-		rect.bottom=rect.top+32;
-		rect.left=BB_TEAMCOLORX+32*(Bombers[a].Team-1);
-		rect.right=rect.left+32;
-		lpDDSBack->BltFast(Bombs[a][b].X*32,Bombs[a][b].Y*32,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
-	}
+	DrawSprite(BB_BOMBX+32*min(B.Picture,14),BB_BOMBY,B.X*32,B.Y*32,ColorKey::Used);
+	if(Settings.BOMBTCOLOR)
+		DrawTeamMark(Bombers[a].Team,B.X*32,B.Y*32);
 	return;
 }
 
@@ -3582,23 +2728,11 @@ void ExploseBomb(int a,int b)
 
 void BltBlast(int a,int b)
 {
-	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
-		return;
-	if(Blasts[a][b].Type!=TILE_CRATE)
-	{
-		rect.top=BB_BLASTY;
-		rect.bottom=rect.top+32;
-		rect.left=Blasts[a][b].Picture*32+BB_BLASTX;
-		rect.right=rect.left+32;
-	}
+	const struct Blast& B=Blasts[a][b];
+	if(B.Type!=TILE_CRATE)
+		DrawSprite(BB_BLASTX+32*B.Picture,BB_BLASTY,B.X*32,B.Y*32,ColorKey::Used);
 	else
-	{
-		rect.top=CAISSEY;
-		rect.bottom=rect.top+32;
-		rect.left=Blasts[a][b].Picture*32+CAISSEX;
-		rect.right=rect.left+32;
-	}
-	lpDDSBack->BltFast(Blasts[a][b].X*32,Blasts[a][b].Y*32,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
+		DrawSprite(CAISSEX+32*B.Picture,CAISSEY,B.X*32,B.Y*32,ColorKey::Used);
 	return;
 }
 
@@ -3616,8 +2750,6 @@ void StepGame(void)
 	TheGame.Now=TickCount();
 	StepMatch(TheGame,GetStepInput(),GetRules());
 	HandleEvents();
-	if(TheGame.IsSudden)
-		bUpdateAllScreen=GetUpdateCount();
 
 	for(int p=0;p<NumPlayers;p++)
 		for(int b=0;Bombers[p].InGame&&(b<NumBlasts[p]);b++)
@@ -3648,7 +2780,6 @@ void ResetAll(void)
 	bReset=0;
 	bMustReset=0;
 	TheGame.IsSudden=false; //The network may start it again while this computer waits
-	bScoreRedraw=TRUE;
 	dwPlays++;
 	if((Settings.MAPDELAY!=0)&&(NbMaps>0)&&(IsHost||!bConnected))
 	{
@@ -3676,24 +2807,11 @@ void ResetAll(void)
 	//The host is gone, and this computer replaces it: nobody else will finish the reset
 	if(IsHost&&!bWasHost)
 		bReset=TRUE;
-	AllocScoreSurface();
-	UpdateAll();
 	GereLastFirst();
 #ifdef _DEBUG
 	DebugStart();
 #endif
  	return;
-}
-
-void UpdateAll(void)
-{
-	RECT urct;
-	urct.left=urct.top=0;
-	urct.right=20;
-	urct.bottom=15;
-	UpdateBuffer(urct);
-	bUpdateAllScreen=GetUpdateCount();
-	return;
 }
 
 BOOL CALLBACK DlgProcTxtMsg(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -3747,7 +2865,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 {
 		char szdt[BMAX_PATH];
 		FormatText(szdt,BMAX_PATH,"%s%s",LSZ_OPTMENU,szCurConfig[0]!='\0'?szCurConfig:LSZ_DEFAULT);
-		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_DEPTH,CB_DELETESTRING,0,0));
 		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_DELETESTRING,0,0));
 
 		SetWindowText(hDlg,szdt);
@@ -3757,35 +2874,15 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_ADDSTRING,0,(LPARAM)LSZ_CON1m);
 		SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_ADDSTRING,0,(LPARAM)LSZ_CONmax);
 
-		int iIndex=CB_ERR;
-		for(int x=0;x<NumModes;x++)
-		{
-			sprintf(Buff,"640x480x%ld",Depth[x]);
-			SendDlgItemMessage(hDlg,IDC_DEPTH,CB_ADDSTRING,0,(LPARAM)Buff);
-			SendDlgItemMessage(hDlg,IDC_DEPTH,CB_SETITEMDATA,x,(LPARAM)Depth[x]);
-			if(pSettings->Depth==Depth[x])
-				iIndex=x;
-		}
-		if(iIndex!=CB_ERR)
-			SendDlgItemMessage(hDlg,IDC_DEPTH,CB_SETCURSEL,iIndex,0);
-		else
-			SendDlgItemMessage(hDlg,IDC_DEPTH,CB_SETCURSEL,0,0);
-
 		SendDlgItemMessage(hDlg,IDC_VOLSLIDER,TBM_SETRANGE,TRUE,MAKELONG(85,100));
-		SendDlgItemMessage(hDlg,IDC_BRIGHTSLIDER,TBM_SETRANGE,TRUE,MAKELONG(0,100));
-		SendDlgItemMessage(hDlg,IDC_CONTRASTSLIDER,TBM_SETRANGE,TRUE,MAKELONG(0,200));
 
 		SendDlgItemMessage(hDlg,IDC_VOLSLIDER,TBM_SETPOS,TRUE,pSettings->Volume/100);
-		SendDlgItemMessage(hDlg,IDC_BRIGHTSLIDER,TBM_SETPOS,TRUE,pSettings->Brightness/100);
-		SendDlgItemMessage(hDlg,IDC_CONTRASTSLIDER,TBM_SETPOS,TRUE,pSettings->Contrast/100);
 
 		SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_SETCURSEL,pSettings->NET_TOUT,0);
 
 		CheckDlgButton(hDlg,IDC_DBGMODE,pSettings->DBGMODE? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_DPPROTO,pSettings->USEDPPROTO? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_DINPUT,pSettings->USEDINPUT? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_TBUFFER,pSettings->USETBUFFER? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_SPRVIDEO,pSettings->SPRVIDEO? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ASYNCENUM,pSettings->ASYNCENUM? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ENUMEVERY,pSettings->ENUMEVERY? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ENABLESON,pSettings->ENABLESON? BST_CHECKED:BST_UNCHECKED);
@@ -3800,33 +2897,8 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		CheckDlgButton(hDlg,IDC_BOMBTCOLOR,pSettings->BOMBTCOLOR? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_PLAYERTCOLOR,pSettings->PLAYERTCOLOR? BST_CHECKED:BST_UNCHECKED);
 
-		CheckRadioButton(hDlg,IDC_RADIO1,IDC_RADIO2,pSettings->USEFLIP? IDC_RADIO1:IDC_RADIO2);
-
-		EnableWindow(GetDlgItem(hDlg,IDC_RADIO1),!pSettings->DBGMODE);
-		EnableWindow(GetDlgItem(hDlg,IDC_RADIO2),!pSettings->DBGMODE);
-		EnableWindow(GetDlgItem(hDlg,IDC_DEPTH),!pSettings->DBGMODE);
-		EnableWindow(GetDlgItem(hDlg,IDC_TBUFFER),pSettings->USEFLIP&&!pSettings->DBGMODE);
-		EnableWindow(GetDlgItem(hDlg,IDC_SPRVIDEO),!pSettings->DBGMODE);
 		EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),pSettings->ENABLESON);
 		EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),pSettings->ENABLESON);
-		EnableWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),!pSettings->DBGMODE);
-		EnableWindow(GetDlgItem(hDlg,IDC_CONTRASTSLIDER),!pSettings->DBGMODE);
-		if(bClrCtrl)
-		{
-			ShowWindow(GetDlgItem(hDlg,IDC_BRIGHTLBL),SW_SHOW);
-			ShowWindow(GetDlgItem(hDlg,IDC_CONTRASTLBL),SW_SHOW);
-			ShowWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),SW_SHOW);
-			ShowWindow(GetDlgItem(hDlg,IDC_CONTRASTSLIDER),SW_SHOW);
-		}
-		else
-		{
-			ShowWindow(GetDlgItem(hDlg,IDC_BRIGHTLBL),SW_HIDE);
-			ShowWindow(GetDlgItem(hDlg,IDC_CONTRASTLBL),SW_HIDE);
-			ShowWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),SW_HIDE);
-			ShowWindow(GetDlgItem(hDlg,IDC_CONTRASTSLIDER),SW_HIDE);
-		}
-
-		;
 //		SendMessage(GetDlgItem(hDlg,IDC_TEVERY),WM_SETTEXT,0,(LPARAM)_ltoa(pSettings->TEVERY,Buff,10));
 		SetWindowText(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),_ltoa(pSettings->FILE_BLOCK_SIZE,Buff,10));
 		PostMessage(GetDlgItem(hDlg,IDC_FILE_BLOCK_SIZE),EM_SETLIMITTEXT,5,0);
@@ -3841,11 +2913,7 @@ return;
 
 void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 {
-	int iIndex;
-	iIndex=SendDlgItemMessage(hDlg,IDC_DEPTH,CB_GETCURSEL,0,0);
-	pSettings->Depth=SendDlgItemMessage(hDlg,IDC_DEPTH,CB_GETITEMDATA,iIndex,0);
-
-	iIndex=SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_GETCURSEL,0,0);
+	int iIndex=SendDlgItemMessage(hDlg,IDC_NET_TOUT,CB_GETCURSEL,0,0);
 	pSettings->NET_TOUT=iIndex;
 	/*
 	switch (iIndex)
@@ -3872,15 +2940,10 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 	*/
 
 	pSettings->Volume=100*SendDlgItemMessage(hDlg,IDC_VOLSLIDER,TBM_GETPOS,0,0);
-	pSettings->Brightness=100*SendDlgItemMessage(hDlg,IDC_BRIGHTSLIDER,TBM_GETPOS,0,0);
-	pSettings->Contrast=100*SendDlgItemMessage(hDlg,IDC_CONTRASTSLIDER,TBM_GETPOS,0,0);
 
 	pSettings->DBGMODE=(IsDlgButtonChecked(hDlg,IDC_DBGMODE)==BST_CHECKED);
 	pSettings->USEDPPROTO=(IsDlgButtonChecked(hDlg,IDC_DPPROTO)==BST_CHECKED);
 	pSettings->USEDINPUT=(IsDlgButtonChecked(hDlg,IDC_DINPUT)==BST_CHECKED);
-	pSettings->USEFLIP=(IsDlgButtonChecked(hDlg,IDC_RADIO1)==BST_CHECKED);
-	pSettings->USETBUFFER=(IsDlgButtonChecked(hDlg,IDC_TBUFFER)==BST_CHECKED);
-	pSettings->SPRVIDEO=(IsDlgButtonChecked(hDlg,IDC_SPRVIDEO)==BST_CHECKED);
 	pSettings->ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
 	pSettings->ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
 	pSettings->ENABLESON=(IsDlgButtonChecked(hDlg,IDC_ENABLESON)==BST_CHECKED);
@@ -4021,24 +3084,14 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				SettingsL.DBGMODE=(IsDlgButtonChecked(hDlg,IDC_DBGMODE)==BST_CHECKED);
 				SettingsL.USEDPPROTO=(IsDlgButtonChecked(hDlg,IDC_DPPROTO)==BST_CHECKED);
 				SettingsL.USEDINPUT=(IsDlgButtonChecked(hDlg,IDC_DINPUT)==BST_CHECKED);
-				SettingsL.USEFLIP=(IsDlgButtonChecked(hDlg,IDC_RADIO1)==BST_CHECKED);
-				SettingsL.USETBUFFER=(IsDlgButtonChecked(hDlg,IDC_TBUFFER)==BST_CHECKED);
-				SettingsL.SPRVIDEO=(IsDlgButtonChecked(hDlg,IDC_SPRVIDEO)==BST_CHECKED);
 				SettingsL.ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
 				SettingsL.ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
 				SettingsL.ENABLESON=(IsDlgButtonChecked(hDlg,IDC_ENABLESON)==BST_CHECKED);
 				SettingsL.VSYNC=(IsDlgButtonChecked(hDlg,IDC_VSYNC)==BST_CHECKED);
 
-				EnableWindow(GetDlgItem(hDlg,IDC_RADIO1),!SettingsL.DBGMODE);
-				EnableWindow(GetDlgItem(hDlg,IDC_RADIO2),!SettingsL.DBGMODE);
-				EnableWindow(GetDlgItem(hDlg,IDC_DEPTH),!SettingsL.DBGMODE);
-				EnableWindow(GetDlgItem(hDlg,IDC_TBUFFER),SettingsL.USEFLIP&&!SettingsL.DBGMODE);
-				EnableWindow(GetDlgItem(hDlg,IDC_SPRVIDEO),!SettingsL.DBGMODE);
 				EnableWindow(GetDlgItem(hDlg,IDC_TEVERY),SettingsL.ENUMEVERY);
 				EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),SettingsL.ENABLESON);
-				EnableWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),!SettingsL.DBGMODE);
-				EnableWindow(GetDlgItem(hDlg,IDC_CONTRASTSLIDER),!SettingsL.DBGMODE);
 			break;
 		}
 		break;
@@ -5794,43 +4847,14 @@ BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	return (FALSE);
 }
 
-void ShowBack(void)
+//With light edges
+void ShowText(const char* Text,int Middle,int Top,DWORD Color)
 {
-	if((lpDDSPrimary==NULL)||(lpDDSBack==NULL))
-		return;
-	int hr=0;
-	if(Settings.DBGMODE)
-		hr=lpDDSPrimary->Blt(&Window,lpDDSBack,0,BLIT_WAIT,NULL);
-	else
-		if	(Settings.USEFLIP)
-//			hr=hr;
-			hr=lpDDSPrimary->Flip(0,FLIP_WAIT);
-		else
-			hr=lpDDSPrimary->BltFast(0,0,lpDDSBack,0,BLITFAST_WAIT);
-
-	if(hr==DDERR_SURFACELOST)
-	{
-		bCheckRestore=TRUE;
-		//SetPause();
-		bUpdateAllScreen=GetUpdateCount();
-	}
-return;
-}
-
-void ShowText(HDC hdc,const char* tout,int xpos,int ypos,int SelFont,int color)
-{
-	SetBkMode(hdc,TRANSPARENT);
-	SetBkColor(hdc, RGB(0,0,0));
-	AttachFont(hdc,SelFont);
-
-	SetTextAlign(hdc,TA_CENTER);
-	SetTextColor(hdc, RGB(200,200,200));
-	TextOut(hdc,xpos,ypos,tout,strlen(tout));
-	TextOut(hdc,xpos-1,ypos,tout,strlen(tout));
-	TextOut(hdc,xpos,ypos-1,tout,strlen(tout));
-	SetTextColor(hdc, color);
-	TextOut(hdc,xpos-1,ypos-1,tout,strlen(tout));
-
+	const DWORD LIGHT=RGB(200,200,200);
+	WriteText(Text,Middle,Top,LIGHT);
+	WriteText(Text,Middle-1,Top,LIGHT);
+	WriteText(Text,Middle,Top-1,LIGHT);
+	WriteText(Text,Middle-1,Top-1,Color);
 	return;
 }
 
@@ -5838,24 +4862,9 @@ void ShowNow(const char* text)
 {
 	SetWindowText(hWndWin,text);
 	OutFile(text);
-	if(lpDDSBack==NULL)
-		return;
-	HDC hdc;
-	updBuff.left=updBuff.top=0;
-	updBuff.right=20;
-	updBuff.bottom=15;
-	UpdateBuffer(updBuff);
-	updBuff.left=0;
-	updBuff.top=0;
-	updBuff.right=640;
-	updBuff.bottom=480;
-	UpdateScreen(updBuff);
-	if(DD_OK==lpDDSBack->GetDC(&hdc))
-	{
-		ShowText(hdc,text,320,10,DEFAULT_FONT,RGB(0,0,240));
-		lpDDSBack->ReleaseDC(hdc);
-	}
-	ShowBack();
+	DrawBoard();
+	ShowText(text,320,10,RGB(0,0,240));
+	ShowPicture(Pace::Free);
 	return;
 }
 
@@ -6202,21 +5211,13 @@ void AddMessage(const char* Msg,DWORD Delay,DWORD Color)
 
 void AffMessage(void)
 {
-	if(lpDDSBack==NULL)
-		return;
-	HDC	hdc;
-	static int LastNumMToAff=0;
 	int MToAff[MAX_AFFMSG];
 	int NumMToAff=0;
 	int tc;
 	for(tc=0;tc<TOT_TXTMSG;tc++)
 		if(txtMsg[tc].Valide)
 			if(txtMsg[tc].Shown&&(TickCount()-txtMsg[tc].FirstTime>txtMsg[tc].Delay))
-			{
-				bUpdateRow[0]=GetUpdateCount();
-				bUpdateRow[1]=GetUpdateCount(); //The others move up
 				txtMsg[tc].Valide=FALSE;
-			}
 			else
 				if(NumMToAff<MAX_AFFMSG)
 					MToAff[NumMToAff++]=tc;
@@ -6229,59 +5230,8 @@ void AffMessage(void)
 			txtMsg[idx].Shown=TRUE;
 			txtMsg[idx].FirstTime=TickCount();
 		}
-		if(DD_OK==lpDDSBack->GetDC(&hdc))
-		{
-			ShowText(hdc,txtMsg[idx].Text,320,10+14*tc,DEFAULT_FONT,txtMsg[idx].Color);
-			lpDDSBack->ReleaseDC(hdc);
-		}
+		ShowText(txtMsg[idx].Text,320,10+14*tc,txtMsg[idx].Color);
 	}
-
-	if((LastNumMToAff>0)&&(NumMToAff==0))
-		bUpdateRow[0]=GetUpdateCount();
-
-	if((LastNumMToAff>1)&&(NumMToAff<=1))
-		bUpdateRow[1]=GetUpdateCount();
-
-	LastNumMToAff=NumMToAff;
-	/*
-	static int Vaffm=-1;
-	if(Vaffm==-1)
-	{
-		for(int tc=0;tc<TOT_TXTMSG;tc++)
-			if (txtMsg[tc].Valide)
-			{
-				Vaffm=tc;
-				break;
-			}
-
-		if (Vaffm==-1)
-			return;
-	}
-
-	if(!txtMsg[Vaffm].Shown)
-	{
-		txtMsg[Vaffm].Shown=TRUE;
-		txtMsg[Vaffm].FirstTime=TickCount();
-		if(DD_OK==lpDDSBack->GetDC(&hdc))
-		{
-			ShowText(hdc,txtMsg[Vaffm].Text,320,10,DEFAULT_FONT,txtMsg[Vaffm].Color);
-			lpDDSBack->ReleaseDC(hdc);
-		}
-	}
-	else if(TickCount()-txtMsg[Vaffm].FirstTime>txtMsg[Vaffm].Delay)
-	{
-		bUpdateRow[0]=GetUpdateCount();
-		txtMsg[Vaffm].Valide=0;
-		Vaffm=-1;
-	}
-	else
-		if(DD_OK==lpDDSBack->GetDC(&hdc))
-		{
-			ShowText(hdc,txtMsg[Vaffm].Text,320,10,DEFAULT_FONT,txtMsg[Vaffm].Color);
-			lpDDSBack->ReleaseDC(hdc);
-		}
-
-	*/
 
 	return;
 }
@@ -6291,7 +5241,6 @@ void ResetGame(void)
 	bReset=0;
 	bMustReset=0;
 	bReturnPress=FALSE;
-	bScoreRedraw=TRUE;
 
 	PurgeKeyboard();
 
@@ -6342,31 +5291,8 @@ void LoadSkin(const char* szSkin)
 
 void LoadSprites(void)
 {
-		DDSURFACEDESC2 ddsd;
-
-	if(lpDDSprites==0) 
-		return;
-	const std::string Path=FindSkinFile(Folders,szSprFile);
-	if(Path.empty())
-		{ErrorMsg("Fichier des sprites introuvable","Erreur");}
-	if(DDReLoadBitmap(lpDDSprites,Path.c_str())!=DD_OK) 
-		ErrorMsg(LSZ_DD_CANTLOADSPR,LSZ_DD_INIT);
-
-	memset(&ddsd,0,sizeof(ddsd));
-	ddsd.dwSize=sizeof(ddsd);
-	if(lpDDSprites->Lock(0,&ddsd,DDLOCK_WAIT|DDLOCK_SURFACEMEMORYPTR,0)==DD_OK)
-	{
-		if(ddsd.ddpfPixelFormat.dwRGBBitCount==32)
-			for(DWORD y=0;y<SPR_SIZEY;y++)
-			{
-				DWORD* ptr=(DWORD*)((BYTE*)ddsd.lpSurface+y*ddsd.lPitch);
-				for(DWORD x=0;x<SPR_SIZEX;x++)
-					ptr[x]&=0xffffff;
-			}
-		lpDDSprites->Unlock(0);
-	}
-
-	DDSetColorKey(lpDDSprites,RGB(255,0,255));
+	if(!LoadSpriteFile(FindSkinFile(Folders,szSprFile)))
+		ErrorMsg(LSZ_CANTLOADSPR,LSZ_DRAWING);
 	return;
 }
 
@@ -6630,13 +5556,9 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	pSettings->DBGMODE=FALSE;
 	pSettings->USEDPPROTO=TRUE;
 	pSettings->USEDINPUT=TRUE;
-	pSettings->USEFLIP=TRUE;
-	pSettings->USETBUFFER=FALSE;
 	pSettings->DEBUG=FALSE;
-	pSettings->SPRVIDEO=TRUE;
 	pSettings->ASYNCENUM=TRUE;
 	pSettings->ENUMEVERY=TRUE;
-	pSettings->Depth=16;
 	pSettings->TEVERY=1000;
 	pSettings->NET_TOUT=2;
 	pSettings->ENABLESON=TRUE;
@@ -6650,8 +5572,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	pSettings->FILE_BLOCK_SIZE=256;
 	pSettings->ALLOWSPECTATORS=TRUE;
 	pSettings->MIGRATEHOST=TRUE;
-	pSettings->Brightness=750;
-	pSettings->Contrast=10000;
 	pSettings->Volume=9300;
 	pSettings->IsIA[0]=FALSE;
 	pSettings->IsIA[1]=FALSE;
@@ -6712,33 +5632,6 @@ BYTE	Def_DIKey_FIRE3[4]={DIK_LMENU,DIK_ADD,DIK_N,DIK_HOME};
 	return;
 }
 
-BOOL CheckOSAndDX(void)
-{
-	DWORD OSv,DXv;
-	GetDXVersion(&DXv,&OSv);
-	sprintf(Buff,"DirectX version %ld.%ld",(DXv>>8),DXv&0xff);
-	if(DXv!=0)
-		OutFile(Buff);
-	else
-		OutFile(LSZ_UNKNOWN_DXVER);
-
-	if(OSv==VER_PLATFORM_WIN32_WINDOWS)
-		OutFile("Windows 9x");
-	else
-		if(OSv==VER_PLATFORM_WIN32_NT)
-			OutFile("Windows NT");
-		else
-			OutFile(LSZ_UNKNOWN_WIN);
-
-	if(DXv<0x600)
-		if(MessageBox(0,LSZ_DX6ORH,LSZ_ATTENTION,MB_YESNO)==IDYES)
-			return TRUE;
-		else
-			return FALSE;
-
-	return TRUE;
-}
-
 char* KeyName(BYTE vcode)
 {
 	BYTE scancode=(BYTE)(255&MapVirtualKey(vcode,0));
@@ -6767,21 +5660,6 @@ DWORD atodw(const char* string)
 	if(v<0)
 		return 0;
 	return (DWORD)v;
-}
-
-void FlipToGDI(void)
-{
-	if(lpDD!=0)
-		lpDD->FlipToGDISurface();
-	return;
-}
-
-int GetUpdateCount(void)
-{
-	if(Settings.USEFLIP)
-		return (Settings.USETBUFFER?3:2);
-	else
-		return 1;
 }
 
 DWORD FileCRC(FILE* Fich)

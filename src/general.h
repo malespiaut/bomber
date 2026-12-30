@@ -12,7 +12,6 @@
 #define min(a,b) (((a)<(b))?(a):(b))
 #define max(a,b) (((a)>(b))?(a):(b))
 
-const int MAX_VIDMODES=8;
 const int MAX_SESSION_PLAYERS=0;
 
 const int MAX_MAPS=64;
@@ -107,9 +106,7 @@ const int BS_DEDICATED=1<<3;
  #define  NOMCX             //- Modem Configuration Extensions
 
 #undef DIRECTINPUT_VERSION
-#undef DIRECTDRAW_VERSION
 #define DIRECTINPUT_VERSION 0x0500
-#define DIRECTDRAW_VERSION 0x0500
 
 #include <windows.h>
 #include <cstdio>

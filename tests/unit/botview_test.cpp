@@ -133,8 +133,8 @@ static void TestDangerOfMate(void)
 	CHECK(Look().Cells[11][9].Danger==1);
 
 	G.NumBlasts[0]=G.NumBlasts[1]=1;
-	G.Blasts[0][0]={1,1,0,true,0,0,true,TILE_FLOOR};
-	G.Blasts[1][0]={2,2,0,true,0,0,true,TILE_FLOOR};
+	G.Blasts[0][0]={1,1,0,true,0,0,TILE_FLOOR};
+	G.Blasts[1][0]={2,2,0,true,0,0,TILE_FLOOR};
 	CHECK((Look().Cells[1][1].Danger==BURNS_NOW)&&(Look().Cells[2][2].Danger==NO_DANGER));
 	Rules.IsTeamPlay=false;
 	CHECK((Look().Cells[1][1].Danger==BURNS_NOW)&&(Look().Cells[2][2].Danger==BURNS_NOW));

@@ -3,6 +3,7 @@
 #include "softddraw.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "platform/drawing.h"
 #include "skins.h"
 #include "picturedriver.h"
 #include <dinput.h>
@@ -11,12 +12,10 @@
 
 extern struct SETTINGS Settings;
 extern BYTE Keyboard[256];
-extern int XperScore,YperScore,AffScoreX;
-extern LPDIRECTDRAW7 lpDD;
-extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSScore;
+extern int XperScore,AffScoreX;
+extern IDirectDraw7* pDirectDraw;
+extern IDirectDrawSurface7* pPicture;
 
-static const int CELL_SIZE=32;
-static const RECT WHOLE_SCREEN={0,0,640,480};
 
 //The rows of the picture of all sprites
 static const int FLOOR_ROW=0; //Then a wall and a crate
@@ -59,17 +58,14 @@ void OpenScreen(const std::string& Skin)
 	strcpy(Settings.szSelSkin,Skin.c_str());
 	InitFileSystem();
 
-	SoftDDraw* const pScreen=new SoftDDraw;
-	pScreen->dwRefreshRate=100;
-	lpDD=pScreen;
-	InitDDraw();
+	pDirectDraw=new SoftDDraw;
+	InitDrawing();
 	LoadSprites();
-	UpdateAll();
 }
 
 struct Picture TakeScreen(void)
 {
-	return Take(lpDDSPrimary,WHOLE_SCREEN.right,WHOLE_SCREEN.bottom);
+	return Take(pPicture,PICTURE_WIDTH,PICTURE_HEIGHT);
 }
 
 static void DrawBomb(int X,int Y,int Frame)
@@ -91,8 +87,8 @@ static void DrawBlast(int X,int Y,int Type,int Frame)
 
 static void DrawPlayer(int X,int Y,int Color,int Direction,int Step)
 {
-	Bombers[0].X=float(X*CELL_SIZE+CELL_SIZE/2);
-	Bombers[0].Y=float(Y*CELL_SIZE+CELL_SIZE/2);
+	Bombers[0].X=float(X*SPRITE_SIZE+SPRITE_SIZE/2);
+	Bombers[0].Y=float(Y*SPRITE_SIZE+SPRITE_SIZE/2);
 	Bombers[0].Color=Color;
 	Bombers[0].Look=Direction;
 	Bombers[0].Sprite=Step;
@@ -110,10 +106,8 @@ static void LayBoard(void)
 	for(int b=BONUS_LONGER_BLAST;b<=BONUS_REVERSED_KEYS;b++)
 		if(b!=NO_BONUS)
 			Blocs[b-BONUS_LONGER_BLAST][BONUS_ROW].Bonus=b;
-	UpdateAll();
-	ClearSurface(lpDDSBack,PLAIN);
-	const RECT Laid={0,0,WHOLE_SCREEN.right,BOMB_ROW*CELL_SIZE};
-	UpdateScreen(Laid);
+	DrawBoard();
+	static_cast<SoftSurface*>(pPicture)->FillFrom(BOMB_ROW*SPRITE_SIZE,PLAIN);
 }
 
 struct Picture DrawAllSprites(void)
@@ -142,23 +136,20 @@ struct Picture DrawAllSprites(void)
 		DrawBomb(MAX_PLAYERS+2*(t-RED_TEAM),LAST_ROW,PICTURE_NORMAL);
 		DrawPlayer(MAX_PLAYERS+2*(t-RED_TEAM)+1,LAST_ROW,0,LOOK_DOWN,0);
 	}
-	return Take(lpDDSBack,WHOLE_SCREEN.right,(LAST_ROW+1)*CELL_SIZE);
+	return Take(pPicture,PICTURE_WIDTH,(LAST_ROW+1)*SPRITE_SIZE);
 }
 
 struct Picture DrawScorePanel(void)
 {
-	//Without the size of a font, the game takes a fixed one
-	SoftSurface& Back=*static_cast<SoftSurface*>(lpDDSBack);
-	Back.hrGetDC=DDERR_SURFACELOST;
-	AllocScoreSurface();
-	Back.hrGetDC=DD_OK;
-	static_cast<SoftSurface*>(lpDDSScore)->HideText();
+	//Without a font, the game writes nothing and takes a fixed size
+	static_cast<SoftSurface*>(pPicture)->hrGetDC=DDERR_SURFACELOST;
 
 	//It slides in while the key is down
-	UpdateScreen(WHOLE_SCREEN);
+	DrawBoard();
 	Keyboard[DIK_TAB]=0x80;
 	TheGame.StepSeconds=0.1f;
-	while(AffScoreX<XperScore)
+	do
 		GereAffScore();
-	return Take(lpDDSBack,XperScore+CELL_SIZE,WHOLE_SCREEN.bottom);
+	while(AffScoreX<XperScore);
+	return Take(pPicture,XperScore+SPRITE_SIZE,PICTURE_HEIGHT);
 }

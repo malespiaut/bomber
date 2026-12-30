@@ -109,12 +109,6 @@ player 4 key detonator = 24
 player 4 key fake bomb = 28
 
 # DirectX
-colour depth = 32
-brightness = 700
-contrast = 8000
-page flip = yes
-triple buffer = no
-sprites in video memory = yes
 directplay protocol = no
 search games in background = yes
 search games again = no

@@ -10,15 +10,14 @@
 #include "core/scorefile.h"
 #include "debug.h"
 #include "maps.h"
-#include "font.h"
 #include "skins.h"
 #include "configs.h"
 #include "check.h"
-#include "fakeddraw.h"
+#include "softddraw.h"
 #include "fakedplay.h"
 #include "heardsound.h"
+#include "platform/drawing.h"
 #include "platform/sound.h"
-#include "ddutil.h"
 #include "ibomber.h"
 #include "resource.h"
 #include <dinput.h>
@@ -41,20 +40,17 @@ extern LPDIRECTPLAY4A lpDP;
 extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
 extern int i;
-extern int DEFAULT_FONT,DEFAULT_SCORE_FONT;
 extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
-extern int bUpdateRow[15],bUpdateCase[20][15];
-extern DWORD RefreshRate;
 extern const char* szScoreFile;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
-extern BOOL bScoreRedraw;
-extern int XperScore,YperScore;
-extern LPDIRECTDRAW7 lpDD;
-extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSBuffer,lpDDSprites,lpDDSScore;
+extern int XperScore,AffScoreX;
+extern IDirectDraw7* pDirectDraw;
+extern IDirectDrawSurface7* pPicture;
+extern IDirectDrawSurface7* pSprites;
 
 static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
@@ -81,8 +77,7 @@ static void Setup(void)
 	Settings.ENABLESON=FALSE;
 	szCurConfig[0]='\0';
 	bConnected=bDedicated=bDemoMode=bPause=FALSE;
-	lpDD=NULL;
-	lpDDSPrimary=lpDDSBack=lpDDSBuffer=lpDDSprites=lpDDSScore=NULL;
+	pPicture=pSprites=NULL;
 	memset(Bombs,0,sizeof(Bombs));
 	memset(Blasts,0,sizeof(Blasts));
 	memset(NumBombs,0,sizeof(NumBombs));
@@ -151,19 +146,31 @@ static void SetLongNames(void)
 	}
 }
 
+static SoftSurface SoftBack(640,480),SoftSprites(512,512);
+
 static void TestScorePanel(void)
 {
-	static FakeSurface Back,Panel;
-	Back.Init(640,480,32,640*4);
-	Panel.Init(640,480,32,640*4);
-	lpDDSBack=&Back;
-	lpDDSScore=&Panel;
-	bScoreRedraw=TRUE;
-	XperScore=YperScore=X_PER_SCORE;
+	const DWORD BLUE=0x000080;
 	SetLongNames();
+	static FakeDDraw NoSprites;
+	pDirectDraw=&NoSprites;
+	OpenDrawing(NULL,ScreenMode::Window); //For the font
+	pPicture=&SoftBack;
+	SoftBack.FillFrom(0,0);
 	Keyboard[DIK_TAB]=0x80;
+	do
+		GereAffScore();
+	while(AffScoreX<XperScore);
+	CHECK(XperScore>X_PER_SCORE); //The names need more than the usual size
+	CHECK((SoftBack.GetColor(XperScore-2,240)==BLUE)&&(SoftBack.GetColor(XperScore-1,240)==0));
+
+	Keyboard[DIK_TAB]=0;
+	GereAffScore(); //It stays one frame more
+	while(AffScoreX>0)
+		GereAffScore();
+	SoftBack.FillFrom(0,0);
 	GereAffScore();
-	CHECK(!bScoreRedraw);
+	CHECK(SoftBack.GetColor(1,240)==0);
 }
 
 static void TestFinalScores(void)
@@ -296,7 +303,6 @@ static void TestSameMatchTwice(void)
 {
 	struct ClockTime (*const RealClock)(void)=ReadClock;
 	ReadClock=ReadTestClock;
-	RefreshRate=100;
 	const std::vector<DWORD> First=PlayMatch(7);
 	CHECK(Bombers[0].Rounds>1); //The bots fight, and new boards are part of it
 	CHECK(PlayMatch(7)==First);
@@ -327,10 +333,8 @@ static std::string FirstBoard(LONGLONG StartMs)
 
 static void TestBoardsDiffer(void)
 {
-	static FakeDDraw Screen;
 	struct ClockTime (*const RealClock)(void)=ReadClock;
 	ReadClock=ReadTestClock;
-	lpDD=&Screen;
 	const std::string Board=FirstBoard(5000);
 	CHECK(FirstBoard(5001)!=Board);
 	CHECK(FirstBoard(5000)==Board);
@@ -936,107 +940,30 @@ static void TestMineRange(void)
 	}
 }
 
-static void WriteBitmap(const char* szFile,int Side=1)
+//Each cell of the sprites has its own colour
+static void DrawInMemory(void)
 {
-	BITMAPFILEHEADER File;
-	BITMAPINFOHEADER Info;
-	memset(&File,0,sizeof(File));
-	memset(&Info,0,sizeof(Info));
-	File.bfType='B'|('M'<<8);
-	File.bfOffBits=sizeof(File)+sizeof(Info);
-	const std::string Bits((Side*3+3)/4*4*Side,'\0');
-	File.bfSize=File.bfOffBits+Bits.size();
-	Info.biSize=sizeof(Info);
-	Info.biWidth=Info.biHeight=Side;
-	Info.biPlanes=1;
-	Info.biBitCount=24;
-	WriteFile(szFile,std::string((char*)&File,sizeof(File))+std::string((char*)&Info,sizeof(Info))+Bits);
+	for(int y=0;y<512;y+=32)
+		for(int x=0;x<512;x+=32)
+			SoftSprites.FillCell(x,y,0x010000+x*256+y/2);
+	pSprites=&SoftSprites;
+	pPicture=&SoftBack;
 }
 
-static size_t GetFreeAddresses(void)
+static std::vector<DWORD> ReadBack(void)
 {
-	size_t Free=0;
-	MEMORY_BASIC_INFORMATION Info;
-	for(char* ptr=0;VirtualQuery(ptr,&Info,sizeof(Info))!=0;ptr+=Info.RegionSize)
-		if(Info.State==MEM_FREE)
-			Free+=Info.RegionSize;
-	return Free;
-}
-
-static void TestBitmapFreed(void)
-{
-	static FakeSurface Sprites;
-	Sprites.Init(16,16,32,16*4);
-	WriteBitmap("test.bmp",1000); //3 MB
-	CHECK(DDReLoadBitmap(&Sprites,".\\test.bmp")==DD_OK);
-	const size_t Before=GetFreeAddresses();
-	for(int b=0;b<20;b++)
-		CHECK(DDReLoadBitmap(&Sprites,".\\test.bmp")==DD_OK);
-	CHECK(GetFreeAddresses()+10000000>Before);
-	remove("test.bmp");
-}
-
-static FakeDDraw DDraw;
-
-static void InitFakeDDraw(void)
-{
-	Settings.DBGMODE=Settings.USEFLIP=FALSE;
-	DDraw.Surface.Init(640,480,32,640*4);
-	DDraw.Caps.clear();
-	DDraw.dwRefreshRate=75;
-	lpDD=&DDraw;
-	InitDDraw();
-}
-
-static void TestRefreshRate(void)
-{
-	InitFakeDDraw();
-	CHECK(RefreshRate==75);
-}
-
-static void TestSpriteMemory(void)
-{
-	const int SPRITES=2; //After the screen and its back buffer
-	Settings.SPRVIDEO=FALSE;
-	InitFakeDDraw();
-	CHECK(DDraw.Caps[SPRITES]==(DDSCAPS_OFFSCREENPLAIN|DDSCAPS_SYSTEMMEMORY));
-	Settings.SPRVIDEO=TRUE;
-	InitFakeDDraw();
-	CHECK(DDraw.Caps[SPRITES]==DDSCAPS_OFFSCREENPLAIN);
-}
-
-static void TestSpriteBits(void)
-{
-	const int SIDE=512,PITCH=SIDE*4+32;
-	static FakeSurface Sprites;
-	WriteBitmap("Sprites.bmp");
-	lpDDSPrimary=&DDraw.Surface;
-	lpDDSprites=&Sprites;
-	Settings.DBGMODE=TRUE;
-	Settings.Depth=32;
-
-	Sprites.Init(SIDE,SIDE,32,PITCH);
-	DDraw.Surface.Init(640,480,32,640*4);
-	LoadSprites();
-	const BYTE* pLastLine=&Sprites.Bits[(SIDE-1)*PITCH];
-	CHECK((Sprites.Bits[3]==0)&&(Sprites.Bits[2]==0xff));
-	CHECK((pLastLine[SIDE*4-1]==0)&&(pLastLine[SIDE*4+3]==0xff));
-
-	//A window on a 16-bit screen
-	Sprites.Init(SIDE,SIDE,16,SIDE*2);
-	DDraw.Surface.Init(640,480,16,640*2);
-	LoadSprites();
-	CHECK(Sprites.Bits==std::vector<BYTE>(SIDE*SIDE*2,0xff));
-
-	Sprites.Init(SIDE,SIDE,32,PITCH);
-	Sprites.hrLock=DDERR_SURFACELOST;
-	LoadSprites();
-	CHECK(Sprites.Bits[3]==0xff);
-	remove("Sprites.bmp");
+	std::vector<DWORD> Colors;
+	for(int y=0;y<480;y++)
+		for(int x=0;x<640;x++)
+			Colors.push_back(SoftBack.GetColor(x,y));
+	return Colors;
 }
 
 static void TestBlastRedraw(void)
 {
+	DrawInMemory();
+	DrawBoard();
+	const std::vector<DWORD> Empty=ReadBack();
 	Blasts[1][0].InUse=TRUE;
 	Blasts[1][0].Type=TILE_CRATE;
 	Blasts[1][0].X=7;
@@ -1044,39 +971,52 @@ static void TestBlastRedraw(void)
 	Blasts[1][0].PictureMs=1;
 	Blasts[1][0].LitAt=TickCount()-10000;
 	CountBlasts(TheGame);
-	memset(bUpdateCase,0,sizeof(bUpdateCase));
+	DrawBoard();
+	BltBlast(1,0);
+	CHECK(ReadBack()!=Empty);
 	BurnBlasts(TheGame);
 	HandleEvents();
 	CHECK(!Blasts[1][0].InUse);
-	CHECK((bUpdateCase[7][8]!=0)&&(bUpdateCase[1][0]==0));
+	DrawBoard();
+	CHECK(ReadBack()==Empty);
+}
+
+//As on a dedicated server where nobody plays
+static void TestPanelWithoutPlayers(void)
+{
+	NumPlayers=0;
+	pPicture=&SoftBack;
+	SoftBack.FillFrom(0,0);
+	Keyboard[DIK_TAB]=0x80;
+	do
+		GereAffScore();
+	while(AffScoreX<XperScore);
+	const std::vector<DWORD> Back=ReadBack();
+	CHECK(Back==std::vector<DWORD>(Back.size(),0));
+	AffScoreX=0;
 }
 
 static void TestMessagesMoveUp(void)
 {
-	DDraw.Surface.Init(640,480,32,640*4);
-	lpDDSBack=&DDraw.Surface;
-	for(int m=0;m<4;m++)
-		AddMessage("text",m==0?10:100000,0);
+	const char* const TEXTS[]={"first","second","third","fourth"};
+	DrawInMemory();
+	for(int m=1;m<4;m++)
+		AddMessage(TEXTS[m],100000,0);
+	DrawBoard();
 	AffMessage();
+	const std::vector<DWORD> LastThree=ReadBack();
+
+	memset(txtMsg,0,sizeof(txtMsg));
+	for(int m=0;m<4;m++)
+		AddMessage(TEXTS[m],m==0?10:100000,0);
+	DrawBoard();
+	AffMessage();
+	CHECK(ReadBack()!=LastThree);
 	Sleep(50);
-	memset(bUpdateRow,0,sizeof(bUpdateRow));
+	DrawBoard();
 	AffMessage();
 	CHECK(!txtMsg[0].Valide&&txtMsg[3].Valide);
-	CHECK((bUpdateRow[0]!=0)&&(bUpdateRow[1]!=0));
-}
-
-static void TestChatOnLostScreen(void)
-{
-	DDraw.Surface.Init(640,480,32,640*4);
-	DDraw.Surface.hrGetDC=DDERR_SURFACELOST;
-	lpDDSBack=&DDraw.Surface;
-	bChat=TRUE;
-	ShowChatText();
-	CHECK(DDraw.Surface.NbReleasedDC==0);
-	DDraw.Surface.hrGetDC=DD_OK;
-	ShowChatText();
-	CHECK(DDraw.Surface.NbReleasedDC==1);
-	bChat=FALSE;
+	CHECK(ReadBack()==LastThree);
 }
 
 static void TestMapFiles(void)
@@ -1105,35 +1045,6 @@ static void TestMapFiles(void)
 	DeleteDC(hDC);
 
 	RemoveMap("m");
-}
-
-static LONG GetFontWeight(HDC hDC)
-{
-	TEXTMETRIC tm;
-	GetTextMetrics(hDC,&tm);
-	return tm.tmWeight;
-}
-
-static void TestFonts(void)
-{
-	InitFakeDDraw(); //Full screen
-	CHECK((DEFAULT_FONT>=0)&&(DEFAULT_SCORE_FONT>=0));
-	HDC hDC=CreateCompatibleDC(NULL);
-	HGDIOBJ hSystemFont=GetCurrentObject(hDC,OBJ_FONT);
-	for(int t=0;t<3;t++)
-	{
-		AttachFont(hDC,DEFAULT_FONT);
-		CHECK(GetFontWeight(hDC)>=FW_BOLD);
-		AttachFont(hDC,DEFAULT_SCORE_FONT);
-		CHECK(GetFontWeight(hDC)>=FW_BOLD);
-	}
-	HGDIOBJ hFont=GetCurrentObject(hDC,OBJ_FONT);
-	SelectObject(hDC,hSystemFont);
-	CHECK(GetObjectType(hFont)==OBJ_FONT);
-	DeleteFont(DEFAULT_SCORE_FONT);
-	DeleteFont(DEFAULT_FONT);
-	CHECK(GetObjectType(hFont)!=OBJ_FONT);
-	DeleteDC(hDC);
 }
 
 static void ListenToSounds(void)
@@ -1561,15 +1472,10 @@ int main(int argc,char** argv)
 	RUN(TestRandomMapWithoutMaps);
 	RUN(TestManyMines);
 	RUN(TestMineRange);
-	RUN(TestBitmapFreed);
-	RUN(TestRefreshRate);
-	RUN(TestSpriteMemory);
-	RUN(TestSpriteBits);
 	RUN(TestBlastRedraw);
+	RUN(TestPanelWithoutPlayers);
 	RUN(TestMessagesMoveUp);
-	RUN(TestChatOnLostScreen);
 	RUN(TestMapFiles);
-	RUN(TestFonts);
 	RUN(TestSoundsOfEvents);
 	RUN(TestPlaceOfExplosion);
 	RUN(TestNoSounds);

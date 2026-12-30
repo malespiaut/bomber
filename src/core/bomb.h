@@ -48,7 +48,6 @@ struct Blast
 	uint8_t InUse;
 	uint32_t LitAt;
 	uint32_t PictureMs;
-	bool IsCentre; //Where the bomb was
 	uint8_t Type; //TILE_CRATE when a crate burns, else TILE_FLOOR
 };
 
