@@ -36,6 +36,33 @@ GAME_TEXT(OPTIONS,
 GAME_TEXT(QUIT,
 	"Quitter",
 	"Quit")
+GAME_TEXT(PLAYERS,
+	"Joueurs",
+	"Players")
+GAME_TEXT(NBPLAYERS,
+	"Nombre de joueurs",
+	"Number of players")
+GAME_TEXT(HUMAN,
+	"Humain",
+	"Human")
+GAME_TEXT(BOT,
+	"IA",
+	"AI")
+GAME_TEXT(SAVESCORES,
+	"Enregistrer les scores",
+	"Save the scores")
+GAME_TEXT(PLAY,
+	"Jouer",
+	"Play")
+GAME_TEXT(BACK,
+	"Retour",
+	"Back")
+GAME_TEXT(NONAMEs,
+	"%s : écrivez un nom.",
+	"%s: write a name.")
+GAME_TEXT(LONGNAMEsd,
+	"%s : ce nom est trop long. Lettres à enlever : %d",
+	"%s: this name is too long. Letters to remove: %d")
 GAME_TEXT(EXECORRUPTED,
 	"Exécutable corrompu!",
 	"Corrupted executable!")
