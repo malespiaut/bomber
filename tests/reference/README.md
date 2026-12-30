@@ -87,6 +87,7 @@ different pixel. The scenes are defined in
 | `fight.png` | `match_four` after 15340 ms: bombs, blasts, burning crates and running players |
 | `fight_teams.png` | `match_teams` after 22780 ms: team colours on bombs |
 | `sudden_death.png` | `match_sudden_death` after 20080 ms: walls close in |
+| `letters.png` | The font of the game: letters, signs, and texts cut at the edges. Drawn by [textpicture.cpp](../textpicture.cpp) |
 | `score_panel.png` | Panel of four players over the left of the board, without text |
 | `skin_default.png` and one for each skin | All its sprites, in the order below |
 
@@ -104,7 +105,7 @@ Rows of a skin picture. The first two are on floor, the others on a plain colour
 8. Player 4
 9. The four dead players, then a bomb and a player with the mark of each team
 
-Text is not in the pictures, because the fonts will change:
+The other pictures hold no text, so that they do not depend on the font:
 
 - The scenes are taken when no message is on the screen.
 - The text of the score panel is drawn outside of the picture. Its size depends

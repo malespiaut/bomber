@@ -36,6 +36,7 @@ set_tests_properties(sound_test PROPERTIES TIMEOUT 120)
 if(WIN32)
 	add_executable(drawing_test drawing_test.cpp)
 	target_include_directories(drawing_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+	target_compile_definitions(drawing_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
 	target_link_libraries(drawing_test PRIVATE bomber_platform dxguid gdi32 ole32)
 	add_test(NAME drawing_test COMMAND drawing_test)
 	set_tests_properties(drawing_test PROPERTIES TIMEOUT 120 RUN_SERIAL ON) # Another window could cover its own one

@@ -106,6 +106,7 @@ The game lists them by folder name.
 | `src/core/` | Rules of the game, for every system |
 | `src/platform/` | What depends on the system |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
+| `third_party/LiberationSans/` | Licence of the font of the game |
 | `third_party/SDL3/`, `third_party/SDL3_ttf/` | Licences of what the build downloads |
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
@@ -139,6 +140,10 @@ to the code and data remain with the author. The `winter` skin is by another
 author, who set [separate terms](data/skins/winter/read_me.txt).
 
 miniz is under the [MIT licence](third_party/miniz/LICENSE).
+
+The font of the game, `data/LiberationSans-Bold.ttf`, comes from the
+[Liberation fonts](https://github.com/liberationfonts/liberation-fonts) 2.1.5,
+under the [SIL Open Font License 1.1](third_party/LiberationSans/LICENSE).
 
 SDL3 is under the [zlib licence](third_party/SDL3/LICENSE.txt), and so is
 [SDL3_ttf](third_party/SDL3_ttf/LICENSE.txt). SDL3_ttf contains

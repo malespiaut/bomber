@@ -43,7 +43,7 @@ target_compile_options(bomber_platform PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3::SDL3)
 if(WIN32)
 	target_sources(bomber_platform PRIVATE src/platform/drawing.cpp) # Still DirectDraw
-	target_link_libraries(bomber_platform PRIVATE dxguid ole32 gdi32)
+	target_link_libraries(bomber_platform PRIVATE SDL3_ttf::SDL3_ttf dxguid ole32 gdi32)
 endif()
 
 if(NOT WIN32)

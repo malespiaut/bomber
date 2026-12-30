@@ -52,6 +52,8 @@ public:
 
 	STDMETHODIMP Lock(LPRECT,LPDDSURFACEDESC2 pDesc,DWORD,HANDLE)
 	{
+		if(hrLock!=DD_OK)
+			return hrLock;
 		*pDesc=Desc;
 		pDesc->lpSurface=pPixels;
 		return DD_OK;

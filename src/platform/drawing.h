@@ -41,6 +41,9 @@ void CloseDrawing(void);
 //or one larger than 2048x2048
 bool LoadSpriteFile(const std::string& Path);
 
+//For the texts. False for a bad file. Never one of a skin: the library trusts it
+bool LoadFont(const std::string& Path);
+
 //FromX, FromY: its place in the sprites. It must fit in the picture
 void DrawSprite(int FromX,int FromY,int X,int Y,ColorKey Key);
 

@@ -38,6 +38,7 @@ const int FRAME_SLEEP_TIME=5;
 const float FIRST_STEP=0.01f; //In seconds
 
 const char* szSprFile="sprites.bmp";
+const char* szFontFile="LiberationSans-Bold.ttf";
 const char* szScoreFile="Scores.dat";
 
 const char* TeamName[NUM_TEAMS+1]={LSZ_NOTEAM,LSZ_REDTEAM,LSZ_BLUETEAM};
@@ -1968,6 +1969,8 @@ void InitDrawing(void)
 {
 	if(!OpenDrawing(hWndWin,Settings.DBGMODE?ScreenMode::Window:ScreenMode::Full))
 		ErrorMsg(LSZ_CANTDRAW,LSZ_DRAWING);
+	if(!LoadFont(Folders.Data+szFontFile))
+		ErrorMsg(LSZ_CANTLOADFONT,LSZ_DRAWING);
 	return;
 }
 

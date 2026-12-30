@@ -77,7 +77,7 @@ static void Setup(void)
 	Settings.ENABLESON=FALSE;
 	szCurConfig[0]='\0';
 	bConnected=bDedicated=bDemoMode=bPause=FALSE;
-	pPicture=pSprites=NULL;
+	CloseDrawing();
 	memset(Bombs,0,sizeof(Bombs));
 	memset(Blasts,0,sizeof(Blasts));
 	memset(NumBombs,0,sizeof(NumBombs));
@@ -148,14 +148,20 @@ static void SetLongNames(void)
 
 static SoftSurface SoftBack(640,480),SoftSprites(512,512);
 
+static void OpenWithFont(void)
+{
+	static FakeDDraw NoSprites;
+	pDirectDraw=&NoSprites;
+	OpenDrawing(NULL,ScreenMode::Window);
+	CHECK(LoadFont(DATA_FOLDER "LiberationSans-Bold.ttf"));
+	pPicture=&SoftBack;
+}
+
 static void TestScorePanel(void)
 {
 	const DWORD BLUE=0x000080;
 	SetLongNames();
-	static FakeDDraw NoSprites;
-	pDirectDraw=&NoSprites;
-	OpenDrawing(NULL,ScreenMode::Window); //For the font
-	pPicture=&SoftBack;
+	OpenWithFont();
 	SoftBack.FillFrom(0,0);
 	Keyboard[DIK_TAB]=0x80;
 	do
@@ -999,6 +1005,7 @@ static void TestPanelWithoutPlayers(void)
 static void TestMessagesMoveUp(void)
 {
 	const char* const TEXTS[]={"first","second","third","fourth"};
+	OpenWithFont();
 	DrawInMemory();
 	for(int m=1;m<4;m++)
 		AddMessage(TEXTS[m],100000,0);

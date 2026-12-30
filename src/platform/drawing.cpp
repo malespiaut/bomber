@@ -1,13 +1,14 @@
 #include "platform/drawing.h"
+#include "core/text.h"
 #include <windows.h>
 #include <ddraw.h>
+#include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 
-const char FONT_NAME[]="MS Sans Serif";
-const int FONT_POINTS=10;
-const int POINTS_PER_INCH=72;
+const float FONT_HEIGHT=13; //As the letters of Windows that the game had before
 
 const int SPRITES_SIDE=512;
 const int MAX_FILE_SIDE=2048;
@@ -19,8 +20,8 @@ const uint32_t TRANSPARENT_COLOR=RGB(255,0,255);
 IDirectDraw7* pDirectDraw;
 IDirectDrawSurface7* pPicture;
 IDirectDrawSurface7* pSprites;
-HFONT hFont;
 
+static TTF_Font* pFont;
 static HWND hWindow;
 static ScreenMode CurrentMode;
 static bool IsInFront; //In the last frame
@@ -101,19 +102,6 @@ static void PlaceWindow(ScreenMode Mode)
 		Width,Height,SWP_SHOWWINDOW);
 }
 
-static void OpenFont(void)
-{
-	HDC hDC;
-	if(pPicture->GetDC(&hDC)!=DD_OK)
-	{
-		return;
-	}
-	hFont=CreateFont(-MulDiv(FONT_POINTS,GetDeviceCaps(hDC,LOGPIXELSY),POINTS_PER_INCH),0,0,0,FW_BOLD,
-		FALSE,FALSE,FALSE,ANSI_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,DEFAULT_QUALITY,
-		DEFAULT_PITCH|FF_DONTCARE,FONT_NAME);
-	pPicture->ReleaseDC(hDC);
-}
-
 bool OpenDrawing(void* Window,ScreenMode Mode)
 {
 	hWindow=(HWND)Window;
@@ -136,7 +124,6 @@ bool OpenDrawing(void* Window,ScreenMode Mode)
 		CloseDrawing();
 		return false;
 	}
-	OpenFont();
 	return true;
 }
 
@@ -145,11 +132,33 @@ void CloseDrawing(void)
 	Release(pSprites);
 	Release(pPicture);
 	Release(pDirectDraw);
-	if(hFont!=NULL)
+	if(pFont!=NULL)
 	{
-		DeleteObject(hFont);
+		TTF_CloseFont(pFont);
+		TTF_Quit();
 	}
-	hFont=NULL;
+	pFont=NULL;
+}
+
+bool LoadFont(const std::string& Path)
+{
+	if(pPicture==NULL)
+	{
+		return true;
+	}
+	if((pFont!=NULL)||!TTF_Init())
+	{
+		return pFont!=NULL;
+	}
+	pFont=TTF_OpenFont(Path.c_str(),FONT_HEIGHT);
+	if(pFont==NULL)
+	{
+		TTF_Quit();
+		return false;
+	}
+	TTF_SetFontHinting(pFont,TTF_HINTING_MONO);
+	TTF_SetFontKerning(pFont,false); //Another library does it on each system
+	return true;
 }
 
 //GDI may leave anything in the fourth byte, which counts for the transparent colour
@@ -262,35 +271,50 @@ void FillArea(int X,int Y,int Width,int Height,uint32_t Color)
 
 struct TextSize GetTextSize(void)
 {
-	HDC hDC;
-	if((pPicture==NULL)||(hFont==NULL)||(pPicture->GetDC(&hDC)!=DD_OK))
+	const char LETTERS[]="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	int Width=0,Height=0;
+	if((pFont==NULL)||!TTF_GetStringSize(pFont,LETTERS,0,&Width,&Height))
 	{
 		return {0,0};
 	}
-	TEXTMETRIC Metric={};
-	const HGDIOBJ hOld=SelectObject(hDC,hFont);
-	GetTextMetrics(hDC,&Metric);
-	SelectObject(hDC,hOld);
-	pPicture->ReleaseDC(hDC);
-	return {int(Metric.tmAveCharWidth),int(Metric.tmHeight)};
+	return {Width/int(sizeof(LETTERS)-1),Height};
+}
+
+//DirectDraw locks its picture for it
+static void CopyToPicture(SDL_Surface* pFrom,const SDL_Rect& Shown,SDL_Rect To)
+{
+	DDSURFACEDESC2 Desc=Describe(pPicture);
+	if(pPicture->Lock(NULL,&Desc,DDLOCK_WAIT|DDLOCK_SURFACEMEMORYPTR,NULL)!=DD_OK)
+	{
+		return;
+	}
+	const DDPIXELFORMAT& Format=Desc.ddpfPixelFormat;
+	SDL_Surface* pTo=SDL_CreateSurfaceFrom(PICTURE_WIDTH,PICTURE_HEIGHT,
+		SDL_GetPixelFormatForMasks(Format.dwRGBBitCount,Format.dwRBitMask,Format.dwGBitMask,Format.dwBBitMask,0),
+		Desc.lpSurface,Desc.lPitch);
+	SDL_SetSurfaceClipRect(pTo,&Shown);
+	SDL_BlitSurface(pFrom,NULL,pTo,&To);
+	SDL_DestroySurface(pTo);
+	pPicture->Unlock(NULL);
 }
 
 void WriteText(const std::string& Text,int Middle,int Top,uint32_t Color,int MaxWidth)
 {
-	const struct TextSize Size=GetTextSize();
-	HDC hDC;
-	if((Size.Height==0)||(pPicture->GetDC(&hDC)!=DD_OK))
+	if((pFont==NULL)||Text.empty())
 	{
 		return;
 	}
-	const HGDIOBJ hOld=SelectObject(hDC,hFont);
-	const RECT Shown={Middle-MaxWidth/2,Top,Middle-MaxWidth/2+MaxWidth,Top+Size.Height};
-	SetBkMode(hDC,TRANSPARENT);
-	SetTextAlign(hDC,TA_CENTER);
-	SetTextColor(hDC,Color);
-	ExtTextOut(hDC,Middle,Top,ETO_CLIPPED,&Shown,Text.c_str(),UINT(Text.size()),NULL);
-	SelectObject(hDC,hOld);
-	pPicture->ReleaseDC(hDC);
+	//Without soft edges: they would mix with each other where a text is drawn twice
+	const SDL_Color Ink={uint8_t(Color),uint8_t(Color>>8),uint8_t(Color>>16),SDL_ALPHA_OPAQUE};
+	const std::string Utf8=ToUtf8(Text); //The game still has the letters of Windows
+	SDL_Surface* pText=TTF_RenderText_Solid(pFont,Utf8.c_str(),Utf8.size(),Ink);
+	if(pText==NULL)
+	{
+		return;
+	}
+	const SDL_Rect Shown={Middle-MaxWidth/2,0,MaxWidth,PICTURE_HEIGHT};
+	CopyToPicture(pText,Shown,{Middle-pText->w/2,Top,pText->w,pText->h});
+	SDL_DestroySurface(pText);
 }
 
 //Windows takes it away when another program comes to the front

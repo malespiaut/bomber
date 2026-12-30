@@ -8,5 +8,6 @@ void OpenScreen(const std::string& Skin); //Empty for the default one
 struct Picture TakeScreen(void); //What the player sees after RunFrame
 
 struct Picture DrawAllSprites(void); //In their places of reference/README.md
+struct Picture DrawLetters(void);
 struct Picture DrawScorePanel(void); //Without its text
 #endif
