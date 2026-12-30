@@ -96,6 +96,30 @@ size_t CountLetters(const char* szText)
 	return Count;
 }
 
+//An accent that is a letter of its own, from U+0300 to U+036F
+static bool IsAccent(uint8_t First,uint8_t Second)
+{
+	return ((First==0xcc)&&IsInsideLetter(Second))||((First==0xcd)&&(Second>=0x80)&&(Second<0xb0));
+}
+
+std::vector<size_t> LetterEdges(const std::string& Text)
+{
+	std::vector<size_t> Edges={0};
+	for(size_t At=1;At<Text.size();At++)
+	{
+		const char Next=At+1<Text.size()?Text[At+1]:'\0';
+		if(!IsInsideLetter(Text[At])&&!IsAccent(Text[At],Next))
+		{
+			Edges.push_back(At);
+		}
+	}
+	if(!Text.empty())
+	{
+		Edges.push_back(Text.size());
+	}
+	return Edges;
+}
+
 //Where the last letter starts
 static size_t LastLetter(const char* szText)
 {

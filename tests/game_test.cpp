@@ -20,6 +20,7 @@
 #include "platform/language.h"
 #include "platform/window.h"
 #include "ui/matchview.h"
+#include "ui/textline.h"
 #include "platform/sound.h"
 #include "ibomber.h"
 #include "resource.h"
@@ -164,14 +165,19 @@ static uint32_t ColorAt(int X,int Y)
 	return GetPicture()[Y*PICTURE_WIDTH+X]&0xffffff;
 }
 
+static int PanelWidth(void)
+{
+	return MeasurePanel(CurrentScores(TheGame,TeamName,GetRules()),GetRules()).Width;
+}
+
 static void TestScorePanel(void)
 {
 	const uint32_t BLUE=0x800000;
 	OpenWithFont();
 	NumPlayers=1;
-	const int USUAL_WIDTH=MeasurePanel(TheGame).Width;
+	const int USUAL_WIDTH=PanelWidth();
 	SetLongNames();
-	const int XperScore=MeasurePanel(TheGame).Width;
+	const int XperScore=PanelWidth();
 	Erase();
 	Keyboard[DIK_TAB]=0x80;
 	do
@@ -1148,7 +1154,7 @@ static void TestPanelWithoutPlayers(void)
 {
 	NumPlayers=0;
 	CHECK(OpenDrawing());
-	const int XperScore=MeasurePanel(TheGame).Width;
+	const int XperScore=PanelWidth();
 	Erase();
 	Keyboard[DIK_TAB]=0x80;
 	do
@@ -1183,6 +1189,133 @@ static void TestMessagesMoveUp(void)
 	CHECK(ReadBack()==LastThree);
 }
 
+static void PassTime(int Ms)
+{
+	for(int t=0;t<Ms;t+=20)
+	{
+		NowMs+=20;
+		GameLoop();
+	}
+}
+
+//The word is there, and a burning fuse waits for the end of the pause
+static void TestPause(void)
+{
+	struct ClockTime (*const RealClock)(void)=ReadClock;
+	ReadClock=ReadTestClock;
+	Settings.USEDINPUT=FALSE;
+	InitTimers();
+	OpenWithFont();
+	CHECK(LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
+	ResetGame();
+	MoveTo(0,1,1);
+	MoveTo(1,18,13);
+	TheGame.Now=TickCount();
+	PlaceBomb(TheGame,0,BOMB_NORMAL);
+	MoveTo(0,1,8);
+	PassTime(1000);
+	CHECK(Bombs[0][0].InUse);
+
+	SetPause();
+	const std::vector<char> Before((const char*)&TheGame.Bombs,(const char*)&TheGame.Bombs+sizeof(TheGame.Bombs));
+	PassTime(20000);
+	CHECK(memcmp(Before.data(),&TheGame.Bombs,Before.size())==0);
+	const std::vector<DWORD> Shown=ReadBack();
+	DrawBoard(TheGame);
+	const std::vector<DWORD> Board=ReadBack();
+	DrawMessage(LSZ_PAUSE,240,RGB(0,0,240));
+	CHECK((ReadBack()==Shown)&&(Shown!=Board));
+
+	ResetPause();
+	PassTime(500);
+	CHECK(Bombs[0][0].InUse);
+	PassTime(4000);
+	CHECK(!Bombs[0][0].InUse);
+
+	ReadClock=RealClock;
+	InitTimers();
+	ResetGame();
+}
+
+//The longest ones that the game can hold
+static void TestLongLines(void)
+{
+	OpenWithFont();
+	Erase();
+	SetLongNames();
+	memset(ChatText,'W',BMAX_PATH-BMAX_NAME-3);
+	ChatText[BMAX_PATH-BMAX_NAME-3]='\0';
+	bChat=TRUE;
+	ShowChatText();
+	bChat=FALSE;
+	ChatText[0]='\0';
+	const std::string Message(2*BMAX_PATH,'W');
+	for(int m=0;m<3;m++)
+		AddMessage(Message.c_str(),2500,RGB(0,0,240));
+	AffMessage();
+
+	int NbAtEdges=0,NbInside=0;
+	for(int y=0;y<PICTURE_HEIGHT;y++)
+		for(int x=0;x<PICTURE_WIDTH;x++)
+			((x<3)||(x>=PICTURE_WIDTH-3)?NbAtEdges:NbInside)+=ColorAt(x,y)!=BLACK;
+	CHECK((NbAtEdges==0)&&(NbInside>5000));
+}
+
+//A skin of another player can be anything. LoadSkin gets its name from the host
+static void TestBadSkins(void)
+{
+	const std::string Good=ReadWholeFile(DATA_FOLDER "sprites.bmp");
+	std::string Huge=Good;
+	Huge[18]=Huge[19]=Huge[20]=0x7f; //Its width
+	_mkdir("Skins\\bad");
+	WriteFile("sprites.bmp",Good);
+	CHECK(OpenDrawing());
+	LoadSprites();
+	DrawBoard(TheGame);
+	const std::vector<DWORD> Default=ReadBack();
+	NbRefused=0;
+
+	for(const std::string& Data: {std::string(),std::string("no picture"),Good.substr(0,Good.size()/2),Huge})
+	{
+		for(const BOOL bDuringMatch: {FALSE,TRUE})
+		{
+			WriteFile("Skins\\bad\\sprites.bmp",Data);
+			memset(txtMsg,0,sizeof(txtMsg));
+			CHECK(OpenDrawing());
+			Settings.szSelSkin[0]='\0';
+			if(bDuringMatch)
+			{
+				LoadSkin("bad");
+			}
+			else
+			{
+				EnumAll();
+				strcpy(Settings.szSelSkin,"bad");
+				InitFileSystem();
+				LoadSprites();
+			}
+			CHECK(txtMsg[0].Valide&&(strstr(txtMsg[0].Text,"bad")!=NULL)&&!txtMsg[1].Valide);
+			DrawBoard(TheGame);
+			CHECK(ReadBack()==Default);
+		}
+	}
+
+	//Repaired, it is used without a word
+	WriteFile("Skins\\bad\\sprites.bmp",ReadWholeFile(DATA_FOLDER "skins/mario/sprites.bmp"));
+	memset(txtMsg,0,sizeof(txtMsg));
+	LoadSprites();
+	DrawBoard(TheGame);
+	CHECK(!txtMsg[0].Valide&&(ReadBack()!=Default));
+	CHECK(NbRefused==0);
+
+	remove("sprites.bmp");
+	remove("Skins\\bad\\sprites.bmp");
+	_rmdir("Skins\\bad");
+	Settings.szSelSkin[0]='\0';
+	EnumAll();
+	InitFileSystem();
+}
+
 static void TestMapFiles(void)
 {
 	const std::string Floor(20,'.');
@@ -1202,13 +1335,40 @@ static void TestMapFiles(void)
 	CHECK((Settings.GO.StartPos[0]==0)&&(Settings.GO.StartPos[1]==0));
 	CHECK((strstr(txtMsg[0].Text,"m\\BMap.txt")!=NULL)&&!txtMsg[1].Valide); //Told once
 
-	HDC hDC=CreateCompatibleDC(NULL);
-	Settings.GO.StartPos[0]=5;
-	DrawMapPreview(hDC,"m");
-	CHECK(Settings.GO.StartPos[0]==0);
-	DeleteDC(hDC);
-
 	RemoveMap("m");
+}
+
+//The pixels that the dialog gets
+static void TestMapPreview(void)
+{
+	const COLORREF WALL=RGB(0,0,0),FLOOR=RGB(128,128,128),UNTOUCHED=RGB(255,255,255);
+	const HDC hScreen=GetDC(NULL),hDC=CreateCompatibleDC(hScreen);
+	const HBITMAP hBitmap=CreateCompatibleBitmap(hScreen,100,100);
+	const HGDIOBJ hOld=SelectObject(hDC,hBitmap);
+	PatBlt(hDC,0,0,100,100,WHITENESS);
+
+	const std::string Floor(20,'.');
+	std::string Map="2x"+std::string(17,'.')+"1\n"+Floor+"\n";
+	for(int y=2;y<14;y++)
+		Map+=Floor+"\n";
+	MakeMap("m",Map+"4"+std::string(18,'.')+"3\n");
+	ShowMapPreview(hDC,"m");
+	CHECK((GetPixel(hDC,0,0)==RGB(20,200,20))&&(GetPixel(hDC,79,0)==RGB(200,20,20)));
+	CHECK((GetPixel(hDC,79,59)==RGB(20,20,200))&&(GetPixel(hDC,0,59)==RGB(20,200,200)));
+	CHECK((GetPixel(hDC,4,0)==WALL)&&(GetPixel(hDC,7,3)==WALL)&&(GetPixel(hDC,8,0)==FLOOR)&&(GetPixel(hDC,4,4)==FLOOR));
+	CHECK((GetPixel(hDC,80,0)==UNTOUCHED)&&(GetPixel(hDC,0,60)==UNTOUCHED));
+
+	//A damaged map: the default one, as in the match
+	MakeMap("m",Floor+"\n.1");
+	ShowMapPreview(hDC,"m");
+	CHECK((GetPixel(hDC,0,0)==RGB(200,20,20))&&(GetPixel(hDC,4,4)==WALL)&&(GetPixel(hDC,8,4)==FLOOR));
+	CHECK(!txtMsg[0].Valide);
+	RemoveMap("m");
+
+	SelectObject(hDC,hOld);
+	DeleteObject(hBitmap);
+	DeleteDC(hDC);
+	ReleaseDC(NULL,hScreen);
 }
 
 static void ListenToSounds(void)
@@ -1634,6 +1794,7 @@ int main(int argc,char** argv)
 	RUN(TestOldConfig);
 	RUN(TestDamagedAtStart);
 	RUN(TestDamagedConfigChosen);
+	RUN(TestPause);
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);
 	RUN(TestScoresAfterDemo);
@@ -1646,7 +1807,10 @@ int main(int argc,char** argv)
 	RUN(TestBlastRedraw);
 	RUN(TestPanelWithoutPlayers);
 	RUN(TestMessagesMoveUp);
+	RUN(TestLongLines);
+	RUN(TestBadSkins);
 	RUN(TestMapFiles);
+	RUN(TestMapPreview);
 	RUN(TestSoundsOfEvents);
 	RUN(TestPlaceOfExplosion);
 	RUN(TestNoSounds);

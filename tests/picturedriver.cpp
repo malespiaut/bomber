@@ -129,9 +129,10 @@ struct Picture DrawScorePanel(void)
 	LoadSpriteFile("sprites.bmp");
 
 	const char* const NO_TEAMS[NUM_TEAMS+1]={"","",""};
-	const struct PanelSize Size=MeasurePanel(TheGame);
+	const std::vector<SavedScore> Scores=CurrentScores(TheGame,NO_TEAMS,GetRules());
+	const struct PanelSize Size=MeasurePanel(Scores,GetRules());
 	DrawBoard(TheGame);
 	for(const int Shown: {40,80,Size.Width}) //It slides in over the same board
-		DrawPanel(CurrentScores(TheGame,NO_TEAMS,GetRules()),GetRules(),Size,Shown-Size.Width);
+		DrawPanel(Scores,GetRules(),Size,Shown-Size.Width);
 	return Take(Size.Width+SPRITE_SIZE,PICTURE_HEIGHT);
 }

@@ -140,6 +140,16 @@ struct TextSize GetTextSize(void)
 	return {Width/int(sizeof(LETTERS)-1),Height};
 }
 
+int GetTextWidth(const std::string& Text)
+{
+	int Width=0;
+	if((pFont==NULL)||Text.empty()||!TTF_GetStringSize(pFont,Text.c_str(),Text.size(),&Width,NULL))
+	{
+		return 0;
+	}
+	return Width;
+}
+
 void WriteText(const std::string& Text,int Middle,int Top,uint32_t Color,int MaxWidth)
 {
 	if((pFont==NULL)||Text.empty())

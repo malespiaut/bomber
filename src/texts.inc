@@ -57,6 +57,9 @@ GAME_TEXT(CANTDRAW,
 GAME_TEXT(CANTLOADSPR,
 	"Impossible de charger les sprites",
 	"Unable to load sprites")
+GAME_TEXT(BADSKINs,
+	"Images par défaut : celles du skin %s sont illisibles",
+	"Default pictures: those of the skin %s are unreadable")
 GAME_TEXT(CANTLOADFONT,
 	"Impossible de charger la police LiberationSans-Bold.ttf",
 	"Unable to load the font LiberationSans-Bold.ttf")

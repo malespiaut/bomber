@@ -2,6 +2,7 @@
 #define _CORE_TEXT_H_
 #include <cstddef>
 #include <string>
+#include <vector>
 
 //The game keeps all texts in UTF-8: a letter can have several bytes
 bool IsUtf8(const std::string& Text);
@@ -9,6 +10,8 @@ bool IsUtf8(const std::string& Text);
 std::string ToUtf8(const std::string& Text);
 
 size_t CountLetters(const char* szText);
+//Where a text can be cut: before each letter, and at its end. An accent stays with its letter
+std::vector<size_t> LetterEdges(const std::string& Text);
 void DropLastLetter(char* szText);
 //After a cut at any byte: removes the letter that lost its end
 void DropCutLetter(char* szText);

@@ -1,7 +1,7 @@
 #include "ui/matchview.h"
 #include "core/scores.h"
-#include "core/text.h"
 #include "platform/drawing.h"
+#include "ui/textline.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -141,21 +141,35 @@ void DrawMoving(const Game& G,TeamMarks Marks)
 
 const int PANEL_LINES=4; //For each player or team. The last one is empty
 
-struct PanelSize MeasurePanel(const Game& G)
+const int PANEL_MARGIN=10; //Beside the text: the corners are round
+
+static std::vector<std::string> PanelTexts(const SavedScore& S,const GameRules& Rules)
+{
+	return {
+		S.Name,
+		std::to_string(Points(S,Rules))+" Points",
+		"  "+std::to_string(S.Kills)+" K/"+std::to_string(S.Suicides)+" AK"};
+}
+
+//Wide enough for all numbers. Only a name can be too long
+struct PanelSize MeasurePanel(const std::vector<SavedScore>& Scores,const GameRules& Rules)
 {
 	const struct PanelSize WITHOUT_FONT={96,16};
-	const int SHORTEST_NAME=12;
+	const int LEAST_LETTERS=13,MOST_LETTERS=32;
 	const struct TextSize Letters=GetTextSize();
 	if(Letters.Height==0)
 	{
 		return WITHOUT_FONT;
 	}
-	int Longest=SHORTEST_NAME;
-	for(int p=0;p<G.NumPlayers;p++)
+	int Widest=0;
+	for(const SavedScore& S: Scores)
 	{
-		Longest=std::max<int>(Longest,CountLetters(G.Bombers[p].Name));
+		for(const std::string& Text: PanelTexts(S,Rules))
+		{
+			Widest=std::max(Widest,GetTextWidth(Text));
+		}
 	}
-	return {(Longest+1)*Letters.Width,Letters.Height};
+	return {std::clamp(Widest+2*PANEL_MARGIN,LEAST_LETTERS*Letters.Width,MOST_LETTERS*Letters.Width),Letters.Height};
 }
 
 void DrawPanel(std::vector<SavedScore> Scores,const GameRules& Rules,struct PanelSize Size,int Left)
@@ -184,13 +198,11 @@ void DrawPanel(std::vector<SavedScore> Scores,const GameRules& Rules,struct Pane
 	int Line=Top+TOP_MARGIN;
 	for(const SavedScore& S: Scores)
 	{
-		const std::string TEXTS[]={
-			S.Name,
-			std::to_string(Points(S,Rules))+" Points",
-			"  "+std::to_string(S.Kills)+" K/"+std::to_string(S.Suicides)+" AK"};
-		for(int t=0;t<3;t++)
+		int TextTop=Line;
+		for(const std::string& Text: PanelTexts(S,Rules))
 		{
-			WriteText(TEXTS[t],Left+Size.Width/2,Line+t*Size.LineHeight,GREEN,Size.Width);
+			WriteText(FitText(Text,Size.Width-2*PANEL_MARGIN),Left+Size.Width/2,TextTop,GREEN,Size.Width);
+			TextTop+=Size.LineHeight;
 		}
 		Line+=PANEL_LINES*Size.LineHeight;
 	}

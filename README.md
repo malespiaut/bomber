@@ -2,7 +2,8 @@
 
 A BomberMan-style game for Windows, written by Fabien Petitgrand between 1998
 and 2000. Up to four players share one computer, or play over a network with
-DirectPlay. Any player can be computer-controlled. The interface is in French.
+DirectPlay. Any player can be computer-controlled. The texts of the game are in
+French or English, those of its dialogs only in French.
 
 This repository holds the source code of version 1.0.2.7 and the game data of
 version 1.0.2.8, cleaned up so that it builds with current tools.
@@ -101,6 +102,7 @@ The game lists them by folder name.
   `vache.wav` and `beep.wav`, each up to 16 MB. The game uses the default file for
   anything missing. Sounds are uncompressed WAV files, 47 seconds at most in CD
   quality. Write file names in lowercase. `sdkskin` is the author's example.
+  When `sprites.bmp` cannot be read, the game says so and takes the default one.
 - **Map:** `bmap.txt`, 15 lines of 20 characters. `x` is a wall, `1` to `4` are
   the starting positions, and anything else is floor. Spaces count, so keep the
   trailing ones. A line starting with `;` is a comment.
