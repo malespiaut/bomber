@@ -8,7 +8,7 @@ else()
 endif()
 
 if(WIN32)
-	configure_file(${SDL3_DLL} SDL3.dll COPYONLY)
+	copy_sdl3_dlls()
 
 	foreach(test net_test game_test)
 		add_executable(${test} ${test}.cpp)

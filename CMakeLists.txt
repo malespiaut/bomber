@@ -104,7 +104,7 @@ target_link_libraries(bomber_objects PUBLIC
 
 add_executable(bomber WIN32 src/bomber.rc)
 target_link_libraries(bomber PRIVATE bomber_objects)
-configure_file(${SDL3_DLL} SDL3.dll COPYONLY)
+copy_sdl3_dlls()
 
 # zig c++ ignores the -mwindows that WIN32 adds.
 target_link_options(bomber PRIVATE -Wl,--subsystem,windows)
