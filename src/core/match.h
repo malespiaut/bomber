@@ -16,6 +16,7 @@ void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules); //With 
 void StartPlayer(Game& G,int Num,const GameRules& Rules); //In a new round
 void StartMatch(Game& G); //Before the first round
 void StartRound(Game& G,const GameRules& Rules); //On the board that is there
+float LimitStep(float Seconds); //For Game::StepSeconds: a slow computer slows the players down
 void StepMatch(Game& G,const StepInput& In,const GameRules& Rules); //All rules, once
 
 enum class Among

@@ -10,6 +10,8 @@
 #include "core/walk.h"
 
 static const int NOBODY=-1;
+static const float LONGEST_STEP=0.1f; //In seconds
+static const float SHORTEST_STEP=0.0001f;
 static const uint32_t WON_MS=3000; //From the end of a round to the next one
 
 void StartPlayer(Game& G,int Num,const GameRules& Rules)
@@ -213,6 +215,11 @@ static void EndRound(Game& G,const GameRules& Rules)
 		G.WonAt=0;
 		G.Events.push_back({EventType::RoundOver,NOBODY,0,0,0,NOBODY});
 	}
+}
+
+float LimitStep(float Seconds)
+{
+	return std::clamp(Seconds,SHORTEST_STEP,LONGEST_STEP);
 }
 
 void StepMatch(Game& G,const StepInput& In,const GameRules& Rules)

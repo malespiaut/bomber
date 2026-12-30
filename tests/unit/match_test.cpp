@@ -264,6 +264,12 @@ static void TestNewPlayer(void)
 	CHECK(strcmp(P.Name,"a name of more than thirty-one ")==0);
 }
 
+static void TestStepLength(void)
+{
+	CHECK((LimitStep(0.02f)==0.02f)&&(LimitStep(0.1f)==0.1f));
+	CHECK((LimitStep(0.13f)==0.1f)&&(LimitStep(0)==0.0001f)); //0 would divide by 0
+}
+
 static void Kill(int Num)
 {
 	G.Bombers[Num].Look=LOOK_DEAD;
@@ -427,6 +433,7 @@ int main(int argc,char** argv)
 	RUN(TestOwnMineWaits);
 	RUN(TestNewRound);
 	RUN(TestNewPlayer);
+	RUN(TestStepLength);
 	RUN(TestLastPlayerWins);
 	RUN(TestLastTeamWins);
 	RUN(TestLonePlayers);

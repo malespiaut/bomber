@@ -803,11 +803,7 @@ void GereDT(BOOL bJustCalc)
 //				SwitchToThread();
 //		}
 
-	if (TheGame.StepSeconds>0.1)
-		TheGame.StepSeconds=float(0.1);
-	else
-	if (TheGame.StepSeconds<0.0001)
-		TheGame.StepSeconds=float(0.0001);
+	TheGame.StepSeconds=LimitStep(TheGame.StepSeconds);
 	return;
 }
 
