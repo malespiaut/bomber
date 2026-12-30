@@ -49,6 +49,12 @@ static struct Area Box(const struct Control& C)
 	return Narrow(C.Place,C.LabelWidth,0);
 }
 
+//On the wall at the top
+struct Area TitleArea(void)
+{
+	return {128,5,384,22};
+}
+
 struct Area LabelArea(const struct Control& C)
 {
 	switch(C.Type)
