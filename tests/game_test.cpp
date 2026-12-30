@@ -2,6 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/walk.h"
 #include "clock.h"
 #include "core/crates.h"
 #include "core/scorefile.h"
@@ -30,7 +31,6 @@ extern struct BomberScore Score[MAX_SCORES];
 extern BOOL bConnected,bDedicated,bDemoMode,bPause;
 extern int NbSkins,NbMaps,NbConfigs;
 extern BYTE Keyboard[256];
-extern float dt;
 extern HINSTANCE hInst;
 extern BOOL bConsole;
 extern HWND hWndCon;
@@ -51,7 +51,6 @@ extern struct IACase Case[20][15];
 extern BOOL F2lck[];
 extern const char* szScoreFile;
 extern DWORD LastIAMove;
-extern int LastXDir[],LastYDir[];
 extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
@@ -100,7 +99,8 @@ static void Setup(void)
 	for(int x=0;x<20;x++)
 		for(int y=0;y<15;y++)
 			Blocs[x][y].Type=TILE_FLOOR;
-	dt=0.01f;
+	TheGame.Now=TickCount();
+	TheGame.StepSeconds=0.01f;
 	NumPlayers=2;
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
@@ -192,9 +192,9 @@ static void TestReturnHeld(void)
 	HoldReturn(TRUE);
 	Bombers[0].BombsLeft=2;
 	MoveTo(0,1,1);
-	PoseBomb(0,BOMB_NORMAL);
+	PlaceBomb(TheGame,0,BOMB_NORMAL);
 	MoveTo(0,2,1);
-	PoseBomb(0,BOMB_NORMAL);
+	PlaceBomb(TheGame,0,BOMB_NORMAL);
 	CHECK((Bombs[0][0].X==1)&&(Bombs[0][1].X==2)&&(NumBombs[0]==2));
 
 	//These bonuses are for another player
@@ -202,7 +202,7 @@ static void TestReturnHeld(void)
 	for(int t=0;t<50;t++)
 	{
 		Blocs[5][5].Bonus=t%2?BONUS_LONG_FUSE:BONUS_REVERSED_KEYS;
-		DeplaceBomber(0,0,0);
+		WalkPlayer(TheGame,0,0,0,GetRules());
 	}
 	CHECK((Bombers[0].FuseType==BOMB_NORMAL)&&(Bombers[0].Steering==1));
 	CHECK((Bombers[1].FuseType==BOMB_LONG)&&(Bombers[1].Steering==-1));
@@ -217,7 +217,7 @@ static void TestTooManyBombs(void)
 	memcpy(Before,Bombs,sizeof(Bombs));
 	Bombers[0].BombsLeft=1;
 	MoveTo(0,1,1);
-	PoseBomb(0,BOMB_NORMAL);
+	PlaceBomb(TheGame,0,BOMB_NORMAL);
 	CHECK(memcmp(Before,Bombs,sizeof(Bombs))==0);
 	CHECK((Bombers[0].BombsLeft==1)&&!Blocs[1][1].Blocked);
 }
@@ -580,7 +580,7 @@ static void TestDedicatedVSync(void)
 	bDedicated=Settings.VSYNC=TRUE;
 	GereDT(TRUE);
 	GereDT(FALSE);
-	CHECK(dt>0);
+	CHECK(TheGame.StepSeconds>0);
 }
 
 static void TestCommandLine(void)
@@ -826,13 +826,8 @@ static void TestResetInPause(void)
 static void TestLastDirection(void)
 {
 	MoveTo(1,5,5);
-	Bombers[1].Keys=0;
-	LastXDir[0]=V;
-	LastYDir[0]=0;
-	LastXDir[1]=0;
-	LastYDir[1]=V;
-	DeplaceBomber(1,V,V);
-	LastXDir[0]=LastYDir[1]=0;
+	Bombers[1].LastAxis=Axis::Horizontal;
+	WalkPlayer(TheGame,1,WALK_SPEED,WALK_SPEED,GetRules());
 	CHECK((Bombers[1].X>5*32+16)&&(Bombers[1].Y==5*32+16));
 }
 
@@ -922,7 +917,7 @@ static void TestManyMines(void)
 {
 	MoveTo(1,5,5);
 	LayMine(0,20,7,5);
-	ProcheMine(1);
+	TriggerMines(TheGame,1);
 	CHECK(!Bombs[0][20].InUse);
 }
 

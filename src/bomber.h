@@ -1,6 +1,7 @@
 #ifndef _BOMBER_H_
 #define _BOMBER_H_
 #include "platform/files.h"
+#include "core/rules.h"
 
 #define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Frag)-Settings.GO.AKPNT*int(Bombers[a].AK))
 
@@ -39,23 +40,19 @@ void GereBlasts(void);
 void ExploseBomb(int,int);
 void BltBomb(int,int);
 void GereBombs(void);
-void PoseBomb(int,int);
 void UpdateScreen(RECT);
 void UpdateBuffer(RECT);
 void BltBomber(int);
 void InitBomber(int);
 void SetBomberName(int,const char*);
-void ResetBomber(int);
-void DeplaceBomber(int,float,float);
-struct BonusRules GetBonusRules(void);
+void HandleEvents(void);
+struct GameRules GetRules(void);
 void NuclearEffect(void);
-void ExtrapoleBomber(int,float,float);
-void GetKeys(int);
+struct Actions GetHeldKeys(int);
 void InitBlocs(int);
 void CleanUp(BOOL);
 BOOL InitApplication(void);
 BOOL InitInstance(int);
-void ProcheMine(int);
 void PurgeKeyboard(void);
 void ClearSurface(const void*,DWORD);
 DWORD CounterToMs(LONGLONG,LONGLONG);
@@ -116,7 +113,6 @@ void SetOptionsDialog(HWND,const struct SETTINGS*);
 void GetOptionsDialog(HWND,struct SETTINGS*);
 DWORD GetBomberColor(BYTE);
 int MainGame(void);
-int	Dist(int,int,int,int);
 void LoadSkin(const char*);
 char* KeyName(BYTE);
 void FinalShutdown(void);
@@ -196,12 +192,8 @@ const int CAISSEY=128;
 const int BONUSX=0;
 const int BONUSY=192;
 
-const int	V=6;
-const float	V1=48.0;
-
 const int SLEEP_TIME=50;
 
-const int	HIT_DIST=24;
 const int	SDDEATH_PITCH=25;
 
 const int X_PER_SCORE=96;
@@ -215,8 +207,6 @@ const int STATS_TOUT=1500;
 const int LOBBY_TOUT=0;
 const int NPCHECK_TOUT=5000;
 const int DEMO_TOUT=60000;
-const int CTRL_TOUT=250;
-const int MV_TOUT=80;
 const int MORT_TOUT=3000;
 const int FRAME_TIME=500;
 

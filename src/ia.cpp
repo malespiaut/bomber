@@ -1,15 +1,17 @@
 #include "general.h"
 #include "bomber.h"
+#include "core/death.h"
 #include "core/bonus.h"
 #include "ia.h"
 #include "iia.h"
 #include "debug.h"
 
 extern	struct	SETTINGS	Settings;
-extern BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
-extern BOOL		LEFTlck[2*MAX_PLAYERS],RIGHTlck[2*MAX_PLAYERS];
-extern BOOL		F1lck[2*MAX_PLAYERS],F2lck[2*MAX_PLAYERS];
-extern BOOL		F3lck[2*MAX_PLAYERS];
+//What the bots do, for each set of keys
+BOOL		UPlck[2*MAX_PLAYERS],DOWNlck[2*MAX_PLAYERS];
+BOOL		LEFTlck[2*MAX_PLAYERS],RIGHTlck[2*MAX_PLAYERS];
+BOOL		F1lck[2*MAX_PLAYERS],F2lck[2*MAX_PLAYERS];
+BOOL		F3lck[2*MAX_PLAYERS];
 
 DWORD LastIAMove;
 
@@ -103,6 +105,21 @@ void ResetIA(void)
 		BotLatency=50;
 		break;
 	}
+	return;
+}
+
+void MoveBot(int Num)
+{
+	const int Set=Bombers[Num].Keys;
+	ControleIA(Num);
+	struct Actions& Does=Bombers[Num].Does;
+	Does.Up=UPlck[Set]!=0;
+	Does.Down=DOWNlck[Set]!=0;
+	Does.Left=LEFTlck[Set]!=0;
+	Does.Right=RIGHTlck[Set]!=0;
+	Does.Bomb=F1lck[Set]!=0;
+	Does.Detonator=F2lck[Set]!=0;
+	Does.Fake=F3lck[Set]!=0;
 	return;
 }
 
@@ -804,7 +821,7 @@ BOOL FindBombe(int xc,int yc,int* pXB,int* pYB)
 
 BOOL PeutFaireExploser(int nb)
 {
-	const int P=OldestRemoteBomb(TheGame,nb,TickCount());
+	const int P=OldestRemoteBomb(TheGame,nb);
 	int scr=0;
 	BOOL ak=FALSE;
 	if(P<0)
@@ -824,7 +841,7 @@ BOOL PeutFaireExploser(int nb)
 					const int Owner=Case[x][y].BlastOwner;
 					if(Settings.GO.TEAMPLAY&&(bidx!=Owner)&&IsSameTeam(Bombers[bidx],Bombers[Owner]))
 						continue;
-					if(Dist((int)lrintf(Bombers[bidx].X),(int)lrintf(Bombers[bidx].Y),x*32+16,y*32+16)<HIT_DIST)
+					if(IsBurnt(Bombers[bidx],x,y))
 					{
 						if(Case[x][y].BlastOwner!=nb)
 						{
@@ -871,7 +888,7 @@ BOOL PeutToutFaireExploser(int nb)
 		for(int x=0;x<20;x++)
 			for(int y=0;y<15;y++)
 				if(Case[x][y].Blast)
-					if(Dist((int)lrintf(Bombers[bidx].X),(int)lrintf(Bombers[bidx].Y),x*32+16,y*32+16)<HIT_DIST)
+					if(IsBurnt(Bombers[bidx],x,y))
 					{
 						if(Case[x][y].BlastOwner!=nb)
 						{
@@ -1145,7 +1162,7 @@ void DirAleat(int XB,int YB,int* pdx,int* pdy)
 void FaitExploser(int nb,int NrT)
 {
 	F2lck[NrT]=TRUE;
-	const int P=OldestRemoteBomb(TheGame,nb,TickCount());
+	const int P=OldestRemoteBomb(TheGame,nb);
 	if(P<0)
 		return;
 

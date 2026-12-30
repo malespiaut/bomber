@@ -50,7 +50,7 @@ void CountBombs(Game& G)
 	}
 }
 
-void PlaceBomb(Game& G,int Num,uint8_t Kind,uint32_t Now)
+void PlaceBomb(Game& G,int Num,uint8_t Kind)
 {
 	Bomber& P=G.Bombers[Num];
 	const int X=TileOf(P.X);
@@ -72,7 +72,7 @@ void PlaceBomb(Game& G,int Num,uint8_t Kind,uint32_t Now)
 	B.X=X;
 	B.Y=Y;
 	B.Picture=B.FirstPicture=FirstPicture(Kind);
-	B.LitAt=Now;
+	B.LitAt=G.Now;
 	B.PictureMs=FUSE_PICTURE_MS;
 	B.InUse=true;
 	B.Reach=P.Reach;
@@ -156,7 +156,7 @@ static int FindBlast(const Game& G,int Num,int X,int Y)
 	return Free;
 }
 
-static void AddBlast(Game& G,int Num,int X,int Y,bool IsCentre,uint32_t Now)
+static void AddBlast(Game& G,int Num,int X,int Y,bool IsCentre)
 {
 	Tile& T=G.Tiles[X][Y];
 	const int b=FindBlast(G,Num,X,Y);
@@ -167,7 +167,7 @@ static void AddBlast(Game& G,int Num,int X,int Y,bool IsCentre,uint32_t Now)
 
 	//It starts again
 	Blast& B=G.Blasts[Num][b];
-	B.LitAt=Now;
+	B.LitAt=G.Now;
 	if(B.InUse)
 	{
 		B.Picture=B.Type==TILE_CRATE?1:0;
@@ -216,7 +216,7 @@ static bool HitBombs(Game& G,int X,int Y)
 	return IsHit;
 }
 
-static void SendBlast(Game& G,int Num,const Bomb& B,int dx,int dy,uint32_t Now)
+static void SendBlast(Game& G,int Num,const Bomb& B,int dx,int dy)
 {
 	for(int d=1;d<=B.Reach;d++)
 	{
@@ -230,7 +230,7 @@ static void SendBlast(Game& G,int Num,const Bomb& B,int dx,int dy,uint32_t Now)
 		{
 			return;
 		}
-		AddBlast(G,Num,X,Y,false,Now);
+		AddBlast(G,Num,X,Y,false);
 		if(IsBlocked(G,X,Y))
 		{
 			return;
@@ -238,7 +238,7 @@ static void SendBlast(Game& G,int Num,const Bomb& B,int dx,int dy,uint32_t Now)
 	}
 }
 
-void ExplodeBomb(Game& G,int Num,int Index,uint32_t Now)
+void ExplodeBomb(Game& G,int Num,int Index)
 {
 	Bomb& B=G.Bombs[Num][Index];
 	G.Events.push_back({EventType::BombExploded,Num,B.X,B.Y,Index,NONE});
@@ -249,25 +249,25 @@ void ExplodeBomb(Game& G,int Num,int Index,uint32_t Now)
 		G.Bombers[Num].BombsLeft++;
 	}
 
-	AddBlast(G,Num,B.X,B.Y,true,Now);
-	SendBlast(G,Num,B,-1,0,Now);
-	SendBlast(G,Num,B,1,0,Now);
-	SendBlast(G,Num,B,0,-1,Now);
-	SendBlast(G,Num,B,0,1,Now);
+	AddBlast(G,Num,B.X,B.Y,true);
+	SendBlast(G,Num,B,-1,0);
+	SendBlast(G,Num,B,1,0);
+	SendBlast(G,Num,B,0,-1);
+	SendBlast(G,Num,B,0,1);
 	CountBombs(G);
 }
 
-static void SetOffBomb(Game& G,int Num,int Owner,int Index,uint32_t Now)
+static void SetOffBomb(Game& G,int Num,int Owner,int Index)
 {
 	const Bomb& B=G.Bombs[Owner][Index];
 	G.Events.push_back({EventType::BombSetOff,Num,B.X,B.Y,Index,Owner});
-	ExplodeBomb(G,Owner,Index,Now);
+	ExplodeBomb(G,Owner,Index);
 }
 
-int OldestRemoteBomb(const Game& G,int Num,uint32_t Now)
+int OldestRemoteBomb(const Game& G,int Num)
 {
 	int Oldest=NONE;
-	uint32_t LitAt=Now;
+	uint32_t LitAt=G.Now;
 	for(int b=0;b<G.NumBombs[Num];b++)
 	{
 		const Bomb& B=G.Bombs[Num][b];
@@ -280,14 +280,14 @@ int OldestRemoteBomb(const Game& G,int Num,uint32_t Now)
 	return Oldest;
 }
 
-bool UseDetonator(Game& G,int Num,uint32_t Now)
+bool UseDetonator(Game& G,int Num)
 {
-	const int b=OldestRemoteBomb(G,Num,Now);
+	const int b=OldestRemoteBomb(G,Num);
 	if(b==NONE)
 	{
 		return false;
 	}
-	SetOffBomb(G,Num,Num,b,Now);
+	SetOffBomb(G,Num,Num,b);
 	return true;
 }
 
@@ -312,7 +312,7 @@ int FreeDistance(const Game& G,int X1,int Y1,int X2,int Y2)
 	return Distance;
 }
 
-void TriggerMines(Game& G,int Num,uint32_t Now)
+void TriggerMines(Game& G,int Num)
 {
 	const int X=TileOf(G.Bombers[Num].X);
 	const int Y=TileOf(G.Bombers[Num].Y);
@@ -324,7 +324,7 @@ void TriggerMines(Game& G,int Num,uint32_t Now)
 			const bool IsReady=B.InUse&&(B.Picture==PICTURE_MINE+1);
 			if(IsReady&&(FreeDistance(G,X,Y,B.X,B.Y)<=B.TriggerReach))
 			{
-				SetOffBomb(G,Num,p,b,Now);
+				SetOffBomb(G,Num,p,b);
 			}
 		}
 	}
@@ -355,7 +355,7 @@ static bool BurnBomb(Bomb& B,uint32_t Now)
 	return false;
 }
 
-void BurnBombs(Game& G,uint32_t Now)
+void BurnBombs(Game& G)
 {
 	for(int p=0;p<G.NumPlayers;p++)
 	{
@@ -367,9 +367,9 @@ void BurnBombs(Game& G,uint32_t Now)
 				continue;
 			}
 			G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b,NONE});
-			if(BurnBomb(B,Now))
+			if(BurnBomb(B,G.Now))
 			{
-				ExplodeBomb(G,p,b,Now);
+				ExplodeBomb(G,p,b);
 			}
 		}
 	}
@@ -394,7 +394,7 @@ static void BurnBlast(Game& G,Blast& B,uint32_t Now)
 	}
 }
 
-void BurnBlasts(Game& G,uint32_t Now)
+void BurnBlasts(Game& G)
 {
 	for(int p=0;p<G.NumPlayers;p++)
 	{
@@ -405,7 +405,7 @@ void BurnBlasts(Game& G,uint32_t Now)
 			{
 				continue;
 			}
-			BurnBlast(G,B,Now);
+			BurnBlast(G,B,G.Now);
 			if(B.Type==TILE_CRATE)
 			{
 				G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b,NONE});

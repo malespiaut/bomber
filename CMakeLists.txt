@@ -14,11 +14,15 @@ add_library(bomber_core STATIC
 	src/core/bomb.cpp
 	src/core/bonus.cpp
 	src/core/crates.cpp
+	src/core/death.cpp
+	src/core/keys.cpp
 	src/core/mapfile.cpp
+	src/core/match.cpp
 	src/core/player.cpp
 	src/core/random.cpp
 	src/core/scorefile.cpp
 	src/core/settings.cpp
+	src/core/walk.cpp
 )
 target_include_directories(bomber_core PUBLIC src)
 target_compile_options(bomber_core

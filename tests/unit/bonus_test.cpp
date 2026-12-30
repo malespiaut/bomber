@@ -1,11 +1,12 @@
 #include "core/bonus.h"
+#include "core/rules.h"
 #include "testgame.h"
 
 static const uint32_t NOW=50000;
 
-static struct BonusRules GetRules(void)
+static struct GameRules GetRules(void)
 {
-	struct BonusRules Rules={};
+	struct GameRules Rules={};
 	Rules.MostBombs=5;
 	Rules.ReversedMs=10000;
 	Rules.FuseMs=15000;
@@ -13,12 +14,13 @@ static struct BonusRules GetRules(void)
 }
 
 //Player 1 finds it in the middle
-static void Take(uint8_t Bonus,const struct BonusRules& Rules)
+static void Take(uint8_t Bonus,const struct GameRules& Rules)
 {
 	MoveTo(0,10,7);
 	G.Tiles[10][7].Bonus=Bonus;
 	G.Events.clear();
-	TakeBonus(G,0,NOW,Rules);
+	G.Now=NOW;
+	TakeBonus(G,0,Rules);
 	CHECK(G.Tiles[10][7].Bonus==0);
 	CHECK((CountEvents(EventType::BonusGone)==1)&&(CountEvents(EventType::TileChanged)>=1));
 }
@@ -33,9 +35,9 @@ static bool HasEvent(EventType Type,int Player,int Other)
 
 static void TestNothingToTake(void)
 {
-	TakeBonus(G,0,NOW,GetRules());
+	TakeBonus(G,0,GetRules());
 	G.Tiles[0][0]={TILE_CRATE,BONUS_LONGER_BLAST,0,0};
-	TakeBonus(G,0,NOW,GetRules());
+	TakeBonus(G,0,GetRules());
 	CHECK(G.Events.empty()&&(G.Bombers[0].Reach==2)&&(G.Tiles[0][0].Bonus==BONUS_LONGER_BLAST));
 
 	//A number without bonus goes away without a sound
@@ -81,7 +83,7 @@ static void TestKit(void)
 
 static void TestNormalFuse(void)
 {
-	struct BonusRules Rules=GetRules();
+	struct GameRules Rules=GetRules();
 	G.Bombers[0].FuseType=BOMB_LONG;
 	G.Bombers[0].Steering=-1;
 	Take(BONUS_NORMAL_FUSE,Rules);
@@ -133,7 +135,7 @@ static void TestVictims(void)
 
 static void TestSparesTeam(void)
 {
-	struct BonusRules Rules=GetRules();
+	struct GameRules Rules=GetRules();
 	Rules.IsTeamPlay=true;
 	G.Bombers[0].Team=G.Bombers[1].Team=G.Bombers[2].Team=RED_TEAM;
 	G.Bombers[3].Team=BLUE_TEAM;
@@ -197,9 +199,10 @@ static void TestEndOfBonuses(void)
 static void TestBlowUpAll(void)
 {
 	MoveTo(1,5,5);
-	PlaceBomb(G,1,BOMB_NORMAL,NOW);
+	G.Now=NOW;
+	PlaceBomb(G,1,BOMB_NORMAL);
 	MoveTo(2,15,10);
-	PlaceBomb(G,2,BOMB_REMOTE,NOW);
+	PlaceBomb(G,2,BOMB_REMOTE);
 	Take(BONUS_BLOW_UP_ALL,GetRules());
 	CHECK(!G.Bombs[1][0].InUse&&!G.Bombs[2][0].InUse);
 	CHECK((G.NumBlasts[1]==9)&&(G.NumBlasts[2]==9));
@@ -229,7 +232,7 @@ static void TestNuclear(void)
 	CHECK((G.Bombers[0].BombsLeft==5)&&(G.Bombers[1].BombsLeft==3)&&G.Bombers[1].HasRemote);
 	CHECK((CountEvents(EventType::NuclearTaken)==1)&&(CountEvents(EventType::BoardChanged)==1));
 
-	struct BonusRules Rules=GetRules();
+	struct GameRules Rules=GetRules();
 	Rules.NuclearTakesRemote=Rules.NuclearRemovesRemote=true;
 	SetNuclearBoard();
 	Take(BONUS_NUCLEAR,Rules);
@@ -271,7 +274,7 @@ static void TestTeleport(void)
 
 static void TestTeleportOther(void)
 {
-	struct BonusRules Rules=GetRules();
+	struct GameRules Rules=GetRules();
 	G.NumPlayers=2;
 	G.Bombers[0].Look=LOOK_DEAD; //So the other one is chosen
 	Rules.IsRemote[1]=true;
