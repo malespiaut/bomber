@@ -7,6 +7,7 @@
 #include "son.h"
 #include "core/bonus.h"
 #include "core/scores.h"
+#include "core/suddendeath.h"
 #include "core/walk.h"
 
 #include "miniz.h"
@@ -30,8 +31,6 @@ extern	BOOL	bShowPing;
 extern	BOOL	bDedicated;
 extern	int		bUpdateAllScreen;
 extern	int		bUpdateCase[20][15];
-extern	BOOL	bSudden;
-extern	DWORD	xSudden;
 extern	char	szSessionName[BMAX_NAME];
 extern	const char*	TeamName[NUM_TEAMS+1];
 extern	DWORD	LastNPCheck;
@@ -1360,21 +1359,10 @@ int	ReceiveGameMessage(int To,int From)
 
 	case	MSG_SDDEATH:
 		TRAITERCV(break;)
-		if(!bSudden)
+		if(!TheGame.IsSudden)
 		{
 			PlaySon(0,Sons.SndBeep,0);
-			bSudden=TRUE;
-			xSudden=0;
-			int nb;
-			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<MAX_BOMBS;bl++)
-					Bombs[nb][bl].InUse=FALSE;
-			CountBombs(TheGame);
-
-			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<MAX_BLASTS;bl++)
-					Blasts[nb][bl].InUse=FALSE;
-			CountBlasts(TheGame);
+			StartSuddenDeath(TheGame);
 		}
 		OutFile("StartSudden recv");
 		break;

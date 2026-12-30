@@ -21,6 +21,7 @@
 #include "core/mapfile.h"
 #include "core/match.h"
 #include "core/scores.h"
+#include "core/suddendeath.h"
 #include "clock.h"
 #include "skins.h"
 #include "maps.h"
@@ -180,10 +181,6 @@ LPDIRECTPLAYLOBBY3A		lpDPL;
 int		AffScoreX;
 BOOL	bScoreRedraw;
 
-int		olddelta;
-DWORD	xSudden;
-DWORD	GameStartTime,SuddenStart;
-BOOL	bSudden;
 
 char	szLastFirst[BMAX_NAME];
 RECT	rect;
@@ -249,7 +246,7 @@ void InitTimers(void)
 {
 	StartTick=0;
 	StartTick=TickCount();
-	TCount=TimerRef=GameStartTime=StartTime=TickCount();
+	TCount=TimerRef=StartTime=TickCount();
 	FCount=0;
 	TheGame.StepSeconds=float(1.0/RefreshRate);
 	LastGTC=fTickCount();
@@ -606,109 +603,13 @@ void GameLoop()
 
 void GereSuddenDeath(void)
 {
-	if(Settings.GO.SDDEATH_TOUT==0)
-		return;
-	if(bSudden)
-	{
+	TheGame.Now=TickCount();
+	StepSuddenDeath(TheGame,GetRules());
+	HandleEvents();
+	if(TheGame.IsSudden)
 		bUpdateAllScreen=GetUpdateCount();
-
-		if(TickCount()-SuddenStart>=SDDEATH_PITCH)
-		{
-			SuddenStart=TickCount();
-			if(xSudden<10)
-			{
-				for(int ys=0;ys<15;ys++)
-				{
-					SuddenAdd(xSudden,ys,TRUE);
-					SuddenAdd(19-xSudden,ys,TRUE);
-				}
-				xSudden++;
-			}
-		}
-	}
-
-	if(!bSudden)
-	{
-		if(TickCount()-GameStartTime>=Settings.GO.SDDEATH_TOUT)
-		{
-			SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_SDDEATH,0,0,0,0);
-			PlaySon(0,Sons.SndBeep,0);
-			int nb;
-			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<MAX_BOMBS;bl++)
-					Bombs[nb][bl].InUse=FALSE;
-			CountBombs(TheGame);
-
-			for(nb=0;nb<NumPlayers;nb++)
-				for(int bl=0;bl<MAX_BLASTS;bl++)
-					Blasts[nb][bl].InUse=FALSE;
-			CountBlasts(TheGame);
-
-			bSudden=TRUE;
-			xSudden=0;
-			SuddenStart=TickCount();
-		}
-		else
-			if(5000+TickCount()-GameStartTime>Settings.GO.SDDEATH_TOUT)
-			{
-				int delta=5000-(int(TickCount()-GameStartTime)-(int(Settings.GO.SDDEATH_TOUT)-5000));
-				delta=1+(delta/1000);
-				if(delta!=olddelta)
-				{
-					PlaySon(0,Sons.SndBeep,FALSE);
-					olddelta=delta;
-				}
-				if(delta!=1)
-					sprintf(Buff,LSZ_ldSECS,delta);
-				else
-					sprintf(Buff,LSZ_ldSEC,delta);
-				HDC hdc;
-				//A dedicated server draws nothing
-				if((lpDDSBack!=NULL)&&(DD_OK==lpDDSBack->GetDC(&hdc)))
-				{
-					ShowText(hdc,Buff,320,240,DEFAULT_FONT,RGB(240,0,0));
-					lpDDSBack->ReleaseDC(hdc);
-				}
-				bUpdateRow[7]=GetUpdateCount();
-				bUpdateRow[8]=GetUpdateCount();
-			}
-	}
-
 	return;
 }
-
-void SuddenAdd(DWORD xSudden,DWORD ySudden,BOOL snd)
-{
-	for(int pl=0;pl<NumPlayers;pl++)
-	{
-		if((!Bombers[pl].InGame)||(Bombers[pl].Look==LOOK_DEAD))
-			continue;
-		//Every computer runs this. Only the player's own one tells the others
-		if(!IsLocalPlayer(pl))
-			continue;
-		if((xSudden==(DWORD)lrintf(Bombers[pl].X)/32)&&(ySudden==(DWORD)lrintf(Bombers[pl].Y)/32))
-		{
-			Bombers[pl].Suicides++;
-			sprintf(Buff,LSZ_sSUICIDE,Bombers[pl].Name);
-			AddMessage(Buff,2500,GetBomberColor(pl));
-			SendGameMessage(pl,-1,MSG_GETAK,0,0,0,0);
-			if(snd)
-				SendGameMessage(pl,-1,MSG_SNDFORME,Bombers[pl].SndAK,0,0,0);
-			UpdateRemoteData(pl);
-			Bombers[pl].Look=LOOK_DEAD;
-			if(snd)
-				PlaySon((Bombers[pl].X-320)/320.0,Bombers[pl].SndAK,0);
-			bScoreRedraw=TRUE;
-		}
-	}
-	Blocs[xSudden][ySudden].Type=TILE_WALL;
-	Blocs[xSudden][ySudden].Bonus=0;
-	RECT r={(LONG)xSudden,(LONG)ySudden,(LONG)xSudden+1,(LONG)ySudden+1};
-	UpdateBuffer(r);
-	bUpdateAllScreen=GetUpdateCount();
-	return;
-}
-
 
 void GereGeneral()
 {
@@ -3412,12 +3313,27 @@ void SetBomberName(int Num,const char* szName)
 	return;
 }
 
+static void ShowCountdown(int Seconds)
+{
+	HDC hdc;
+	sprintf(Buff,Seconds!=1?LSZ_ldSECS:LSZ_ldSEC,Seconds);
+	//A dedicated server draws nothing
+	if((lpDDSBack!=NULL)&&(DD_OK==lpDDSBack->GetDC(&hdc)))
+	{
+		ShowText(hdc,Buff,320,240,DEFAULT_FONT,RGB(240,0,0));
+		lpDDSBack->ReleaseDC(hdc);
+	}
+	bUpdateRow[7]=GetUpdateCount();
+	bUpdateRow[8]=GetUpdateCount();
+	return;
+}
+
 //Shows, plays and sends what the rules did
 void HandleEvents(void)
 {
 	for(const struct Event& E: TheGame.Events)
 	{
-		//Not a player in BoardChanged
+		//Nobody: not used then
 		const struct Bomber& P=Bombers[max(E.Player,0)];
 		const double Pan=(P.X-320)/320.0;
 		switch(E.Type)
@@ -3441,6 +3357,10 @@ void HandleEvents(void)
 
 		case EventType::BoardChanged:
 			UpdateAll();
+			break;
+
+		case EventType::CountdownSeen:
+			ShowCountdown(E.Index);
 			break;
 
 		case EventType::BombExploded:
@@ -3513,6 +3433,10 @@ void HandleEvents(void)
 			PLAYSON(E.Player,Pan,P.SndMort,0)
 			break;
 
+		case EventType::BeepHeard:
+			PlaySon(0,Sons.SndBeep,0);
+			break;
+
 		case EventType::PlayerSuicide:
 			SendGameMessage(E.Player,-1,MSG_GETAK,0,0,0,0);
 			sprintf(Buff,LSZ_sSUICIDE,P.Name);
@@ -3521,6 +3445,11 @@ void HandleEvents(void)
 				UpdateRemoteData(E.Player);
 			PLAYSON(E.Player,Pan,P.SndAK,0)
 			bScoreRedraw=TRUE;
+			break;
+
+		case EventType::SuddenDeathStarted:
+			SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_SDDEATH,0,0,0,0);
+			PlaySon(0,Sons.SndBeep,0);
 			break;
 		}
 	}
@@ -3542,6 +3471,7 @@ struct GameRules GetRules(void)
 	Rules.NormalFuseEndsReversed=GO.CANREV!=0;
 	Rules.ReversedMs=GO.REV_TOUT;
 	Rules.FuseMs=GO.MCH_TOUT;
+	Rules.SuddenDeathMs=GO.SDDEATH_TOUT;
 	Rules.IsTeamPlay=GO.TEAMPLAY!=0;
 	Rules.KillPoints=GO.MORTPNT;
 	Rules.SuicidePoints=GO.AKPNT;
@@ -3809,12 +3739,10 @@ DWORD GetBomberColor(BYTE Coloridx)
 
 void ResetAll(void)
 {
-	olddelta=0;
 	lGTC=0;
 	bReset=0;
 	bMustReset=0;
-	bSudden=FALSE;
-	//GameStartTime=TickCount();
+	TheGame.IsSudden=false; //The network may start it again while this computer waits
 	bScoreRedraw=TRUE;
 	dwPlays++;
 	if((Settings.MAPDELAY!=0)&&(NbMaps>0)&&(IsHost||!bConnected))
@@ -6461,27 +6389,19 @@ void AffMessage(void)
 
 void ResetGame(void)
 {
-	int n,o;
-	olddelta=0;
+	int n;
+	TheGame.SecondsLeft=0;
 	lGTC=0;
 	bReset=0;
 	bMustReset=0;
-	bSudden=FALSE;
+	TheGame.IsSudden=false;
 	bReturnPress=FALSE;
-	GameStartTime=TickCount();
+	TheGame.StartedAt=TickCount();
 	bScoreRedraw=TRUE;
 
 	PurgeKeyboard();
 
-	for(n=0;n<MAX_PLAYERS;n++)
-	   for(o=0;o<MAX_BLASTS;o++)
-		   Blasts[n][o].InUse=FALSE;
-	CountBlasts(TheGame);
-
-	for(n=0;n<MAX_PLAYERS;n++)
-	   for(o=0;o<MAX_BOMBS;o++)
-		   Bombs[n][o].InUse=FALSE;
-	CountBombs(TheGame);
+	ClearBombs(TheGame);
 
 	TheGame.Now=TickCount();
 	for(n=0;n<MAX_PLAYERS;n++)

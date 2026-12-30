@@ -23,6 +23,12 @@ struct Game
 	int NumPlayers;
 	std::vector<SavedScore> Scores; //Of this session, also of players who left
 
+	uint32_t StartedAt; //The round
+	bool IsSudden; //Sudden death
+	uint32_t WallsAt; //When the last ones fell
+	int WallColumn; //The next one, from the left
+	int SecondsLeft; //Of the countdown
+
 	uint32_t Now; //In milliseconds. The caller sets it before each rule that needs it
 	float StepSeconds; //Since the last step
 

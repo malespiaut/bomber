@@ -52,7 +52,6 @@ extern struct IACase Case[20][15];
 extern BOOL F2lck[];
 extern const char* szScoreFile;
 extern DWORD LastIAMove;
-extern DWORD GameStartTime;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
@@ -823,7 +822,7 @@ static void TestResetInPause(void)
 	Sleep(100);
 	ResetGame();
 	ResetPause();
-	CHECK(TickCount()-GameStartTime<50);
+	CHECK(TickCount()-TheGame.StartedAt<50);
 }
 
 static void TestLastDirection(void)

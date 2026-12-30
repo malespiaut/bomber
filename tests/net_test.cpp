@@ -1,6 +1,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/suddendeath.h"
 #include "core/walk.h"
 #include "multi.h"
 #include "debug.h"
@@ -20,7 +21,6 @@ extern BOOL bConsole;
 extern char ChatText[BMAX_PATH];
 extern struct SndGlobals Sons;
 extern int i;
-extern DWORD GameStartTime;
 extern BOOL Gar; //DirectPlay can guarantee delivery
 
 BOOL FAR PASCAL EnumSessionsCallback(LPCDPSESSIONDESC2,LPDWORD,DWORD,LPVOID);
@@ -745,7 +745,7 @@ static void TestDedicatedCountdown(void)
 	Join(0,2);
 	RunDedicated();
 	Settings.GO.SDDEATH_TOUT=1000;
-	GameStartTime=TickCount();
+	TheGame.StartedAt=TickCount();
 	GereSuddenDeath();
 }
 
@@ -798,7 +798,8 @@ static void Crush(int Num)
 {
 	DP.Sent.clear();
 	memset(txtMsg,0,sizeof(txtMsg));
-	SuddenAdd((int)Bombers[Num].X/32,(int)Bombers[Num].Y/32,TRUE);
+	DropWall(TheGame,(int)Bombers[Num].X/32,(int)Bombers[Num].Y/32,GetRules());
+	HandleEvents();
 }
 
 static void TestCrushedPlayer(void)

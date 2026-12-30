@@ -16,6 +16,7 @@ struct GameRules
 	bool NormalFuseEndsReversed;
 	uint32_t ReversedMs;
 	uint32_t FuseMs; //Of a long or short fuse
+	uint32_t SuddenDeathMs; //After the start of the round, 0 for never
 	bool IsTeamPlay;
 	uint32_t KillPoints;
 	uint32_t SuicidePoints; //That it costs

@@ -128,7 +128,6 @@ int GetMaxNameLength(void);
 void AllocScoreSurface(void);
 void InitVersionInfo(void);
 void GereSuddenDeath(void);
-void SuddenAdd(DWORD,DWORD,BOOL);
 void GereDemoMode(void);
 void LoadMapFile(const char*);
 void TryRestoreAll(void);
@@ -184,7 +183,6 @@ const int BONUSY=192;
 
 const int SLEEP_TIME=50;
 
-const int	SDDEATH_PITCH=25;
 
 const int X_PER_SCORE=96;
 const int Y_PER_SCORE=64;
