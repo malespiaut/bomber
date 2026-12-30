@@ -277,6 +277,7 @@ int MainGame(void)
 
 	for(i=0;i<MAX_PLAYERS;i++)
 		Bombers[i].Rounds=0;
+	TheGame.Round=0;
 
 	//NetSendTime=Settings.NET_TOUT;
 	if(Settings.NET_TOUT<=2)
@@ -6389,23 +6390,16 @@ void AffMessage(void)
 
 void ResetGame(void)
 {
-	int n;
-	TheGame.SecondsLeft=0;
 	lGTC=0;
 	bReset=0;
 	bMustReset=0;
-	TheGame.IsSudden=false;
 	bReturnPress=FALSE;
-	TheGame.StartedAt=TickCount();
 	bScoreRedraw=TRUE;
 
 	PurgeKeyboard();
 
-	ClearBombs(TheGame);
-
 	TheGame.Now=TickCount();
-	for(n=0;n<MAX_PLAYERS;n++)
-		StartPlayer(TheGame,n,GetRules());
+	StartRound(TheGame,GetRules());
 
 	ResetIA();
 	if(bPause) //Only the rest of the pause does not count

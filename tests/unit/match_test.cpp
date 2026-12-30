@@ -267,6 +267,21 @@ static void TestNewPlayer(void)
 	CHECK(strcmp(P.Name,"a name of more than thirty-one ")==0);
 }
 
+static void TestNextRound(void)
+{
+	SetStartRules();
+	PlaceBomb(G,0,BOMB_NORMAL);
+	G.IsSudden=true;
+	G.SecondsLeft=1;
+	G.Bombers[1].Look=LOOK_DEAD;
+	StartRound(G,Rules);
+	CHECK((G.Round==1)&&!G.IsSudden&&(G.SecondsLeft==0)&&(G.StartedAt==G.Now)&&!G.Bombs[0][0].InUse);
+	for(int p=0;p<MAX_PLAYERS;p++)
+		CHECK(HasStartKit(G.Bombers[p])&&(G.Bombers[p].Look==LOOK_RIGHT));
+	StartRound(G,Rules);
+	CHECK(G.Round==2);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -282,6 +297,7 @@ int main(int argc,char** argv)
 	RUN(TestOwnMineWaits);
 	RUN(TestNewRound);
 	RUN(TestNewPlayer);
+	RUN(TestNextRound);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

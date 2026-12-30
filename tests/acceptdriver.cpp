@@ -174,6 +174,7 @@ void StartMatch(const struct Match& M)
 	strcpy(szCurMap,Settings.szSelMap);
 	InitBlocs(Settings.GO.BLOC_COND);
 	InitTimers();
+	TheGame.Round=0;
 	ResetGame();
 	PlaceAll(M);
 }
@@ -211,7 +212,7 @@ int GetTeamPoints(Team T)
 
 int GetRound(void)
 {
-	return Bombers[0].Rounds;
+	return TheGame.Round;
 }
 
 int CountCrates(void)

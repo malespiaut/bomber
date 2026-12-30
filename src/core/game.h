@@ -23,6 +23,7 @@ struct Game
 	int NumPlayers;
 	std::vector<SavedScore> Scores; //Of this session, also of players who left
 
+	uint32_t Round; //The first is 1
 	uint32_t StartedAt; //The round
 	bool IsSudden; //Sudden death
 	uint32_t WallsAt; //When the last ones fell

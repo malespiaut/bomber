@@ -45,6 +45,19 @@ void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules)
 	P.Rounds=0;
 }
 
+void StartRound(Game& G,const GameRules& Rules)
+{
+	ClearBombs(G);
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		StartPlayer(G,p,Rules);
+	}
+	G.IsSudden=false;
+	G.SecondsLeft=0;
+	G.StartedAt=G.Now;
+	G.Round++;
+}
+
 static void UseBombs(Game& G,int Num)
 {
 	const Bomber& P=G.Bombers[Num];
