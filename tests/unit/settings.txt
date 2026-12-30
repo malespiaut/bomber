@@ -13,6 +13,7 @@ bombs in team colour = no
 players in team colour = yes
 sound = no
 volume = 9100
+high quality sound = yes
 
 # Network
 allow spectators = yes
@@ -108,8 +109,6 @@ player 4 key detonator = 24
 player 4 key fake bomb = 28
 
 # DirectX
-high quality sound = yes
-shared sound buffers = no
 colour depth = 32
 brightness = 700
 contrast = 8000

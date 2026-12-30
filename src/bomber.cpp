@@ -3785,7 +3785,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		CheckDlgButton(hDlg,IDC_DPPROTO,pSettings->USEDPPROTO? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_DINPUT,pSettings->USEDINPUT? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_TBUFFER,pSettings->USETBUFFER? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_DUPSBUFF,pSettings->DUPSBUFF? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_SPRVIDEO,pSettings->SPRVIDEO? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ASYNCENUM,pSettings->ASYNCENUM? BST_CHECKED:BST_UNCHECKED);
 		CheckDlgButton(hDlg,IDC_ENUMEVERY,pSettings->ENUMEVERY? BST_CHECKED:BST_UNCHECKED);
@@ -3808,7 +3807,6 @@ void SetOptionsDialog(HWND hDlg,const struct SETTINGS* pSettings)
 		EnableWindow(GetDlgItem(hDlg,IDC_DEPTH),!pSettings->DBGMODE);
 		EnableWindow(GetDlgItem(hDlg,IDC_TBUFFER),pSettings->USEFLIP&&!pSettings->DBGMODE);
 		EnableWindow(GetDlgItem(hDlg,IDC_SPRVIDEO),!pSettings->DBGMODE);
-		EnableWindow(GetDlgItem(hDlg,IDC_DUPSBUFF),pSettings->ENABLESON);
 		EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),pSettings->ENABLESON);
 		EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),pSettings->ENABLESON);
 		EnableWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),!pSettings->DBGMODE);
@@ -3882,7 +3880,6 @@ void GetOptionsDialog(HWND hDlg,struct SETTINGS* pSettings)
 	pSettings->USEDINPUT=(IsDlgButtonChecked(hDlg,IDC_DINPUT)==BST_CHECKED);
 	pSettings->USEFLIP=(IsDlgButtonChecked(hDlg,IDC_RADIO1)==BST_CHECKED);
 	pSettings->USETBUFFER=(IsDlgButtonChecked(hDlg,IDC_TBUFFER)==BST_CHECKED);
-	pSettings->DUPSBUFF=(IsDlgButtonChecked(hDlg,IDC_DUPSBUFF)==BST_CHECKED);
 	pSettings->SPRVIDEO=(IsDlgButtonChecked(hDlg,IDC_SPRVIDEO)==BST_CHECKED);
 	pSettings->ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
 	pSettings->ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
@@ -4026,7 +4023,6 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				SettingsL.USEDINPUT=(IsDlgButtonChecked(hDlg,IDC_DINPUT)==BST_CHECKED);
 				SettingsL.USEFLIP=(IsDlgButtonChecked(hDlg,IDC_RADIO1)==BST_CHECKED);
 				SettingsL.USETBUFFER=(IsDlgButtonChecked(hDlg,IDC_TBUFFER)==BST_CHECKED);
-				SettingsL.DUPSBUFF=(IsDlgButtonChecked(hDlg,IDC_DUPSBUFF)==BST_CHECKED);
 				SettingsL.SPRVIDEO=(IsDlgButtonChecked(hDlg,IDC_SPRVIDEO)==BST_CHECKED);
 				SettingsL.ASYNCENUM=(IsDlgButtonChecked(hDlg,IDC_ASYNCENUM)==BST_CHECKED);
 				SettingsL.ENUMEVERY=(IsDlgButtonChecked(hDlg,IDC_ENUMEVERY)==BST_CHECKED);
@@ -4039,7 +4035,6 @@ BOOL CALLBACK DlgProcOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				EnableWindow(GetDlgItem(hDlg,IDC_TBUFFER),SettingsL.USEFLIP&&!SettingsL.DBGMODE);
 				EnableWindow(GetDlgItem(hDlg,IDC_SPRVIDEO),!SettingsL.DBGMODE);
 				EnableWindow(GetDlgItem(hDlg,IDC_TEVERY),SettingsL.ENUMEVERY);
-				EnableWindow(GetDlgItem(hDlg,IDC_DUPSBUFF),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_VOLSLIDER),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_HISOUND),SettingsL.ENABLESON);
 				EnableWindow(GetDlgItem(hDlg,IDC_BRIGHTSLIDER),!SettingsL.DBGMODE);
@@ -6638,7 +6633,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	pSettings->USEFLIP=TRUE;
 	pSettings->USETBUFFER=FALSE;
 	pSettings->DEBUG=FALSE;
-	pSettings->DUPSBUFF=TRUE;
 	pSettings->SPRVIDEO=TRUE;
 	pSettings->ASYNCENUM=TRUE;
 	pSettings->ENUMEVERY=TRUE;

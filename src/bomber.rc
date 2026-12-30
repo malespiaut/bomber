@@ -329,8 +329,6 @@ BEGIN
                     BS_AUTORADIOBUTTON,285,105,100,8
     CONTROL         "Triple Buffer",IDC_TBUFFER,"Button",BS_AUTOCHECKBOX | 
                     WS_TABSTOP,275,20,146,10
-    CONTROL         "Buffers sons dupliqués",IDC_DUPSBUFF,"Button",
-                    BS_AUTOCHECKBOX | WS_TABSTOP,275,141,90,10
     CONTROL         "Sprites en Mémoire Vidéo (si possible)",IDC_SPRVIDEO,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,275,50,146,10
     PUSHBUTTON      "Messages ...",IDB_TXTMSG,10,155,50,15
@@ -838,8 +836,6 @@ BEGIN
                     BS_AUTORADIOBUTTON,285,105,100,8
     CONTROL         "Triple Buffer",IDC_TBUFFER,"Button",BS_AUTOCHECKBOX | 
                     WS_TABSTOP,275,20,146,10
-    CONTROL         "Duplicate sound buffers",IDC_DUPSBUFF,"Button",
-                    BS_AUTOCHECKBOX | WS_TABSTOP,275,141,95,10
     CONTROL         "Sprites in Video Memory (if possible)",IDC_SPRVIDEO,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,275,50,146,10
     PUSHBUTTON      "Messages ...",IDB_TXTMSG,10,155,50,15
