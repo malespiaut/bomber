@@ -25,6 +25,14 @@ target_link_libraries(sdl_test PRIVATE bomber_core SDL3::SDL3)
 add_test(NAME sdl_test COMMAND sdl_test)
 set_tests_properties(sdl_test PROPERTIES TIMEOUT 120)
 
+# In the build folder: it writes files
+add_executable(sound_test sound_test.cpp)
+target_include_directories(sound_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_compile_definitions(sound_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
+target_link_libraries(sound_test PRIVATE bomber_platform SDL3::SDL3)
+add_test(NAME sound_test COMMAND sound_test)
+set_tests_properties(sound_test PROPERTIES TIMEOUT 120)
+
 add_test(NAME core_includes
 	COMMAND ${CMAKE_COMMAND} -DFOLDER=${PROJECT_SOURCE_DIR}/src/core -P ${CMAKE_CURRENT_SOURCE_DIR}/check_includes.cmake
 )

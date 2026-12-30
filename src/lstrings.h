@@ -84,7 +84,6 @@
 #define LSZ_FILERECEIVE "R\351ception d'un fichier ..."
 #define LSZ_COMPRESSs "Compression de %s ..."
 #define LSZ_SENDsTOs "Envoi de %s \340 %s ..."
-#define LSZ_NOWAV "Fichier son introuvable"
 #define LSZ_ERROR "Erreur"
 #define LSZ_SCAFTERdHdMdS "Scores apr\350s %ldh %ldmin %lds"
 #define LSZ_SCAFTERdMdS "Scores apr\350s %ldmin %lds"
@@ -173,14 +172,6 @@
 #define LSZ_DP_SPECTENTER "Un spectateur est entr\351 dans la session"
 #define LSZ_DP_EJECTED "Vous avez \351t\351 d\351connect\351 de la session"
 #define LSZ_DP_HOSTQUIT "L'h\364te a quitt\351, reconnexion en cours ..."
-//Son.cpp
-#define LSZ_DS_FAILED "CoCreateInstance(IDirectSound) a \351chou\351"
-#define LSZ_DS_INIT "Initialisation DirectSound"
-#define LSZ_DS_CANTINIT "Echec de l'initialisation de l'interface DirectSound"
-#define LSZ_DS_CANTSETCOOP "DSSetCooperativeLevel a echou\351"
-#define LSZ_DS_CANTCREATEBP "Impossible de cr\351er le buffer primaire"
-#define LSZ_DS_CANTLOCK "Lock du buffer son \351chou\351"
-#define LSZ_DS_NOTENOUGHBUFF "Pas assez de buffers sons"
 
 #elif defined LANG_EN
 
@@ -266,7 +257,6 @@
 #define LSZ_FILERECEIVE "Receiving a file ..."
 #define LSZ_COMPRESSs "Compressing %s ..."
 #define LSZ_SENDsTOs "Sending %s to %s ..."
-#define LSZ_NOWAV "Can't find sound file"
 #define LSZ_ERROR "Error"
 #define LSZ_SCAFTERdHdMdS "Scoring after %ldh %ldmin %lds"
 #define LSZ_SCAFTERdMdS "Scoring after %ldmin %lds"
@@ -355,13 +345,5 @@
 #define LSZ_DP_SPECTENTER "A spectator entered the session"
 #define LSZ_DP_EJECTED "You have been deconnected from the session"
 #define LSZ_DP_HOSTQUIT "Host has exited, reconnecting ..."
-//Son.cpp
-#define LSZ_DS_FAILED "CoCreateInstance(IDirectSound) failed"
-#define LSZ_DS_INIT "DirectSound initialization "
-#define LSZ_DS_CANTINIT "DirectSound interface initialization failure"
-#define LSZ_DS_CANTSETCOOP "DSSetCooperativeLevel failed"
-#define LSZ_DS_CANTCREATEBP "Unable to create primary buffer"
-#define LSZ_DS_CANTLOCK "Sound buffer lock failed"
-#define LSZ_DS_NOTENOUGHBUFF "Not enough sound buffers"
 #endif
 #endif

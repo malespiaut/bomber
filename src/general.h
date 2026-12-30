@@ -107,17 +107,14 @@ const int BS_DEDICATED=1<<3;
  #define  NOMCX             //- Modem Configuration Extensions
 
 #undef DIRECTINPUT_VERSION
-#undef DIRECTSOUND_VERSION
 #undef DIRECTDRAW_VERSION
 #define DIRECTINPUT_VERSION 0x0500
-#define DIRECTSOUND_VERSION 0x0500
 #define DIRECTDRAW_VERSION 0x0500
 
 #include <windows.h>
 #include <cstdio>
 #include <cmath>
 #include <cfloat>
-#include <mmsystem.h>
 #include <dplay.h>
 #include <fcntl.h>
 #include <direct.h>
@@ -174,11 +171,6 @@ struct RemotePlayerData
 	int AK;
 	DWORD cl_id;
 	BYTE Team;
-};
-
-struct SndGlobals
-{
-	int SndBeep;
 };
 
 #endif
