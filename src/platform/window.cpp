@@ -416,6 +416,11 @@ void WaitForEvents(int MaxMs)
 	}
 }
 
+std::string KeyOfLayout(uint8_t Place)
+{
+	return SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_Scancode(Place),SDL_KMOD_NONE,true));
+}
+
 bool IsEnterDown(void)
 {
 	if(pWindow==NULL)

@@ -47,6 +47,12 @@ target_link_libraries(drawing_test PRIVATE bomber_platform SDL3::SDL3)
 add_test(NAME drawing_test COMMAND drawing_test)
 set_tests_properties(drawing_test PROPERTIES TIMEOUT 120)
 
+add_executable(keytext_test keytext_test.cpp)
+target_include_directories(keytext_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_link_libraries(keytext_test PRIVATE bomber_ui)
+add_test(NAME keytext_test COMMAND keytext_test)
+set_tests_properties(keytext_test PROPERTIES TIMEOUT 120)
+
 add_executable(mappreview_test mappreview_test.cpp)
 target_include_directories(mappreview_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(mappreview_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
