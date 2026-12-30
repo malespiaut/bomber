@@ -2,6 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/scores.h"
 #include "clock.h"
 #include "maps.h"
 #include "check.h"
@@ -199,13 +200,13 @@ struct Player GetPlayer(int NumPlayer)
 	P.IsAlive=B.Look!=LOOK_DEAD;
 	P.Kills=B.Kills;
 	P.Suicides=B.Suicides;
-	P.Points=BPOINTS(NumPlayer-1);
+	P.Points=Points(PlayerScore(B),GetRules());
 	return P;
 }
 
 int GetTeamPoints(Team T)
 {
-	return TPOINTS(TeamNumber(T));
+	return Points(TeamScore(TheGame,TeamNumber(T),""),GetRules());
 }
 
 int GetRound(void)

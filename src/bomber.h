@@ -3,8 +3,6 @@
 #include "platform/files.h"
 #include "core/rules.h"
 
-#define BPOINTS(a)	(Settings.GO.MORTPNT*int(Bombers[a].Kills)-Settings.GO.AKPNT*int(Bombers[a].Suicides))
-
 extern struct Game TheGame;
 extern struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]; //Those of TheGame
 extern struct Bomb (&Bombs)[MAX_PLAYERS][MAX_BOMBS];
@@ -58,8 +56,6 @@ void ClearSurface(const void*,DWORD);
 DWORD CounterToMs(LONGLONG,LONGLONG);
 DWORD TickCount(void);
 DWORD fTickCount(void);
-void AddPlayerToScores(int);
-void AddTeamToScores(int);
 void ResetAll(void);
 void ResetGame(void);
 void ResetMulti(void);
@@ -149,16 +145,11 @@ void ReleaseDDObject(void);
 int RemainingTeams(void);
 int GetNbEntities(void);
 void AfficheTeams(HWND,BYTE,BYTE,BYTE);
-int GetTeamPop(BYTE);
 void DrawMapPreview(HDC,const char*);
 void GereChatMessages(void);
 void DeleteChatChar(void);
 void AddChatChar(int);
 void ShowChatText(void);
-int TPOINTS(BYTE);
-int TFRAGS(BYTE);
-int TAK(BYTE);
-int TPARTIES(BYTE);
 void GereStats(void);
 
 #if	0 //Tmporisation init/clean ?

@@ -6,6 +6,7 @@
 #include "debug.h"
 #include "son.h"
 #include "core/bonus.h"
+#include "core/scores.h"
 #include "core/walk.h"
 
 #include "miniz.h"
@@ -32,6 +33,7 @@ extern	int		bUpdateCase[20][15];
 extern	BOOL	bSudden;
 extern	DWORD	xSudden;
 extern	char	szSessionName[BMAX_NAME];
+extern	const char*	TeamName[NUM_TEAMS+1];
 extern	DWORD	LastNPCheck;
 extern	DWORD	cl_id;
 
@@ -629,11 +631,7 @@ void GereSysMsg()
 		if((dpDestroy->dwFlags&DPPLAYER_SPECTATOR)==0)
 		{
 			if(idx==-1) break;
-			AddPlayerToScores(idx);
-			if(Settings.GO.TEAMPLAY)
-				if(Bombers[idx].Team!=VOID_TEAM)
-					if(GetTeamPop(Bombers[idx].Team)>0)
-						AddTeamToScores(Bombers[idx].Team);
+			KeepLeaver(TheGame,idx,TeamName,GetRules());
 
 			sprintf(tcb,LSZ_DP_sGOESWdANDd,Bombers[idx].Name,Bombers[idx].Kills,Bombers[idx].Suicides);
 			AddMessage(tcb,2500,GetBomberColor(idx));

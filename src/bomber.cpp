@@ -20,7 +20,7 @@
 #include "core/crates.h"
 #include "core/mapfile.h"
 #include "core/match.h"
-#include "core/scorefile.h"
+#include "core/scores.h"
 #include "clock.h"
 #include "skins.h"
 #include "maps.h"
@@ -31,9 +31,6 @@
 #include "miniz.h"
 
 #define	PLAYSON(From,Pan,Num,Loop)	{SendGameMessage(From,-1,MSG_SNDFORME,Num,0,0,0);PlaySon(Pan,Num,Loop);}
-#define SCPOINTS(a)	(Settings.GO.MORTPNT*int(Score[a].Frag)-Settings.GO.AKPNT*int(Score[a].AK))
-#define SCSPOINTS(a)	(Settings.GO.MORTPNT*int((a).Frag)-Settings.GO.AKPNT*int((a).AK))
-#define CALCPOINTS(frag,ak) (Settings.GO.MORTPNT*int(frag)-Settings.GO.AKPNT*int(ak))
 #define KEY_CODE(dik,vk) (Settings.USEDINPUT?(dik):(vk))
 
 // New GUID: file transfers use zlib instead of UCL, so 1.0.2.8 and older must not join.
@@ -155,7 +152,6 @@ int (&NumBombs)[MAX_PLAYERS]=TheGame.NumBombs;
 struct Tile (&Blocs)[BOARD_WIDTH][BOARD_HEIGHT]=TheGame.Tiles;
 struct Bomber (&Bombers)[MAX_PLAYERS]=TheGame.Bombers;
 struct	ControlBomber	BCtrl[MAX_PLAYERS];
-struct	BomberScore		Score[MAX_SCORES];
 struct	RemotePlayerData	RemoteData[MAX_PLAYERS];
 struct	DPlayPlayer		DPlayer[MAX_PLAYERS];
 DPID	SpectatorID,MulticastID;
@@ -347,21 +343,9 @@ int MainGame(void)
 			if(!GetMessage(&msg,NULL,0,0))
 			{
 				bQuit=0;
-				if(!Settings.GO.TEAMPLAY)
-				{
-					for(i=0;i<NumPlayers;i++)
-						AddPlayerToScores(i);
-				}
-				else
-				{
-					for(i=0;i<NumPlayers;i++)
-						if(Bombers[i].Team==VOID_TEAM)
-							AddPlayerToScores(i);
-
-					for(i=1;i<NUM_TEAMS+1;i++)
-						if(GetTeamPop(i)>0)
-							AddTeamToScores(i);
-				}
+				const struct GameRules Rules=GetRules();
+				for(const struct SavedScore& Score: CurrentScores(TheGame,TeamName,Rules))
+					KeepScore(TheGame,Score,Rules);
 
 				if(!Settings.DBGMODE)
 					ShowCursor(TRUE);
@@ -534,7 +518,7 @@ void SendLobbyScores(DWORD Num)
 		dplSP->guidPlayer=PlayerGUID;
 		dplSP->guidPropertyTag=DPLPROPERTY_PlayerScore;
 		dplSP->dwDataSize=3*4;
-		dplSP->dwPropertyData[0]=BPOINTS(Num);
+		dplSP->dwPropertyData[0]=Points(PlayerScore(Bombers[Num]),GetRules());
 		dplSP->dwPropertyData[1]=Bombers[Num].Kills;
 		dplSP->dwPropertyData[2]=Bombers[Num].Suicides;
 		lpDPL->SendLobbyMessage(DPLMSG_STANDARD,0,dplSP,sizeof(DPLMSG_SETPROPERTY)+3*4);
@@ -1958,8 +1942,7 @@ int InitGameSession(void)
 	SAFE_RELEASE(lpDP);
 	for(i=0;i<MAX_PLAYERS;i++)
 		InitBomber(i);
-	for(i=0;i<MAX_SCORES;i++)
-		Score[i].bSet=0;
+	TheGame.Scores.clear();
 	for(i=0;i<TOT_TXTMSG;i++)
 		txtMsg[i].Valide=0;
 	cl_id=NextRandom(Dice);
@@ -2628,127 +2611,20 @@ void AllocScoreSurface(void)
 
 void GereLastFirst(void)
 {
-	struct BomberScore plt[MAX_PLAYERS+NUM_TEAMS];
-	int ns=0;
-
-	if(!Settings.GO.TEAMPLAY)
-	{
-		for(i=0;i<NumPlayers;i++)
-		{
-			strcpy(plt[i].Nom,Bombers[i].Name);
-			plt[i].Frag=Bombers[i].Kills;
-			plt[i].AK=Bombers[i].Suicides;
-			plt[i].Parties=Bombers[i].Rounds;
-			ns++;
-		}
-	}
-	else
-	{
-		for(i=0;i<NumPlayers;i++)
-			if(Bombers[i].Team==VOID_TEAM)
-			{
-				strcpy(plt[ns].Nom,Bombers[i].Name);
-				plt[ns].Frag=Bombers[i].Kills;
-				plt[ns].AK=Bombers[i].Suicides;
-				plt[ns].Parties=Bombers[i].Rounds;
-				ns++;
-			}
-
-		for(int ix=1;ix<NUM_TEAMS+1;ix++)
-			if(GetTeamPop(ix)>0)
-			{
-				strcpy(plt[ns].Nom,TeamName[ix]);
-				plt[ns].Frag=TFRAGS(ix);
-				plt[ns].AK=TAK(ix);
-				plt[ns].Parties=TPARTIES(ix);
-				ns++;
-			}
-	}
-	if(ns==0)
+	const struct GameRules Rules=GetRules();
+	std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
+	if(Scores.empty())
 		return;
 
-	int ms,idx;
-	DWORD mf;
-	ms=SCSPOINTS(plt[0]);
-	mf=plt[0].Frag;
-	idx=0;
-
-	for(i=0;i<ns;i++)
-		if((SCSPOINTS(plt[i])>ms)
-			||((SCSPOINTS(plt[i])==ms)
-			&&(plt[i].Frag>mf)))
-		{
-			ms=SCSPOINTS(plt[i]);
-			mf=plt[i].Frag;
-			idx=i;
-		}
-
-	if(strcmp(plt[idx].Nom,szLastFirst))
-	{
-		strcpy(szLastFirst,plt[idx].Nom);
-		int bp=SCSPOINTS(plt[idx]);
-		if(bp!=1)
-			sprintf(Buff,LSZ_ldWONWITHldPTS,plt[idx].Nom,bp);
-		else
-			sprintf(Buff,LSZ_ldWONWITHldPT,plt[idx].Nom,bp);
-		AddMessage(Buff,2500,0);//GetBomberColor(idx));
-	}
+	SortScores(Scores,Rules);
+	const struct SavedScore& First=Scores[0];
+	if(strcmp(First.Name,szLastFirst)==0)
+		return;
+	strcpy(szLastFirst,First.Name);
+	const int NbPoints=Points(First,Rules);
+	sprintf(Buff,NbPoints!=1?LSZ_ldWONWITHldPTS:LSZ_ldWONWITHldPT,First.Name,NbPoints);
+	AddMessage(Buff,2500,0);
 	return;
-}
-
-int GetTeamPop(BYTE team)
-{
-	if(!Settings.GO.TEAMPLAY)
-		return 0;
-	int pop=0;
-	for(int vi=0;vi<NumPlayers;vi++)
-		if(Bombers[vi].InGame&&(Bombers[vi].Team==team))
-			pop++;
-	return pop;
-}
-
-int TPOINTS(BYTE team)
-{
-	int pnt=0;
-	if(team==VOID_TEAM)
-		return 0;
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
-			pnt+=BPOINTS(bc);
-	return pnt;
-}
-
-int TFRAGS(BYTE team)
-{
-	int pnt=0;
-	if(team==VOID_TEAM)
-		return 0;
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
-			pnt+=Bombers[bc].Kills;
-	return pnt;
-}
-
-int TAK(BYTE team)
-{
-	int pnt=0;
-	if(team==VOID_TEAM)
-		return 0;
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
-			pnt+=Bombers[bc].Suicides;
-	return pnt;
-}
-
-int TPARTIES(BYTE team)
-{
-	DWORD p=0;
-	if(team==VOID_TEAM)
-		return 0;
-	for(int bc=0;bc<NumPlayers;bc++)
-		if(Bombers[bc].InGame&&(Bombers[bc].Team==team))
-			p=max(p,Bombers[bc].Rounds);
-	return p;
 }
 
 void GereAffScore()
@@ -2784,71 +2660,17 @@ void GereAffScore()
 		RECT txtRect;
 		if(bScoreRedraw)
 		{
-			struct BomberScore plt[MAX_PLAYERS+NUM_TEAMS],TmpSC;
-			int ns=0;
+			const struct GameRules Rules=GetRules();
+			std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
+			SortScores(Scores,Rules);
+			const int ns=Scores.size();
 
 			ClearSurface(lpDDSScore,RGB(0,0,0));
-			if(!Settings.GO.TEAMPLAY)
+			std::string szScores;
+			for(const struct SavedScore& S: Scores)
 			{
-				for(i=0;i<NumPlayers;i++)
-				{
-					strcpy(plt[i].Nom,Bombers[i].Name);
-					plt[i].Frag=Bombers[i].Kills;
-					plt[i].AK=Bombers[i].Suicides;
-					plt[i].Parties=Bombers[i].Rounds;
-					ns++;
-				}
-			}
-			else
-			{
-				for(i=0;i<NumPlayers;i++)
-					if(Bombers[i].Team==VOID_TEAM)
-					{
-						strcpy(plt[ns].Nom,Bombers[i].Name);
-						plt[ns].Frag=Bombers[i].Kills;
-						plt[ns].AK=Bombers[i].Suicides;
-						plt[ns].Parties=Bombers[i].Rounds;
-						ns++;
-					}
-
-				for(int ix=1;ix<NUM_TEAMS+1;ix++)
-					if(GetTeamPop(ix)>0)
-					{
-						strcpy(plt[ns].Nom,TeamName[ix]);
-						plt[ns].Frag=TFRAGS(ix);
-						plt[ns].AK=TAK(ix);
-						plt[ns].Parties=TPARTIES(ix);
-						ns++;
-					}
-			}
-
-			if(ns>1)
-			{
-				BOOL Xchg;
-				do
-				{
-					Xchg=0;
-					for(i=0;i<ns-1;i++)
-						if((SCSPOINTS(plt[i+1])>SCSPOINTS(plt[i]))
-							||((SCSPOINTS(plt[i+1])==SCSPOINTS(plt[i]))
-							&&(plt[i+1].Frag>plt[i].Frag)))
-						{
-							Xchg=TRUE;
-							TmpSC=plt[i+1];
-							plt[i+1]=plt[i];
-							plt[i]=TmpSC;
-						}
-
-				}
-				while(Xchg);
-			}
-
-			char szScores[(MAX_PLAYERS+NUM_TEAMS)*BMAX_PATH];
-			szScores[0]='\0';
-			for(i=0;i<ns;i++)
-			{
-				sprintf(Buff1,"%s\n%ld Points\n  %ld K/%ld AK\n\n",plt[i].Nom,SCSPOINTS(plt[i]),plt[i].Frag,plt[i].AK);
-				strcat(szScores,Buff1);
+				sprintf(Buff1,"%s\n%ld Points\n  %ld K/%ld AK\n\n",S.Name,Points(S,Rules),S.Kills,S.Suicides);
+				szScores+=Buff1;
 			}
 			HDC		hdc;
 
@@ -2870,7 +2692,7 @@ void GereAffScore()
 				txtRect.top=Y_SCORE_BIAS;
 				txtRect.right=XperScore;
 				txtRect.bottom=YperScore*ns+Y_SCORE_BIAS;
-				DrawText(hdc,szScores,-1,&txtRect,DT_CENTER|DT_NOPREFIX);
+				DrawText(hdc,szScores.c_str(),-1,&txtRect,DT_CENTER|DT_NOPREFIX);
 
 				lpDDSScore->ReleaseDC(hdc);
 				bScoreRedraw=0;
@@ -3355,7 +3177,7 @@ void GereStats(void)
 		fprintf(Fans,"%s\n",Bombers[i].Name);
 		fprintf(Fans,"Frags: %ld\n",Bombers[i].Kills);
 		fprintf(Fans,"AK: %ld\n",Bombers[i].Suicides);
-		fprintf(Fans,"Points: %ld\n",BPOINTS(i));
+		fprintf(Fans,"Points: %ld\n",Points(PlayerScore(Bombers[i]),GetRules()));
 	}
 	fclose(Fans);
 	return;
@@ -3388,8 +3210,7 @@ if(shwScores)
 {
 	ShowScores();
 }
-	for(i=0;i<MAX_SCORES;i++)
-		memset(&Score[i],0,sizeof(struct BomberScore));
+	TheGame.Scores.clear();
 
 	return;
 }
@@ -3724,6 +3545,8 @@ struct GameRules GetRules(void)
 	Rules.ReversedMs=GO.REV_TOUT;
 	Rules.FuseMs=GO.MCH_TOUT;
 	Rules.IsTeamPlay=GO.TEAMPLAY!=0;
+	Rules.KillPoints=GO.MORTPNT;
+	Rules.SuicidePoints=GO.AKPNT;
 	for(int p=0;p<MAX_PLAYERS;p++)
 		Rules.IsRemote[p]=!IsLocalPlayer(p);
 	Rules.TellMs=NetSendTime;
@@ -4718,7 +4541,7 @@ void ConsoleExecute(const char* szCommand)
 			OutFileEx2("%s",Bombers[i].Name);
 			OutFileEx2("Frags: %ld",Bombers[i].Kills);
 			OutFileEx2("AK: %ld",Bombers[i].Suicides);
-			OutFileEx2("Points: %ld",BPOINTS(i));
+			OutFileEx2("Points: %ld",Points(PlayerScore(Bombers[i]),GetRules()));
 		}
 		OutFileLF();
 	}
@@ -6870,74 +6693,6 @@ int GetAsyncKState(BYTE touche)
 		}
 }
 
-void AddPlayerToScores(int Num)
-{
-	int scnt;
-	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(!Score[scnt].bSet||(strcmp(Score[scnt].Nom,Bombers[Num].Name)==0))
-		{
-			Score[scnt].bSet=TRUE;
-			Score[scnt].Frag=Bombers[Num].Kills;
-			Score[scnt].AK=Bombers[Num].Suicides;
-			Score[scnt].Parties=Bombers[Num].Rounds;
-			strcpy(Score[scnt].Nom,Bombers[Num].Name);
-			return;
-		}
-
-	int LeastScore=BPOINTS(Num);
-	int Least=-1;
-	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(SCPOINTS(scnt)<LeastScore)
-		{
-			LeastScore=SCPOINTS(scnt);
-			Least=scnt;
-		}
-
-	if(Least>=0)
-	{
-		Score[Least].bSet=TRUE;
-		Score[Least].Frag=Bombers[Num].Kills;
-		Score[Least].AK=Bombers[Num].Suicides;
-		Score[Least].Parties=Bombers[Num].Rounds;
-		strcpy(Score[Least].Nom,Bombers[Num].Name);
-	}
-	return;
-}
-
-void AddTeamToScores(int Num)
-{
-	int scnt;
-	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(!Score[scnt].bSet||(strcmp(Score[scnt].Nom,TeamName[Num])==0))
-		{
-			Score[scnt].bSet=TRUE;
-			Score[scnt].Frag=TFRAGS(Num);
-			Score[scnt].AK=TAK(Num);
-			Score[scnt].Parties=TPARTIES(Num);
-			strcpy(Score[scnt].Nom,TeamName[Num]);
-			return;
-		}
-
-	int LeastScore=TPOINTS(Num);
-	int Least=-1;
-	for(scnt=0;scnt<MAX_SCORES;scnt++)
-		if(SCPOINTS(scnt)<LeastScore)
-		{
-			LeastScore=SCPOINTS(scnt);
-			Least=scnt;
-		}
-
-	if(Least>=0)
-	{
-		Score[Least].bSet=TRUE;
-		Score[Least].Frag=TFRAGS(Num);
-		Score[Least].AK=TAK(Num);
-		Score[Least].Parties=TPARTIES(Num);
-		strcpy(Score[Least].Nom,TeamName[Num]);
-	}
-	return;
-}
-
 static std::string ScorePath(void)
 {
 	return Folders.Saves+szScoreFile;
@@ -6947,23 +6702,13 @@ void ShowScores(void)
 {
 	DWORD RunTime;
 	char Title[BMAX_PATH];
-	int NumScores=0;
-	int jo,pcnt,pcnt1;
+	std::vector<struct SavedScore>& Scores=TheGame.Scores;
+	const struct GameRules Rules=GetRules();
 	struct SavedScore rscr;
 	struct ScoreRecord erscr;
 	FILE* F=0;
 
-	for(pcnt=0;pcnt<MAX_SCORES;pcnt++)
-		if(Score[pcnt].bSet) 
-			NumScores++;
-		else
-		{
-			for(pcnt1=pcnt+1;pcnt1<MAX_SCORES;pcnt1++)
-				Score[pcnt1-1]=Score[pcnt1];
-			Score[MAX_SCORES-1].bSet=0;
-		}
-
-	if(NumScores<=1)
+	if(Scores.size()<=1)
 		return;
 
 	RunTime=TickCount()-StartTime;
@@ -6974,46 +6719,21 @@ void ShowScores(void)
 	else
 		sprintf(Title,LSZ_SCAFTERdS,(RunTime/1000)%60);
 
-	BOOL Xchg;
-	struct BomberScore ScTemp;
-	do
+	SortScores(Scores,Rules);
+	std::string szScores;
+	for(const struct SavedScore& S: Scores)
 	{
-		Xchg=0;
-		for(i=0;i<NumScores-1;i++)
-			if(SCPOINTS(i+1)>SCPOINTS(i))
-			{
-				Xchg=TRUE;
-				ScTemp=Score[i+1];
-				Score[i+1]=Score[i];
-				Score[i]=ScTemp;
-			}
-			else
-				if((SCPOINTS(i+1)==SCPOINTS(i))&&(Score[i+1].Frag>Score[i].Frag))
-				{
-					Xchg=TRUE;
-					ScTemp=Score[i+1];
-					Score[i+1]=Score[i];
-					Score[i]=ScTemp;
-				}
-
-	}
-	while(Xchg);
-
-	char szScores[MAX_SCORES*BMAX_PATH];
-	szScores[0]='\0';
-	for(i=0;i<NumScores;i++)
-	{
-		sprintf(Buff1,"%s\n",Score[i].Nom);
-		strcat(szScores,Buff1);
-		sprintf(Buff1,"%ld Points\n",SCPOINTS(i));
-		strcat(szScores,Buff1);
-		sprintf(Buff1,LSZ_dVICTIMES,Score[i].Frag);
-		strcat(szScores,Buff1);
-		sprintf(Buff1,LSZ_ANDdAK,Score[i].AK);
-		strcat(szScores,Buff1);
+		sprintf(Buff1,"%s\n",S.Name);
+		szScores+=Buff1;
+		sprintf(Buff1,"%ld Points\n",Points(S,Rules));
+		szScores+=Buff1;
+		sprintf(Buff1,LSZ_dVICTIMES,S.Kills);
+		szScores+=Buff1;
+		sprintf(Buff1,LSZ_ANDdAK,S.Suicides);
+		szScores+=Buff1;
 	}
 
-	MessageBox(0,szScores,Title,MB_OK);
+	MessageBox(0,szScores.c_str(),Title,MB_OK);
 
 	if(Settings.SAVESCORES&&!bDemoMode)
 	{
@@ -7047,20 +6767,20 @@ void ShowScores(void)
 					bOK=0;
 					break;
 				}
-				for (jo=0;jo<NumScores;jo++)
-					if(Score[jo].bSet)
-						if(strcmp(rscr.Name,Score[jo].Nom)==0)
-						{
-							Score[jo].bSet=0;
-							rscr.Kills+=Score[jo].Frag;
-							rscr.Suicides+=Score[jo].AK;
-							rscr.Rounds+=Score[jo].Parties;
-							erscr=EncodeScore(rscr);
-							int ft=ftell(F);
-							fseek(F,ft-sizeof(struct ScoreRecord),SEEK_SET);
-							fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
-							fseek(F,ft,SEEK_SET);
-						}
+				const auto Same=std::find_if(Scores.begin(),Scores.end(),
+					[&](const struct SavedScore& S) {return strcmp(rscr.Name,S.Name)==0;});
+				if(Same!=Scores.end())
+				{
+					rscr.Kills+=Same->Kills;
+					rscr.Suicides+=Same->Suicides;
+					rscr.Rounds+=Same->Rounds;
+					Scores.erase(Same);
+					erscr=EncodeScore(rscr);
+					int ft=ftell(F);
+					fseek(F,ft-sizeof(struct ScoreRecord),SEEK_SET);
+					fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
+					fseek(F,ft,SEEK_SET);
+				}
 			}
 			fclose(F);
 		}
@@ -7079,20 +6799,12 @@ void ShowScores(void)
 			fseek(F,0,SEEK_SET);
 			fwrite(dwSign,4,1,F);
 			fseek(F,t>4?t:4,SEEK_SET);
-			for (jo=0;jo<NumScores;jo++)
-				if(Score[jo].bSet)
-				{
-					memset(&rscr,0,sizeof(struct SavedScore));
-					Score[jo].bSet=0;
-					static_assert(sizeof(rscr.Name)==BMAX_NAME,"a name must fit in the file");
-					strcpy(rscr.Name,Score[jo].Nom);
-					rscr.Kills=Score[jo].Frag;
-					rscr.Suicides=Score[jo].AK;
-					rscr.Rounds=Score[jo].Parties;
-					erscr=EncodeScore(rscr);
-					fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
-				}
-
+			for(const struct SavedScore& S: Scores)
+			{
+				erscr=EncodeScore(S);
+				fwrite(&erscr,sizeof(struct ScoreRecord),1,F);
+			}
+			Scores.clear();
 			fclose(F);
 		}
 	}
@@ -7118,7 +6830,9 @@ void MsgBoxScores(void)
 {
 const int AFF_SCORE=128;
 struct ScoreRecord eiScore;
-struct SavedScore	iScore[AFF_SCORE];
+std::vector<struct SavedScore> iScore;
+struct SavedScore Read;
+const struct GameRules Rules=GetRules();
 int		iidx=0;
 FILE*	F=0;
 BYTE	dwS[4];
@@ -7131,11 +6845,10 @@ BYTE	dwS[4];
 		fclose(F);
 		goto Fail1;
 	}
-	iidx=0;
-	while((fread(&eiScore,sizeof(struct ScoreRecord),1,F)==1)&&(iidx<AFF_SCORE))
+	while((fread(&eiScore,sizeof(struct ScoreRecord),1,F)==1)&&(iScore.size()<AFF_SCORE))
 	{
-		if(DecodeScore(eiScore,iScore[iidx]))
-			iidx++;
+		if(DecodeScore(eiScore,Read))
+			iScore.push_back(Read);
 		else
 		{
 			fclose(F);
@@ -7144,34 +6857,10 @@ BYTE	dwS[4];
 	}
 	fclose(F);
 
+	SortScores(iScore,Rules);
+	iidx=iScore.size();
 	BOOL Xchg;
 	struct SavedScore Temp;
-	do
-	{
-		Xchg=0;
-		for(i=0;i<iidx-1;i++)
-		{
-			int cip=CALCPOINTS(iScore[i+1].Kills,iScore[i+1].Suicides);
-			int ci=CALCPOINTS(iScore[i].Kills,iScore[i].Suicides);
-			if(cip>ci)
-			{
-				Xchg=TRUE;
-				Temp=iScore[i+1];
-				iScore[i+1]=iScore[i];
-				iScore[i]=Temp;
-			}
-			else
-				if((cip==ci)&&((iScore[i+1].Kills)>(iScore[i].Kills)))
-				{
-					Xchg=TRUE;
-					Temp=iScore[i+1];
-					iScore[i+1]=iScore[i];
-					iScore[i]=Temp;
-				}
-		}
-	}
-	while(Xchg);
-
 	char String[2048];
 	sprintf(String,LSZ_SCENTITLE);
 	for(i=0;i<iidx;i++)
@@ -7179,10 +6868,10 @@ BYTE	dwS[4];
 		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
 		if(strlen(iScore[i].Name)<8)
 			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
+				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		else
 			sprintf(Buff,"%d: %s\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
+				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		if(strlen(String)+strlen(Buff)>2000)
 		{
 			strcat(String,"...");
@@ -7200,11 +6889,10 @@ BYTE	dwS[4];
 		Xchg=0;
 		for(i=0;i<iidx-1;i++)
 		{
-			float cp=CALCPOINTS(iScore[i+1].Kills,iScore[i+1].Suicides)/(float)iScore[i+1].Rounds;
-			float c=CALCPOINTS(iScore[i].Kills,iScore[i].Suicides)/(float)iScore[i].Rounds;
+			float cp=Points(iScore[i+1],Rules)/(float)iScore[i+1].Rounds;
+			float c=Points(iScore[i],Rules)/(float)iScore[i].Rounds;
 			if(cp>c)
 			{
-				//OutFileEx2("%f contre %f",CALCPOINTS(iScore[i+1].Kills,iScore[i+1].Suicides)/(float)iScore[i+1].Rounds,CALCPOINTS(iScore[i].Kills,iScore[i].Suicides)/(float)iScore[i].Rounds);
 				Xchg=TRUE;
 				Temp=iScore[i+1];
 				iScore[i+1]=iScore[i];
@@ -7236,10 +6924,10 @@ BYTE	dwS[4];
 		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
 		if(strlen(iScore[i].Name)<8)
 			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
+				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		else
 			sprintf(Buff,"%d: %s\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Settings.GO.MORTPNT*int(iScore[i].Kills)-Settings.GO.AKPNT*int(iScore[i].Suicides),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
+				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
 		if(strlen(String)+strlen(Buff)>2000)
 		{
 			strcat(String,"...");

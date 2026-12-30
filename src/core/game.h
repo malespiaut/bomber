@@ -6,6 +6,7 @@
 #include "core/event.h"
 #include "core/player.h"
 #include "core/random.h"
+#include "core/scorefile.h"
 
 //All that the rules know and change
 struct Game
@@ -20,6 +21,7 @@ struct Game
 
 	struct Bomber Bombers[MAX_PLAYERS];
 	int NumPlayers;
+	std::vector<SavedScore> Scores; //Of this session, also of players who left
 
 	uint32_t Now; //In milliseconds. The caller sets it before each rule that needs it
 	float StepSeconds; //Since the last step
