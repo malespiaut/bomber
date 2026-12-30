@@ -274,9 +274,7 @@ int MainGame(void)
 		break;
 	}
 
-	for(i=0;i<MAX_PLAYERS;i++)
-		Bombers[i].Rounds=0;
-	TheGame.Round=0;
+	StartMatch(TheGame);
 
 	//NetSendTime=Settings.NET_TOUT;
 	if(Settings.NET_TOUT<=2)

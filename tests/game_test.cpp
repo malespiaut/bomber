@@ -2,6 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/match.h"
 #include "core/scores.h"
 #include "core/walk.h"
 #include "clock.h"
@@ -268,7 +269,7 @@ static std::vector<DWORD> PlayMatch(unsigned int Seed)
 	Dice.State=Seed;
 	bDedicated=TRUE; //Reads no keyboard
 	memset(Bombers,0,sizeof(Bombers));
-	TheGame.BotMovedAt=0; //Left by the last match
+	StartMatch(TheGame);
 	NumPlayers=MAX_PLAYERS;
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{

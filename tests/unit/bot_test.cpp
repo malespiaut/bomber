@@ -181,6 +181,14 @@ static void TestWaits(void)
 	G.Now++;
 	MoveBot(G,0,Rules);
 	CHECK(G.Bots[0].IsWandering&&IsStill());
+
+	//The clock starts again with a match. The last one does not count
+	StartMatch(G);
+	StartPlayer(G,0,Rules);
+	MoveTo(0,5,5);
+	G.Now=2500;
+	MoveBot(G,0,Rules);
+	CHECK(!G.Bots[0].IsWandering&&IsStill());
 }
 
 static void TestLazy(void)

@@ -348,6 +348,18 @@ static void TestPractice(void)
 	CHECK(TimeToEnd()==3000);
 }
 
+static void TestNewMatch(void)
+{
+	SetStartRules();
+	G.Round=4;
+	G.BotMovedAt=300000;
+	G.Bombers[1].Rounds=4;
+	StartMatch(G);
+	CHECK((G.Round==0)&&(G.BotMovedAt==0)&&(G.Bombers[1].Rounds==0));
+	StartRound(G,Rules);
+	CHECK((G.Round==1)&&(G.Bombers[1].Rounds==1));
+}
+
 static void TestNextRound(void)
 {
 	SetStartRules();
@@ -419,6 +431,7 @@ int main(int argc,char** argv)
 	RUN(TestLastTeamWins);
 	RUN(TestLonePlayers);
 	RUN(TestPractice);
+	RUN(TestNewMatch);
 	RUN(TestNextRound);
 	RUN(TestWholeMatch);
 

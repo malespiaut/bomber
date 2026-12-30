@@ -2,6 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/match.h"
 #include "core/scores.h"
 #include "clock.h"
 #include "maps.h"
@@ -174,7 +175,7 @@ void StartMatch(const struct Match& M)
 	strcpy(szCurMap,Settings.szSelMap);
 	InitBlocs(Settings.GO.BLOC_COND);
 	InitTimers();
-	TheGame.Round=0;
+	StartMatch(TheGame);
 	ResetGame();
 	PlaceAll(M);
 }

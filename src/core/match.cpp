@@ -49,6 +49,16 @@ void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules)
 	P.Rounds=0;
 }
 
+void StartMatch(Game& G)
+{
+	G.Round=0;
+	G.BotMovedAt=0;
+	for(Bomber& P: G.Bombers)
+	{
+		P.Rounds=0;
+	}
+}
+
 void StartRound(Game& G,const GameRules& Rules)
 {
 	ClearBombs(G);
