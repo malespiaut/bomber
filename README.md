@@ -2,7 +2,8 @@
 
 A BomberMan-style game for Windows, written by Fabien Petitgrand between 1998
 and 2000. Up to four players share one computer, or play over a network with
-DirectPlay. Any player can be computer-controlled. The interface is in French.
+DirectPlay. Any player can be computer-controlled. The texts of the game are in
+French or English, those of its dialogs only in French.
 
 This repository holds the source code of version 1.0.2.7 and the game data of
 version 1.0.2.8, cleaned up so that it builds with current tools.
