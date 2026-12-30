@@ -54,6 +54,7 @@ add_library(bomber_ui STATIC
 	src/ui/mappreview.cpp
 	src/ui/matchview.cpp
 	src/ui/textline.cpp
+	src/ui/typedtext.cpp
 )
 target_compile_options(bomber_ui PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_ui PUBLIC bomber_platform)
