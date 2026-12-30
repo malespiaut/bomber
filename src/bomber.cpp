@@ -285,8 +285,6 @@ int MainGame(void)
 	}
 
 	for(i=0;i<MAX_PLAYERS;i++)
-		ResetBomber(i);
-	for(i=0;i<MAX_PLAYERS;i++)
 		Bombers[i].Parties=0;
 
 	//NetSendTime=Settings.NET_TOUT;
@@ -3582,30 +3580,8 @@ void UpdateBuffer(RECT updrect)
 
 void InitBomber(int Num)
 {
-	Bombers[Num].X=float(Settings.GO.StartPos[Num*2]*32+16);
-	Bombers[Num].Y=float(Settings.GO.StartPos[Num*2+1]*32+16);
-	Bombers[Num].Look=LOOK_RIGHT;
-	Bombers[Num].PictureAt=TickCount();
-	Bombers[Num].Sprite=0;
-	Bombers[Num].MaxBombs=Settings.GO.NBBOMB;
-	Bombers[Num].BombsLeft=Bombers[Num].MaxBombs;
-	Bombers[Num].Reach=Settings.GO.NBBLAST;
-	Bombers[Num].FuseType=BOMB_NORMAL;
-	Bombers[Num].Steering=1;
-	Bombers[Num].HasRemote=0;
-	Bombers[Num].HasFakes=0;
-	Bombers[Num].MinesLeft=Settings.GO.NBMINE;
-	Bombers[Num].Color=Num;
-	Bombers[Num].ToldAt=TickCount();
-	Bombers[Num].Frag=0;
-	Bombers[Num].AK=0;
-	Bombers[Num].Parties=0;
-	Bombers[Num].StartTime=0;
-	Bombers[Num].ToldDX=0;
-	Bombers[Num].ToldDY=0;
-	strcpy(Bombers[Num].Nom,Settings.Nom[Num]);
-	Bombers[Num].Keys=Num;
-	Bombers[Num].LastAxis=Axis::None;
+	TheGame.Now=TickCount();
+	AddPlayer(TheGame,Num,Settings.Nom[Num],GetRules());
 	memset(&BCtrl[Num],0,sizeof(ControlBomber));
 	return;
 }
@@ -3617,28 +3593,6 @@ void SetBomberName(int Num,const char* szName)
 	return;
 }
 
-void ResetBomber(int Num)
-{
-	Bombers[Num].X=float(Settings.GO.StartPos[Num*2]*32+16);
-	Bombers[Num].Y=float(Settings.GO.StartPos[Num*2+1]*32+16);
-	Bombers[Num].Look=LOOK_RIGHT;
-	Bombers[Num].PictureAt=TickCount();
-	Bombers[Num].Sprite=0;
-	Bombers[Num].MaxBombs=Settings.GO.NBBOMB;
-	Bombers[Num].BombsLeft=Bombers[Num].MaxBombs;
-	Bombers[Num].Reach=Settings.GO.NBBLAST;
-	Bombers[Num].FuseType=BOMB_NORMAL;
-	Bombers[Num].Steering=1;
-	Bombers[Num].HasRemote=0;
-	Bombers[Num].HasFakes=0;
-	Bombers[Num].MinesLeft=Settings.GO.NBMINE;
-	Bombers[Num].ToldAt=TickCount();
-	Bombers[Num].Parties++;
-	Bombers[Num].Does={};
-	Bombers[Num].ToldDX=0;
-	Bombers[Num].ToldDY=0;
-	return;
-}
 //Shows, plays and sends what the rules did
 void HandleEvents(void)
 {
@@ -3759,6 +3713,10 @@ struct GameRules GetRules(void)
 {
 	const struct GameOptions& GO=Settings.GO;
 	struct GameRules Rules;
+	memcpy(Rules.Starts,GO.StartPos,sizeof(Rules.Starts));
+	Rules.StartBombs=GO.NBBOMB;
+	Rules.StartReach=GO.NBBLAST;
+	Rules.StartMines=GO.NBMINE;
 	Rules.MostBombs=GO.SIMULBOMB;
 	Rules.NuclearTakesRemote=GO.RETNUCL!=0;
 	Rules.NuclearRemovesRemote=GO.DISPRETNUCL!=0;
@@ -6704,8 +6662,9 @@ void ResetGame(void)
 		   Bombs[n][o].InUse=FALSE;
 	CountBombs(TheGame);
 
+	TheGame.Now=TickCount();
 	for(n=0;n<MAX_PLAYERS;n++)
-	   ResetBomber(n);
+		StartPlayer(TheGame,n,GetRules());
 
 	ResetIA();
 	if(bPause) //Only the rest of the pause does not count

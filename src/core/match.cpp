@@ -1,4 +1,5 @@
 #include "core/match.h"
+#include <cstdio>
 #include "core/bonus.h"
 #include "core/death.h"
 #include "core/game.h"
@@ -7,6 +8,42 @@
 #include "core/walk.h"
 
 static const int NOBODY=-1;
+
+void StartPlayer(Game& G,int Num,const GameRules& Rules)
+{
+	Bomber& P=G.Bombers[Num];
+	MoveToTile(P,Rules.Starts[2*Num],Rules.Starts[2*Num+1]);
+	P.Look=LOOK_RIGHT;
+	P.Sprite=0;
+	P.PictureAt=G.Now;
+	P.Does={};
+	P.ToldAt=G.Now;
+	P.ToldDX=0;
+	P.ToldDY=0;
+
+	P.MaxBombs=P.BombsLeft=Rules.StartBombs;
+	P.Reach=Rules.StartReach;
+	P.MinesLeft=Rules.StartMines;
+	P.FuseType=BOMB_NORMAL;
+	P.Steering=1;
+	P.HasRemote=0;
+	P.HasFakes=0;
+	P.Parties++;
+}
+
+void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules)
+{
+	StartPlayer(G,Num,Rules);
+	Bomber& P=G.Bombers[Num];
+	snprintf(P.Nom,sizeof(P.Nom),"%s",Name);
+	P.Color=Num;
+	P.Keys=Num;
+	P.LastAxis=Axis::None;
+	P.StartTime=0;
+	P.Frag=0;
+	P.AK=0;
+	P.Parties=0;
+}
 
 static void UseBombs(Game& G,int Num)
 {

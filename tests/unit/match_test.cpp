@@ -216,6 +216,57 @@ static void TestOwnMineWaits(void)
 	CHECK(!G.Bombs[0][0].InUse&&(CountEvents(EventType::BombSetOff)==1));
 }
 
+static void SetStartRules(void)
+{
+	const uint8_t STARTS[]={1,2,3,4,5,6,7,8};
+	SetupMatch();
+	memcpy(Rules.Starts,STARTS,sizeof(STARTS));
+	Rules.StartBombs=3;
+	Rules.StartReach=4;
+	Rules.StartMines=2;
+}
+
+static bool HasStartKit(const struct Bomber& P)
+{
+	return (P.MaxBombs==3)&&(P.BombsLeft==3)&&(P.Reach==4)&&(P.MinesLeft==2)&&(P.FuseType==BOMB_NORMAL)
+		&&(P.Steering==1)&&!P.HasRemote&&!P.HasFakes;
+}
+
+static void TestNewRound(void)
+{
+	SetStartRules();
+	struct Bomber& P=G.Bombers[2];
+	P={};
+	P.InGame=true;
+	P.Look=LOOK_DEAD;
+	P.MaxBombs=8;
+	P.FuseType=BOMB_LONG;
+	P.Steering=-1;
+	P.HasRemote=P.HasFakes=1;
+	P.Frag=5;
+	P.AK=1;
+	P.Parties=7;
+	P.Team=BLUE_TEAM;
+	P.Keys=6;
+	P.Does.Right=true;
+	StartPlayer(G,2,Rules);
+	CHECK(HasStartKit(P)&&(P.X==5*32+16)&&(P.Y==6*32+16)&&(P.Look==LOOK_RIGHT)&&!P.Does.Right);
+	CHECK((P.Frag==5)&&(P.AK==1)&&(P.Parties==8)&&(P.Team==BLUE_TEAM)&&(P.Keys==6));
+}
+
+static void TestNewPlayer(void)
+{
+	SetStartRules();
+	struct Bomber& P=G.Bombers[3];
+	P.Frag=P.AK=P.Parties=9;
+	P.LastAxis=Axis::Vertical;
+	AddPlayer(G,3,"\xC9milie",Rules);
+	CHECK(HasStartKit(P)&&(P.X==7*32+16)&&(P.Y==8*32+16)&&(strcmp(P.Nom,"\xC9milie")==0));
+	CHECK((P.Frag==0)&&(P.AK==0)&&(P.Parties==0)&&(P.Keys==3)&&(P.Color==3)&&(P.LastAxis==Axis::None));
+	AddPlayer(G,3,"a name of more than thirty-one characters",Rules);
+	CHECK(strcmp(P.Nom,"a name of more than thirty-one ")==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -229,6 +280,8 @@ int main(int argc,char** argv)
 	RUN(TestTellsPosition);
 	RUN(TestTellsTeleport);
 	RUN(TestOwnMineWaits);
+	RUN(TestNewRound);
+	RUN(TestNewPlayer);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

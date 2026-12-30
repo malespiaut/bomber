@@ -5,6 +5,11 @@
 //What the players chose for this match. The rules never change it
 struct GameRules
 {
+	uint8_t Starts[2*MAX_PLAYERS]; //Column and row of each player
+	uint8_t StartBombs;
+	uint8_t StartReach;
+	uint8_t StartMines;
+
 	int MostBombs; //That bonuses can give. The same for mines
 	bool NuclearTakesRemote; //From all players
 	bool NuclearRemovesRemote; //From the floor

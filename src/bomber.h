@@ -45,7 +45,6 @@ void UpdateBuffer(RECT);
 void BltBomber(int);
 void InitBomber(int);
 void SetBomberName(int,const char*);
-void ResetBomber(int);
 void HandleEvents(void);
 struct GameRules GetRules(void);
 void NuclearEffect(void);
