@@ -164,14 +164,19 @@ static uint32_t ColorAt(int X,int Y)
 	return GetPicture()[Y*PICTURE_WIDTH+X]&0xffffff;
 }
 
+static int PanelWidth(void)
+{
+	return MeasurePanel(CurrentScores(TheGame,TeamName,GetRules()),GetRules()).Width;
+}
+
 static void TestScorePanel(void)
 {
 	const uint32_t BLUE=0x800000;
 	OpenWithFont();
 	NumPlayers=1;
-	const int USUAL_WIDTH=MeasurePanel(TheGame).Width;
+	const int USUAL_WIDTH=PanelWidth();
 	SetLongNames();
-	const int XperScore=MeasurePanel(TheGame).Width;
+	const int XperScore=PanelWidth();
 	Erase();
 	Keyboard[DIK_TAB]=0x80;
 	do
@@ -1148,7 +1153,7 @@ static void TestPanelWithoutPlayers(void)
 {
 	NumPlayers=0;
 	CHECK(OpenDrawing());
-	const int XperScore=MeasurePanel(TheGame).Width;
+	const int XperScore=PanelWidth();
 	Erase();
 	Keyboard[DIK_TAB]=0x80;
 	do

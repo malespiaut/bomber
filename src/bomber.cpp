@@ -2014,7 +2014,9 @@ void GereLastFirst(void)
 
 void GereAffScore()
 {
-	const struct PanelSize Size=MeasurePanel(TheGame);
+	const struct GameRules Rules=GetRules();
+	const std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
+	const struct PanelSize Size=MeasurePanel(Scores,Rules);
 	const int XperScore=Size.Width;
 	if(GetAsyncKState(KEY_CODE(DIK_TAB,VK_TAB)))
 	{
@@ -2039,7 +2041,7 @@ void GereAffScore()
 	}
 
 	if(AffScoreX>0)
-		DrawPanel(CurrentScores(TheGame,TeamName,GetRules()),GetRules(),Size,AffScoreX-XperScore); //It comes in from the left
+		DrawPanel(Scores,Rules,Size,AffScoreX-XperScore); //It comes in from the left
 	return;
 }
 

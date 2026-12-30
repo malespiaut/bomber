@@ -24,7 +24,7 @@ struct PanelSize
 	int LineHeight;
 };
 
-struct PanelSize MeasurePanel(const Game& G); //Without a font, the panel keeps its size
+struct PanelSize MeasurePanel(const std::vector<SavedScore>& Scores,const GameRules& Rules); //Without a font, the panel keeps its size
 //The best first. Left: its place, outside of the picture while it slides in
 void DrawPanel(std::vector<SavedScore> Scores,const GameRules& Rules,struct PanelSize Size,int Left);
 #endif
