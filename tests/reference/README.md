@@ -110,8 +110,7 @@ Text is not in the pictures, because the fonts will change:
 - The text of the score panel is drawn outside of the picture. Its size depends
   on the font, so the panel has the size that the game uses without a font.
 
-The colours have 32 bits. The game uses 16 bits by default, where colours very
-close to the transparent one (255, 0, 255) also disappear.
+The colours have 32 bits, as in the game. Only (255, 0, 255) is transparent.
 
 The files are PNG, but the test only reads those that it wrote itself. Do not
 save them with another program.

@@ -1,8 +1,7 @@
 #ifndef _SOFTDDRAW_H_
 #define _SOFTDDRAW_H_
 #include "fakeddraw.h"
-#include <memory>
-#include <utility>
+#include <algorithm>
 
 //A surface that really holds pixels: 0x00RRGGBB, first line at the top
 class SoftSurface: public FakeSurface
@@ -101,26 +100,10 @@ public:
 		return DD_OK;
 	}
 
-	//The screen and its back buffer change places
-	STDMETHODIMP GetAttachedSurface(LPDDSCAPS2,LPDIRECTDRAWSURFACE7* ppBack)
-	{
-		pBack.reset(new SoftSurface(Desc.dwWidth,Desc.dwHeight));
-		*ppBack=pBack.get();
-		return DD_OK;
-	}
-
-	STDMETHODIMP Flip(LPDIRECTDRAWSURFACE7,DWORD)
-	{
-		std::swap(pPixels,pBack->pPixels);
-		std::swap(hPixels,pBack->hPixels);
-		return DD_OK;
-	}
-
 private:
 	HDC hPixels;
 	DWORD* pPixels;
 	DWORD ColorKey=0;
-	std::unique_ptr<SoftSurface> pBack;
 };
 
 class SoftDDraw: public FakeDDraw

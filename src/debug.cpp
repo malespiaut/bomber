@@ -1,7 +1,6 @@
 #include "general.h"
 #include "bomber.h"
 #include "debug.h"
-#include <ddraw.h>
 #include <stdlib.h>
 
 extern	HWND	hWndWin;
@@ -213,7 +212,6 @@ void ClearOutFile(void)
 void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 {
 	char TmpBuff[BMAX_PATH];
-	FlipToGDI();
 	MessageBox(hWndWin,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
 
 	ShowWindow(hWndWin,SW_HIDE);
@@ -229,7 +227,6 @@ void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 void WarningMsg(LPCSTR Prompt,LPCSTR Title)
 {
 	char TmpBuff[BMAX_PATH];
-	FlipToGDI();
 	MessageBox(hWndWin,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
 	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
 	OutFile(TmpBuff);

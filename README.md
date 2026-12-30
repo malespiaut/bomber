@@ -71,7 +71,9 @@ On Windows, start `bomber.exe` directly. This build has only been tested under
 Wine so far.
 
 The [manual](docs/manual.fr.md) (in French) lists the controls, bonuses,
-options and command-line switches. It describes the older version 1.0.2.1.
+options and command-line switches. It describes the older version 1.0.2.1: the
+switches `-CHECKDX`, `-HEL`, `-HAL`, `-COLOR`, `-FORCECOLOR`, `-ENUMMODES` and
+`-RATE`, and the options about DirectDraw, are gone.
 
 ### Network play
 

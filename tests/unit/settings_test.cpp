@@ -99,18 +99,15 @@ static void TestSettingsLimited(void)
 
 	S=SETTINGS();
 	LimitSettings(&S);
-	CHECK((S.FILE_BLOCK_SIZE==MIN_FILE_BLOCK)&&(S.TEVERY==500)&&(S.Volume==8500)&&(S.Depth==16));
+	CHECK((S.FILE_BLOCK_SIZE==MIN_FILE_BLOCK)&&(S.TEVERY==500)&&(S.Volume==8500));
 
-	S.Volume=S.Brightness=S.Contrast=1000000;
+	S.Volume=1000000;
 	S.TEVERY=S.MAPDELAY=1000000;
-	S.Depth=17;
 	LimitSettings(&S);
-	CHECK((S.Volume==10000)&&(S.Brightness==10000)&&(S.Contrast==20000));
-	CHECK((S.TEVERY==99999)&&(S.MAPDELAY==99)&&(S.Depth==16));
-	S.Volume=S.Brightness=S.Contrast=-1;
-	S.Depth=32;
+	CHECK((S.Volume==10000)&&(S.TEVERY==99999)&&(S.MAPDELAY==99));
+	S.Volume=-1;
 	LimitSettings(&S);
-	CHECK((S.Volume==8500)&&(S.Brightness==0)&&(S.Contrast==0)&&(S.Depth==32));
+	CHECK(S.Volume==8500);
 }
 
 //Another value in nearly every field, within the limits
@@ -123,15 +120,12 @@ static struct SETTINGS MakeSettings(void)
 	strcpy(S.szSelMap,"circus");
 	S.MAPDELAY=5;
 	S.Volume=9100;
-	S.Depth=32;
-	S.Brightness=700;
-	S.Contrast=8000;
 	S.TEVERY=1234;
 	S.NET_TOUT=4;
 	S.SERVER_TYPE=ST_MULTICAST;
 	S.FILE_BLOCK_SIZE=300;
 	S.SAVESCORES=S.VSYNC=S.PLAYERTCOLOR=S.ALLOWSPECTATORS=S.SHOWPING=S.TELCLNT=1;
-	S.HISOUND=S.USEFLIP=S.SPRVIDEO=S.ASYNCENUM=S.USEDINPUT=1;
+	S.HISOUND=S.ASYNCENUM=S.USEDINPUT=1;
 
 	char* const MESSAGES[]={S.TM.F1TxtMsg,S.TM.F2TxtMsg,S.TM.F3TxtMsg,S.TM.F4TxtMsg,
 		S.TM.F5TxtMsg,S.TM.F6TxtMsg,S.TM.F7TxtMsg,S.TM.F8TxtMsg};
@@ -183,7 +177,7 @@ static void TestSavedAndLoaded(void)
 	//The other value of each choice
 	struct SETTINGS Opposite=Saved;
 	for(int32_t* pFlag: {&Opposite.ALLOWSPECTATORS,&Opposite.DBGMODE,&Opposite.USEDPPROTO,&Opposite.MIGRATEHOST,
-		&Opposite.USEDINPUT,&Opposite.USEFLIP,&Opposite.USETBUFFER,&Opposite.SPRVIDEO,
+		&Opposite.USEDINPUT,
 		&Opposite.ASYNCENUM,&Opposite.ENUMEVERY,&Opposite.ENABLESON,&Opposite.HISOUND,&Opposite.VSYNC,
 		&Opposite.SHOWPING,&Opposite.TELSVR,&Opposite.TELCLNT,&Opposite.LOADSKIN,&Opposite.SAVESCORES,
 		&Opposite.BOMBTCOLOR,&Opposite.PLAYERTCOLOR,&Opposite.IsIA[0],&Opposite.IsIA[1],&Opposite.IsIA[2],

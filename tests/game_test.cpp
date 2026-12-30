@@ -979,7 +979,7 @@ static FakeDDraw DDraw;
 
 static void InitFakeDDraw(void)
 {
-	Settings.DBGMODE=Settings.USEFLIP=FALSE;
+	Settings.DBGMODE=FALSE;
 	DDraw.Surface.Init(640,480,32,640*4);
 	DDraw.Caps.clear();
 	DDraw.dwRefreshRate=75;
@@ -993,15 +993,13 @@ static void TestRefreshRate(void)
 	CHECK(RefreshRate==75);
 }
 
-static void TestSpriteMemory(void)
+static void TestPicturesInMemory(void)
 {
-	const int SPRITES=2; //After the screen and its back buffer
-	Settings.SPRVIDEO=FALSE;
 	InitFakeDDraw();
-	CHECK(DDraw.Caps[SPRITES]==(DDSCAPS_OFFSCREENPLAIN|DDSCAPS_SYSTEMMEMORY));
-	Settings.SPRVIDEO=TRUE;
-	InitFakeDDraw();
-	CHECK(DDraw.Caps[SPRITES]==DDSCAPS_OFFSCREENPLAIN);
+	CHECK(DDraw.Caps[0]==DDSCAPS_PRIMARYSURFACE);
+	CHECK(DDraw.Caps.size()==4); //Then the picture, the sprites and the scores
+	for(size_t s=1;s<DDraw.Caps.size();s++)
+		CHECK(DDraw.Caps[s]==(DDSCAPS_OFFSCREENPLAIN|DDSCAPS_SYSTEMMEMORY));
 }
 
 static void TestSpriteBits(void)
@@ -1012,7 +1010,6 @@ static void TestSpriteBits(void)
 	lpDDSPrimary=&DDraw.Surface;
 	lpDDSprites=&Sprites;
 	Settings.DBGMODE=TRUE;
-	Settings.Depth=32;
 
 	Sprites.Init(SIDE,SIDE,32,PITCH);
 	DDraw.Surface.Init(640,480,32,640*4);
@@ -1598,7 +1595,7 @@ int main(int argc,char** argv)
 	RUN(TestMineRange);
 	RUN(TestBitmapFreed);
 	RUN(TestRefreshRate);
-	RUN(TestSpriteMemory);
+	RUN(TestPicturesInMemory);
 	RUN(TestSpriteBits);
 	RUN(TestBlastRedraw);
 	RUN(TestMessagesMoveUp);

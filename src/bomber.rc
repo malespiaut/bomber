@@ -319,18 +319,7 @@ BEGIN
     CONTROL         "Utiliser le protocole DirectPlay",IDC_DPPROTO,"Button",
                     BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,50,135,10
     CONTROL         "Mode de débogage (En Fenêtre)",IDC_DBGMODE,"Button",
-                    BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,275,35,145,8
-    COMBOBOX        IDC_DEPTH,275,65,149,54,CBS_DROPDOWNLIST | WS_VSCROLL | 
-                    WS_TABSTOP
-    GROUPBOX        "Mode d'affichage",IDC_STATIC,275,85,120,35
-    CONTROL         "Basculement de page (Flip)",IDC_RADIO1,"Button",
-                    BS_AUTORADIOBUTTON,285,95,100,8
-    CONTROL         "Copie de la surface (Blit)",IDC_RADIO2,"Button",
-                    BS_AUTORADIOBUTTON,285,105,100,8
-    CONTROL         "Triple Buffer",IDC_TBUFFER,"Button",BS_AUTOCHECKBOX | 
-                    WS_TABSTOP,275,20,146,10
-    CONTROL         "Sprites en Mémoire Vidéo (si possible)",IDC_SPRVIDEO,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,275,50,146,10
+                    BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,275,20,146,10
     PUSHBUTTON      "Messages ...",IDB_TXTMSG,10,155,50,15
     CONTROL         "Enumération asynchrone des sessions",IDC_ASYNCENUM,
                     "Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,
@@ -340,25 +329,19 @@ BEGIN
     EDITTEXT        IDC_TEVERY,85,30,20,12,ES_NUMBER
     LTEXT           "ms",IDC_STATIC,115,35,14,10
     CONTROL         "Son",IDC_ENABLESON,"Button",BS_AUTOCHECKBOX | 
-                    WS_TABSTOP,275,125,30,10
+                    WS_TABSTOP,275,50,30,10
     CONTROL         "Synchronisation avec le balayage vertical",IDC_VSYNC,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,275,5,146,10
     PUSHBUTTON      "Reset",IDB_RESET,70,175,50,15
     PUSHBUTTON      "Contrôles ...",IDB_CONTROLS,70,155,50,15
     PUSHBUTTON      "Skins ...",IDB_SKINS,10,176,50,15
-    LTEXT           "Volume",IDC_STATIC,275,170,35,10
-    LTEXT           "Luminosité",IDC_BRIGHTLBL,275,185,35,10
-    LTEXT           "Contraste",IDC_CONTRASTLBL,275,201,35,10
+    LTEXT           "Volume",IDC_STATIC,275,80,35,10
     CONTROL         "Slider1",IDC_VOLSLIDER,"msctls_trackbar32",TBS_BOTH | 
-                    TBS_NOTICKS | WS_TABSTOP,315,170,90,10
-    CONTROL         "Slider2",IDC_BRIGHTSLIDER,"msctls_trackbar32",TBS_BOTH | 
-                    TBS_NOTICKS | WS_TABSTOP,315,185,90,10
-    CONTROL         "Slider3",IDC_CONTRASTSLIDER,"msctls_trackbar32",
-                    TBS_BOTH | TBS_NOTICKS | WS_TABSTOP,315,201,90,10
+                    TBS_NOTICKS | WS_TABSTOP,315,80,90,10
     PUSHBUTTON      "Configurations personalisées ...",IDB_CFGMGR,10,115,110,
                     15
     CONTROL         "Son Haute Qualité",IDC_HISOUND,"Button",BS_AUTOCHECKBOX | 
-                    WS_TABSTOP,275,154,75,10
+                    WS_TABSTOP,275,65,75,10
     LTEXT           "Type de connexion :",IDC_STATIC,5,80,110,10
     COMBOBOX        IDC_NET_TOUT,5,95,125,70,CBS_DROPDOWNLIST | WS_VSCROLL | 
                     WS_TABSTOP
@@ -826,18 +809,7 @@ BEGIN
     CONTROL         "Use DirectPlay protocol",IDC_DPPROTO,"Button",
                     BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,50,135,10
     CONTROL         "Debugging mode (Windowed)",IDC_DBGMODE,"Button",
-                    BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,275,35,145,8
-    COMBOBOX        IDC_DEPTH,275,65,149,54,CBS_DROPDOWNLIST | WS_VSCROLL | 
-                    WS_TABSTOP
-    GROUPBOX        "Refresh method",IDC_STATIC,275,85,120,35
-    CONTROL         "Page flipping",IDC_RADIO1,"Button",BS_AUTORADIOBUTTON,
-                    285,95,100,8
-    CONTROL         "Surface blitting",IDC_RADIO2,"Button",
-                    BS_AUTORADIOBUTTON,285,105,100,8
-    CONTROL         "Triple Buffer",IDC_TBUFFER,"Button",BS_AUTOCHECKBOX | 
-                    WS_TABSTOP,275,20,146,10
-    CONTROL         "Sprites in Video Memory (if possible)",IDC_SPRVIDEO,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,275,50,146,10
+                    BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,275,20,146,10
     PUSHBUTTON      "Messages ...",IDB_TXTMSG,10,155,50,15
     CONTROL         "Asynchronous session enumeration",IDC_ASYNCENUM,"Button",
                     BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,5,20,135,10
@@ -846,24 +818,18 @@ BEGIN
     EDITTEXT        IDC_TEVERY,85,30,20,12,ES_NUMBER
     LTEXT           "ms",IDC_STATIC,115,35,14,10
     CONTROL         "Sound",IDC_ENABLESON,"Button",BS_AUTOCHECKBOX | 
-                    WS_TABSTOP,275,125,36,10
+                    WS_TABSTOP,275,50,36,10
     CONTROL         "Synchronize with vertical blank",IDC_VSYNC,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,275,5,146,10
     PUSHBUTTON      "Reset",IDB_RESET,70,175,50,15
     PUSHBUTTON      "Controls ...",IDB_CONTROLS,70,155,50,15
     PUSHBUTTON      "Skins ...",IDB_SKINS,10,176,50,15
-    LTEXT           "Volume",IDC_STATIC,275,170,35,10
-    LTEXT           "Brightness",IDC_BRIGHTLBL,275,185,35,10
-    LTEXT           "Contrast",IDC_CONTRASTLBL,275,201,35,10
+    LTEXT           "Volume",IDC_STATIC,275,80,35,10
     CONTROL         "Slider1",IDC_VOLSLIDER,"msctls_trackbar32",TBS_BOTH | 
-                    TBS_NOTICKS | WS_TABSTOP,315,170,90,10
-    CONTROL         "Slider2",IDC_BRIGHTSLIDER,"msctls_trackbar32",TBS_BOTH | 
-                    TBS_NOTICKS | WS_TABSTOP,315,185,90,10
-    CONTROL         "Slider3",IDC_CONTRASTSLIDER,"msctls_trackbar32",
-                    TBS_BOTH | TBS_NOTICKS | WS_TABSTOP,315,201,90,10
+                    TBS_NOTICKS | WS_TABSTOP,315,80,90,10
     PUSHBUTTON      "Custom configurations ...",IDB_CFGMGR,10,115,110,15
     CONTROL         "High quality sound",IDC_HISOUND,"Button",
-                    BS_AUTOCHECKBOX | WS_TABSTOP,275,154,75,10
+                    BS_AUTOCHECKBOX | WS_TABSTOP,275,65,75,10
     LTEXT           "Connection type :",IDC_STATIC,5,80,110,10
     COMBOBOX        IDC_NET_TOUT,5,95,125,70,CBS_DROPDOWNLIST | WS_VSCROLL | 
                     WS_TABSTOP
