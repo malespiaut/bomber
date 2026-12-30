@@ -1,0 +1,178 @@
+//Goes through each screen of the menus, in French and in English: all texts fit, and the keyboard
+//reaches all controls. A new screen: add it to SCREENS
+#include "drawntext.h"
+#include "samplescreen.h"
+#include "ui/controlview.h"
+#include <functional>
+
+static struct SampleValues Values;
+static Menu TheMenu;
+
+struct NamedScreen
+{
+	const char* szName;
+	std::function<struct Screen(Language)> Make; //SetLanguage was called before
+};
+
+static const struct NamedScreen SCREENS[]={
+	{"sample",[](Language L) {return MakeSample(L,TheMenu,Values);}},
+};
+
+static void Setup(void)
+{
+	OpenWithFont();
+	CHECK(LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
+	Values={};
+}
+
+static void CheckText(const std::string& Text,struct Area A,std::vector<std::string>& Problems)
+{
+	if(!IsUtf8(Text)||(GetTextWidth(Text)>A.Width)||(GetTextSize().Height>A.Height))
+	{
+		Problems.push_back("no room for \""+Text+"\"");
+	}
+}
+
+static bool DoOverlap(struct Area A,struct Area B)
+{
+	return (A.Left<B.Left+B.Width)&&(B.Left<A.Left+A.Width)&&(A.Top<B.Top+B.Height)&&(B.Top<A.Top+A.Height);
+}
+
+//While the other one is selected
+static bool IsHiddenBy(const struct Control& C,const struct Control& Other)
+{
+	return (Other.Type!=ControlType::Text)&&(DoOverlap(C.Place,FrameArea(Other))||DoOverlap(C.Place,MarkerArea(Other)));
+}
+
+//The lines of a list and what is typed are not looked at: they can have any length
+static void CheckTexts(const struct Control& C,std::vector<std::string>& Problems)
+{
+	if(!C.Label.empty())
+	{
+		CheckText(C.Label,LabelArea(C),Problems);
+	}
+	if(C.Type==ControlType::Text)
+	{
+		CheckText(C.GetText(),ValueArea(C),Problems);
+	}
+	if(C.Type==ControlType::NumberField)
+	{
+		CheckText(Repeat("0",C.MaxBytes),ValueArea(C),Problems);
+	}
+	for(size_t l=0;(C.Type==ControlType::Choice)&&(l<C.Lines.size());l++)
+	{
+		CheckText(C.Lines[l],ValueArea(C),Problems);
+	}
+}
+
+static std::vector<std::string> FindProblems(const struct Screen& S)
+{
+	std::vector<std::string> Problems;
+	CheckText(S.Title,TitleArea(),Problems);
+	for(size_t c=0;c<S.Controls.size();c++)
+	{
+		const struct Control& C=S.Controls[c];
+		const struct Area A=C.Place,Frame=FrameArea(C);
+		CheckTexts(C,Problems);
+		if((MarkerArea(C).Left<0)||(Frame.Left+Frame.Width>PICTURE_WIDTH)||(MarkerArea(C).Top<TitleArea().Top+TitleArea().Height)||(Frame.Top+Frame.Height>PICTURE_HEIGHT))
+		{
+			Problems.push_back("control "+std::to_string(c)+" leaves the picture");
+		}
+		for(size_t o=0;o<c;o++)
+		{
+			if(DoOverlap(A,S.Controls[o].Place))
+			{
+				Problems.push_back("control "+std::to_string(c)+" covers control "+std::to_string(o));
+			}
+			else if(IsHiddenBy(C,S.Controls[o])||IsHiddenBy(S.Controls[o],C))
+			{
+				Problems.push_back("no room for the frame and the player between controls "+std::to_string(o)+" and "+std::to_string(c));
+			}
+		}
+	}
+
+	TheMenu.Open(S);
+	for(size_t c=0;c<S.Controls.size();c++)
+	{
+		if(S.Controls[c].Type==ControlType::Text)
+		{
+			continue;
+		}
+		TheMenu.Step({});
+		if(ColorAt(S.Controls[c].Place.Left,S.Controls[c].Place.Top-1)!=SELECTED_COLOR)
+		{
+			Problems.push_back("the keyboard does not reach control "+std::to_string(c));
+		}
+		TheMenu.Step({{WindowEventType::MenuKey,"",0,0,0,MenuKey::Next}});
+	}
+	TheMenu.Step({{WindowEventType::Closed,""}});
+	return Problems;
+}
+
+static void TestAllScreens(void)
+{
+	for(const Language L: {Language::French,Language::English})
+	{
+		SetLanguage(L);
+		for(const struct NamedScreen& S: SCREENS)
+		{
+			for(const std::string& Problem: FindProblems(S.Make(L)))
+			{
+				printf("%s, %s: %s\n",S.szName,L==Language::French?"French":"English",Problem.c_str());
+				CHECK(false);
+			}
+		}
+	}
+}
+
+//The check itself must see what is wrong
+static void TestProblemsFound(void)
+{
+	const std::string LONG="a text without enough room";
+	int32_t Number=0;
+	const auto Count=[&](const std::string& Title,const std::vector<Control>& Controls)
+	{
+		struct Screen S;
+		S.Title=Title;
+		S.Controls=Controls;
+		return FindProblems(S).size();
+	};
+	CHECK(Count("title",{MakeText({100,100,300},LONG),MakeButton({100,130,300},LONG,[]{})})==0);
+	CHECK(Count(Repeat(LONG,3),{})==1);
+	for(const struct Control& C: {
+		MakeText({100,100,100},LONG),
+		MakeButton({100,100,100},LONG,[]{}),
+		MakeCheckBox({100,100,100},LONG,Number),
+		MakeSlider({100,100,300,100},LONG,0,1,Number),
+		MakeNumberField({100,100,300},"a label without width",Number),
+		MakeNumberField({100,100,80},"",Number),
+		MakeChoice({100,100,100},"",{"yes",LONG},Number),
+		MakeButton({10,100,100},"left",[]{}),
+		MakeButton({600,100,100},"right",[]{}),
+		MakeButton({100,10,100},"top",[]{}),
+		MakeButton({100,470,100},"bottom",[]{})})
+	{
+		CHECK(Count("title",{C})==1);
+	}
+	CHECK(Count("title",{MakeButton({100,100,100},"one",[]{}),MakeButton({199,119,100},"two",[]{})})==1);
+
+	//The player and the frame of a selected control hide no neighbour, in any order
+	const auto Left=MakeText({100,100,100},"left");
+	const auto CountRow=[&](int Free) {return Count("title",{Left,MakeCheckBox({200+Free,100,100},"right",Number)});};
+	CHECK((CountRow(0)==1)&&(CountRow(36)==1)&&(CountRow(37)==0));
+	CHECK(Count("title",{MakeButton({210,100,100},"right",[]{}),Left})==1);
+	CHECK(Count("title",{MakeButton({100,100,100},"left",[]{}),MakeText({203,100,100},"right")})==1);
+	CHECK(Count("title",{MakeButton({100,100,100},"left",[]{}),MakeText({205,100,100},"right")})==0);
+}
+
+int main(int argc,char** argv)
+{
+	InitChecks(argc,argv);
+
+	RUN(TestAllScreens);
+	RUN(TestProblemsFound);
+
+	CloseDrawing();
+	printf("%d failed\n",NbFailed);
+	return NbFailed!=0;
+}

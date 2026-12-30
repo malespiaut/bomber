@@ -87,6 +87,7 @@ The scenes are defined in [referencepicture.cpp](../referencepicture.cpp).
 | `fight_teams.png` | `match_teams` after 22780 ms: team colours on bombs |
 | `sudden_death.png` | `match_sudden_death` after 20080 ms: walls close in |
 | `letters.png` | The font of the game: letters, signs, and texts cut at the edges. Drawn by [textpicture.cpp](../textpicture.cpp) |
+| `menu.png` | A screen with each part of the menus, in French. The first field is selected. Made by [samplescreen.cpp](../samplescreen.cpp), and first recorded in the build without Windows |
 | `score_panel.png` | Panel of four players over the left of the board, without text |
 | `skin_default.png` and one for each skin | All its sprites, in the order below |
 
@@ -104,7 +105,8 @@ Rows of a skin picture. The first two are on floor, the others on a plain colour
 8. Player 4
 9. The four dead players, then a bomb and a player with the mark of each team
 
-The other pictures hold no text, so that they do not depend on the font:
+`letters.png` and `menu.png` need the font of the game. The other pictures hold no
+text, so that they do not depend on the font:
 
 - The scenes are taken when no message is on the screen.
 - The text of the score panel is drawn outside of the picture. Its size depends

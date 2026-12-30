@@ -1,6 +1,7 @@
 //Pictures that must always look the same: see reference/README.md
 #include "reference.h"
 #include "picturedriver.h"
+#include "samplescreen.h"
 #include <cstdio>
 #include <stdexcept>
 
@@ -49,6 +50,15 @@ static struct Picture MakePicture(const std::string& Name)
 	{
 		OpenScreen("");
 		return DrawLetters();
+	}
+	if(Name=="menu")
+	{
+		OpenScreen("");
+		struct SampleValues Values;
+		Menu Sample;
+		Sample.Open(MakeSample(Language::French,Sample,Values));
+		Sample.Step({});
+		return TakeScreen();
 	}
 	if(Name.compare(0,SKIN.size(),SKIN)!=0)
 		throw std::runtime_error("no picture "+Name);

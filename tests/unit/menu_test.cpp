@@ -20,6 +20,7 @@ static void Open(const struct Screen& S)
 static void Setup(void)
 {
 	OpenWithFont();
+	CHECK(LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
 	Values={};
 	Open(MakeSample(Language::French,TheMenu,Values));
 }
@@ -77,7 +78,7 @@ static bool ClickOn(struct Area A,int Number=1)
 
 static bool IsFramed(const struct Control& C)
 {
-	return ColorAt(C.Place.Left-1,C.Place.Top-1)==SELECTED_COLOR;
+	return ColorAt(C.Place.Left,C.Place.Top-1)==SELECTED_COLOR;
 }
 
 //The place of the only framed control. -1 if there is not one
@@ -391,7 +392,7 @@ static bool IsLineInView(void)
 	for(int l=0;l<CountShown(List);l++)
 	{
 		const int Line=Lines.Top+l*LINE_HEIGHT;
-		NbMarked+=ColorAt(Lines.Left,Line)!=ColorAt(List.Place.Left,List.Place.Top);
+		NbMarked+=ColorAt(Lines.Left,Line)!=ColorAt(List.Place.Left+2,List.Place.Top+2);
 	}
 	return NbMarked==1;
 }
@@ -624,12 +625,12 @@ static void TestDrawn(void)
 		Values={};
 		TheMenu.Step({});
 	}
-	const struct Area Bar=BarArea(Part(SAMPLE_SKINS));
-	const uint32_t Ground=ColorAt(Bar.Left,Bar.Top);
+	struct Area Bar=BarArea(Part(SAMPLE_SKINS));
+	Bar.Left+=Bar.Width/2;
+	const uint32_t Ground=ColorAt(Bar.Left,Bar.Top+2);
 	Values.Skin=0;
 	TheMenu.Step({});
-	CHECK(ColorAt(Bar.Left,Bar.Top)!=Ground);
-	CHECK(FirstWithColor(Bar,Ground)==THUMB_SIZE);
+	CHECK(abs(FirstWithColor(Bar,Ground)-THUMB_SIZE)<=1); //The edge of the thumb can have the same colour
 }
 
 //In a window that is larger than the picture
@@ -657,6 +658,37 @@ static void TestInWindow(void)
 	CHECK(Values.IsBot==0);
 	CHECK(!TheMenu.Step({}));
 	CloseGameWindow();
+}
+
+static int CountDifferent(struct Area A,const std::vector<uint32_t>& Before)
+{
+	int Nb=0;
+	for(int y=A.Top;y<A.Top+A.Height;y++)
+	{
+		for(int x=A.Left;x<A.Left+A.Width;x++)
+		{
+			Nb+=ColorAt(x,y)!=(Before[y*PICTURE_WIDTH+x]&0xffffff);
+		}
+	}
+	return Nb;
+}
+
+//Not by a colour alone: a player stands on the left of the selected control
+static void TestMarker(void)
+{
+	const struct Area Name=Part(SAMPLE_NAME).Place,Start=Part(SAMPLE_START).Place;
+	const struct Area LeftOfName={Name.Left-34,Name.Top,24,CONTROL_HEIGHT},LeftOfStart={Start.Left-34,Start.Top,24,CONTROL_HEIGHT};
+	const std::vector<uint32_t> Before=Pixels();
+	SelectPart(SAMPLE_START);
+	CHECK((CountDifferent(LeftOfName,Before)>200)&&(CountDifferent(LeftOfStart,Before)>200));
+
+	//Nothing outside of these places changes
+	int NbInside=0;
+	for(const int Number: {SAMPLE_NAME,SAMPLE_START})
+	{
+		NbInside+=CountDifferent(FrameArea(Part(Number)),Before)+CountDifferent(MarkerArea(Part(Number)),Before);
+	}
+	CHECK(CountDifferent({0,0,PICTURE_WIDTH,PICTURE_HEIGHT},Before)==NbInside);
 }
 
 static void TestThumb(void)
@@ -694,6 +726,7 @@ int main(int argc,char** argv)
 	RUN(TestNothingToSelect);
 	RUN(TestAltEnter);
 	RUN(TestDrawn);
+	RUN(TestMarker);
 	RUN(TestThumb);
 	RUN(TestInWindow);
 

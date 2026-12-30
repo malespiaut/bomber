@@ -123,6 +123,7 @@ template<class T> struct Control MakeNumberField(struct Slot S,const std::string
 }
 
 //Where its parts are: the menu and the drawing agree on them
+struct Area TitleArea(void); //Of a screen
 struct Area LabelArea(const struct Control& C); //Without width if it has none
 struct Area ValueArea(const struct Control& C); //Of the text or the lines in it, or the whole slider
 struct Area LessArea(const struct Control& C); //The arrow on the left of a choice or a number
