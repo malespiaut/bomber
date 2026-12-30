@@ -41,11 +41,15 @@ void CloseDrawing(void);
 //or one larger than 2048x2048
 bool LoadSpriteFile(const std::string& Path);
 
+//For the texts. False for a bad file. Never one of a skin: the library trusts it
+bool LoadFont(const std::string& Path);
+
 //FromX, FromY: its place in the sprites. It must fit in the picture
 void DrawSprite(int FromX,int FromY,int X,int Y,ColorKey Key);
 
 //Colors are 0xBBGGRR. What is outside of the picture is left out
 void FillArea(int X,int Y,int Width,int Height,uint32_t Color);
+//In UTF-8
 void WriteText(const std::string& Text,int Middle,int Top,uint32_t Color,int MaxWidth=PICTURE_WIDTH); //Cuts both ends
 struct TextSize GetTextSize(void); //0 without a font
 

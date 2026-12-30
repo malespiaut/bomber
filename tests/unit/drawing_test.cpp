@@ -3,6 +3,7 @@
 #include "platform/drawing.h"
 #include "check.h"
 #include "softddraw.h"
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -12,8 +13,8 @@
 extern IDirectDraw7* pDirectDraw;
 extern IDirectDrawSurface7* pPicture;
 extern IDirectDrawSurface7* pSprites;
-extern HFONT hFont;
 
+static const char FONT_FILE[]=DATA_FOLDER "LiberationSans-Bold.ttf";
 static const char FILE_NAME[]="drawing_test.bmp";
 static const int SPRITES_SIDE=512;
 static const uint32_t RED=RGB(200,20,10);
@@ -27,6 +28,7 @@ static void Setup(void)
 	CloseDrawing();
 	pDirectDraw=&Soft;
 	CHECK(OpenDrawing(NULL,ScreenMode::Full));
+	CHECK(LoadFont(FONT_FILE));
 	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,DARK);
 }
 
@@ -214,13 +216,12 @@ static void TestText(void)
 static void TestTextRefused(void)
 {
 	SoftSurface& Picture=*static_cast<SoftSurface*>(pPicture);
-	Picture.NbReleasedDC=0;
-	Picture.hrGetDC=DDERR_SURFACELOST;
+	Picture.hrLock=DDERR_SURFACELOST;
 	WriteText("text",320,100,RED);
-	CHECK((Picture.NbReleasedDC==0)&&(GetTextSize().Height==0));
-	Picture.hrGetDC=DD_OK;
+	CHECK(CountAllDrawn()==0);
+	Picture.hrLock=DD_OK;
 	WriteText("text",320,100,RED);
-	CHECK((Picture.NbReleasedDC>0)&&(CountAllDrawn()>0));
+	CHECK(CountAllDrawn()>0);
 }
 
 //As in a dedicated server
@@ -229,6 +230,7 @@ static void TestClosed(void)
 	CloseDrawing();
 	CloseDrawing();
 	CHECK(LoadSpriteFile("missing.bmp"));
+	CHECK(LoadFont("missing.ttf"));
 	DrawSprite(0,0,0,0,ColorKey::Used);
 	FillArea(0,0,10,10,RED);
 	WriteText("text",320,100,RED);
@@ -317,6 +319,10 @@ static void TestSpriteBits(void)
 	OpenFake(16,PICTURE_WIDTH*2);
 	CHECK(LoadSpriteFile(FILE_NAME));
 	CHECK(Bits==std::vector<BYTE>(Bits.size(),0xff));
+	CHECK(LoadFont(FONT_FILE));
+	WriteText("text",320,100,RGB(0,0,255));
+	const WORD* const pPixels=(const WORD*)&Bits[0];
+	CHECK(std::count(pPixels,pPixels+PICTURE_WIDTH*PICTURE_HEIGHT,WORD(0x001f))>0);
 
 	OpenFake(32,PITCH);
 	Fake.Surface.hrLock=DDERR_SURFACELOST;
@@ -354,12 +360,29 @@ static void TestBitmapFreed(void)
 
 static void TestFont(void)
 {
-	OpenFake(32,PICTURE_WIDTH*4);
-	LOGFONT Font={};
-	CHECK((GetObject(hFont,sizeof(Font),&Font)!=0)&&(Font.lfWeight==FW_BOLD));
-	const HFONT hOld=hFont;
 	CloseDrawing();
-	CHECK(GetObjectType(hOld)!=OBJ_FONT);
+	pDirectDraw=&Soft;
+	CHECK(OpenDrawing(NULL,ScreenMode::Full));
+	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,DARK);
+	std::ofstream(FILE_NAME)<<"no font";
+	CHECK(!LoadFont("missing.ttf")&&!LoadFont("")&&!LoadFont(FILE_NAME));
+	remove(FILE_NAME);
+	WriteText("text",320,100,RED);
+	CHECK((GetTextSize().Height==0)&&(CountAllDrawn()==0));
+	CHECK(LoadFont(FONT_FILE)&&LoadFont(FONT_FILE));
+	WriteText("text",320,100,RED);
+	CHECK((GetTextSize().Height>0)&&(CountAllDrawn()>0));
+}
+
+//A message of another player can hold anything
+static void TestStrangeText(void)
+{
+	WriteText("\xff\xfe t\xe9xt \xc3",320,100,RED);
+	WriteText(std::string("a\0b\n\t\x01",6),320,150,RED);
+	WriteText(std::string(5000,'W'),320,200,RED);
+	CHECK((ColorAt(0,205)!=ColorAt(1,205))||(CountDrawn(0,200,PICTURE_WIDTH,220)>1000));
+	WriteText("text",-1000000,0,RED);
+	WriteText("text",320,1000000,RED);
 }
 
 //The real DirectDraw. The picture must fill the window, wherever it is
@@ -410,6 +433,7 @@ int main(int argc,char** argv)
 	RUN(TestSpriteBits);
 	RUN(TestBitmapFreed);
 	RUN(TestFont);
+	RUN(TestStrangeText);
 	RUN(TestRealWindow);
 
 	printf("%d failed\n",NbFailed);

@@ -27,6 +27,7 @@ add_library(bomber_core STATIC
 	src/core/scores.cpp
 	src/core/settings.cpp
 	src/core/suddendeath.cpp
+	src/core/text.cpp
 	src/core/walk.cpp
 )
 target_include_directories(bomber_core PUBLIC src)
@@ -37,12 +38,12 @@ target_compile_options(bomber_core
 )
 
 # Files, sound, and later the rest that depends on the system.
-add_library(bomber_platform STATIC src/platform/files.cpp src/platform/sound.cpp)
+add_library(bomber_platform STATIC src/platform/files.cpp src/platform/language.cpp src/platform/sound.cpp)
 target_compile_options(bomber_platform PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3::SDL3)
 if(WIN32)
 	target_sources(bomber_platform PRIVATE src/platform/drawing.cpp) # Still DirectDraw
-	target_link_libraries(bomber_platform PRIVATE dxguid ole32 gdi32)
+	target_link_libraries(bomber_platform PRIVATE SDL3_ttf::SDL3_ttf dxguid ole32 gdi32)
 endif()
 
 if(NOT WIN32)
@@ -73,9 +74,11 @@ add_library(bomber_objects OBJECT
 	src/clock.cpp
 	src/configs.cpp
 	src/debug.cpp
+	src/lstrings.cpp
 	src/maps.cpp
 	src/multi.cpp
 	src/skins.cpp
+	src/windowtext.cpp
 	third_party/miniz/miniz.c
 )
 
@@ -104,7 +107,7 @@ target_link_libraries(bomber_objects PUBLIC
 
 add_executable(bomber WIN32 src/bomber.rc)
 target_link_libraries(bomber PRIVATE bomber_objects)
-configure_file(${SDL3_DLL} SDL3.dll COPYONLY)
+copy_sdl3_dlls()
 
 # zig c++ ignores the -mwindows that WIN32 adds.
 target_link_options(bomber PRIVATE -Wl,--subsystem,windows)

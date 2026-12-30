@@ -1,5 +1,6 @@
 #include "core/scorefile.h"
 #include <cstring>
+#include "core/text.h"
 
 static const int NAME_SIZE=sizeof(SavedScore::Name);
 static const int DATA_SIZE=NAME_SIZE+3*4;
@@ -128,6 +129,7 @@ bool ReadScores(const std::string& Data,std::vector<SavedScore>& Scores)
 		{
 			return false;
 		}
+		CopyText(Score.Name,sizeof(Score.Name),ToUtf8(Score.Name).c_str()); //It can be from an old version
 		Read.push_back(Score);
 	}
 	Scores=Read;

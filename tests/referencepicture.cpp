@@ -45,6 +45,11 @@ static struct Picture MakePicture(const std::string& Name)
 		OpenScreen("");
 		return DrawScorePanel();
 	}
+	if(Name=="letters")
+	{
+		OpenScreen("");
+		return DrawLetters();
+	}
 	if(Name.compare(0,SKIN.size(),SKIN)!=0)
 		throw std::runtime_error("no picture "+Name);
 	const std::string Skin=Name.substr(SKIN.size());

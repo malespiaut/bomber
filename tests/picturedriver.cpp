@@ -6,6 +6,7 @@
 #include "platform/drawing.h"
 #include "skins.h"
 #include "picturedriver.h"
+#include "textpicture.h"
 #include <dinput.h>
 #include <algorithm>
 #include <stdexcept>
@@ -139,10 +140,20 @@ struct Picture DrawAllSprites(void)
 	return Take(pPicture,PICTURE_WIDTH,(LAST_ROW+1)*SPRITE_SIZE);
 }
 
+struct Picture DrawLetters(void)
+{
+	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,PLAIN);
+	DrawTexts();
+	return TakeScreen();
+}
+
 struct Picture DrawScorePanel(void)
 {
 	//Without a font, the game writes nothing and takes a fixed size
-	static_cast<SoftSurface*>(pPicture)->hrGetDC=DDERR_SURFACELOST;
+	CloseDrawing();
+	pDirectDraw=new SoftDDraw;
+	OpenDrawing(NULL,ScreenMode::Full);
+	LoadSprites();
 
 	//It slides in while the key is down
 	DrawBoard();

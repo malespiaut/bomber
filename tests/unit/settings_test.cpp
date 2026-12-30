@@ -115,6 +115,7 @@ static struct SETTINGS MakeSettings(void)
 {
 	struct SETTINGS S;
 	memset(&S,0,sizeof(S)); //Also the bytes between the fields, for memcmp
+	strcpy(S.szLanguage,"en");
 	strcpy(S.szConfigName,"mine");
 	strcpy(S.szSelSkin,"beach");
 	strcpy(S.szSelMap,"circus");
@@ -216,6 +217,7 @@ static void TestOutOfRange(void)
 		"player 1 name = "+std::string(100,'n')+"\nskin = "+std::string(300,'s')+"\nmap = circus\n",S));
 	CHECK((S.GO.NBMINE==8)&&(S.GO.NBBLAST==1)&&(S.Volume==8500));
 	CHECK((S.GO.REV_TOUT==0xffffffff)&&(S.C.Key_UP[0]==255)&&(S.GO.TEAM1==VOID_TEAM)&&(S.GO.BOTLEVEL==3));
+	CHECK(SettingsFromText(HEADER+"player 2 name = "+std::string(30,'n')+"é\n",S)&&(S.Nom[1]==std::string(30,'n')));
 	CHECK((strlen(S.Nom[0])==BMAX_NAME-1)&&(strlen(S.szSelSkin)==BMAX_PATH-1)&&(strcmp(S.szSelMap,"circus")==0));
 }
 
@@ -238,6 +240,7 @@ static void TestDamaged(void)
 		"volume = 9900\n",
 		"format = 2\nvolume = 9900\n",
 		HEADER+"volume = 9900\n"+std::string(1,'\0'),
+		HEADER+"volume = 9900\nplayer 1 name = \xC9milie\n", //Not UTF-8
 		std::string(3000,'x'),
 		std::string((const char*)&Before,sizeof(Before)), //As old versions saved them
 	};

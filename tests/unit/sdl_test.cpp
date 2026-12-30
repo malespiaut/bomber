@@ -1,17 +1,34 @@
 #include "check.h"
 #include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <string>
 
 static void Setup(void)
 {
 }
 
+static std::string VersionText(int Version)
+{
+	return std::to_string(SDL_VERSIONNUM_MAJOR(Version))+"."+std::to_string(SDL_VERSIONNUM_MINOR(Version))
+		+"."+std::to_string(SDL_VERSIONNUM_MICRO(Version));
+}
+
 static void TestVersion(void)
 {
-	const int Linked=SDL_GetVersion();
-	CHECK(Linked==SDL_VERSION);
-	CHECK(std::to_string(SDL_VERSIONNUM_MAJOR(Linked))+"."+std::to_string(SDL_VERSIONNUM_MINOR(Linked))
-		+"."+std::to_string(SDL_VERSIONNUM_MICRO(Linked))==EXPECTED_VERSION);
+	CHECK(SDL_GetVersion()==SDL_VERSION);
+	CHECK(VersionText(SDL_GetVersion())==EXPECTED_VERSION);
+	CHECK(TTF_Version()==SDL_TTF_VERSION);
+	CHECK(VersionText(TTF_Version())==EXPECTED_TTF_VERSION);
+}
+
+//The files of the fonts are read by the same version on all systems
+static void TestFreeType(void)
+{
+	int Major=0,Minor=0,Patch=0;
+	CHECK(TTF_Init());
+	TTF_GetFreeTypeVersion(&Major,&Minor,&Patch);
+	CHECK((Major==2)&&(Minor==13)&&(Patch==2));
+	TTF_Quit();
 }
 
 //Without a sound card
@@ -29,6 +46,7 @@ int main(int argc,char** argv)
 
 	RUN(TestVersion);
 	RUN(TestStart);
+	RUN(TestFreeType);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

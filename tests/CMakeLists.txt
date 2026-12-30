@@ -8,7 +8,7 @@ else()
 endif()
 
 if(WIN32)
-	configure_file(${SDL3_DLL} SDL3.dll COPYONLY)
+	copy_sdl3_dlls()
 
 	foreach(test net_test game_test)
 		add_executable(${test} ${test}.cpp)
@@ -20,6 +20,7 @@ if(WIN32)
 
 	# It opens the dialogs of the game.
 	target_sources(game_test PRIVATE ${PROJECT_SOURCE_DIR}/src/bomber.rc)
+	target_compile_definitions(game_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
 	configure_file(unit/scores.dat scores.dat COPYONLY)
 endif()
 
@@ -70,7 +71,7 @@ target_include_directories(bomber_reference PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(bomber_reference PRIVATE ${GAME})
 
 if(WIN32)
-	target_sources(bomber_reference PRIVATE referencepicture.cpp picturedriver.cpp picture.cpp)
+	target_sources(bomber_reference PRIVATE referencepicture.cpp picturedriver.cpp picture.cpp textpicture.cpp)
 
 	# It changes copies of the references: the comparison must fail
 	add_executable(reference_test reference_test.cpp picture.cpp)
@@ -97,6 +98,7 @@ if(WIN32)
 		board_oldmap.png
 		fight.png
 		fight_teams.png
+		letters.png
 		score_panel.png
 		skin_default.png
 		sudden_death.png

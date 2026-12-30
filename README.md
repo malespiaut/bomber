@@ -14,16 +14,16 @@ You need [CMake](https://cmake.org) 3.20 or later and
 headers and the resource compiler. Last built on Linux with CMake 4.5.2 and
 Zig 0.18.0-dev.1385.
 
-The first build downloads [SDL3](https://www.libsdl.org) 3.4.22, about 5 MB,
-and checks it.
+The first build downloads [SDL3](https://www.libsdl.org) 3.4.22 and SDL3_ttf
+3.2.2, about 8 MB, and checks them.
 
 ```sh
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/zig-x86-windows.cmake
 cmake --build build
 ```
 
-This produces `build/bomber.exe`, a 32-bit Windows program, and
-`build/SDL3.dll`, which it needs in its folder.
+This produces `build/bomber.exe`, a 32-bit Windows program, with `SDL3.dll` and
+`SDL3_ttf.dll`, which it needs in its folder.
 
 Run the tests with `tools/test-wine.sh build`, which needs
 [Wine](https://www.winehq.org) and `xvfb-run`. On Windows, use
@@ -40,8 +40,8 @@ cmake --build build/native
 ctest --test-dir build/native --output-on-failure
 ```
 
-SDL3 is built from its source here (16 MB to download), with only the parts that
-are in use. It needs no other package.
+SDL3, SDL3_ttf and FreeType are built from their source here (20 MB to download),
+with only the parts that are in use. They need no other package.
 
 The address and undefined-behaviour sanitizers are on. `-DSANITIZE=OFF` turns
 them off, and `-DCMAKE_CXX_COMPILER=clang++` chooses Clang.
@@ -65,7 +65,12 @@ The settings are text that you can edit: `settings.txt` for the last ones, and a
 file in `configs/` for each configuration. The binary files of older versions
 (`Bomber` and `.cfg`) are not read, nor changed.
 
-To move the game elsewhere, take `SDL3.dll` along with `bomber.exe` and the data.
+The texts are in French on a French system, and in English on any other. The
+line `language = system` of the settings chooses: write `fr` or `en`. The labels
+in the dialogs stay in French: they are part of the program until the dialogs
+are replaced.
+
+To move the game elsewhere, take both DLLs along with `bomber.exe` and the data.
 
 On Windows, start `bomber.exe` directly. This build has only been tested under
 Wine so far.
@@ -106,14 +111,15 @@ The game lists them by folder name.
 | `src/core/` | Rules of the game, for every system |
 | `src/platform/` | What depends on the system |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
-| `third_party/SDL3/` | Licence of SDL3, which the build downloads |
+| `third_party/LiberationSans/` | Licence of the font of the game |
+| `third_party/SDL3/`, `third_party/SDL3_ttf/` | Licences of what the build downloads |
 | `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
 | `tests/` | Test programs, run by `ctest` |
 | `tests/unit/` | Tests of `src/core/` |
 | `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
 | `tests/reference/` | [Matches and pictures](tests/reference/README.md) that must not change |
-| `cmake/` | Zig toolchain file and download of SDL3 |
+| `cmake/` | Zig toolchain file and download of SDL3 and SDL3_ttf |
 | `tools/` | Scripts to run the tests and to merge |
 
 ## Original release
@@ -140,4 +146,15 @@ author, who set [separate terms](data/skins/winter/read_me.txt).
 
 miniz is under the [MIT licence](third_party/miniz/LICENSE).
 
-SDL3 is under the [zlib licence](third_party/SDL3/LICENSE.txt).
+The font of the game, `data/LiberationSans-Bold.ttf`, comes from the
+[Liberation fonts](https://github.com/liberationfonts/liberation-fonts) 2.1.5,
+under the [SIL Open Font License 1.1](third_party/LiberationSans/LICENSE).
+
+SDL3 is under the [zlib licence](third_party/SDL3/LICENSE.txt), and so is
+[SDL3_ttf](third_party/SDL3_ttf/LICENSE.txt). SDL3_ttf contains
+[FreeType](third_party/SDL3_ttf/FreeType.txt),
+[HarfBuzz](third_party/SDL3_ttf/HarfBuzz.txt),
+[PlutoSVG](third_party/SDL3_ttf/PlutoSVG.txt) and
+[PlutoVG](third_party/SDL3_ttf/PlutoVG.txt). Portions of this software are
+copyright © 2023 The FreeType Project (https://freetype.org). All rights
+reserved.

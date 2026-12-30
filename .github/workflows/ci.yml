@@ -30,7 +30,7 @@ jobs:
       - name: Cache SDL3
         uses: actions/cache@v6
         with:
-          path: build/_deps/sdl3-subbuild/sdl3-populate-prefix/src/*.tar.gz
+          path: build/_deps/*-subbuild/*-populate-prefix/src/*.tar.gz
           key: sdl3-source-${{ hashFiles('cmake/sdl3.cmake') }}
 
       - name: Build the core
@@ -78,7 +78,7 @@ jobs:
       - name: Cache SDL3
         uses: actions/cache@v6
         with:
-          path: build/_deps/sdl3-subbuild/sdl3-populate-prefix/src/*.tar.gz
+          path: build/_deps/*-subbuild/*-populate-prefix/src/*.tar.gz
           key: sdl3-mingw-${{ hashFiles('cmake/sdl3.cmake') }}
 
       - name: Build

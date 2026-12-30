@@ -1,5 +1,5 @@
 # These tests also run without Windows
-foreach(test board_test bomb_test bonus_test bot_test botview_test crates_test death_test keys_test mapfile_test match_test random_test scorefile_test scores_test settings_test suddendeath_test walk_test)
+foreach(test board_test bomb_test bonus_test bot_test botview_test crates_test death_test keys_test mapfile_test match_test random_test scorefile_test scores_test settings_test suddendeath_test text_test walk_test)
 	add_executable(${test} ${test}.cpp)
 	target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 	target_link_libraries(${test} PRIVATE bomber_core)
@@ -16,14 +16,20 @@ add_test(NAME files_test COMMAND files_test)
 set_tests_properties(files_test PROPERTIES TIMEOUT 120)
 
 if(WIN32)
-	configure_file(${SDL3_DLL} SDL3.dll COPYONLY)
+	copy_sdl3_dlls()
 endif()
 add_executable(sdl_test sdl_test.cpp)
 target_include_directories(sdl_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
-target_compile_definitions(sdl_test PRIVATE EXPECTED_VERSION="${SDL3_VERSION}")
-target_link_libraries(sdl_test PRIVATE bomber_core SDL3::SDL3)
+target_compile_definitions(sdl_test PRIVATE EXPECTED_VERSION="${SDL3_VERSION}" EXPECTED_TTF_VERSION="${SDL3_TTF_VERSION}")
+target_link_libraries(sdl_test PRIVATE bomber_core SDL3_ttf::SDL3_ttf SDL3::SDL3)
 add_test(NAME sdl_test COMMAND sdl_test)
 set_tests_properties(sdl_test PROPERTIES TIMEOUT 120)
+
+add_executable(language_test language_test.cpp ${PROJECT_SOURCE_DIR}/src/lstrings.cpp)
+target_include_directories(language_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_link_libraries(language_test PRIVATE bomber_platform SDL3::SDL3)
+add_test(NAME language_test COMMAND language_test)
+set_tests_properties(language_test PROPERTIES TIMEOUT 120)
 
 # In the build folder: it writes files
 add_executable(sound_test sound_test.cpp)
@@ -36,6 +42,7 @@ set_tests_properties(sound_test PROPERTIES TIMEOUT 120)
 if(WIN32)
 	add_executable(drawing_test drawing_test.cpp)
 	target_include_directories(drawing_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+	target_compile_definitions(drawing_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
 	target_link_libraries(drawing_test PRIVATE bomber_platform dxguid gdi32 ole32)
 	add_test(NAME drawing_test COMMAND drawing_test)
 	set_tests_properties(drawing_test PROPERTIES TIMEOUT 120 RUN_SERIAL ON) # Another window could cover its own one

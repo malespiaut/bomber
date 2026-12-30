@@ -7,6 +7,7 @@
 #include <map>
 #include "core/bonus.h"
 #include "core/mapfile.h"
+#include "core/text.h"
 
 void SetDefaultGameOptions(struct GameOptions* GO)
 {
@@ -120,6 +121,9 @@ void LimitSettings(struct SETTINGS* pSettings)
 template<class SettingsType,class Visitor>
 static void VisitSettings(SettingsType& S,Visitor& V)
 {
+	V.Section("Language of the texts: system, fr or en");
+	V.String("language",S.szLanguage);
+
 	V.Section("General");
 	V.String("configuration",S.szConfigName);
 	V.String("skin",S.szSelSkin);
@@ -284,15 +288,13 @@ public:
 	{
 	}
 
-	//shortcut: cuts a long text at a byte, which can break a UTF-8 letter. To do when the game holds UTF-8
 	template<size_t Size>
 	void String(const std::string& Name,char (&Value)[Size]) const
 	{
 		const auto Found=Values.find(Name);
 		if(Found==Values.end())
 			return;
-		const std::string Kept=Found->second.substr(0,Size-1);
-		memcpy(Value,Kept.c_str(),Kept.size()+1);
+		CopyText(Value,Size,Found->second.c_str());
 	}
 
 	template<class Type>
@@ -349,7 +351,7 @@ std::string SettingsToText(const struct SETTINGS& Settings)
 
 bool SettingsFromText(const std::string& Text,struct SETTINGS& Settings)
 {
-	if(Text.find('\0')!=std::string::npos)
+	if((Text.find('\0')!=std::string::npos)||!IsUtf8(Text))
 		return false;
 	SettingsReader Reader(Text);
 	if(!Reader.IsFormatKnown())

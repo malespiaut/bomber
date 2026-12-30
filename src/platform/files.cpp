@@ -1,4 +1,5 @@
 #include "platform/files.h"
+#include "core/text.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -7,9 +8,20 @@
 
 namespace fs=std::filesystem;
 
+//A name from another player may be broken: Windows can not convert it, and u8path would throw
+static fs::path ToPath(const std::string& Path)
+{
+#ifdef _WIN32
+	const char NO_FILE[]="?"; //Never a name
+	return fs::u8path(IsUtf8(Path)?Path:NO_FILE);
+#else
+	return Path;
+#endif
+}
+
 std::string FolderOf(const std::string& Path)
 {
-	const std::string Folder=fs::path(Path).parent_path().generic_string();
+	const std::string Folder=ToPath(Path).parent_path().generic_u8string();
 	return Folder.empty()||(Folder.back()=='/')?Folder:Folder+"/";
 }
 
@@ -23,16 +35,16 @@ std::string FindSkinFile(const GameFolders& Folders,const std::string& Name)
 std::string ChooseSaveFolder(const std::string& Game,const std::string& User)
 {
 	const std::string Trial=Game+"~write.tmp"; //The system may also refuse for other reasons than the attributes
-	FILE* F=fopen(Trial.c_str(),"wb");
+	FILE* F=OpenFile(Trial,"wb");
 	std::error_code Error;
 	if(F!=NULL)
 	{
 		fclose(F);
-		fs::remove(Trial,Error);
+		RemoveFile(Trial);
 		return Game;
 	}
-	fs::create_directories(User,Error);
-	return fs::is_directory(User,Error)?User:Game;
+	fs::create_directories(ToPath(User),Error);
+	return fs::is_directory(ToPath(User),Error)?User:Game;
 }
 
 static bool IsBefore(const std::string& A,const std::string& B)
@@ -50,18 +62,18 @@ static std::vector<std::string> List(const std::string& Folder,Filter IsWanted)
 {
 	std::vector<std::string> Names;
 	std::error_code Error;
-	for(fs::directory_iterator Entry(Folder,Error),End;!Error&&(Entry!=End);Entry.increment(Error))
+	for(fs::directory_iterator Entry(ToPath(Folder),Error),End;!Error&&(Entry!=End);Entry.increment(Error))
 	{
 		std::string Name;
 		try
 		{
-			Name=Entry->path().filename().string();
+			Name=Entry->path().filename().u8string();
 		}
-		catch(const fs::filesystem_error&) //Windows: letters outside of its code page. The game can not open it
+		catch(const std::exception&) //Windows accepts the half of a letter
 		{
 			continue;
 		}
-		if(IsWanted(*Entry,Name))
+		if(IsUtf8(Name)&&IsWanted(*Entry,Name))
 			Names.push_back(Name);
 	}
 	std::sort(Names.begin(),Names.end(),IsBefore);
@@ -102,12 +114,44 @@ std::vector<std::string> ListFiles(const std::string& Folder,const std::string& 
 bool DoesFileExist(const std::string& Path)
 {
 	std::error_code Error;
-	return fs::is_regular_file(Path,Error);
+	return fs::is_regular_file(ToPath(Path),Error);
+}
+
+FILE* OpenFile(const std::string& Path,const char* szMode)
+{
+#ifdef _WIN32
+	const std::wstring Mode(szMode,szMode+strlen(szMode));
+	return _wfopen(ToPath(Path).c_str(),Mode.c_str());
+#else
+	return fopen(Path.c_str(),szMode);
+#endif
+}
+
+bool RenameFile(const std::string& From,const std::string& To)
+{
+	std::error_code Error;
+	fs::rename(ToPath(From),ToPath(To),Error);
+	return !Error;
+}
+
+void RemoveFile(const std::string& Path)
+{
+	std::error_code Error;
+	if(DoesFileExist(Path))
+	{
+		fs::remove(ToPath(Path),Error);
+	}
+}
+
+void MakeFolder(const std::string& Path)
+{
+	std::error_code Error;
+	fs::create_directory(ToPath(Path),Error);
 }
 
 bool LoadFileData(const std::string& Path,std::string& Data,size_t MaxSize)
 {
-	FILE* F=fopen(Path.c_str(),"rb");
+	FILE* F=OpenFile(Path,"rb");
 	if(F==NULL)
 		return false;
 
@@ -123,18 +167,13 @@ bool LoadFileData(const std::string& Path,std::string& Data,size_t MaxSize)
 bool SaveFileData(const std::string& Path,const std::string& Data)
 {
 	const std::string NewPath=Path+".tmp";
-	FILE* F=fopen(NewPath.c_str(),"wb");
+	FILE* F=OpenFile(NewPath,"wb");
 	if(F==NULL)
 		return false;
 
 	const bool IsWritten=fwrite(Data.data(),1,Data.size(),F)==Data.size();
-	std::error_code Error;
-	if((fclose(F)==0)&&IsWritten)
-	{
-		fs::rename(NewPath,Path,Error);
-		if(!Error)
-			return true;
-	}
-	fs::remove(NewPath,Error);
+	if((fclose(F)==0)&&IsWritten&&RenameFile(NewPath,Path))
+		return true;
+	RemoveFile(NewPath);
 	return false;
 }

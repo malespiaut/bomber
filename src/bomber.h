@@ -91,6 +91,7 @@ BOOL InitStartup(const char*);
 void GetCmdLineConfig(char*);
 void ReadSessionOptions(void);
 void LoadStartConfig(void);
+void UseLanguage(void);
 void InitTimers(void);
 void GameLoop(void);
 BYTE atob(const char*);
@@ -122,7 +123,7 @@ void AfficheTeams(HWND,BYTE,BYTE,BYTE);
 void DrawMapPreview(HDC,const char*);
 void GereChatMessages(void);
 void DeleteChatChar(void);
-void AddChatChar(int);
+void AddChatChar(const char*);
 void ShowChatText(void);
 void GereStats(void);
 

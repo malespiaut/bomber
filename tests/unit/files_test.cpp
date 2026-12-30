@@ -1,9 +1,8 @@
 #include "platform/files.h"
 #include "check.h"
 #include <filesystem>
-#ifdef _WIN32
 #include <fstream>
-#else
+#ifndef _WIN32
 #include <csignal>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -78,6 +77,22 @@ static void TestNotReplaced(void)
 	CHECK(CountFiles()==2);
 }
 
+static void TestFileNames(void)
+{
+	MakeFolder(FOLDER+"new");
+	MakeFolder(FOLDER+"new");
+	CHECK(fs::is_directory(FOLDER+"new"));
+	CHECK(SaveFileData(FOLDER+"a","one")&&SaveFileData(FOLDER+"b","two"));
+	CHECK(RenameFile(FOLDER+"a",FOLDER+"b"));
+	CHECK(!DoesFileExist(FOLDER+"a")&&(ReadBack(FOLDER+"b")=="one"));
+	CHECK(!RenameFile(FOLDER+"a",FOLDER+"b")&&DoesFileExist(FOLDER+"b"));
+	RemoveFile(FOLDER+"new"); //Not a file
+	RemoveFile(FOLDER+"b");
+	RemoveFile(FOLDER+"b");
+	CHECK(CountFiles()==1);
+	CHECK(OpenFile(FOLDER+"b","rb")==NULL);
+}
+
 #ifndef _WIN32
 //As on a full disk
 static void TestCutWhileWriting(void)
@@ -146,20 +161,54 @@ static void TestLists(void)
 	CHECK(ListFolders(FOLDER+"none/").empty()&&ListFiles(FOLDER+"none/").empty());
 }
 
-#ifdef _WIN32
-//No code page of Windows has all these letters. The game can not open such a name
+//No code page of Windows has all these letters
 static void TestForeignNames(void)
 {
-	const fs::path Foreign=fs::path(FOLDER)/L"\u65e5\u0e01\u05d0";
-	fs::create_directory(Foreign);
-	std::ofstream(fs::path(Foreign)+=L".txt")<<"a";
-	CHECK(CountFiles()==2);
-	Make(FOLDER+"folder/f.txt");
-	Make(FOLDER+"z.txt");
-	CHECK((ListFolders(FOLDER)==Names{"folder"}));
-	CHECK((ListFiles(FOLDER)==Names{"z.txt"}));
-}
+	const std::string Name="é日กא";
+	MakeFolder(FOLDER+Name);
+	Make(FOLDER+Name+".txt");
+	CHECK(fs::is_directory(fs::path(FOLDER)/L"\u00e9\u65e5\u0e01\u05d0"));
+	CHECK((ListFolders(FOLDER)==Names{Name})&&(ListFiles(FOLDER)==Names{Name+".txt"}));
+	CHECK(RenameFile(FOLDER+Name+".txt",FOLDER+Name+"/a")&&DoesFileExist(FOLDER+Name+"/a"));
+	CHECK(FolderOf(FOLDER+Name+"/a")==FOLDER+Name+"/");
+	CHECK(ChooseSaveFolder(FOLDER+Name+"/",FOLDER)==FOLDER+Name+"/");
+	RemoveFile(FOLDER+Name+"/a");
+	CHECK(ListFiles(FOLDER+Name+"/").empty());
+#ifndef _WIN32
+	Make(FOLDER+"\xe9.txt"); //Not UTF-8
+	CHECK(ListFiles(FOLDER).empty());
 #endif
+}
+
+//They fail as any other bad name does, and throw nothing
+static void TestBrokenNames(void)
+{
+	Make(FOLDER+"a");
+	for(const char* szName: {"\xe9","\xc3","\xff\xfe","\xed\xa0\x80","\xc0\xaf"})
+	{
+		const std::string Broken=FOLDER+szName;
+		std::string Data;
+#ifdef _WIN32
+		MakeFolder(Broken);
+		CHECK(!RenameFile(FOLDER+"a",Broken)&&!SaveFileData(Broken,"b"));
+		CHECK(FolderOf(Broken+"/b").empty());
+#else
+		CHECK(FolderOf(Broken+"/b")==Broken+"/"); //Any byte is good for the system
+#endif
+		CHECK(!DoesFileExist(Broken)&&(OpenFile(Broken,"rb")==NULL)&&!LoadFileData(Broken,Data));
+		CHECK(!RenameFile(Broken,FOLDER+"b"));
+		RemoveFile(Broken);
+		CHECK(ListFiles(Broken+"/").empty()&&ListFolders(Broken+"/").empty());
+#ifdef _WIN32
+		CHECK(ChooseSaveFolder(Broken+"/",Broken+"/")==Broken+"/");
+#endif
+	}
+	CHECK(CountFiles()==1);
+#ifdef _WIN32
+	std::ofstream(fs::path(FOLDER)/L"\xd800.txt")<<"half of a letter"; //Wine refuses it
+	CHECK(ListFiles(FOLDER)==Names{"a"});
+#endif
+}
 
 //The game puts its own ending behind the name to open the file
 static void TestCapitalsInEnding(void)
@@ -220,12 +269,12 @@ int main(int argc,char** argv)
 	RUN(TestNoFile);
 	RUN(TestLongFile);
 	RUN(TestNotReplaced);
+	RUN(TestFileNames);
 	RUN(TestFolderOf);
 	RUN(TestSkinFile);
 	RUN(TestLists);
-#ifdef _WIN32
 	RUN(TestForeignNames);
-#endif
+	RUN(TestBrokenNames);
 	RUN(TestCapitalsInEnding);
 	RUN(TestDataOfGame);
 	RUN(TestSaveFolder);
