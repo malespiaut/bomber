@@ -158,7 +158,6 @@ DWORD	RefreshRate;
 
 //DPID grp;
 
-DWORD	Buffer_pagelock_cnt;
 DWORD	Sprites_pagelock_cnt;
 
 LPDIRECTDRAWCOLORCONTROL lpDDCC;
@@ -167,7 +166,6 @@ LPDIRECTINPUTDEVICE		lpDIDevice;
 LPDIRECTDRAW7	 		lpDD;
 LPDIRECTDRAWSURFACE7	lpDDSPrimary;
 LPDIRECTDRAWSURFACE7	lpDDSBack;
-LPDIRECTDRAWSURFACE7	lpDDSBuffer;
 LPDIRECTDRAWSURFACE7	lpDDSprites;
 LPDIRECTDRAWSURFACE7	lpDDSScore;
 LPDIRECTPLAY4A			lpDP;
@@ -180,8 +178,7 @@ BOOL	bScoreRedraw;
 
 char	szLastFirst[BMAX_NAME];
 RECT	rect;
-RECT	updBuff;
-int		i,j,k,l,m;
+int		i,j;
 struct Random& Dice=TheGame.Dice;
 BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
@@ -201,10 +198,6 @@ char	ConfigName[MAX_CONFIGS][BMAX_PATH];
 int		NbConfigs;
 char	szCurConfig[BMAX_PATH];
 
-int	bUpdateAllScreen;
-int	bUpdateCol[20];
-int	bUpdateRow[15];
-int	bUpdateCase[20][15];
 BOOL bLobby;
 DWORD NetSendTime;
 DWORD cl_id;
@@ -304,7 +297,6 @@ int MainGame(void)
 
 	InitTimers();
 	ResetGame();
-	UpdateAll();
 	szLastFirst[0]='\0';
 
 	SetWindowText(hWndWin,szTitle);
@@ -355,69 +347,6 @@ int MainGame(void)
 			Sleep(SleepTime-timer);
 	}
 	return -1;
-}
-
-void GereUpdateScreen()
-{
-	if(bCheckRestore)
-		TryRestoreAll();
-	RECT rct;
-	if(bUpdateAllScreen<=0)
-	{
-		int col,row;
-		for(col=0;col<NumPlayers;col++)
-			for(row=0;row<NumBlasts[col];row++)
-				if(Blasts[col][row].InUse&&Blasts[col][row].IsCentre)
-				{
-					bUpdateCol[Blasts[col][row].X]=GetUpdateCount();
-					bUpdateRow[Blasts[col][row].Y]=GetUpdateCount();
-				}
-
-		for(col=0;col<20;col++)
-			if(bUpdateCol[col]>0)
-			{
-				rct.top=0;
-				rct.bottom=480;
-				rct.left=col*32;
-				rct.right=rct.left+32;
-				UpdateScreen(rct);
-				bUpdateCol[col]--;
-			}
-
-		for(row=0;row<15;row++)
-			if(bUpdateRow[row]>0)
-			{
-				rct.top=row*32;
-				rct.bottom=rct.top+32;
-				rct.left=0;
-				rct.right=640;
-				UpdateScreen(rct);
-				bUpdateRow[row]--;
-			}
-
-		for(col=0;col<20;col++)
-			for(row=0;row<15;row++)
-				if(bUpdateCase[col][row]>0)
-				{
-					rct.top=row*32;
-					rct.bottom=rct.top+32;
-					rct.left=col*32;
-					rct.right=rct.left+32;
-					UpdateScreen(rct);
-					bUpdateCase[col][row]--;
-				}
-	}
-	else
-	{
-		bUpdateAllScreen--;
-		rct.top=0;
-		rct.bottom=480;
-		rct.left=0;
-		rct.right=640;
-		UpdateScreen(rct);
-	}
-
-	return;
 }
 
 void GereMulti()
@@ -558,6 +487,7 @@ void GameLoop()
 	if(bPause)
 	{
 		HDC hdc;
+		DrawBoard();
 		if(DD_OK==lpDDSBack->GetDC(&hdc))
 		{
 			ShowText(hdc,LSZ_PAUSE,320,240,DEFAULT_FONT,RGB(0,0,240));
@@ -567,12 +497,11 @@ void GameLoop()
 		GereAffScore();
 		ShowChatText();
 		ShowBack();
-		GereUpdateScreen();
-		bUpdateAllScreen=GetUpdateCount();
 		GereDT(TRUE);
 		return;
 	}
 
+	DrawBoard();
 	GereDemoMode();
 	GereInput();
 	GereChatMessages();
@@ -586,7 +515,6 @@ void GameLoop()
 	GereDT(0);
 	ShowChatText();
 	ShowBack();
-	GereUpdateScreen();
 
 	if(bDedicated&&(NumPlayers==0))
 		Sleep(15);
@@ -719,11 +647,6 @@ void GereDemoMode(void)
 	if(TickCount()-LastDemo>=1000)
 	{
 		switchDemo=!switchDemo;
-		if(!switchDemo)
-		{
-			bUpdateRow[7]=GetUpdateCount();
-			bUpdateRow[8]=GetUpdateCount();
-		}
 		LastDemo=TickCount();
 	}
 	if(switchDemo)
@@ -734,8 +657,6 @@ void GereDemoMode(void)
 			ShowText(hdc,LSZ_DEMO,320,240,DEFAULT_FONT,RGB(240,0,0));
 			lpDDSBack->ReleaseDC(hdc);
 		}
-		bUpdateRow[7]=GetUpdateCount();
-		bUpdateRow[8]=GetUpdateCount();
 	}
 	return;
 }
@@ -2312,16 +2233,6 @@ void InitDDraw()
 		if(lpDDSprites==0)
 			ErrorMsg(LSZ_DD_CANTCREATESPR,LSZ_DD_INIT);
 		ClearSurface(lpDDSprites,0);
-
-		memset(&ddsd,0,sizeof(ddsd));
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS|DDSD_WIDTH|DDSD_HEIGHT;// | DDSD_PIXELFORMAT;
-		ddsd.dwWidth=640;
-		ddsd.dwHeight=480;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN|VORM;
-		lpDD->CreateSurface( &ddsd,&lpDDSBuffer, NULL );
-		if(lpDDSBuffer==0)
-			ErrorMsg(LSZ_DD_CANTCREATEBUFF,LSZ_DD_INIT);
 	}
 	else
 	{
@@ -2361,16 +2272,6 @@ void InitDDraw()
 		lpDD->CreateSurface( &ddsd, &lpDDSprites, NULL );
 		if(lpDDSprites==0)
 			ErrorMsg(LSZ_DD_CANTCREATESPR,LSZ_DD_INIT);
-
-		memset(&ddsd,0,sizeof(ddsd));
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;// | DDSD_PIXELFORMAT;
-		ddsd.dwWidth=640;
-		ddsd.dwHeight=480;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | VORM1;
-		lpDD->CreateSurface( &ddsd,&lpDDSBuffer, NULL );
-		if(lpDDSBuffer==0)
-			ErrorMsg(LSZ_DD_CANTCREATEBUFF,LSZ_DD_INIT);
 	}
 
 	HDC hDC;
@@ -2383,8 +2284,7 @@ void InitDDraw()
 	DDSetColorKey(lpDDSBack,RGB(255,0,255));
 
 	lpDDSprites->PageLock(0);
-	lpDDSBuffer->PageLock(0);
-	Buffer_pagelock_cnt=Sprites_pagelock_cnt=1;
+	Sprites_pagelock_cnt=1;
 
 	if((!Settings.DBGMODE)&&bClrCtrl)
 	{
@@ -2504,7 +2404,6 @@ void GereAffScore()
 	if(GetAsyncKState(KEY_CODE(DIK_TAB,VK_TAB)))
 	{
 		bScoring=TRUE;
-		bUpdateCol[0]=GetUpdateCount();
 		int sc=int(lrint(400.0*TheGame.StepSeconds));
 		if(AffScoreX<XperScore-sc)
 			AffScoreX+=sc;
@@ -2513,9 +2412,6 @@ void GereAffScore()
 	}
 	else
 	{
-		if(AffScoreX>0)
-			for(int c=0;c<=XperScore/32;c++)
-				bUpdateCol[c]=GetUpdateCount();
 		if(!bScoring)
 		{
 			int sc=int(lrint(400.0*TheGame.StepSeconds));
@@ -2681,11 +2577,6 @@ void AddChatChar(int add_c)
 	sc[1]='\0';
 	strcat(ChatText,sc);
 
-/*	if(isalnum(add_c)||(add_c==' '))
-	{
-		bUpdateAllScreen=GetUpdateCount();
-	}
-*/
 	return;
 }
 
@@ -2814,10 +2705,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		char c;
 		c=(TCHAR)wParam;
 		if(c=='\b')
-		{
 			DeleteChatChar();
-			bUpdateRow[14]=GetUpdateCount();
-		}
 		else
 		if(c==13)
 		{
@@ -2826,14 +2714,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 				ChatMessage(ChatNum,-1,ChatText,TRUE);
 			}
 			strcpy(ChatText,"\0");
-			bUpdateRow[14]=GetUpdateCount();
 			bChat=FALSE;
 		}
 		else
-		{
 			AddChatChar(c);
-			bUpdateRow[14]=GetUpdateCount();
-		}
 		break;
 
 	case WM_KEYUP:
@@ -2845,11 +2729,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		if ((0!=HIWORD(wParam))||(WA_INACTIVE==LOWORD(wParam)))
 		{
 			//OutFile("WA_INACTIVATE");
-			if(lpDDSBuffer&&Buffer_pagelock_cnt)
-			{
-				lpDDSBuffer->PageUnlock(0);
-				Buffer_pagelock_cnt--;
-			}
 			if(lpDDSprites&&Sprites_pagelock_cnt)
 			{
 				lpDDSprites->PageUnlock(0);
@@ -2894,15 +2773,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		BeginPaint(hWndWin,&pst);
 		EndPaint(hWndWin,&pst);
 		//OutFile("WM_PAINT");
-		bUpdateAllScreen=GetUpdateCount();
 		if(bCheckRestore)
 			TryRestoreAll();
 
-		if(lpDDSBuffer&&(Buffer_pagelock_cnt==0))
-		{
-			lpDDSBuffer->PageLock(0);
-			Buffer_pagelock_cnt++;
-		}
 		if(lpDDSprites&&(Sprites_pagelock_cnt==0))
 		{
 			lpDDSprites->PageLock(0);
@@ -2926,12 +2799,7 @@ void ReInitDDraw()
 	FinDDraw();
 	InitDDraw();
 	LoadSprites();
-	updBuff.top=updBuff.left=0;
-	updBuff.right=20;
-	updBuff.bottom=15;
-	UpdateBuffer(updBuff);
 	bScoreRedraw=TRUE;
-	bUpdateAllScreen=GetUpdateCount();
 	bCheckRestore=FALSE;
 	return;
 }
@@ -2965,11 +2833,6 @@ if(lpDDSPrimary!=0)
 				return;
 
 		LoadSprites();
-		updBuff.top=updBuff.left=0;
-		updBuff.right=20;
-		updBuff.bottom=15;
-		UpdateBuffer(updBuff);
-		bUpdateAllScreen=GetUpdateCount();
 		bScoreRedraw=TRUE;
 		bCheckRestore=FALSE;
 	}
@@ -3114,11 +2977,8 @@ void FinDInput(void)
 
 void FinDDraw(void)
 {
-	if(lpDDSBuffer!=NULL)
-		lpDDSBuffer->PageUnlock(0);
 	if(lpDDSprites!=NULL)
 		lpDDSprites->PageUnlock(0);
-	SAFE_RELEASE(lpDDSBuffer)
 	SAFE_RELEASE(lpDDSprites)
 	SAFE_RELEASE(lpDDSBack)
 	SAFE_RELEASE(lpDDSScore)
@@ -3215,58 +3075,33 @@ struct Actions GetHeldKeys(int Set)
 	return Held;
 }
 
-void UpdateBuffer(RECT updrect)
+static void DrawTile(int x,int y,int FromX,int FromY,DWORD ColorKey)
 {
-	if((lpDDSBuffer==NULL)||(lpDDSprites==NULL))
+	RECT From={FromX,FromY,FromX+32,FromY+32};
+	lpDDSBack->BltFast(x*32,y*32,lpDDSprites,&From,ColorKey|BLITFAST_WAIT);
+	return;
+}
+
+//Everything else is drawn over it
+void DrawBoard(void)
+{
+	if((lpDDSBack==NULL)||(lpDDSprites==NULL))
 		return;
-	RECT urect;
-	int x,y;
-	for(x=updrect.left;x<updrect.right;x++)
-		for(y=updrect.top;y<updrect.bottom;y++)
-			if(Blocs[x][y].Type==TILE_WALL)
+	for(int x=0;x<BOARD_WIDTH;x++)
+		for(int y=0;y<BOARD_HEIGHT;y++)
+		{
+			const struct Tile& T=Blocs[x][y];
+			if(T.Type==TILE_WALL)
 			{
-				urect.top=MURY;
-				urect.left=MURX;
-				urect.right=MURX+32;
-				urect.bottom=MURY+32;
-				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
+				DrawTile(x,y,MURX,MURY,DDBLTFAST_NOCOLORKEY);
+				continue;
 			}
-			else if(Blocs[x][y].Type==TILE_FLOOR)
-			{
-				k=Blocs[x][y].FloorPicture;
-				urect.left=32*k+SOLX;
-				urect.right=32*k+SOLX+32;
-				urect.top=SOLY;
-				urect.bottom=SOLY+32;
-				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
-				k=Blocs[x][y].Bonus;
-				if (k!=0)
-				{
-					k--;
-					urect.left=32*k+BONUSX;
-					urect.right=32*k+BONUSX+32;
-					urect.top=BONUSY;
-					urect.bottom=BONUSY+32;
-					lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,dwBltFastCK|BLITFAST_WAIT);
-				}
-
-			}
-			else if(Blocs[x][y].Type==TILE_CRATE)
-			{
-				k=Blocs[x][y].FloorPicture;
-				urect.left=32*k+SOLX;
-				urect.right=32*k+SOLX+32;
-				urect.top=SOLY;
-				urect.bottom=SOLY+32;
-				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
-
-				urect.left=CAISSEX;
-				urect.right=CAISSEX+32;
-				urect.top=CAISSEY;
-				urect.bottom=CAISSEY+32;
-				lpDDSBuffer->BltFast(x*32,y*32,lpDDSprites,&urect,dwBltFastCK|BLITFAST_WAIT);
-			}
-
+			DrawTile(x,y,SOLX+32*T.FloorPicture,SOLY,DDBLTFAST_NOCOLORKEY);
+			if(T.Type==TILE_CRATE)
+				DrawTile(x,y,CAISSEX,CAISSEY,dwBltFastCK);
+			else if(T.Bonus!=0)
+				DrawTile(x,y,BONUSX+32*(T.Bonus-1),BONUSY,dwBltFastCK);
+		}
 	return;
 }
 
@@ -3295,8 +3130,6 @@ static void ShowCountdown(int Seconds)
 		ShowText(hdc,Buff,320,240,DEFAULT_FONT,RGB(240,0,0));
 		lpDDSBack->ReleaseDC(hdc);
 	}
-	bUpdateRow[7]=GetUpdateCount();
-	bUpdateRow[8]=GetUpdateCount();
 	return;
 }
 
@@ -3319,24 +3152,9 @@ void HandleEvents(void)
 		switch(E.Type)
 		{
 		case EventType::TileChanged:
-			{
-				const RECT Changed={E.X,E.Y,E.X+1,E.Y+1};
-				UpdateBuffer(Changed);
-				bUpdateCase[E.X][E.Y]=GetUpdateCount();
-			}
-			break;
-
 		case EventType::TileMoved:
-			bUpdateCase[E.X][E.Y]=GetUpdateCount();
-			break;
-
 		case EventType::CrossMoved:
-			bUpdateCol[E.X]=GetUpdateCount();
-			bUpdateRow[E.Y]=GetUpdateCount();
-			break;
-
 		case EventType::BoardChanged:
-			UpdateAll();
 			break;
 
 		case EventType::CountdownSeen:
@@ -3465,13 +3283,6 @@ void BltBomber(int Num)
 		return;
 	if (!Bombers[Num].InGame) return;
 
-	int col=int(lrintf(Bombers[Num].X+16))/32;
-	int row=int(lrintf(Bombers[Num].Y+16))/32;
-	for(int c=col-2;c<col+1;c++)
-		for(int r=row-2;r<row+1;r++)
-			if((c>=0)&&(r>=0)&&(c<20)&&(r<15))
-				bUpdateCase[c][r]=GetUpdateCount();
-
 	i=Bombers[Num].Sprite;
 	switch (Bombers[Num].Look)
 	{
@@ -3527,18 +3338,6 @@ void BltBomber(int Num)
 		rect.right=rect.left+32;
 		lpDDSBack->BltFast((int)lrintf(Bombers[Num].X)-16,(int)lrintf(Bombers[Num].Y)-16,lpDDSprites,&rect,dwBltFastCK | BLITFAST_WAIT);
 	}
-	return;
-}
-
-void UpdateScreen(RECT upds)
-{
-	if((lpDDSBack==NULL)||(lpDDSBuffer==NULL))
-		return;
-	if (upds.top<0) upds.top=0;
-	if (upds.left<0) upds.left=0;
-	if (upds.right>640) upds.right=640;
-	if (upds.bottom>480) upds.bottom=480;
-	lpDDSBack->BltFast(upds.left,upds.top,lpDDSBuffer,&upds,DDBLTFAST_NOCOLORKEY|BLITFAST_WAIT);
 	return;
 }
 
@@ -3611,8 +3410,6 @@ void StepGame(void)
 	TheGame.Now=TickCount();
 	StepMatch(TheGame,GetStepInput(),GetRules());
 	HandleEvents();
-	if(TheGame.IsSudden)
-		bUpdateAllScreen=GetUpdateCount();
 
 	for(int p=0;p<NumPlayers;p++)
 		for(int b=0;Bombers[p].InGame&&(b<NumBlasts[p]);b++)
@@ -3672,23 +3469,11 @@ void ResetAll(void)
 	if(IsHost&&!bWasHost)
 		bReset=TRUE;
 	AllocScoreSurface();
-	UpdateAll();
 	GereLastFirst();
 #ifdef _DEBUG
 	DebugStart();
 #endif
  	return;
-}
-
-void UpdateAll(void)
-{
-	RECT urct;
-	urct.left=urct.top=0;
-	urct.right=20;
-	urct.bottom=15;
-	UpdateBuffer(urct);
-	bUpdateAllScreen=GetUpdateCount();
-	return;
 }
 
 BOOL CALLBACK DlgProcTxtMsg(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -5804,12 +5589,10 @@ void ShowBack(void)
 			hr=lpDDSPrimary->BltFast(0,0,lpDDSBack,0,BLITFAST_WAIT);
 
 	if(hr==DDERR_SURFACELOST)
-	{
 		bCheckRestore=TRUE;
-		//SetPause();
-		bUpdateAllScreen=GetUpdateCount();
-	}
-return;
+	if(bCheckRestore)
+		TryRestoreAll();
+	return;
 }
 
 void ShowText(HDC hdc,const char* tout,int xpos,int ypos,int SelFont,int color)
@@ -5836,15 +5619,7 @@ void ShowNow(const char* text)
 	if(lpDDSBack==NULL)
 		return;
 	HDC hdc;
-	updBuff.left=updBuff.top=0;
-	updBuff.right=20;
-	updBuff.bottom=15;
-	UpdateBuffer(updBuff);
-	updBuff.left=0;
-	updBuff.top=0;
-	updBuff.right=640;
-	updBuff.bottom=480;
-	UpdateScreen(updBuff);
+	DrawBoard();
 	if(DD_OK==lpDDSBack->GetDC(&hdc))
 	{
 		ShowText(hdc,text,320,10,DEFAULT_FONT,RGB(0,0,240));
@@ -6200,18 +5975,13 @@ void AffMessage(void)
 	if(lpDDSBack==NULL)
 		return;
 	HDC	hdc;
-	static int LastNumMToAff=0;
 	int MToAff[MAX_AFFMSG];
 	int NumMToAff=0;
 	int tc;
 	for(tc=0;tc<TOT_TXTMSG;tc++)
 		if(txtMsg[tc].Valide)
 			if(txtMsg[tc].Shown&&(TickCount()-txtMsg[tc].FirstTime>txtMsg[tc].Delay))
-			{
-				bUpdateRow[0]=GetUpdateCount();
-				bUpdateRow[1]=GetUpdateCount(); //The others move up
 				txtMsg[tc].Valide=FALSE;
-			}
 			else
 				if(NumMToAff<MAX_AFFMSG)
 					MToAff[NumMToAff++]=tc;
@@ -6230,53 +6000,6 @@ void AffMessage(void)
 			lpDDSBack->ReleaseDC(hdc);
 		}
 	}
-
-	if((LastNumMToAff>0)&&(NumMToAff==0))
-		bUpdateRow[0]=GetUpdateCount();
-
-	if((LastNumMToAff>1)&&(NumMToAff<=1))
-		bUpdateRow[1]=GetUpdateCount();
-
-	LastNumMToAff=NumMToAff;
-	/*
-	static int Vaffm=-1;
-	if(Vaffm==-1)
-	{
-		for(int tc=0;tc<TOT_TXTMSG;tc++)
-			if (txtMsg[tc].Valide)
-			{
-				Vaffm=tc;
-				break;
-			}
-
-		if (Vaffm==-1)
-			return;
-	}
-
-	if(!txtMsg[Vaffm].Shown)
-	{
-		txtMsg[Vaffm].Shown=TRUE;
-		txtMsg[Vaffm].FirstTime=TickCount();
-		if(DD_OK==lpDDSBack->GetDC(&hdc))
-		{
-			ShowText(hdc,txtMsg[Vaffm].Text,320,10,DEFAULT_FONT,txtMsg[Vaffm].Color);
-			lpDDSBack->ReleaseDC(hdc);
-		}
-	}
-	else if(TickCount()-txtMsg[Vaffm].FirstTime>txtMsg[Vaffm].Delay)
-	{
-		bUpdateRow[0]=GetUpdateCount();
-		txtMsg[Vaffm].Valide=0;
-		Vaffm=-1;
-	}
-	else
-		if(DD_OK==lpDDSBack->GetDC(&hdc))
-		{
-			ShowText(hdc,txtMsg[Vaffm].Text,320,10,DEFAULT_FONT,txtMsg[Vaffm].Color);
-			lpDDSBack->ReleaseDC(hdc);
-		}
-
-	*/
 
 	return;
 }
@@ -6742,14 +6465,6 @@ void FlipToGDI(void)
 	if(lpDD!=0)
 		lpDD->FlipToGDISurface();
 	return;
-}
-
-int GetUpdateCount(void)
-{
-	if(Settings.USEFLIP)
-		return (Settings.USETBUFFER?3:2);
-	else
-		return 1;
 }
 
 DWORD FileCRC(FILE* Fich)

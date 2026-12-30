@@ -14,7 +14,7 @@
 #include "skins.h"
 #include "configs.h"
 #include "check.h"
-#include "fakeddraw.h"
+#include "softddraw.h"
 #include "fakedplay.h"
 #include "heardsound.h"
 #include "platform/sound.h"
@@ -44,7 +44,6 @@ extern int i;
 extern int DEFAULT_FONT,DEFAULT_SCORE_FONT;
 extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
-extern int bUpdateRow[15],bUpdateCase[20][15];
 extern DWORD RefreshRate;
 extern const char* szScoreFile;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
@@ -54,7 +53,7 @@ extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern BOOL bScoreRedraw;
 extern int XperScore,YperScore;
 extern LPDIRECTDRAW7 lpDD;
-extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSBuffer,lpDDSprites,lpDDSScore;
+extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSprites,lpDDSScore;
 
 static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
@@ -82,7 +81,7 @@ static void Setup(void)
 	szCurConfig[0]='\0';
 	bConnected=bDedicated=bDemoMode=bPause=FALSE;
 	lpDD=NULL;
-	lpDDSPrimary=lpDDSBack=lpDDSBuffer=lpDDSprites=lpDDSScore=NULL;
+	lpDDSPrimary=lpDDSBack=lpDDSprites=lpDDSScore=NULL;
 	memset(Bombs,0,sizeof(Bombs));
 	memset(Blasts,0,sizeof(Blasts));
 	memset(NumBombs,0,sizeof(NumBombs));
@@ -1035,8 +1034,32 @@ static void TestSpriteBits(void)
 	remove("Sprites.bmp");
 }
 
+static SoftSurface SoftBack(640,480),SoftSprites(512,512);
+
+//Each cell of the sprites has its own colour
+static void DrawInMemory(void)
+{
+	for(int y=0;y<512;y+=32)
+		for(int x=0;x<512;x+=32)
+			SoftSprites.FillCell(x,y,0x010000+x*256+y/2);
+	lpDDSprites=&SoftSprites;
+	lpDDSBack=&SoftBack;
+}
+
+static std::vector<DWORD> ReadBack(void)
+{
+	std::vector<DWORD> Colors;
+	for(int y=0;y<480;y++)
+		for(int x=0;x<640;x++)
+			Colors.push_back(SoftBack.GetColor(x,y));
+	return Colors;
+}
+
 static void TestBlastRedraw(void)
 {
+	DrawInMemory();
+	DrawBoard();
+	const std::vector<DWORD> Empty=ReadBack();
 	Blasts[1][0].InUse=TRUE;
 	Blasts[1][0].Type=TILE_CRATE;
 	Blasts[1][0].X=7;
@@ -1044,25 +1067,37 @@ static void TestBlastRedraw(void)
 	Blasts[1][0].PictureMs=1;
 	Blasts[1][0].LitAt=TickCount()-10000;
 	CountBlasts(TheGame);
-	memset(bUpdateCase,0,sizeof(bUpdateCase));
+	DrawBoard();
+	BltBlast(1,0);
+	CHECK(ReadBack()!=Empty);
 	BurnBlasts(TheGame);
 	HandleEvents();
 	CHECK(!Blasts[1][0].InUse);
-	CHECK((bUpdateCase[7][8]!=0)&&(bUpdateCase[1][0]==0));
+	DrawBoard();
+	CHECK(ReadBack()==Empty);
 }
 
 static void TestMessagesMoveUp(void)
 {
-	DDraw.Surface.Init(640,480,32,640*4);
-	lpDDSBack=&DDraw.Surface;
-	for(int m=0;m<4;m++)
-		AddMessage("text",m==0?10:100000,0);
+	const char* const TEXTS[]={"first","second","third","fourth"};
+	DrawInMemory();
+	for(int m=1;m<4;m++)
+		AddMessage(TEXTS[m],100000,0);
+	DrawBoard();
 	AffMessage();
+	const std::vector<DWORD> LastThree=ReadBack();
+
+	memset(txtMsg,0,sizeof(txtMsg));
+	for(int m=0;m<4;m++)
+		AddMessage(TEXTS[m],m==0?10:100000,0);
+	DrawBoard();
+	AffMessage();
+	CHECK(ReadBack()!=LastThree);
 	Sleep(50);
-	memset(bUpdateRow,0,sizeof(bUpdateRow));
+	DrawBoard();
 	AffMessage();
 	CHECK(!txtMsg[0].Valide&&txtMsg[3].Valide);
-	CHECK((bUpdateRow[0]!=0)&&(bUpdateRow[1]!=0));
+	CHECK(ReadBack()==LastThree);
 }
 
 static void TestChatOnLostScreen(void)

@@ -28,8 +28,6 @@ extern	BOOL	bResetReady[MAX_PLAYERS];
 extern	BOOL	bScoreRedraw;
 extern	BOOL	bShowPing;
 extern	BOOL	bDedicated;
-extern	int		bUpdateAllScreen;
-extern	int		bUpdateCase[20][15];
 extern	char	szSessionName[BMAX_NAME];
 extern	const char*	TeamName[NUM_TEAMS+1];
 extern	DWORD	LastNPCheck;
@@ -1177,7 +1175,6 @@ int	ReceiveGameMessage(int To,int From)
 	FILE*	F;
 	struct	BomberUpdate*	lpBUpd;
 	char	M,o1,o2;
-	RECT	rct;
 	int		Int;
 	int		x,y;
 	DWORD	sze;
@@ -1652,36 +1649,11 @@ int	ReceiveGameMessage(int To,int From)
 		NuclearEffect();
 		OutFile("Nucl recv");
 		break;
-/*
-	case	MSG_BLOCTYPE:
-		TRAITERCV(break;)
-		Blocs[Buffer[1]][Buffer[2]].Type=Buffer[3];
-		rct.left=Buffer[1];
-		rct.top=Buffer[2];
-		rct.right=Buffer[1]+1;
-		rct.bottom=Buffer[2]+1;
-		UpdateBuffer(rct);
-		rct.left*=32;
-		rct.top*=32;
-		rct.right*=32;
-		rct.bottom*=32;
-		UpdateScreen(rct);
-		bUpdateCase[Buffer[1]][Buffer[2]]=GetUpdateCount();
-		OutFile("BlocType recv");
-		break;
-*/
-
 	case	MSG_ERASEBONUS:
 		//TRAITERCV(break;)
 		o1=Buffer[1];
 		o2=Buffer[2];
 		Blocs[o1][o2].Bonus=0;
-		rct.left=o1;
-		rct.top=o2;
-		rct.right=o1+1;
-		rct.bottom=o2+1;
-		UpdateBuffer(rct);
-		bUpdateCase[o1][o2]=GetUpdateCount();
 		OutFile("RAZ bonus recv");
 		break;
 
@@ -1754,12 +1726,6 @@ int	ReceiveGameMessage(int To,int From)
 				lpBlUpd++;
 			}
 
-		rct.left=0;
-		rct.right=20;
-		rct.top=0;
-		rct.bottom=15;
-		UpdateBuffer(rct);
-		bUpdateAllScreen=GetUpdateCount();
 		SetWindowText(hWndWin,LSZ_DP_RECVALLBLOCS);
 		OutFile(LSZ_DP_RECVALLBLOCS);
 		break;
@@ -1774,12 +1740,6 @@ int	ReceiveGameMessage(int To,int From)
 		wsprintf(Buffer,LSZ_DP_RECVBLOCdON300,o2+o1*15+1);
 		SetWindowText(hWndWin,Buffer);
 		//OutFile(Buffer);
-
-			rct.left=o1;
-			rct.right=o1+1;
-			rct.top=o2;
-			rct.bottom=o2+1;
-			UpdateBuffer(rct);
 
 		//OutFile("Bloc recv");
 		break;

@@ -31,6 +31,19 @@ public:
 		MoveToEx(hPixels,-10000,-10000,NULL);
 	}
 
+	//32 pixels wide and high
+	void FillCell(int X,int Y,DWORD Color)
+	{
+		for(int y=Y;y<Y+32;y++)
+			std::fill_n(pPixels+y*Desc.dwWidth+X,32,Color);
+	}
+
+	//From this line down
+	void FillFrom(DWORD Line,DWORD Color)
+	{
+		std::fill(pPixels+Line*Desc.dwWidth,pPixels+Desc.dwHeight*Desc.dwWidth,Color);
+	}
+
 	STDMETHODIMP GetDC(HDC* phDC)
 	{
 		if(hrGetDC==DD_OK)

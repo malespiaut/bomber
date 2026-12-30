@@ -64,7 +64,6 @@ void OpenScreen(const std::string& Skin)
 	lpDD=pScreen;
 	InitDDraw();
 	LoadSprites();
-	UpdateAll();
 }
 
 struct Picture TakeScreen(void)
@@ -110,10 +109,8 @@ static void LayBoard(void)
 	for(int b=BONUS_LONGER_BLAST;b<=BONUS_REVERSED_KEYS;b++)
 		if(b!=NO_BONUS)
 			Blocs[b-BONUS_LONGER_BLAST][BONUS_ROW].Bonus=b;
-	UpdateAll();
-	ClearSurface(lpDDSBack,PLAIN);
-	const RECT Laid={0,0,WHOLE_SCREEN.right,BOMB_ROW*CELL_SIZE};
-	UpdateScreen(Laid);
+	DrawBoard();
+	static_cast<SoftSurface*>(lpDDSBack)->FillFrom(BOMB_ROW*CELL_SIZE,PLAIN);
 }
 
 struct Picture DrawAllSprites(void)
@@ -155,7 +152,7 @@ struct Picture DrawScorePanel(void)
 	static_cast<SoftSurface*>(lpDDSScore)->HideText();
 
 	//It slides in while the key is down
-	UpdateScreen(WHOLE_SCREEN);
+	DrawBoard();
 	Keyboard[DIK_TAB]=0x80;
 	TheGame.StepSeconds=0.1f;
 	while(AffScoreX<XperScore)
