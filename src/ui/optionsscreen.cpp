@@ -1,6 +1,7 @@
 #include "ui/optionsscreen.h"
 #include <memory>
 #include "lstrings.h"
+#include "ui/rulesscreen.h"
 
 const int LEFT=48;
 const int TOP=52;
@@ -64,7 +65,7 @@ struct Screen MakeOptionsScreen(Menu& M,struct SETTINGS& Settings,const struct S
 	S.Changed=[&Settings](void) {LimitSettings(&Settings);};
 
 	const struct {const char* szLabel; std::function<void(void)> Open;} LINKS[]={
-		{LSZ_RULES,Links.OpenRules},
+		{LSZ_RULES,[&M,&Settings](void) {M.Open(MakeRulesScreen(M,Settings.GO));}},
 		{LSZ_CONTROLS,Links.OpenControls},
 		{LSZ_SKINS,Links.OpenSkins},
 		{LSZ_MAPS,Links.OpenMaps},

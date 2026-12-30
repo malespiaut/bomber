@@ -86,8 +86,6 @@ void LoadStartConfig(void);
 void UseLanguage(void);
 void InitTimers(void);
 void GameLoop(void);
-BYTE atob(const char*);
-DWORD atodw(const char*);
 void ShowNow(const char*);
 DWORD GetBomberColor(BYTE);
 int MainGame(void);
