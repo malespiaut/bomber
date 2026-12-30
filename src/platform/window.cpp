@@ -1,7 +1,9 @@
 #include "platform/window.h"
 #include "core/keyboard.h"
+#include "core/text.h"
 #include "platform/drawing.h"
 #include <SDL3/SDL.h>
+#include <cmath>
 #ifdef _WIN32
 #include <windows.h>
 #define SDL_MAIN_HANDLED
@@ -12,6 +14,13 @@ static SDL_Window* pWindow;
 static SDL_Renderer* pRenderer;
 static SDL_Texture* pTexture; //Holds the picture. Belongs to the renderer
 static Pace CurrentPace;
+static ScreenMode CurrentMode;
+static Pointer CurrentPointer=Pointer::HiddenInFullScreen;
+
+//The left button of the mouse, while it stays down
+static bool IsButtonDown;
+static Uint64 NextRepeat;
+static WindowEvent HeldAt={WindowEventType::MouseHeld,""};
 
 static bool MakeRenderer(void)
 {
@@ -78,6 +87,8 @@ bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed)
 	//The dialogs of Windows have the size that they had before: SDL would change it for the whole
 	//program. This name is not in the headers of SDL
 	SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS","unaware");
+	//Without Num Lock, the numeric keypad moves in the menus. The rest is as in SDL
+	SDL_SetHint(SDL_HINT_KEYCODE_OPTIONS,"hide_numpad,french_numbers,latin_letters");
 	KeepWindowClass();
 	if(!SDL_InitSubSystem(SDL_INIT_VIDEO))
 	{
@@ -116,7 +127,26 @@ void CloseGameWindow(void)
 	pTexture=NULL;
 	pRenderer=NULL;
 	pWindow=NULL;
+	IsButtonDown=false;
+	CurrentPointer=Pointer::HiddenInFullScreen;
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
+}
+
+void SetPointer(Pointer New)
+{
+	if(pWindow==NULL)
+	{
+		return;
+	}
+	CurrentPointer=New;
+	if((New==Pointer::HiddenInFullScreen)&&(CurrentMode==ScreenMode::Full))
+	{
+		SDL_HideCursor();
+	}
+	else
+	{
+		SDL_ShowCursor();
+	}
 }
 
 void SetScreenMode(ScreenMode Mode)
@@ -125,16 +155,9 @@ void SetScreenMode(ScreenMode Mode)
 	{
 		return;
 	}
-	const bool IsFull=Mode==ScreenMode::Full;
-	SDL_SetWindowFullscreen(pWindow,IsFull); //The desktop keeps its size
-	if(IsFull)
-	{
-		SDL_HideCursor();
-	}
-	else
-	{
-		SDL_ShowCursor();
-	}
+	SDL_SetWindowFullscreen(pWindow,Mode==ScreenMode::Full); //The desktop keeps its size
+	CurrentMode=Mode;
+	SetPointer(CurrentPointer);
 }
 
 void SetWindowTitle(const std::string& Title)
@@ -158,6 +181,99 @@ void ShowPicture(void)
 	SDL_RenderPresent(pRenderer);
 }
 
+//With Ctrl. Alt Gr is Ctrl and Alt under Windows, and writes letters
+static bool IsCommand(const SDL_KeyboardEvent& E)
+{
+	return ((E.mod&SDL_KMOD_CTRL)!=0)&&((E.mod&SDL_KMOD_ALT)==0);
+}
+
+static MenuKey FindMenuKey(const SDL_KeyboardEvent& E)
+{
+	switch(E.key)
+	{
+	case SDLK_UP: return MenuKey::Up;
+	case SDLK_DOWN: return MenuKey::Down;
+	case SDLK_LEFT: return MenuKey::Left;
+	case SDLK_RIGHT: return MenuKey::Right;
+	case SDLK_PAGEUP: return MenuKey::PageUp;
+	case SDLK_PAGEDOWN: return MenuKey::PageDown;
+	case SDLK_HOME: return MenuKey::Home;
+	case SDLK_END: return MenuKey::End;
+	case SDLK_TAB: return (E.mod&SDL_KMOD_SHIFT)!=0?MenuKey::Previous:MenuKey::Next;
+	case SDLK_DELETE: return MenuKey::Delete;
+	case SDLK_A: return IsCommand(E)?MenuKey::MarkAll:MenuKey::None;
+	default: return MenuKey::None;
+	}
+}
+
+static std::string ReadClipboard(void)
+{
+	char* const szAll=SDL_GetClipboardText();
+	char szStart[MAX_PASTED+1];
+	CopyText(szStart,sizeof(szStart),szAll!=NULL?szAll:"");
+	SDL_free(szAll);
+	return szStart;
+}
+
+static void AddMenuKey(std::vector<WindowEvent>& Events,const SDL_KeyboardEvent& E)
+{
+	const MenuKey Key=FindMenuKey(E);
+	if(Key!=MenuKey::None)
+	{
+		Events.push_back({WindowEventType::MenuKey,"",0,0,0,Key});
+	}
+	if((E.key==SDLK_V)&&!E.repeat&&IsCommand(E))
+	{
+		Events.push_back({WindowEventType::Pasted,ReadClipboard()});
+	}
+}
+
+static WindowEvent AtMouse(WindowEventType Type,float X,float Y,int Number=0)
+{
+	return {Type,"",Number,int(std::floor(X)),int(std::floor(Y))};
+}
+
+static void AddMouse(std::vector<WindowEvent>& Events,SDL_Event E)
+{
+	const Uint64 FIRST_REPEAT_MS=400;
+	SDL_ConvertEventToRenderCoordinates(pRenderer,&E); //From the window to the picture
+	switch(E.type)
+	{
+	case SDL_EVENT_MOUSE_MOTION:
+		Events.push_back(AtMouse(WindowEventType::MouseMoved,E.motion.x,E.motion.y));
+		break;
+
+	case SDL_EVENT_MOUSE_WHEEL:
+		if(E.wheel.integer_y!=0)
+		{
+			Events.push_back(AtMouse(WindowEventType::WheelTurned,E.wheel.mouse_x,E.wheel.mouse_y,-E.wheel.integer_y));
+		}
+		return;
+
+	default:
+		if(E.button.button!=SDL_BUTTON_LEFT)
+		{
+			return;
+		}
+		IsButtonDown=E.type==SDL_EVENT_MOUSE_BUTTON_DOWN;
+		NextRepeat=SDL_GetTicks()+FIRST_REPEAT_MS;
+		Events.push_back(AtMouse(IsButtonDown?WindowEventType::MousePressed:WindowEventType::MouseReleased,E.button.x,E.button.y,E.button.clicks));
+		break;
+	}
+	HeldAt.X=Events.back().X;
+	HeldAt.Y=Events.back().Y;
+}
+
+static void RepeatButton(std::vector<WindowEvent>& Events)
+{
+	const Uint64 REPEAT_MS=50;
+	if(IsButtonDown&&(SDL_GetTicks()>=NextRepeat))
+	{
+		NextRepeat=SDL_GetTicks()+REPEAT_MS;
+		Events.push_back(HeldAt);
+	}
+}
+
 static void AddKey(std::vector<WindowEvent>& Events,const SDL_KeyboardEvent& E)
 {
 	const SDL_Keycode Key=E.key;
@@ -170,6 +286,7 @@ static void AddKey(std::vector<WindowEvent>& Events,const SDL_KeyboardEvent& E)
 	{
 		Events.push_back({WindowEventType::EraseKey,""});
 	}
+	AddMenuKey(Events,E);
 	if(E.repeat)
 	{
 		return;
@@ -180,7 +297,7 @@ static void AddKey(std::vector<WindowEvent>& Events,const SDL_KeyboardEvent& E)
 	}
 	if((Key==SDLK_RETURN)||(Key==SDLK_KP_ENTER))
 	{
-		Events.push_back({WindowEventType::EnterKey,""});
+		Events.push_back({WindowEventType::EnterKey,"",0,0,0,MenuKey::None,(E.mod&SDL_KMOD_ALT)!=0});
 	}
 }
 
@@ -209,7 +326,15 @@ std::vector<WindowEvent> ReadWindowEvents(void)
 			Events.push_back({WindowEventType::Letters,E.text.text});
 			break;
 
+		case SDL_EVENT_MOUSE_MOTION:
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+		case SDL_EVENT_MOUSE_BUTTON_UP:
+		case SDL_EVENT_MOUSE_WHEEL:
+			AddMouse(Events,E);
+			break;
+
 		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			IsButtonDown=false;
 			Events.push_back({WindowEventType::FocusLost,""});
 			break;
 
@@ -224,7 +349,16 @@ std::vector<WindowEvent> ReadWindowEvents(void)
 			break;
 		}
 	}
+	RepeatButton(Events);
 	return Events;
+}
+
+void WaitForEvents(int MaxMs)
+{
+	if(pWindow!=NULL)
+	{
+		SDL_WaitEventTimeout(NULL,MaxMs);
+	}
 }
 
 bool IsEnterDown(void)

@@ -1,5 +1,6 @@
 #ifndef _PLATFORM_WINDOW_H_
 #define _PLATFORM_WINDOW_H_
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -27,23 +28,62 @@ enum class WindowEventType
 	EraseKey,
 	EnterKey,
 	FocusLost, //Another program is in front
-	Minimised
+	Minimised,
+
+	//For the menus
+	MenuKey, //Of WindowEvent::Key. Again while it stays down
+	Pasted, //In UTF-8. At most MAX_PASTED bytes
+	MouseMoved,
+	MousePressed, //The left button. Number: 2 for a double click
+	MouseHeld, //Again and again while it stays down
+	MouseReleased,
+	WheelTurned //Number: lines, down is positive
 };
+
+enum class MenuKey
+{
+	None,
+	Up,
+	Down,
+	Left,
+	Right,
+	PageUp,
+	PageDown,
+	Home,
+	End,
+	Next, //Tab
+	Previous, //Shift+Tab
+	Delete, //What comes after the cursor
+	MarkAll
+};
+
+const size_t MAX_PASTED=4096;
 
 struct WindowEvent
 {
 	WindowEventType Type;
 	std::string Text; //Of Letters
 	int Number=0; //Of NumberKey. Of KeyPressed and KeyReleased: the place, see core/keyboard.h
+	int X=0,Y=0; //Of the mouse, in the picture. In the black bands: outside of it
+	MenuKey Key=MenuKey::None;
+	bool IsAltDown=false; //Of EnterKey
+};
+
+enum class Pointer
+{
+	Shown,
+	HiddenInFullScreen //At first
 };
 
 bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed); //False if it can not show pictures
 void CloseGameWindow(void);
 
 void SetScreenMode(ScreenMode Mode);
+void SetPointer(Pointer New);
 void SetWindowTitle(const std::string& Title);
 void ShowPicture(void);
 std::vector<WindowEvent> ReadWindowEvents(void); //Since the last call. Call it in each frame
+void WaitForEvents(int MaxMs); //Until there is one to read
 bool IsEnterDown(void); //While the game waits and reads no events
 
 //HWND, for the dialogs. NULL without a window, or on another system than Windows

@@ -51,9 +51,13 @@ target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3_ttf::SDL3_
 
 # What the player sees, drawn through the platform.
 add_library(bomber_ui STATIC
+	src/ui/control.cpp
+	src/ui/controlview.cpp
 	src/ui/mappreview.cpp
 	src/ui/matchview.cpp
+	src/ui/menu.cpp
 	src/ui/textline.cpp
+	src/ui/typedtext.cpp
 )
 target_compile_options(bomber_ui PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_ui PUBLIC bomber_platform)
