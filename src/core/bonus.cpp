@@ -61,7 +61,6 @@ void BlowUpNuclear(Game& G,const GameRules& Rules)
 			P.HasRemote=0;
 		}
 	}
-	G.Events.push_back({EventType::BoardChanged,NOBODY,0,0,0,NOBODY});
 }
 
 static bool IsVictim(const Game& G,int Num,int Other,const GameRules& Rules)
@@ -257,5 +256,4 @@ void TakeBonus(Game& G,int Num,const GameRules& Rules)
 	UseBonus(G,Num,T.Bonus,Rules);
 	T.Bonus=0;
 	G.Events.push_back({EventType::BonusGone,Num,X,Y,0,NOBODY});
-	G.Events.push_back({EventType::TileChanged,Num,X,Y,0,NOBODY});
 }

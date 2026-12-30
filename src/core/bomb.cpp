@@ -174,7 +174,7 @@ static int FindBlast(const Game& G,int Num,int X,int Y)
 	return Free;
 }
 
-static void AddBlast(Game& G,int Num,int X,int Y,bool IsCentre)
+static void AddBlast(Game& G,int Num,int X,int Y)
 {
 	Tile& T=G.Tiles[X][Y];
 	const int b=FindBlast(G,Num,X,Y);
@@ -196,7 +196,6 @@ static void AddBlast(Game& G,int Num,int X,int Y,bool IsCentre)
 	B.Y=Y;
 	B.InUse=true;
 	B.PictureMs=BLAST_PICTURE_MS;
-	B.IsCentre=IsCentre;
 	B.Type=T.Type;
 	B.Picture=T.Type==TILE_CRATE?1:0;
 	CountBlasts(G);
@@ -206,12 +205,10 @@ static void AddBlast(Game& G,int Num,int X,int Y,bool IsCentre)
 	{
 		T.Type=TILE_FLOOR;
 		T.Blocked|=BLOCKED_BY_BLAST;
-		G.Events.push_back({EventType::TileChanged,Num,X,Y,b,NONE});
 	}
 	else if(T.Bonus!=0)
 	{
 		T.Bonus=0;
-		G.Events.push_back({EventType::TileChanged,Num,X,Y,b,NONE});
 		G.Events.push_back({EventType::BonusGone,Num,X,Y,b,NONE});
 	}
 }
@@ -248,7 +245,7 @@ static void SendBlast(Game& G,int Num,const Bomb& B,int dx,int dy)
 		{
 			return;
 		}
-		AddBlast(G,Num,X,Y,false);
+		AddBlast(G,Num,X,Y);
 		if(IsBlocked(G,X,Y))
 		{
 			return;
@@ -267,7 +264,7 @@ void ExplodeBomb(Game& G,int Num,int Index)
 		G.Bombers[Num].BombsLeft++;
 	}
 
-	AddBlast(G,Num,B.X,B.Y,true);
+	AddBlast(G,Num,B.X,B.Y);
 	SendBlast(G,Num,B,-1,0);
 	SendBlast(G,Num,B,1,0);
 	SendBlast(G,Num,B,0,-1);
@@ -384,7 +381,6 @@ void BurnBombs(Game& G)
 			{
 				continue;
 			}
-			G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b,NONE});
 			if(BurnBomb(B,G.Now))
 			{
 				ExplodeBomb(G,p,b);
@@ -419,18 +415,9 @@ void BurnBlasts(Game& G)
 		for(int b=0;G.Bombers[p].InGame&&(b<G.NumBlasts[p]);b++)
 		{
 			Blast& B=G.Blasts[p][b];
-			if(!B.InUse)
+			if(B.InUse)
 			{
-				continue;
-			}
-			BurnBlast(G,B,G.Now);
-			if(B.Type==TILE_CRATE)
-			{
-				G.Events.push_back({EventType::TileMoved,p,B.X,B.Y,b,NONE});
-			}
-			else if(!B.InUse&&B.IsCentre)
-			{
-				G.Events.push_back({EventType::CrossMoved,p,B.X,B.Y,b,NONE});
+				BurnBlast(G,B,G.Now);
 			}
 		}
 	}

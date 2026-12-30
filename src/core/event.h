@@ -4,10 +4,6 @@
 enum class EventType
 {
 	//For the screen
-	TileChanged, //X, Y: another floor, crate or bonus
-	TileMoved, //X, Y: something that stands on it
-	CrossMoved, //X, Y: something in the whole column and row
-	BoardChanged, //All of it
 	CountdownSeen, //Index: seconds before sudden death
 
 	//For the ears

@@ -48,7 +48,7 @@ static int CountWalls(void)
 	return Nb;
 }
 
-//One column on each side every 25 ms, from the top
+//One column on each side every 25 ms
 static void TestWallOrder(void)
 {
 	StepAt(20000);
@@ -56,19 +56,13 @@ static void TestWallOrder(void)
 	CHECK(CountWalls()==0);
 	for(int c=0;c<BOARD_WIDTH/2;c++)
 	{
-		G.Events.clear();
 		G.Tiles[c][3].Type=TILE_CRATE;
 		G.Tiles[c][3].Bonus=4;
 		StepAt(20025+25*c);
 		CHECK(CountWalls()==2*BOARD_HEIGHT*(c+1));
-		CHECK((G.Tiles[c][3].Bonus==0)&&(CountEvents(EventType::TileChanged)==2*BOARD_HEIGHT));
-		int Nb=0;
-		for(const struct Event& E: G.Events)
-			if(E.Type==EventType::TileChanged)
-			{
-				CHECK((E.X==(Nb%2?BOARD_WIDTH-1-c:c))&&(E.Y==Nb/2));
-				Nb++;
-			}
+		CHECK(G.Tiles[c][3].Bonus==0);
+		for(int y=0;y<BOARD_HEIGHT;y++)
+			CHECK((G.Tiles[c][y].Type==TILE_WALL)&&(G.Tiles[BOARD_WIDTH-1-c][y].Type==TILE_WALL));
 		StepAt(20025+25*c+24);
 		CHECK(CountWalls()==2*BOARD_HEIGHT*(c+1));
 	}

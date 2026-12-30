@@ -2548,12 +2548,6 @@ void HandleEvents(void)
 		const struct Bomber& P=Bombers[max(E.Player,0)];
 		switch(E.Type)
 		{
-		case EventType::TileChanged:
-		case EventType::TileMoved:
-		case EventType::CrossMoved:
-		case EventType::BoardChanged:
-			break;
-
 		case EventType::CountdownSeen:
 			ShowCountdown(E.Index);
 			break;
