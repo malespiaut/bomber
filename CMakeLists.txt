@@ -18,6 +18,7 @@ add_library(bomber_core STATIC
 	src/core/botview.cpp
 	src/core/crates.cpp
 	src/core/death.cpp
+	src/core/keyboard.cpp
 	src/core/keys.cpp
 	src/core/mapfile.cpp
 	src/core/match.cpp
