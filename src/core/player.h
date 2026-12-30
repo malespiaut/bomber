@@ -78,7 +78,7 @@ struct Bomber
 	int16_t DX; //Where another computer moves this player
 	int16_t DY;
 	uint8_t Color;
-	uint32_t NetGTC;
+	uint32_t ToldAt; //When the other computers heard of him
 	uint32_t StartTime;
 
 	struct Actions Does; //In this step

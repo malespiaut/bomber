@@ -14,6 +14,7 @@ enum class EventType
 	BonusHeard, //Player
 	CowHeard, //Player: a bonus for others
 	TeleportHeard, //Player
+	DeathHeard, //Player
 
 	//For the other computers
 	BombSetOff, //Player, X, Y: by a detonator or near a mine. Other owns it. BombExploded follows
@@ -25,6 +26,10 @@ enum class EventType
 	Teleported, //Other goes to X, Y because of Player
 	AllBlownUp, //Player
 	NuclearTaken, //Player
+
+	//For all three
+	PlayerKilled, //Player, by Other
+	PlayerSuicide, //Player
 };
 
 //What a rule did, for the screen, the sound and the network

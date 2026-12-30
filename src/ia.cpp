@@ -1,5 +1,6 @@
 #include "general.h"
 #include "bomber.h"
+#include "core/death.h"
 #include "core/bonus.h"
 #include "ia.h"
 #include "iia.h"
@@ -840,7 +841,7 @@ BOOL PeutFaireExploser(int nb)
 					const int Owner=Case[x][y].BlastOwner;
 					if(Settings.GO.TEAMPLAY&&(bidx!=Owner)&&IsSameTeam(Bombers[bidx],Bombers[Owner]))
 						continue;
-					if(Dist((int)lrintf(Bombers[bidx].X),(int)lrintf(Bombers[bidx].Y),x*32+16,y*32+16)<HIT_DIST)
+					if(IsBurnt(Bombers[bidx],x,y))
 					{
 						if(Case[x][y].BlastOwner!=nb)
 						{
@@ -887,7 +888,7 @@ BOOL PeutToutFaireExploser(int nb)
 		for(int x=0;x<20;x++)
 			for(int y=0;y<15;y++)
 				if(Case[x][y].Blast)
-					if(Dist((int)lrintf(Bombers[bidx].X),(int)lrintf(Bombers[bidx].Y),x*32+16,y*32+16)<HIT_DIST)
+					if(IsBurnt(Bombers[bidx],x,y))
 					{
 						if(Case[x][y].BlastOwner!=nb)
 						{

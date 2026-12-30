@@ -116,7 +116,6 @@ void SetOptionsDialog(HWND,const struct SETTINGS*);
 void GetOptionsDialog(HWND,struct SETTINGS*);
 DWORD GetBomberColor(BYTE);
 int MainGame(void);
-int	Dist(int,int,int,int);
 void LoadSkin(const char*);
 char* KeyName(BYTE);
 void FinalShutdown(void);
@@ -198,7 +197,6 @@ const int BONUSY=192;
 
 const int SLEEP_TIME=50;
 
-const int	HIT_DIST=24;
 const int	SDDEATH_PITCH=25;
 
 const int X_PER_SCORE=96;
