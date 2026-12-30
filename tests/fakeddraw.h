@@ -23,6 +23,9 @@ public:
 		Desc.lPitch=Pitch;
 		Desc.ddpfPixelFormat.dwSize=sizeof(Desc.ddpfPixelFormat);
 		Desc.ddpfPixelFormat.dwRGBBitCount=BitCount;
+		Desc.ddpfPixelFormat.dwRBitMask=BitCount==16?0xf800:0xff0000;
+		Desc.ddpfPixelFormat.dwGBitMask=BitCount==16?0x07e0:0x00ff00;
+		Desc.ddpfPixelFormat.dwBBitMask=BitCount==16?0x001f:0x0000ff;
 		hrGetDC=hrLock=DD_OK;
 		hDC=NULL;
 		NbReleasedDC=0;
@@ -111,7 +114,6 @@ class FakeDDraw: public IDirectDraw7
 {
 public:
 	std::vector<DWORD> Caps; //Of each surface created
-	DWORD dwRefreshRate;
 	FakeSurface Surface; //Returned each time
 	int NbFullScreens=0; //How often the game asked for its size of the screen
 
@@ -123,14 +125,6 @@ public:
 	{
 		Caps.push_back(pDesc->ddsCaps.dwCaps);
 		*ppSurface=&Surface;
-		return DD_OK;
-	}
-
-	STDMETHODIMP GetDisplayMode(LPDDSURFACEDESC2 pDesc)
-	{
-		if(pDesc->dwSize!=sizeof(DDSURFACEDESC2))
-			return DDERR_INVALIDPARAMS;
-		pDesc->dwRefreshRate=dwRefreshRate;
 		return DD_OK;
 	}
 
@@ -149,6 +143,7 @@ public:
 	STDMETHODIMP EnumSurfaces(DWORD,LPDDSURFACEDESC2,LPVOID,LPDDENUMSURFACESCALLBACK7) {return DD_OK;}
 	STDMETHODIMP FlipToGDISurface(void) {return DD_OK;}
 	STDMETHODIMP GetCaps(LPDDCAPS,LPDDCAPS) {return DD_OK;}
+	STDMETHODIMP GetDisplayMode(LPDDSURFACEDESC2) {return DD_OK;}
 	STDMETHODIMP GetFourCCCodes(LPDWORD,LPDWORD) {return DD_OK;}
 	STDMETHODIMP GetGDISurface(LPDIRECTDRAWSURFACE7*) {return DD_OK;}
 	STDMETHODIMP GetMonitorFrequency(LPDWORD) {return DD_OK;}

@@ -11,7 +11,7 @@
 
 extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
-extern DWORD RefreshRate,NetSendTime;
+extern DWORD NetSendTime;
 extern LPDIRECTINPUTDEVICE lpDIDevice;
 extern char szCurMap[BMAX_PATH];
 
@@ -80,7 +80,6 @@ void StartMatch(const struct Match& M)
 	ReadClock=ReadScriptClock;
 	Dice.State=M.Seed;
 	lpDIDevice=&FakeKeys;
-	RefreshRate=100;
 	NetSendTime=200;
 
 	for(int p=0;p<M.NbPlayers;p++)

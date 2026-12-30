@@ -40,6 +40,10 @@ target_compile_options(bomber_core
 add_library(bomber_platform STATIC src/platform/files.cpp src/platform/sound.cpp)
 target_compile_options(bomber_platform PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3::SDL3)
+if(WIN32)
+	target_sources(bomber_platform PRIVATE src/platform/drawing.cpp) # Still DirectDraw
+	target_link_libraries(bomber_platform PRIVATE dxguid ole32 gdi32)
+endif()
 
 if(NOT WIN32)
 	option(SANITIZE "Stop at bad memory access and undefined behaviour" ON)
@@ -68,9 +72,7 @@ add_library(bomber_objects OBJECT
 	src/bomber.cpp
 	src/clock.cpp
 	src/configs.cpp
-	src/ddutil.cpp
 	src/debug.cpp
-	src/font.cpp
 	src/maps.cpp
 	src/multi.cpp
 	src/skins.cpp

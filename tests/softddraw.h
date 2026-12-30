@@ -46,6 +46,7 @@ public:
 	STDMETHODIMP ReleaseDC(HDC)
 	{
 		GdiFlush();
+		NbReleasedDC++;
 		return DD_OK;
 	}
 

@@ -10,15 +10,14 @@
 #include "core/scorefile.h"
 #include "debug.h"
 #include "maps.h"
-#include "font.h"
 #include "skins.h"
 #include "configs.h"
 #include "check.h"
 #include "softddraw.h"
 #include "fakedplay.h"
 #include "heardsound.h"
+#include "platform/drawing.h"
 #include "platform/sound.h"
-#include "ddutil.h"
 #include "ibomber.h"
 #include "resource.h"
 #include <dinput.h>
@@ -41,19 +40,17 @@ extern LPDIRECTPLAY4A lpDP;
 extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
 extern int i;
-extern int DEFAULT_FONT;
 extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
-extern DWORD RefreshRate;
 extern const char* szScoreFile;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
 extern int XperScore,AffScoreX;
-extern HWND hWndWin;
-extern LPDIRECTDRAW7 lpDD;
-extern LPDIRECTDRAWSURFACE7 lpDDSBack,lpDDSprites;
+extern IDirectDraw7* pDirectDraw;
+extern IDirectDrawSurface7* pPicture;
+extern IDirectDrawSurface7* pSprites;
 
 static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
@@ -80,8 +77,7 @@ static void Setup(void)
 	Settings.ENABLESON=FALSE;
 	szCurConfig[0]='\0';
 	bConnected=bDedicated=bDemoMode=bPause=FALSE;
-	lpDD=NULL;
-	lpDDSBack=lpDDSprites=NULL;
+	pPicture=pSprites=NULL;
 	memset(Bombs,0,sizeof(Bombs));
 	memset(Blasts,0,sizeof(Blasts));
 	memset(NumBombs,0,sizeof(NumBombs));
@@ -156,7 +152,10 @@ static void TestScorePanel(void)
 {
 	const DWORD BLUE=0x000080;
 	SetLongNames();
-	lpDDSBack=&SoftBack;
+	static FakeDDraw NoSprites;
+	pDirectDraw=&NoSprites;
+	OpenDrawing(NULL,ScreenMode::Window); //For the font
+	pPicture=&SoftBack;
 	SoftBack.FillFrom(0,0);
 	Keyboard[DIK_TAB]=0x80;
 	do
@@ -304,7 +303,6 @@ static void TestSameMatchTwice(void)
 {
 	struct ClockTime (*const RealClock)(void)=ReadClock;
 	ReadClock=ReadTestClock;
-	RefreshRate=100;
 	const std::vector<DWORD> First=PlayMatch(7);
 	CHECK(Bombers[0].Rounds>1); //The bots fight, and new boards are part of it
 	CHECK(PlayMatch(7)==First);
@@ -335,10 +333,8 @@ static std::string FirstBoard(LONGLONG StartMs)
 
 static void TestBoardsDiffer(void)
 {
-	static FakeDDraw Screen;
 	struct ClockTime (*const RealClock)(void)=ReadClock;
 	ReadClock=ReadTestClock;
-	lpDD=&Screen;
 	const std::string Board=FirstBoard(5000);
 	CHECK(FirstBoard(5001)!=Board);
 	CHECK(FirstBoard(5000)==Board);
@@ -944,140 +940,14 @@ static void TestMineRange(void)
 	}
 }
 
-static void WriteBitmap(const char* szFile,int Side=1)
-{
-	BITMAPFILEHEADER File;
-	BITMAPINFOHEADER Info;
-	memset(&File,0,sizeof(File));
-	memset(&Info,0,sizeof(Info));
-	File.bfType='B'|('M'<<8);
-	File.bfOffBits=sizeof(File)+sizeof(Info);
-	const std::string Bits((Side*3+3)/4*4*Side,'\0');
-	File.bfSize=File.bfOffBits+Bits.size();
-	Info.biSize=sizeof(Info);
-	Info.biWidth=Info.biHeight=Side;
-	Info.biPlanes=1;
-	Info.biBitCount=24;
-	WriteFile(szFile,std::string((char*)&File,sizeof(File))+std::string((char*)&Info,sizeof(Info))+Bits);
-}
-
-static size_t GetFreeAddresses(void)
-{
-	size_t Free=0;
-	MEMORY_BASIC_INFORMATION Info;
-	for(char* ptr=0;VirtualQuery(ptr,&Info,sizeof(Info))!=0;ptr+=Info.RegionSize)
-		if(Info.State==MEM_FREE)
-			Free+=Info.RegionSize;
-	return Free;
-}
-
-static void TestBitmapFreed(void)
-{
-	static FakeSurface Sprites;
-	Sprites.Init(16,16,32,16*4);
-	WriteBitmap("test.bmp",1000); //3 MB
-	CHECK(DDReLoadBitmap(&Sprites,".\\test.bmp")==DD_OK);
-	const size_t Before=GetFreeAddresses();
-	for(int b=0;b<20;b++)
-		CHECK(DDReLoadBitmap(&Sprites,".\\test.bmp")==DD_OK);
-	CHECK(GetFreeAddresses()+10000000>Before);
-	remove("test.bmp");
-}
-
-static FakeDDraw DDraw;
-
-static void InitFakeDDraw(void)
-{
-	Settings.DBGMODE=FALSE;
-	DDraw.Surface.Init(640,480,32,640*4);
-	DDraw.Caps.clear();
-	DDraw.dwRefreshRate=75;
-	lpDD=&DDraw;
-	InitDDraw();
-}
-
-static void TestRefreshRate(void)
-{
-	InitFakeDDraw();
-	CHECK(RefreshRate==75);
-}
-
-static void TestPicturesInMemory(void)
-{
-	InitFakeDDraw();
-	CHECK(DDraw.Caps.size()==2); //The picture and the sprites
-	for(size_t s=0;s<DDraw.Caps.size();s++)
-		CHECK(DDraw.Caps[s]==(DDSCAPS_OFFSCREENPLAIN|DDSCAPS_SYSTEMMEMORY));
-}
-
-//Windows takes the size of the screen back when another program comes to the front
-static void TestFullScreenAgain(void)
-{
-	bRefuseWindows=FALSE;
-	const HWND hGame=CreateWindow("STATIC","",WS_POPUP|WS_VISIBLE,0,0,100,100,NULL,NULL,NULL,NULL);
-	const HWND hOther=CreateWindow("STATIC","",WS_POPUP|WS_VISIBLE,0,0,100,100,NULL,NULL,NULL,NULL);
-	const HWND hOldWindow=hWndWin;
-	hWndWin=hGame;
-	SetForegroundWindow(hGame);
-	InitFakeDDraw();
-	DDraw.NbFullScreens=0;
-	ShowBack();
-	SetForegroundWindow(hOther);
-	ShowBack();
-	ShowBack();
-	CHECK(DDraw.NbFullScreens==0);
-	SetForegroundWindow(hGame);
-	ShowBack();
-	ShowBack();
-	CHECK(DDraw.NbFullScreens==1);
-
-	Settings.DBGMODE=TRUE;
-	SetForegroundWindow(hOther);
-	ShowBack();
-	SetForegroundWindow(hGame);
-	ShowBack();
-	CHECK(DDraw.NbFullScreens==1); //A window leaves the screen as it is
-	hWndWin=hOldWindow;
-	DestroyWindow(hOther);
-	DestroyWindow(hGame);
-}
-
-static void TestSpriteBits(void)
-{
-	const int SIDE=512,PITCH=SIDE*4+32;
-	static FakeSurface Sprites;
-	WriteBitmap("Sprites.bmp");
-	lpDDSprites=&Sprites;
-	Settings.DBGMODE=TRUE;
-
-	Sprites.Init(SIDE,SIDE,32,PITCH);
-	DDraw.Surface.Init(640,480,32,640*4);
-	LoadSprites();
-	const BYTE* pLastLine=&Sprites.Bits[(SIDE-1)*PITCH];
-	CHECK((Sprites.Bits[3]==0)&&(Sprites.Bits[2]==0xff));
-	CHECK((pLastLine[SIDE*4-1]==0)&&(pLastLine[SIDE*4+3]==0xff));
-
-	//A window on a 16-bit screen
-	Sprites.Init(SIDE,SIDE,16,SIDE*2);
-	DDraw.Surface.Init(640,480,16,640*2);
-	LoadSprites();
-	CHECK(Sprites.Bits==std::vector<BYTE>(SIDE*SIDE*2,0xff));
-
-	Sprites.Init(SIDE,SIDE,32,PITCH);
-	Sprites.hrLock=DDERR_SURFACELOST;
-	LoadSprites();
-	CHECK(Sprites.Bits[3]==0xff);
-	remove("Sprites.bmp");
-}
-
 //Each cell of the sprites has its own colour
 static void DrawInMemory(void)
 {
 	for(int y=0;y<512;y+=32)
 		for(int x=0;x<512;x+=32)
 			SoftSprites.FillCell(x,y,0x010000+x*256+y/2);
-	lpDDSprites=&SoftSprites;
-	lpDDSBack=&SoftBack;
+	pSprites=&SoftSprites;
+	pPicture=&SoftBack;
 }
 
 static std::vector<DWORD> ReadBack(void)
@@ -1115,7 +985,7 @@ static void TestBlastRedraw(void)
 static void TestPanelWithoutPlayers(void)
 {
 	NumPlayers=0;
-	lpDDSBack=&SoftBack;
+	pPicture=&SoftBack;
 	SoftBack.FillFrom(0,0);
 	Keyboard[DIK_TAB]=0x80;
 	do
@@ -1149,20 +1019,6 @@ static void TestMessagesMoveUp(void)
 	CHECK(ReadBack()==LastThree);
 }
 
-static void TestChatOnLostScreen(void)
-{
-	DDraw.Surface.Init(640,480,32,640*4);
-	DDraw.Surface.hrGetDC=DDERR_SURFACELOST;
-	lpDDSBack=&DDraw.Surface;
-	bChat=TRUE;
-	ShowChatText();
-	CHECK(DDraw.Surface.NbReleasedDC==0);
-	DDraw.Surface.hrGetDC=DD_OK;
-	ShowChatText();
-	CHECK(DDraw.Surface.NbReleasedDC==1);
-	bChat=FALSE;
-}
-
 static void TestMapFiles(void)
 {
 	const std::string Floor(20,'.');
@@ -1189,32 +1045,6 @@ static void TestMapFiles(void)
 	DeleteDC(hDC);
 
 	RemoveMap("m");
-}
-
-static LONG GetFontWeight(HDC hDC)
-{
-	TEXTMETRIC tm;
-	GetTextMetrics(hDC,&tm);
-	return tm.tmWeight;
-}
-
-static void TestFonts(void)
-{
-	InitFakeDDraw(); //Full screen
-	CHECK(DEFAULT_FONT>=0);
-	HDC hDC=CreateCompatibleDC(NULL);
-	HGDIOBJ hSystemFont=GetCurrentObject(hDC,OBJ_FONT);
-	for(int t=0;t<3;t++)
-	{
-		AttachFont(hDC,DEFAULT_FONT);
-		CHECK(GetFontWeight(hDC)>=FW_BOLD);
-	}
-	HGDIOBJ hFont=GetCurrentObject(hDC,OBJ_FONT);
-	SelectObject(hDC,hSystemFont);
-	CHECK(GetObjectType(hFont)==OBJ_FONT);
-	DeleteFont(DEFAULT_FONT);
-	CHECK(GetObjectType(hFont)!=OBJ_FONT);
-	DeleteDC(hDC);
 }
 
 static void ListenToSounds(void)
@@ -1642,17 +1472,10 @@ int main(int argc,char** argv)
 	RUN(TestRandomMapWithoutMaps);
 	RUN(TestManyMines);
 	RUN(TestMineRange);
-	RUN(TestBitmapFreed);
-	RUN(TestRefreshRate);
-	RUN(TestPicturesInMemory);
-	RUN(TestFullScreenAgain);
-	RUN(TestSpriteBits);
 	RUN(TestBlastRedraw);
 	RUN(TestPanelWithoutPlayers);
 	RUN(TestMessagesMoveUp);
-	RUN(TestChatOnLostScreen);
 	RUN(TestMapFiles);
-	RUN(TestFonts);
 	RUN(TestSoundsOfEvents);
 	RUN(TestPlaceOfExplosion);
 	RUN(TestNoSounds);
