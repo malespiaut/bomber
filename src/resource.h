@@ -6,10 +6,8 @@
 #define IDB_DELCFG                      4
 #define IDB_RESETGO                     5
 #define IDB_RESETTM                     6
-#define IDB_OPTIONS                     7
 #define IDB_NEWCFG                      8
 #define IDB_REFRESH                     9
-#define IDB_SCORES                      10
 #define IDB_TXTMSG                      11
 #define IDB_RESET                       12
 #define IDB_CONTROLS                    13
@@ -31,11 +29,9 @@
 #define IDD_PROVIDER                    113
 #define IDD_SESSIONS                    114
 #define IDD_SKINS                       115
-#define IDD_START                       116
 #define IDD_TXTMSG                      117
 #define IDD_WAITSESSION                 118
 #define IDD_WAITSPLAYING                119
-#define IDBMP_LOGO                      120
 #define IDD_CONSOLE                     121
 #define IDI_ICON_MARBLE                 122
 #define IDI_ICON_BOMBER                 123
@@ -43,8 +39,6 @@
 #define IDC_THREE                       1003
 #define IDC_FOUR                        1004
 #define IDC_SPCOMBO                     1005
-#define IDC_RADIO1                      1007
-#define IDC_RADIO2                      1008
 #define IDC_SESSIONLIST                 1009
 #define IDC_NET_TOUT                    1010
 #define IDC_NOM1                        1012
@@ -146,7 +140,6 @@
 #define IDC_RDEDICATED                  1121
 #define IDC_RMULTICAST                  1122
 #define IDC_RNORMAL                     1123
-#define IDC_LOGO                        1124
 #define IDB_WEBSITE                     1125
 #define IDC_CONOUT                      1126
 #define IDC_CONIN                       1128

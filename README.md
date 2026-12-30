@@ -81,9 +81,14 @@ To move the game elsewhere, take both DLLs along with `bomber.exe` and the data.
 On Windows, start `bomber.exe` directly. This build has only been tested under
 Wine so far.
 
+One window shows the menus and the matches. The menus work with the keyboard
+(arrows, Tab, Enter, Escape to go back) and with the mouse. After a minute
+without a player, the start screen shows a demonstration.
+
 The window can have any size, and Alt+Enter switches to the full screen and
-back. A dedicated server has no window: Ctrl+Alt+O opens and closes its console,
-and Ctrl+Alt+Q ends it.
+back. Escape ends a match, and the close button ends the program. A dedicated
+server has no window: Ctrl+Alt+O opens and closes its console, and Ctrl+Alt+Q
+ends it.
 
 The [manual](docs/manual.fr.md) (in French) lists the controls, bonuses,
 options and command-line switches. It describes the older version 1.0.2.1: the
@@ -125,7 +130,7 @@ The game lists them by folder name.
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
 | `third_party/LiberationSans/` | Licence of the font of the game |
 | `third_party/SDL3/`, `third_party/SDL3_ttf/` | Licences of what the build downloads |
-| `data/` | Default sprites, sounds and map, plus `maps/` and `skins/` |
+| `data/` | Logo, default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual |
 | `tests/` | Test programs, run by `ctest` |
 | `tests/unit/` | Tests of `src/core/`, `src/platform/` and `src/ui/` |

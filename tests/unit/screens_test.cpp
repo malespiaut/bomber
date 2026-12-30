@@ -3,10 +3,12 @@
 #include "drawntext.h"
 #include "samplescreen.h"
 #include "ui/controlview.h"
+#include "ui/startscreen.h"
 #include <functional>
 
 static struct SampleValues Values;
 static Menu TheMenu;
+static StartChoice Choice;
 
 struct NamedScreen
 {
@@ -16,6 +18,7 @@ struct NamedScreen
 
 static const struct NamedScreen SCREENS[]={
 	{"sample",[](Language L) {return MakeSample(L,TheMenu,Values);}},
+	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
 
 static void Setup(void)

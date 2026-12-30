@@ -13,6 +13,7 @@ const size_t MAX_FILE_BYTES=17*1024*1024; //The largest one with 32 bits, and it
 static SDL_Surface* pPicture;
 static SDL_Surface* pSprites; //Knows the transparent color
 static SDL_Surface* pSolidSprites; //The same pixels, all drawn
+static SDL_Surface* pLogo;
 static TTF_Font* pFont;
 
 bool OpenDrawing(void)
@@ -35,10 +36,11 @@ bool OpenDrawing(void)
 
 void CloseDrawing(void)
 {
+	SDL_DestroySurface(pLogo);
 	SDL_DestroySurface(pSolidSprites);
 	SDL_DestroySurface(pSprites);
 	SDL_DestroySurface(pPicture);
-	pSolidSprites=pSprites=pPicture=NULL;
+	pLogo=pSolidSprites=pSprites=pPicture=NULL;
 	if(pFont!=NULL)
 	{
 		TTF_CloseFont(pFont);
@@ -79,7 +81,7 @@ static uint32_t LittleEndian(const std::string& Data,size_t Place)
 }
 
 //A skin can come from another player: SDL would make a picture of any size
-static bool IsSmallBitmap(const std::string& Data)
+static bool IsSmallBitmap(const std::string& Data,int MaxWidth,int MaxHeight)
 {
 	const size_t HEADERS=54,INFO_SIZE_AT=14,WIDTH_AT=18,HEIGHT_AT=22;
 	if((Data.size()<HEADERS)||(LittleEndian(Data,INFO_SIZE_AT)<HEADERS-INFO_SIZE_AT))
@@ -88,7 +90,23 @@ static bool IsSmallBitmap(const std::string& Data)
 	}
 	const int64_t Width=int32_t(LittleEndian(Data,WIDTH_AT)),Height=int32_t(LittleEndian(Data,HEIGHT_AT));
 	const int64_t Lines=Height<0?-Height:Height; //Negative: the first line is at the top
-	return (Width>0)&&(Width<=MAX_FILE_SIDE)&&(Lines>0)&&(Lines<=MAX_FILE_SIDE);
+	return (Width>0)&&(Width<=MaxWidth)&&(Lines>0)&&(Lines<=MaxHeight);
+}
+
+//NULL for a bad or larger file
+static SDL_Surface* LoadBitmap(const std::string& Path,int MaxWidth,int MaxHeight)
+{
+	std::string Data;
+	if(!LoadFileData(Path,Data,MAX_FILE_BYTES)||!IsSmallBitmap(Data,MaxWidth,MaxHeight))
+	{
+		return NULL;
+	}
+	SDL_Surface* const pFile=SDL_LoadBMP_IO(SDL_IOFromConstMem(Data.data(),Data.size()),true);
+	if(pFile!=NULL)
+	{
+		SDL_SetSurfaceBlendMode(pFile,SDL_BLENDMODE_NONE); //The fourth byte of a pixel says nothing
+	}
+	return pFile;
 }
 
 bool LoadSpriteFile(const std::string& Path)
@@ -97,20 +115,35 @@ bool LoadSpriteFile(const std::string& Path)
 	{
 		return true;
 	}
-	std::string Data;
-	if(!LoadFileData(Path,Data,MAX_FILE_BYTES)||!IsSmallBitmap(Data))
-	{
-		return false;
-	}
-	SDL_Surface* pFile=SDL_LoadBMP_IO(SDL_IOFromConstMem(Data.data(),Data.size()),true);
+	SDL_Surface* const pFile=LoadBitmap(Path,MAX_FILE_SIDE,MAX_FILE_SIDE);
 	if(pFile==NULL)
 	{
 		return false;
 	}
-	SDL_SetSurfaceBlendMode(pFile,SDL_BLENDMODE_NONE); //The fourth byte of a pixel says nothing
 	const bool IsCopied=SDL_BlitSurfaceScaled(pFile,NULL,pSolidSprites,NULL,SDL_SCALEMODE_NEAREST);
 	SDL_DestroySurface(pFile);
 	return IsCopied;
+}
+
+bool LoadLogo(const std::string& Path)
+{
+	if(pPicture==NULL)
+	{
+		return true;
+	}
+	SDL_DestroySurface(pLogo);
+	pLogo=LoadBitmap(Path,PICTURE_WIDTH,PICTURE_HEIGHT);
+	return pLogo!=NULL;
+}
+
+void DrawLogo(int Middle,int Top)
+{
+	if(pLogo==NULL)
+	{
+		return;
+	}
+	const SDL_Rect To={Middle-pLogo->w/2,Top,pLogo->w,pLogo->h};
+	SDL_BlitSurface(pLogo,NULL,pPicture,&To);
 }
 
 void DrawSprite(int FromX,int FromY,int X,int Y,ColorKey Key)

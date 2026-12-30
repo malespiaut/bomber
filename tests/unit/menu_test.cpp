@@ -601,6 +601,57 @@ static void TestAltEnter(void)
 	E.IsAltDown=true;
 	TheMenu.Step({E});
 	CHECK(Values.NbStarts==0);
+	int NbSwitches=0;
+	TheMenu.SwitchScreenMode=[&](void) {NbSwitches++;};
+	TheMenu.Step({E});
+	PressEnter();
+	CHECK((Values.NbStarts==1)&&(NbSwitches==1));
+	TheMenu.SwitchScreenMode=NULL;
+}
+
+//Under the controls, over the board
+static void TestOwnDrawing(void)
+{
+	const struct Area A={100,100,100};
+	struct Screen S;
+	S.Controls={MakeButton({A.Left,A.Top,A.Width},"OK",[]{})};
+	S.Draw=[&](void) {FillArea(A.Left,A.Top,A.Width,200,DARK);};
+	Open(S);
+	CHECK((ColorAt(A.Left,A.Top+CONTROL_HEIGHT/2)!=DARK)&&(ColorAt(A.Left,A.Top+199)==DARK));
+}
+
+static void TestUnused(void)
+{
+	int NbTimes=0;
+	struct Screen S;
+	S.Controls={MakeButton({100,100,100},"OK",[]{})};
+	S.Unused=[&](void) {NbTimes++;};
+	Open(S);
+	TheMenu.Step({},UNUSED_MS-1);
+	CHECK(NbTimes==0);
+	TheMenu.Step({{WindowEventType::MouseMoved,""}},10); //Now it starts again
+	TheMenu.Step({},UNUSED_MS-1);
+	CHECK(NbTimes==0);
+	TheMenu.Step({},1);
+	CHECK(NbTimes==1);
+	TheMenu.Step({},UNUSED_MS-1);
+	CHECK(NbTimes==1);
+
+	S.Unused=[&](void) {TheMenu.Close();};
+	Open(S);
+	CHECK(!TheMenu.Step({},UNUSED_MS));
+}
+
+static void TestWindowClosed(void)
+{
+	const struct Screen Sample=MakeSample(Language::French,TheMenu,Values);
+	Menu M;
+	M.Open(Sample);
+	M.Open(Sample);
+	CHECK(M.Step({{WindowEventType::KeyPressed,"",PLACE_ESCAPE}})&&!M.IsWindowClosed());
+	CHECK(!M.Step({{WindowEventType::KeyPressed,"",PLACE_ESCAPE}})&&!M.IsWindowClosed());
+	M.Open(Sample);
+	CHECK(!M.Step({{WindowEventType::Closed,""}})&&M.IsWindowClosed());
 }
 
 //The value that is drawn is the one that counts
@@ -654,7 +705,7 @@ static void TestInWindow(void)
 		CHECK(SDL_PushEvent(&E));
 	}
 	SDL_free(pWindows);
-	RunMenu(TheMenu); //Until the button closes the screen
+	CHECK(RunMenu(TheMenu)); //Until the button closes the screen
 	CHECK(Values.IsBot==0);
 	CHECK(!TheMenu.Step({}));
 	CloseGameWindow();
@@ -725,6 +776,9 @@ int main(int argc,char** argv)
 	RUN(TestOpenFromButton);
 	RUN(TestNothingToSelect);
 	RUN(TestAltEnter);
+	RUN(TestOwnDrawing);
+	RUN(TestUnused);
+	RUN(TestWindowClosed);
 	RUN(TestDrawn);
 	RUN(TestMarker);
 	RUN(TestThumb);

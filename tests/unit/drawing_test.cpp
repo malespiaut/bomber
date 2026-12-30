@@ -200,6 +200,31 @@ static void TestStretchedSprites(void)
 	remove(FILE_NAME);
 }
 
+static void TestLogo(void)
+{
+	const int SIDE=2;
+	DrawLogo(320,100);
+	CHECK(CountAllDrawn()==0);
+	WriteBitmap(SIDE);
+	CHECK(LoadLogo(FILE_NAME));
+	DrawLogo(320,100);
+	CHECK((ColorAt(319,100)==FileColor(0,0))&&(ColorAt(320,101)==FileColor(SIDE-1,SIDE-1)));
+	CHECK(CountAllDrawn()==SIDE*SIDE);
+
+	//Another one, and none after a bad file
+	const int Before=SDL_GetNumAllocations();
+	CHECK(LoadLogo(FILE_NAME));
+	CHECK(SDL_GetNumAllocations()==Before);
+	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,DARK);
+	WriteBitmap(PICTURE_HEIGHT+1);
+	CHECK(!LoadLogo(FILE_NAME));
+	DrawLogo(320,100);
+	CHECK(CountAllDrawn()==0);
+	remove(FILE_NAME);
+	CHECK(!LoadLogo(FILE_NAME));
+	CHECK(LoadLogo(DATA_FOLDER "logo.bmp"));
+}
+
 static void TestFilledArea(void)
 {
 	FillArea(10,20,3,2,RED);
@@ -245,6 +270,8 @@ static void TestClosed(void)
 	CloseDrawing();
 	CHECK(LoadSpriteFile("missing.bmp"));
 	CHECK(LoadFont("missing.ttf"));
+	CHECK(LoadLogo("missing.bmp"));
+	DrawLogo(320,0);
 	DrawSprite(0,0,0,0,ColorKey::Used);
 	FillArea(0,0,10,10,RED);
 	WriteText("text",320,100,RED);
@@ -368,6 +395,7 @@ int main(int argc,char** argv)
 	RUN(TestBadSpriteFile);
 	RUN(TestHugeSprites);
 	RUN(TestStretchedSprites);
+	RUN(TestLogo);
 	RUN(TestFilledArea);
 	RUN(TestText);
 	RUN(TestClosed);

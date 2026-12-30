@@ -207,6 +207,25 @@ static void TestEvents(void)
 	SDL_QuitSubSystem(SDL_INIT_EVENTS);
 }
 
+//The menus and the matches share it
+static void TestSameWindow(void)
+{
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	SDL_Window* const pBefore=GetWindow();
+	int Sync=0;
+	CHECK(SDL_GetRenderVSync(SDL_GetRenderer(pBefore),&Sync)&&(Sync==0));
+	SDL_SetBooleanProperty(SDL_GetWindowProperties(pBefore),"same",true);
+	SetWindowTitle("Wait");
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Full,Pace::OfScreen));
+	CHECK(SDL_HasProperty(SDL_GetWindowProperties(GetWindow()),"same")&&IsFull());
+	CHECK(std::string(SDL_GetWindowTitle(GetWindow()))=="Bomber");
+	CHECK(SDL_GetRenderVSync(SDL_GetRenderer(GetWindow()),&Sync)&&(Sync==1));
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free)&&!IsFull());
+	ReadWindowEvents();
+	ShowPicture();
+	CheckShown();
+}
+
 //Windows repeats a key that stays down. Only the letters repeat, and what erases them
 static void TestRepeatedKeys(void)
 {
@@ -532,6 +551,21 @@ static void PressReal(uint8_t Scan,bool IsPressed)
 	keybd_event(Virtual,Scan&0x7f,Extended|(IsPressed?0:KEYEVENTF_KEYUP),0);
 }
 
+static void CALLBACK ReleaseThenClose(HWND,UINT,UINT_PTR,DWORD)
+{
+	const uint8_t Escape=ScanOfPlace(PLACE_ESCAPE);
+	if((GetAsyncKeyState(VK_ESCAPE)&0x8000)!=0)
+	{
+		PressReal(Escape,false);
+		return;
+	}
+	const HWND hBox=GetLastActivePopup((HWND)GetWindowHandle());
+	if(hBox!=(HWND)GetWindowHandle())
+	{
+		SendMessage(hBox,WM_COMMAND,IDOK,0);
+	}
+}
+
 //With real keys: all that the four players have at first, held together
 static void TestRealKeys(void)
 {
@@ -583,6 +617,33 @@ static void TestRealKeys(void)
 	CHECK(Released==Places);
 	CHECK(!IsEnterDown());
 
+	//The key that chose a match in the menu is released during the match
+	const uint8_t Enter=ScanOfPlace(PLACE_RETURN);
+	PressReal(Enter,true);
+	Wait();
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	PressReal(Enter,false);
+	Wait();
+	CHECK(Events.empty());
+	PressReal(Enter,true);
+	PressReal(Enter,false);
+	Wait();
+	CHECK((TakePressed(Events)==std::vector<int>({PLACE_RETURN}))&&(Events.size()==2)&&(Events[1].Type==WindowEventType::KeyReleased));
+
+	//A message box gets the release of the key that opened it: the next press counts all the same
+	const uint8_t Escape=ScanOfPlace(PLACE_ESCAPE);
+	PressReal(Escape,true);
+	Wait();
+	const UINT_PTR idTimer=SetTimer(NULL,0,300,ReleaseThenClose);
+	MessageBoxW((HWND)GetWindowHandle(),L"text",L"title",MB_OK);
+	KillTimer(NULL,idTimer);
+	Wait();
+	PressReal(Escape,true);
+	Wait();
+	CHECK(TakePressed(Events)==std::vector<int>({PLACE_ESCAPE}));
+	PressReal(Escape,false);
+	Wait();
+
 	//With the wrong numbers that Wine gives them
 	keybd_event(VK_PAUSE,0x1d,0,0);
 	keybd_event(VK_NUMLOCK,0x45,0,0);
@@ -607,6 +668,7 @@ int main(int argc,char** argv)
 	RUN(TestSamePixels);
 	RUN(TestFullScreen);
 	RUN(TestEvents);
+	RUN(TestSameWindow);
 	RUN(TestRepeatedKeys);
 	RUN(TestMenuKeys);
 	RUN(TestPaste);

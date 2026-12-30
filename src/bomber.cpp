@@ -1,5 +1,6 @@
 //#define _WIN32_WINNT 0x400
 
+#include "ui/startscreen.h" //First: general.h makes macros of min and max
 #include "general.h"
 #include <shellapi.h>
 #include <commctrl.h>
@@ -44,6 +45,7 @@ const float FIRST_STEP=0.01f; //In seconds
 
 const char* szSprFile="sprites.bmp";
 const char* szFontFile="LiberationSans-Bold.ttf";
+const char* szLogoFile="logo.bmp";
 const char* szScoreFile="Scores.dat";
 
 const char* TeamName[NUM_TEAMS+1]={LSZ_NOTEAM,LSZ_REDTEAM,LSZ_BLUETEAM}; //UseLanguage changes them
@@ -57,8 +59,6 @@ struct TextMessages	TmpTM,TmpTM1;
 struct Controls		TmpC,TmpC1;
 
 DWORD LastGereStats;
-
-HBITMAP hBmpLogo;
 
 DWORD		SleepTime;
 
@@ -191,6 +191,28 @@ static ScreenMode ChosenMode(void)
 	return Settings.DBGMODE?ScreenMode::Window:ScreenMode::Full;
 }
 
+static void SwitchScreenMode(void)
+{
+	Settings.DBGMODE=!Settings.DBGMODE;
+	SetScreenMode(ChosenMode());
+}
+
+//The menus and the matches share it. Called again to follow the settings
+static void OpenScreen(void)
+{
+	if(!OpenGameWindow(szTitle,ChosenMode(),Settings.VSYNC?Pace::OfScreen:Pace::Free))
+	{
+		ErrorMsg(LSZ_CANTDRAW,LSZ_DRAWING);
+	}
+	InitDrawing();
+}
+
+static void CloseScreen(void)
+{
+	CloseGameWindow();
+	CloseDrawing();
+}
+
 int MainGame(void)
 {
 	bQuit=FALSE;
@@ -219,11 +241,11 @@ int MainGame(void)
 	InitBlocs(Settings.GO.BLOC_COND);
 
 	Temporize();
-	if(!bDedicated)
+	if(bDedicated)
+		CloseScreen(); //The menus had one
+	else
 	{
-		if(!OpenGameWindow(szTitle,ChosenMode(),Settings.VSYNC?Pace::OfScreen:Pace::Free))
-			ErrorMsg(LSZ_CANTDRAW,LSZ_DRAWING);
-		InitDrawing();
+		OpenScreen();
 		Temporize();
 		InitSounds();
 		Temporize();
@@ -264,7 +286,7 @@ int MainGame(void)
 	for(const struct SavedScore& Score: CurrentScores(TheGame,TeamName,Rules))
 		KeepScore(TheGame,Score,Rules);
 	CleanUp(TRUE);
-	return bLobby?0:-1;
+	return bLobby||bExit?0:-1;
 }
 
 void GereMulti()
@@ -1498,6 +1520,41 @@ int InitLobbySession(DPLCONNECTION* conn)
 	return 1;
 }
 
+//False if the player closed the window
+static bool RunGameMenu(Menu& M)
+{
+	M.SwitchScreenMode=SwitchScreenMode;
+	return RunMenu(M);
+}
+
+static void OpenStartScreen(Menu& M,StartChoice& Choice)
+{
+	OpenScreen();
+	if(!LoadSpriteFile(Folders.Data+szSprFile)) //The menus never have the look of a skin
+	{
+		ErrorMsg(LSZ_CANTLOADSPR,LSZ_DRAWING);
+	}
+	LoadLogo(Folders.Data+szLogoFile);
+
+	//They can change the language and the window: the screen opens again
+	const auto OpenOptions=[&](void)
+	{
+		M.Close();
+		ChangeOptions();
+		OpenStartScreen(M,Choice);
+	};
+	sprintf(Buff,"v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
+	M.Open(MakeStartScreen(M,Choice,Buff,OpenOptions,MsgBoxScores));
+}
+
+static StartChoice AskStart(void)
+{
+	Menu M;
+	StartChoice Choice=StartChoice::Quit;
+	OpenStartScreen(M,Choice);
+	return RunGameMenu(M)?Choice:StartChoice::Quit;
+}
+
 int InitGameSession(void)
 {
 	int hr;
@@ -1654,76 +1711,45 @@ int InitGameSession(void)
 		return 1;
 	}
 
-	if(strstr(szCmdLine,"-DEMO")==0)
+	const StartChoice Choice=strstr(szCmdLine,"-DEMO")!=NULL?StartChoice::Demo:AskStart();
+	if(Choice==StartChoice::Quit)
+		return -1;
+	if(Choice==StartChoice::Demo)
+		return InitDemoSession();
+	IsHost=Choice!=StartChoice::JoinGame;
+	if(Choice==StartChoice::LocalGame)
+		return InitLocalSession();
+
+	if(OpenDialog(IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider)!=1)
+		return 0;
+	bConnected=TRUE;
+	InitMulti();
+	if(!IsHost)
+		return InitClientSession();
+
+	switch(Settings.SERVER_TYPE)
 	{
-		i=OpenDialog(IDD_START,NULL,(DLGPROC)DlgProcStart);
-		if(i==-1)
-			return -1;
-	}
-	else
-		i=2; //Mode démo
-
-	if(i!=2)
-	{
-		if(i==0) 
+	case ST_DEDICATED:
+		bDedicated=TRUE;
+		hr=InitDedicatedSession();
+		if(hr==1)
 		{
-			IsHost=TRUE;
-			j=OpenDialog(IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider);
-			if (j==-1) return 0;
-		}//i=CreateGame();
-		else
-			if(i==1)
-			{
-				IsHost=0;
-				j=OpenDialog(IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider);
-				if (j==-1) return 0;
-			}//i=JoinGame();
+			if(strstr(szCmdLine,"-NOCONSOLE")==0)
+				EnableConsole();
+			OutFile(LSZ_DED_STARTED);
+			if(Settings.USEDPPROTO)
+				OutFile(LSZ_DED_DPPROTOON);
 			else
-				return 0;
-
-		if(j==1)
-		{
-			bConnected=TRUE;
-			InitMulti();
-			if(!IsHost)
-				hr=InitClientSession();
-			else
-				switch(Settings.SERVER_TYPE)
-				{
-				case ST_DEDICATED:
-					bDedicated=TRUE;
-					hr=InitDedicatedSession();
-					if(hr==1)
-					{
-						if(strstr(szCmdLine,"-NOCONSOLE")==0)
-							EnableConsole();
-						OutFile(LSZ_DED_STARTED);
-						if(Settings.USEDPPROTO)
-							OutFile(LSZ_DED_DPPROTOON);
-						else
-							OutFile(LSZ_DED_DPPROTOOFF);
-					}
-					break;
-
-				case ST_MULTICAST:
-					hr=InitMulticastSession();
-					break;
-
-				case ST_NORMAL:
-					hr=InitHostSession();
-					break;
-				}
+				OutFile(LSZ_DED_DPPROTOOFF);
 		}
-		else
-			hr=InitLocalSession();
-	}
-	else
-		hr=InitDemoSession();
-
-	if(hr!=1)
 		return hr;
 
-return 1;
+	case ST_MULTICAST:
+		return InitMulticastSession();
+
+	default:
+		return InitHostSession();
+	}
 }
 
 void EnableConsole(void)
@@ -1936,8 +1962,7 @@ static void UseHotkey(int Place)
 	case PLACE_RETURN:
 		if(Keyboard.IsHeld(PLACE_LEFT_ALT))
 		{
-			Settings.DBGMODE=!Settings.DBGMODE;
-			SetScreenMode(ChosenMode());
+			SwitchScreenMode();
 		}
 		break;
 
@@ -2038,7 +2063,7 @@ void HandleWindowEvent(const struct WindowEvent& E)
 
 	case WindowEventType::Closed:
 		OutFile("Window closed");
-		bQuit=TRUE;
+		bQuit=bExit=TRUE;
 		break;
 
 	default: //For the menus
@@ -2118,10 +2143,6 @@ void CleanUp(BOOL shwScores)
 	OutFile("FinDPlay...");
 	FinDPlay();
 	Temporize();
-	OutFile("CloseDrawing...");
-	CloseGameWindow();
-	CloseDrawing();
-	Temporize();
 
 if(shwScores)
 {
@@ -2149,6 +2170,7 @@ void FinDPlay(void)
 void FinalShutdown(void)
 {
 //	CleanUp(0);
+	CloseScreen();
 	SAFE_RELEASE(lpDPL);
 	OutFileEx2(LSZ_RUNFOR,TickCount()-StartTime);
 	OutFileLF();
@@ -2897,82 +2919,21 @@ void ConsoleExecute(const char* szCommand)
 	return;
 }
 
-BOOL CALLBACK DlgProcStart(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
+//The dialog of the options. After Cancel all is as before
+void ChangeOptions(void)
 {
-	switch (msg)
+	const struct SETTINGS OldSettings=Settings;
+	char szOldConfig[BMAX_PATH];
+	strcpy(szOldConfig,szCurConfig);
+	if(OpenDialog(IDD_OPTIONS,NULL,(DLGPROC)DlgProcOptions)==0)
 	{
-	case WM_INITDIALOG:
-		hBmpLogo=(HBITMAP)LoadImage(hInst,(LPCSTR)IDBMP_LOGO,IMAGE_BITMAP,0,0,0);
-		SendDlgItemMessage(hDlg,IDC_LOGO,STM_SETIMAGE,IMAGE_BITMAP,(LPARAM)hBmpLogo);
-
-		CheckRadioButton(hDlg,IDC_RADIO1,IDC_RADIO2,IDC_RADIO1);
-		sprintf(Buff,"BOMBER                        v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
-		SetText(hDlg,Buff);
-		SetTimer(hDlg,1,DEMO_TOUT,NULL);
-		SetFocus(GetDlgItem(hDlg,IDOK));
-		return(FALSE);
-		break;
-
-	case WM_TIMER:
-		EndDialog(hDlg,2);
-		break;
-
-	case WM_DESTROY:
-		DeleteObject(hBmpLogo);
-		break;
-
-	case WM_COMMAND:
-		KillTimer(hDlg,1);
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_SCORES))
-		{
-			EnableWindow(hDlg,FALSE);
-			MsgBoxScores();
-			EnableWindow(hDlg,TRUE);
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			SetTimer(hDlg,1,DEMO_TOUT,NULL);
-			break;
-		}
-
-		if((HIWORD(wParam)==BN_CLICKED)&&(LOWORD(wParam)==IDB_OPTIONS))
-		{
-			struct SETTINGS SAVSettings;
-			char szOldConfig[BMAX_PATH];
-			SAVSettings=Settings;
-			strcpy(szOldConfig,szCurConfig);
-			if(0!=OpenDialog(IDD_OPTIONS,hDlg,(DLGPROC)DlgProcOptions))
-			{
-				Settings=SAVSettings;
-				UseLanguage();
-				RestoreCurConfig(szOldConfig);
-				//The configuration manager may have saved the cancelled options
-				SaveConfigFile(szCurConfig,&Settings);
-			}
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			SetTimer(hDlg,1,DEMO_TOUT,NULL);
-			break;
-		}
-
-		switch(wParam)
-		{
-			case IDOK:
-				if(IsDlgButtonChecked(hDlg,IDC_RADIO1)==BST_CHECKED)
-					EndDialog(hDlg,0);
-				else
-				if(IsDlgButtonChecked(hDlg,IDC_RADIO2)==BST_CHECKED)
-					EndDialog(hDlg,1);
-				else
-					EndDialog(hDlg,-1);
-			break;
-
-			case IDCANCEL:
-				EndDialog(hDlg,-1);
-			break;
-
-		}
-		break;
-
+		return;
 	}
-	return (FALSE);
+	Settings=OldSettings;
+	UseLanguage();
+	RestoreCurConfig(szOldConfig);
+	//The configuration manager may have saved the cancelled options
+	SaveConfigFile(szCurConfig,&Settings);
 }
 
 BOOL CALLBACK DlgProcConsole(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -3254,14 +3215,9 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_INITDIALOG:
 		CheckRadioButton(hDlg,IDC_RDEDICATED,IDC_RNORMAL,IDC_RDEDICATED+Settings.SERVER_TYPE);
-		EnableWindow(GetDlgItem(hDlg,IDC_RDEDICATED),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_RMULTICAST),FALSE);
-		EnableWindow(GetDlgItem(hDlg,IDC_RNORMAL),FALSE);
-		if(IsHost)
-		{
-			iIndex=AddLine(hDlg,IDC_SPCOMBO,LB_ADDSTRING,LSZ_LOCALGAME);
-			SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_SETITEMDATA,iIndex,0);
-		}
+		EnableWindow(GetDlgItem(hDlg,IDC_RDEDICATED),IsHost);
+		EnableWindow(GetDlgItem(hDlg,IDC_RMULTICAST),IsHost);
+		EnableWindow(GetDlgItem(hDlg,IDC_RNORMAL),IsHost);
 		if(lpDP==NULL)
 		{
 		CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER, 
@@ -3290,17 +3246,6 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case WM_COMMAND:
-		if(IsHost)
-			if(HIWORD(wParam)==LBN_SELCHANGE)
-			{
-				EnableWindow(GetDlgItem(hDlg,IDC_RDEDICATED),
-								0!=SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_GETCURSEL,0,0));
-				EnableWindow(GetDlgItem(hDlg,IDC_RMULTICAST),
-								0!=SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_GETCURSEL,0,0));
-				EnableWindow(GetDlgItem(hDlg,IDC_RNORMAL),
-								0!=SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_GETCURSEL,0,0));
-			}
-
 		if(HIWORD(wParam)==LBN_DBLCLK)
 			PostMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
 
@@ -3356,21 +3301,6 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 						WarningMsg(LSZ_DP_CANTINITCONN,LSZ_DP_INIT);
 						EndDialog(hDlg,-1);
 					}
-				}
-				else
-				{
-					SAFE_RELEASE(lpDP);
-					iCount=SendDlgItemMessage(hDlg,IDC_SPCOMBO, LB_GETCOUNT,0, 0);
-					if(iCount!=LB_ERR)
-						while(iCount>=0)
-						{
-							void* lpC;
-							lpC=(void*)SendDlgItemMessage(hDlg,IDC_SPCOMBO, LB_GETITEMDATA,iCount, 0);
-							if((lpC!=NULL)&&(lpC!=(void*)LB_ERR))
-								SAFE_DELETE_ARRAY(lpC)
-							SendDlgItemMessage(hDlg,IDC_SPCOMBO, LB_DELETESTRING,iCount--, 0);
-						}
-					EndDialog(hDlg,0);
 				}
 			break;
 
@@ -3709,15 +3639,17 @@ BOOL CALLBACK DlgProcSkins(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	return (FALSE);
 }
 
-//The dialog comes before the match: nothing else uses the picture
+//In a corner of the picture of the menu, which stays behind the dialog: it gets its pixels back
 void ShowMapPreview(HDC hDC,const char* szMap)
 {
 	std::string Text;
 	struct MapPlan Plan=DefaultMap();
 	if(LoadFileData(MapPath(szMap),Text))
 		ReadMap(Text,Plan);
-	if(!OpenDrawing())
+	const bool IsOnlyHere=GetPicture()==NULL;
+	if(IsOnlyHere&&!OpenDrawing())
 		return;
+	const std::vector<uint32_t> Before(GetPicture(),GetPicture()+PREVIEW_HEIGHT*PICTURE_WIDTH);
 	DrawMapPreview(Plan,0,0);
 
 	struct {BITMAPINFOHEADER Header; DWORD Masks[3];} Info={{},{RGB(255,0,0),RGB(0,255,0),RGB(0,0,255)}};
@@ -3728,7 +3660,11 @@ void ShowMapPreview(HDC hDC,const char* szMap)
 	Info.Header.biBitCount=32;
 	Info.Header.biCompression=BI_BITFIELDS;
 	StretchDIBits(hDC,0,0,PREVIEW_WIDTH,PREVIEW_HEIGHT,0,0,PREVIEW_WIDTH,PREVIEW_HEIGHT,GetPicture(),(BITMAPINFO*)&Info,DIB_RGB_COLORS,SRCCOPY);
-	CloseDrawing();
+	for(int p=0;p<PREVIEW_HEIGHT*PICTURE_WIDTH;p++)
+		if(p%PICTURE_WIDTH<PREVIEW_WIDTH)
+			FillArea(p%PICTURE_WIDTH,p/PICTURE_WIDTH,1,1,Before[p]);
+	if(IsOnlyHere)
+		CloseDrawing();
 	return;
 }
 
@@ -4839,7 +4775,8 @@ void ShowScores(void)
 		szScores+=Buff1;
 	}
 
-	ShowMessage(0,szScores.c_str(),Title,MB_OK);
+	if(!bExit) //He closed the window: he waits for nothing more
+		ShowMessage(0,szScores.c_str(),Title,MB_OK);
 
 	if(Settings.SAVESCORES&&!bDemoMode)
 	{

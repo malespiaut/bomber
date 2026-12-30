@@ -1,5 +1,6 @@
 #include "windowtext.h"
 #include "core/text.h"
+#include "platform/window.h"
 #include <vector>
 
 static std::wstring Widen(const std::string& Text,UINT CodePage)
@@ -57,14 +58,19 @@ void GetLine(HWND hDlg,int IdList,int Line,char* szTo,int Size)
 	CopyText(szTo,Size,FromWide(&Wide[0]).c_str());
 }
 
+static HWND ParentOf(HWND hParent)
+{
+	return hParent!=NULL?hParent:GetLastActivePopup((HWND)GetWindowHandle());
+}
+
 int ShowMessage(HWND hParent,const char* szText,const char* szTitle,UINT Flags)
 {
-	return MessageBoxW(hParent,ToWide(szText).c_str(),ToWide(szTitle).c_str(),Flags);
+	return MessageBoxW(ParentOf(hParent),ToWide(szText).c_str(),ToWide(szTitle).c_str(),Flags);
 }
 
 int OpenDialog(int Id,HWND hParent,DLGPROC pProc)
 {
-	return DialogBoxParamW(NULL,MAKEINTRESOURCEW(Id),hParent,pProc,0);
+	return DialogBoxParamW(NULL,MAKEINTRESOURCEW(Id),ParentOf(hParent),pProc,0);
 }
 
 std::string ToAnsi(const char* szText)

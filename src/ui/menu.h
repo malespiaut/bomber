@@ -13,18 +13,25 @@ struct Screen
 	std::string Title;
 	std::vector<Control> Controls; //In the order of the keyboard
 	std::function<void(void)> Changed; //After each new value: brings all of them back into their limits. It opens and closes no screen
+	std::function<void(void)> Draw; //What is on the board beside the controls
+	std::function<void(void)> Unused; //When the player did nothing for UNUSED_MS
 };
+
+const int UNUSED_MS=60000;
 
 //The screens of the menus, one over the other: only the last one is seen.
 //Escape closes it, the close button of the window closes them all
 class Menu
 {
 public:
+	std::function<void(void)> SwitchScreenMode; //With Alt+Enter
+
 	void Open(struct Screen New); //Selects its first control
 	void Close(void);
 
-	//Handles what the player did, then draws. False when no screen is left
-	bool Step(const std::vector<WindowEvent>& Events);
+	//Handles what the player did, then draws. Ms: since the last step. False when no screen is left
+	bool Step(const std::vector<WindowEvent>& Events,int Ms=0);
+	bool IsWindowClosed(void) const; //The player leaves the program, not only the menus
 
 private:
 	struct OpenScreen
@@ -35,6 +42,8 @@ private:
 		bool IsBarHeld; //The mouse went down in the bar of a list
 		bool IsControlHeld; //In the selected control
 	};
+	bool HasClosedWindow=false;
+	int QuietMs=0; //Since the player did something
 	bool IsSpaceUsed=false; //By a control, until the key goes up: its letters are not for a field
 	std::list<OpenScreen> Screens; //A list: a control stays in its place while it opens another one
 
@@ -57,8 +66,9 @@ private:
 	void HoldMouse(const WindowEvent& E);
 	void TurnWheel(const WindowEvent& E);
 	void Handle(const WindowEvent& E);
+	void CountQuiet(int Ms);
 	void Draw(void);
 };
 
-void RunMenu(Menu& M); //In the window, until no screen is left
+bool RunMenu(Menu& M); //In the window, until no screen is left. False if the player closed the window
 #endif

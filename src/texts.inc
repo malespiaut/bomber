@@ -24,6 +24,18 @@ GAME_TEXT(ldSEC,
 GAME_TEXT(DEMO,
 	"Démonstration",
 	"Demonstration")
+GAME_TEXT(CREATEGAME,
+	"Créer une partie en réseau",
+	"Create a network game")
+GAME_TEXT(JOINGAME,
+	"Rejoindre une partie en réseau",
+	"Join a network game")
+GAME_TEXT(OPTIONS,
+	"Options",
+	"Options")
+GAME_TEXT(QUIT,
+	"Quitter",
+	"Quit")
 GAME_TEXT(EXECORRUPTED,
 	"Exécutable corrompu!",
 	"Corrupted executable!")
@@ -230,7 +242,7 @@ GAME_TEXT(ERRSCFILE,
 	"Mistaken scoring file.\nDelete ?")
 GAME_TEXT(SCORES,
 	"Scores",
-	"Scoring")
+	"Scores")
 GAME_TEXT(SCENTITLE,
 	"N:JOUEUR\tPOINTS\tPARTIES VICTIMES SUICIDES\n",
 	"N:PLAYER\tPOINTS\tGAMES  VICTIMS AUTOKILLS\n")

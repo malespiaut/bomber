@@ -159,29 +159,6 @@ IDI_ICON_BOMBER         ICON    DISCARDABLE     "bomber.ico"
 
 #if defined(APSTUDIO_INVOKED) || defined(LANG_FR)
 #if defined(APSTUDIO_INVOKED)
-IDD_START$(LANG_FR) DIALOG DISCARDABLE  0, 0, 135, 126
-#else
-IDD_START DIALOG DISCARDABLE  0, 0, 135, 126
-#endif
-STYLE DS_ABSALIGN | DS_MODALFRAME | DS_NOIDLEMSG | DS_CENTER | WS_POPUP | 
-    WS_VISIBLE | WS_CAPTION
-FONT 8, "MS Sans Serif"
-BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,14,103,50,14
-    PUSHBUTTON      "Quitter",IDCANCEL,71,103,50,14
-    PUSHBUTTON      "Options",IDB_OPTIONS,14,83,50,14
-    CONTROL         "Créer une partie",IDC_RADIO1,"Button",
-                    BS_AUTORADIOBUTTON | BS_PUSHLIKE,32,40,69,14
-    CONTROL         "Joindre une partie",IDC_RADIO2,"Button",
-                    BS_AUTORADIOBUTTON | BS_PUSHLIKE,32,61,69,14
-    PUSHBUTTON      "Scores",IDB_SCORES,71,83,50,14
-    CONTROL         120,IDC_LOGO,"Static",SS_BITMAP | SS_REALSIZEIMAGE,10,5,
-                    107,28
-END
-#endif
-
-#if defined(APSTUDIO_INVOKED) || defined(LANG_FR)
-#if defined(APSTUDIO_INVOKED)
 IDD_NUMPLAYERS$(LANG_FR) DIALOG DISCARDABLE  0, 0, 104, 86
 #else
 IDD_NUMPLAYERS DIALOG DISCARDABLE  0, 0, 104, 86
@@ -1138,29 +1115,6 @@ BEGIN
 END
 #endif
 
-#if defined(APSTUDIO_INVOKED) || defined(LANG_EN)
-#if defined(APSTUDIO_INVOKED)
-IDD_START$(LANG_EN) DIALOGEX 0, 0, 135, 126
-#else
-IDD_START DIALOGEX 0, 0, 135, 126
-#endif
-STYLE DS_ABSALIGN | DS_MODALFRAME | DS_NOIDLEMSG | DS_NOFAILCREATE | 
-    DS_CENTER | WS_POPUP | WS_VISIBLE | WS_CAPTION
-FONT 8, "MS Sans Serif"
-BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,14,103,50,14
-    PUSHBUTTON      "Quit",IDCANCEL,71,103,50,14
-    PUSHBUTTON      "Options",IDB_OPTIONS,14,83,50,14
-    CONTROL         "Create a game",IDC_RADIO1,"Button",BS_AUTORADIOBUTTON | 
-                    BS_PUSHLIKE,32,40,69,14
-    CONTROL         "Join a game",IDC_RADIO2,"Button",BS_AUTORADIOBUTTON | 
-                    BS_PUSHLIKE,32,61,69,14
-    PUSHBUTTON      "Scores",IDB_SCORES,71,83,50,14
-    CONTROL         120,IDC_LOGO,"Static",SS_BITMAP | SS_REALSIZEIMAGE,10,5,
-                    107,28,WS_EX_TRANSPARENT
-END
-#endif
-
 #if defined(APSTUDIO_INVOKED) || defined(LANG_FR)
 #if defined(APSTUDIO_INVOKED)
 IDD_WAITSPLAYING$(LANG_FR) DIALOGEX 0, 0, 186, 31
@@ -1215,13 +1169,6 @@ END
 #ifdef APSTUDIO_INVOKED
 GUIDELINES DESIGNINFO DISCARDABLE 
 BEGIN
-    "IDD_START$(LANG_FR)", DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 128
-        BOTTOMMARGIN, 119
-    END
-
     "IDD_NUMPLAYERS$(LANG_FR)", DIALOG
     BEGIN
         LEFTMARGIN, 7
@@ -1478,13 +1425,6 @@ BEGIN
         BOTTOMMARGIN, 40
     END
 
-    "IDD_START$(LANG_EN)", DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 128
-        BOTTOMMARGIN, 119
-    END
-
     "IDD_WAITSPLAYING$(LANG_FR)", DIALOG
     BEGIN
         LEFTMARGIN, 7
@@ -1511,13 +1451,6 @@ BEGIN
 END
 #endif    // APSTUDIO_INVOKED
 
-
-/////////////////////////////////////////////////////////////////////////////
-//
-// Bitmap
-//
-
-IDBMP_LOGO              BITMAP  DISCARDABLE     "logo.bmp"
 #endif    // French (France) resources
 /////////////////////////////////////////////////////////////////////////////
 
