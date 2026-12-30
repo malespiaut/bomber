@@ -1,5 +1,5 @@
 # These tests also run without Windows
-foreach(test board_test bomb_test bonus_test crates_test keys_test mapfile_test random_test scorefile_test settings_test)
+foreach(test board_test bomb_test bonus_test crates_test keys_test mapfile_test random_test scorefile_test settings_test walk_test)
 	add_executable(${test} ${test}.cpp)
 	target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 	target_link_libraries(${test} PRIVATE bomber_core)

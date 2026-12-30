@@ -1,6 +1,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/walk.h"
 #include "multi.h"
 #include "debug.h"
 #include "check.h"
@@ -850,7 +851,8 @@ static std::string TakenBonus(BYTE Bonus)
 	Bombers[0].X=Bombers[0].Y=5*32+16;
 	Blocs[5][5].Bonus=Bonus;
 	DP.Sent.clear();
-	DeplaceBomber(0,0,0);
+	WalkPlayer(TheGame,0,0,0,GetRules());
+	HandleEvents();
 	CHECK(DP.Sent.back().Data==Bytes(3,MSG_ERASEBONUS,5,5));
 	return SentTypes();
 }

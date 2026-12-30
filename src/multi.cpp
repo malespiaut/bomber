@@ -6,6 +6,7 @@
 #include "debug.h"
 #include "son.h"
 #include "core/bonus.h"
+#include "core/walk.h"
 
 #include "miniz.h"
 
@@ -1723,20 +1724,20 @@ int	ReceiveGameMessage(int To,int From)
 		Bombers[Num].Sprite=lpBUpd->Spritedxdy>>4;
 		b1=(lpBUpd->Spritedxdy>>2)&3;
 		if(b1==1)
-			Bombers[Num].dx=V;
+			Bombers[Num].DX=WALK_SPEED;
 		else
 			if(b1==2)
-				Bombers[Num].dx=-V;
+				Bombers[Num].DX=-WALK_SPEED;
 			else
-				Bombers[Num].dx=0;
+				Bombers[Num].DX=0;
 		b1=lpBUpd->Spritedxdy&3;
 		if(b1==1)
-			Bombers[Num].dy=V;
+			Bombers[Num].DY=WALK_SPEED;
 		else
 			if(b1==2)
-				Bombers[Num].dy=-V;
+				Bombers[Num].DY=-WALK_SPEED;
 			else
-				Bombers[Num].dy=0;
+				Bombers[Num].DY=0;
 		break;
 
 	case	MSG_QUIT_REPLY:

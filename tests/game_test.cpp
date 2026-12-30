@@ -2,6 +2,7 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
+#include "core/walk.h"
 #include "clock.h"
 #include "core/crates.h"
 #include "core/scorefile.h"
@@ -201,7 +202,7 @@ static void TestReturnHeld(void)
 	for(int t=0;t<50;t++)
 	{
 		Blocs[5][5].Bonus=t%2?BONUS_LONG_FUSE:BONUS_REVERSED_KEYS;
-		DeplaceBomber(0,0,0);
+		WalkPlayer(TheGame,0,0,0,GetRules());
 	}
 	CHECK((Bombers[0].FuseType==BOMB_NORMAL)&&(Bombers[0].Steering==1));
 	CHECK((Bombers[1].FuseType==BOMB_LONG)&&(Bombers[1].Steering==-1));
@@ -826,7 +827,7 @@ static void TestLastDirection(void)
 {
 	MoveTo(1,5,5);
 	Bombers[1].LastAxis=Axis::Horizontal;
-	DeplaceBomber(1,V,V);
+	WalkPlayer(TheGame,1,WALK_SPEED,WALK_SPEED,GetRules());
 	CHECK((Bombers[1].X>5*32+16)&&(Bombers[1].Y==5*32+16));
 }
 

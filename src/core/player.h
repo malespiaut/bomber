@@ -53,7 +53,7 @@ struct Bomber
 
 	uint32_t ReversedAt;
 	uint32_t FuseAt; //When FuseType changed
-	uint32_t LastGTC1;
+	uint32_t PictureAt; //When Sprite changed
 
 	uint16_t Frag;
 	uint16_t AK;
@@ -75,8 +75,8 @@ struct Bomber
 	uint8_t SndAK;
 	uint8_t SndTeleport;
 
-	int16_t dx;
-	int16_t dy;
+	int16_t DX; //Where another computer moves this player
+	int16_t DY;
 	uint8_t Color;
 	uint32_t NetGTC;
 	uint32_t StartTime;

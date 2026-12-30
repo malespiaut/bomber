@@ -47,10 +47,9 @@ void BltBomber(int);
 void InitBomber(int);
 void SetBomberName(int,const char*);
 void ResetBomber(int);
-void DeplaceBomber(int,float,float);
+void HandleEvents(void);
 struct GameRules GetRules(void);
 void NuclearEffect(void);
-void ExtrapoleBomber(int,float,float);
 struct Actions GetHeldKeys(int);
 void InitBlocs(int);
 void CleanUp(BOOL);
@@ -197,9 +196,6 @@ const int CAISSEY=128;
 const int BONUSX=0;
 const int BONUSY=192;
 
-const int	V=6;
-const float	V1=48.0;
-
 const int SLEEP_TIME=50;
 
 const int	HIT_DIST=24;
@@ -216,7 +212,6 @@ const int STATS_TOUT=1500;
 const int LOBBY_TOUT=0;
 const int NPCHECK_TOUT=5000;
 const int DEMO_TOUT=60000;
-const int MV_TOUT=80;
 const int MORT_TOUT=3000;
 const int FRAME_TIME=500;
 
