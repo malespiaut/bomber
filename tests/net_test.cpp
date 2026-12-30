@@ -1045,6 +1045,23 @@ static void TestPlayerLeavesDuringReset(void)
 	CHECK(DP.Queue.empty());
 }
 
+//The number of a bot changes when a player before him leaves
+static void TestBotRemembersAfterDeparture(void)
+{
+	Join(1,3);
+	TheGame.Bots[1]={};
+	TheGame.Bots[2]={};
+	TheGame.Bots[2].Pressed.Right=true;
+	TheGame.Bots[2].PressAt=1234;
+	TheGame.Bots[3]={};
+	TheGame.Bots[3].WanderDX=-1;
+	PushDeparture(1);
+	ReceiveGameMessage(0,-1);
+	CHECK(NumPlayers==3);
+	CHECK(TheGame.Bots[1].Pressed.Right&&(TheGame.Bots[1].PressAt==1234));
+	CHECK(!TheGame.Bots[2].Pressed.Right&&(TheGame.Bots[2].WanderDX==-1));
+}
+
 //Player 2 asks for the file. Player 1 leaves after the first block
 static void AskFileThenLeave(const FakeMsg& m)
 {
@@ -1367,6 +1384,7 @@ int main(int argc,char** argv)
 	RUN(TestResetStartsAgain);
 	RUN(TestInactivePlayerInReset);
 	RUN(TestPlayerLeavesDuringReset);
+	RUN(TestBotRemembersAfterDeparture);
 	RUN(TestPlayerLeavesDuringTransfer);
 	RUN(TestFakeRelay);
 	RUN(TestLongSkinNames);

@@ -3,6 +3,7 @@
 #include <vector>
 #include "core/board.h"
 #include "core/bomb.h"
+#include "core/bot.h"
 #include "core/event.h"
 #include "core/player.h"
 #include "core/random.h"
@@ -21,6 +22,8 @@ struct Game
 
 	struct Bomber Bombers[MAX_PLAYERS];
 	int NumPlayers;
+	struct BotMemory Bots[MAX_PLAYERS]; //Of the players that are bots
+	uint32_t BotMovedAt; //When one of them last walked
 	std::vector<SavedScore> Scores; //Of this session, also of players who left
 
 	uint32_t Round; //The first is 1

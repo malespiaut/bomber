@@ -26,7 +26,6 @@
 #include "skins.h"
 #include "maps.h"
 #include "configs.h"
-#include "ia.h"
 #include "font.h"
 
 #include "miniz.h"
@@ -3465,6 +3464,7 @@ struct GameRules GetRules(void)
 	Rules.IsTeamPlay=GO.TEAMPLAY!=0;
 	Rules.KillPoints=GO.MORTPNT;
 	Rules.SuicidePoints=GO.AKPNT;
+	Rules.BotLevel=GO.BOTLEVEL;
 	for(int p=0;p<MAX_PLAYERS;p++)
 		Rules.IsRemote[p]=!IsLocalPlayer(p);
 	Rules.TellMs=NetSendTime;
@@ -3621,7 +3621,6 @@ void BltBlast(int a,int b)
 static struct StepInput GetStepInput(void)
 {
 	struct StepInput In={};
-	In.MoveBot=MoveBot;
 	for(int p=0;p<NumPlayers;p++)
 		if(IsLocalPlayer(p)&&(Bombers[p].Keys<FIRST_BOT_KEYS))
 			In.Held[p]=GetHeldKeys(Bombers[p].Keys);
@@ -6320,7 +6319,6 @@ void ResetGame(void)
 	TheGame.Now=TickCount();
 	StartRound(TheGame,GetRules());
 
-	ResetIA();
 	if(bPause) //Only the rest of the pause does not count
 		StartPauseTick=TickCount();
 	return;

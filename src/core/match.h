@@ -10,7 +10,6 @@ struct GameRules;
 struct StepInput
 {
 	Actions Held[MAX_PLAYERS]; //Keys of each player. Not used for bots
-	void (*MoveBot)(int Num); //Sets Bomber::Does
 };
 
 void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules); //With the keys of the same number, and no score

@@ -8,24 +8,15 @@
 
 static struct GameRules Rules;
 static struct StepInput In;
-static int NbBotMoves;
-
-static void WalkBotRight(int Num)
-{
-	NbBotMoves++;
-	G.Bombers[Num].Does={};
-	G.Bombers[Num].Does.Right=true;
-}
 
 static void SetupMatch(void)
 {
 	Setup();
 	In={};
-	In.MoveBot=WalkBotRight;
-	NbBotMoves=0;
 	Rules={};
 	Rules.FuseMs=Rules.ReversedMs=1000000;
 	Rules.TellMs=200;
+	Rules.BotLevel=3;
 	G.Now=1000;
 	G.StepSeconds=0.01f;
 }
@@ -47,7 +38,7 @@ static void TestKeysMovePlayers(void)
 	Step(5);
 	CHECK((G.Bombers[0].X>16)&&(G.Bombers[0].Y==16));
 	CHECK((G.Bombers[1].X==19*32+16)&&(G.Bombers[1].Y<14*32+16));
-	CHECK((G.Bombers[2].X==19*32+16)&&(NbBotMoves==0));
+	CHECK((G.Bombers[2].X==19*32+16)&&(G.Bots[2].ThoughtAt==0));
 
 	SetupMatch();
 	MoveTo(0,5,5);
@@ -61,12 +52,16 @@ static void TestBotMoves(void)
 {
 	SetupMatch();
 	G.Bombers[3].Keys=FIRST_BOT_KEYS+3;
+	MoveTo(3,5,5);
+	G.Tiles[6][5].Bonus=BONUS_LONGEST_BLAST;
 	In.Held[3].Left=true;
 	Step(5);
-	CHECK((NbBotMoves==5)&&(G.Bombers[3].X>16));
+	const uint32_t ThoughtAt=G.Bots[3].ThoughtAt;
+	const float X=G.Bombers[3].X;
+	CHECK((ThoughtAt!=0)&&(X>5*32+16));
 	G.Bombers[3].Look=LOOK_DEAD;
-	Step(5);
-	CHECK(NbBotMoves==5);
+	Step(100);
+	CHECK((G.Bots[3].ThoughtAt==ThoughtAt)&&(G.Bombers[3].X==X));
 }
 
 static void TestBombKinds(void)

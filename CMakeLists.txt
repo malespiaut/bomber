@@ -13,6 +13,7 @@ add_library(bomber_core STATIC
 	src/core/board.cpp
 	src/core/bomb.cpp
 	src/core/bonus.cpp
+	src/core/bot.cpp
 	src/core/botview.cpp
 	src/core/crates.cpp
 	src/core/death.cpp
@@ -67,7 +68,6 @@ add_library(bomber_objects OBJECT
 	src/debug.cpp
 	src/font.cpp
 	src/getdxver.cpp
-	src/ia.cpp
 	src/maps.cpp
 	src/multi.cpp
 	src/skins.cpp

@@ -20,6 +20,7 @@ void StartPlayer(Game& G,int Num,const GameRules& Rules)
 	P.Sprite=0;
 	P.PictureAt=G.Now;
 	P.Does={};
+	G.Bots[Num]={};
 	P.ToldAt=G.Now;
 	P.ToldDX=0;
 	P.ToldDY=0;
@@ -112,7 +113,7 @@ static void StepPlayer(Game& G,int Num,const StepInput& In,const GameRules& Rule
 	}
 	else
 	{
-		In.MoveBot(Num);
+		MoveBot(G,Num,Rules);
 	}
 	EndBonuses(P,G.Now,Rules);
 	UseBombs(G,Num);

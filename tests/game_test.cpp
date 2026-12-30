@@ -2,7 +2,6 @@
 #include "general.h"
 #include "bomber.h"
 #include "core/bonus.h"
-#include "core/botview.h"
 #include "core/scores.h"
 #include "core/walk.h"
 #include "clock.h"
@@ -11,8 +10,6 @@
 #include "debug.h"
 #include "maps.h"
 #include "font.h"
-#include "ia.h"
-#include "iia.h"
 #include "skins.h"
 #include "configs.h"
 #include "check.h"
@@ -46,11 +43,7 @@ extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
 extern int bUpdateRow[15],bUpdateCase[20][15];
 extern DWORD RefreshRate;
-extern BOOL bAleat[];
-extern int LastXAleat[],LastYAleat[];
-extern DWORD LastTickAleat[];
 extern const char* szScoreFile;
-extern DWORD LastIAMove;
 extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
@@ -275,7 +268,7 @@ static std::vector<DWORD> PlayMatch(unsigned int Seed)
 	Dice.State=Seed;
 	bDedicated=TRUE; //Reads no keyboard
 	memset(Bombers,0,sizeof(Bombers));
-	LastIAMove=0; //Left by the last match
+	TheGame.BotMovedAt=0; //Left by the last match
 	NumPlayers=MAX_PLAYERS;
 	for(int p=0;p<MAX_PLAYERS;p++)
 	{
@@ -940,32 +933,6 @@ static void TestMineRange(void)
 	}
 }
 
-static void TestRandomMove(void)
-{
-	int NbOther=0;
-	MoveTo(0,5,5);
-	const struct GameRules Rules=GetRules();
-	const struct BotView View=LookAround(TheGame,0,Rules);
-	for(int t=0;t<50;t++)
-	{
-		bAleat[0]=FALSE;
-		LastXAleat[0]=1;
-		LastYAleat[0]=0;
-		LastTickAleat[0]=TickCount();
-		BougeAleat(View,4);
-		NbOther+=(LastXAleat[0]!=1);
-	}
-	CHECK(NbOther>0);
-
-	//The direction is kept once the bot wanders
-	LastXAleat[0]=1;
-	LastYAleat[0]=0;
-	LastTickAleat[0]=TickCount();
-	BougeAleat(View,4);
-	CHECK((LastXAleat[0]==1)&&(LastYAleat[0]==0));
-	ResetIA();
-}
-
 static void WriteBitmap(const char* szFile,int Side=1)
 {
 	BITMAPFILEHEADER File;
@@ -1513,7 +1480,6 @@ int main(int argc,char** argv)
 	RUN(TestRandomMapWithoutMaps);
 	RUN(TestManyMines);
 	RUN(TestMineRange);
-	RUN(TestRandomMove);
 	RUN(TestBitmapFreed);
 	RUN(TestRefreshRate);
 	RUN(TestSpriteMemory);
