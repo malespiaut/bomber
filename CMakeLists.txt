@@ -55,6 +55,9 @@ endif()
 
 # The rest is the Windows game.
 if(NOT WIN32)
+	if(BUILD_TESTING)
+		add_subdirectory(tests)
+	endif()
 	return()
 endif()
 enable_language(RC)

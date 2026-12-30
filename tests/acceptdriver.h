@@ -7,13 +7,12 @@
 #include <vector>
 
 //All that the acceptance scripts and reference matches need from the game. Only
-//acceptdriver.cpp knows how the game is made: the port replaces that file, not
-//the scripts and references. The part that only needs the rules is in
-//driverparts.cpp.
+//the drivers know how the game is made: the port replaces them, not the scripts
+//and references.
 //
-// script -> bomber_accept.cpp ---+
-//                                +-> acceptdriver.cpp -> game
-// match  -> referencematch.cpp --+
+// script -> bomber_accept.cpp ---+   +-> acceptdriver.cpp -> Windows game
+//                                +---+                        |
+// match  -> referencematch.cpp --+   +-> coredriver.cpp ----> src/core
 //
 //Pictures are in picturedriver.h
 //

@@ -3,7 +3,7 @@
 Each `.txt` file here is one test: a small match, told in the words of a
 player. `bomber_accept` plays it with the real game, without a window. It gives
 the time, the chance and the keys itself, so a script always gives the same
-result.
+result. In the build without Windows, it plays it with the rules alone.
 
 ```
 # A kill gives three points
@@ -113,5 +113,6 @@ This is not the `WILL_FAIL` of CTest: that one would also accept a crash.
 **A new sentence:** add it to `AllSentences` in
 [bomber_accept.cpp](../bomber_accept.cpp) and to this page. Use words that a
 player understands, never those of the code or of the system.
-[acceptdriver.cpp](../acceptdriver.cpp) is the only file that knows the inside
-of the game. When the game changes, change that file and not the scripts.
+Only the drivers know the inside of the game: see
+[acceptdriver.h](../acceptdriver.h). When the game changes, change them and not
+the scripts.

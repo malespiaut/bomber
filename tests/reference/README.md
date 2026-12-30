@@ -2,7 +2,8 @@
 
 What the Windows game did in December 2026, before the port to SDL3. The port
 must do the same. `bomber_reference` runs the real game with its own clock and
-seed, and compares.
+seed, and compares. In the build without Windows, it plays the matches with the
+rules alone, and leaves the pictures out.
 
 ```sh
 ctest --test-dir build -R reference --output-on-failure
@@ -60,10 +61,18 @@ and the last line is `end`.
 ### Positions in a 64-bit build
 
 Positions are 32-bit floats, written with just enough digits to give every bit
-back. The comparison is exact: today's debug and release builds agree. A 64-bit
-build, or another compiler, may round differently. If it does, first look for
-the calculation that differs. A small tolerance on `x` and `y` alone will not
-be enough: bots decide by position, so one rounding can change the whole match.
+back. The comparison is exact, and the build without Windows makes it too: 64-bit
+GCC and Clang give the same bits as the 32-bit Windows game. Two things matter
+for that:
+
+- `-ffp-contract=off`, or a processor that joins a product and a sum rounds once
+  instead of twice.
+- A 32-bit x86 build must use SSE2 (`-msse2 -mfpmath=sse`), not the old x87
+  unit, which keeps more bits. Zig does so by default.
+
+If a build differs, look for the calculation that rounds differently. A small
+tolerance on `x` and `y` alone is not enough: bots decide by position, so one
+rounding can change the whole match.
 
 ## Pictures
 
