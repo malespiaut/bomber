@@ -3446,23 +3446,7 @@ void HandleEvents(void)
 
 struct GameRules GetRules(void)
 {
-	const struct GameOptions& GO=Settings.GO;
-	struct GameRules Rules;
-	memcpy(Rules.Starts,GO.StartPos,sizeof(Rules.Starts));
-	Rules.StartBombs=GO.NBBOMB;
-	Rules.StartReach=GO.NBBLAST;
-	Rules.StartMines=GO.NBMINE;
-	Rules.MostBombs=GO.SIMULBOMB;
-	Rules.NuclearTakesRemote=GO.RETNUCL!=0;
-	Rules.NuclearRemovesRemote=GO.DISPRETNUCL!=0;
-	Rules.NormalFuseEndsReversed=GO.CANREV!=0;
-	Rules.ReversedMs=GO.REV_TOUT;
-	Rules.FuseMs=GO.MCH_TOUT;
-	Rules.SuddenDeathMs=GO.SDDEATH_TOUT;
-	Rules.IsTeamPlay=GO.TEAMPLAY!=0;
-	Rules.KillPoints=GO.MORTPNT;
-	Rules.SuicidePoints=GO.AKPNT;
-	Rules.BotLevel=GO.BOTLEVEL;
+	struct GameRules Rules=RulesOf(Settings.GO);
 	for(int p=0;p<MAX_PLAYERS;p++)
 		Rules.IsRemote[p]=!IsLocalPlayer(p);
 	Rules.TellMs=NetSendTime;
@@ -6685,49 +6669,6 @@ Fail:
 Fail1:
 	if(IDYES==MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
 		remove(ScorePath().c_str());
-	return;
-}
-
-void SetDefaultGameOptions(struct GameOptions* GO)
-{
-BYTE BonusRepart[NUM_BONUS+1]=
-	{
-			150,	//aucun bonus
-			0,	//inutilisé
-			0,	//inutilisé
-			50,	//blast
-			45,	//+1 bomb
-			14,	//mega bomb
-			20,	//crt
-			10,	//std
-			20,	//lng
-			20,	//rig
-			25,	//ret
-			8,	//nucl
-			15,	//allexpl
-			0,	//inutilisé
-			10,	//teleport
-			20,	//mine
-			15	//reverse
-	};
-
-	memset(GO,0,sizeof(struct GameOptions));
-	memcpy(GO->BonusRepart,BonusRepart,NUM_BONUS+1);
-	memcpy(GO->StartPos,DefaultMap().Starts,sizeof(GO->StartPos));
-	GO->BLOC_COND=50;
-	GO->SIMULBOMB=10;
-	GO->NBBOMB=1;
-	GO->NBBLAST=1;
-	GO->NBMINE=0;
-	GO->RETNUCL=TRUE;
-	GO->DISPRETNUCL=FALSE;
-	GO->CANREV=FALSE;
-	GO->MORTPNT=3;
-	GO->AKPNT=1;
-	GO->REV_TOUT=15000;
-	GO->MCH_TOUT=25000;
-	GO->SDDEATH_TOUT=0;
-	GO->BOTLEVEL=3;
 	return;
 }
 

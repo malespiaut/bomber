@@ -2,8 +2,64 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <limits>
 #include <map>
+#include "core/bonus.h"
+#include "core/mapfile.h"
+
+void SetDefaultGameOptions(struct GameOptions* GO)
+{
+	memset(GO,0,sizeof(*GO)); //It goes through the network, gaps included
+	GO->BonusRepart[0]=150; //No bonus
+	GO->BonusRepart[BONUS_LONGER_BLAST]=50;
+	GO->BonusRepart[BONUS_MORE_BOMBS]=45;
+	GO->BonusRepart[BONUS_LONGEST_BLAST]=14;
+	GO->BonusRepart[BONUS_SHORT_FUSE]=20;
+	GO->BonusRepart[BONUS_NORMAL_FUSE]=10;
+	GO->BonusRepart[BONUS_LONG_FUSE]=20;
+	GO->BonusRepart[BONUS_FAKE_BOMBS]=20;
+	GO->BonusRepart[BONUS_REMOTE_BOMBS]=25;
+	GO->BonusRepart[BONUS_NUCLEAR]=8;
+	GO->BonusRepart[BONUS_BLOW_UP_ALL]=15;
+	GO->BonusRepart[BONUS_TELEPORT]=10;
+	GO->BonusRepart[BONUS_MORE_MINES]=20;
+	GO->BonusRepart[BONUS_REVERSED_KEYS]=15;
+	const MapPlan Plan=DefaultMap();
+	std::copy(std::begin(Plan.Starts),std::end(Plan.Starts),GO->StartPos);
+	GO->BLOC_COND=50;
+	GO->SIMULBOMB=10;
+	GO->NBBOMB=1;
+	GO->NBBLAST=1;
+	GO->RETNUCL=true;
+	GO->MORTPNT=3;
+	GO->AKPNT=1;
+	GO->REV_TOUT=15000;
+	GO->MCH_TOUT=25000;
+	GO->BOTLEVEL=3;
+}
+
+GameRules RulesOf(const struct GameOptions& GO)
+{
+	GameRules Rules={};
+	std::copy(std::begin(GO.StartPos),std::end(GO.StartPos),Rules.Starts);
+	Rules.StartBombs=GO.NBBOMB;
+	Rules.StartReach=GO.NBBLAST;
+	Rules.StartMines=GO.NBMINE;
+	Rules.MostBombs=GO.SIMULBOMB;
+	Rules.NuclearTakesRemote=GO.RETNUCL!=0;
+	Rules.NuclearRemovesRemote=GO.DISPRETNUCL!=0;
+	Rules.NormalFuseEndsReversed=GO.CANREV!=0;
+	Rules.ReversedMs=GO.REV_TOUT;
+	Rules.FuseMs=GO.MCH_TOUT;
+	Rules.SuddenDeathMs=GO.SDDEATH_TOUT;
+	Rules.IsTeamPlay=GO.TEAMPLAY!=0;
+	Rules.KillPoints=GO.MORTPNT;
+	Rules.SuicidePoints=GO.AKPNT;
+	Rules.BotLevel=GO.BOTLEVEL;
+	Rules.EndsRounds=true;
+	return Rules;
+}
 
 uint8_t ValidTeam(uint8_t Team)
 {

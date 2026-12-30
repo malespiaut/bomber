@@ -10,6 +10,52 @@ static void Setup(void)
 {
 }
 
+static void TestDefaultRules(void)
+{
+	const uint8_t WEIGHTS[]={150,0,0,50,45,14,20,10,20,20,25,8,15,0,10,20,15,0};
+	const uint8_t STARTS[]={0,0,19,14,19,0,0,14};
+	struct GameOptions GO;
+	memset(&GO,0xff,sizeof(GO));
+	SetDefaultGameOptions(&GO);
+	CHECK(memcmp(GO.BonusRepart,WEIGHTS,sizeof(WEIGHTS))==0);
+	CHECK(memcmp(GO.StartPos,STARTS,sizeof(STARTS))==0);
+	const struct GameOptions Before=GO;
+	LimitGameOptions(&GO);
+	CHECK(memcmp(&GO,&Before,sizeof(GO))==0);
+
+	const struct GameRules Rules=RulesOf(GO);
+	CHECK(memcmp(Rules.Starts,STARTS,sizeof(STARTS))==0);
+	CHECK((Rules.StartBombs==1)&&(Rules.StartReach==1)&&(Rules.StartMines==0)&&(Rules.MostBombs==10));
+	CHECK(Rules.NuclearTakesRemote&&!Rules.NuclearRemovesRemote&&!Rules.NormalFuseEndsReversed);
+	CHECK((Rules.ReversedMs==15000)&&(Rules.FuseMs==25000)&&(Rules.SuddenDeathMs==0)&&!Rules.IsTeamPlay);
+	CHECK((Rules.KillPoints==3)&&(Rules.SuicidePoints==1)&&(Rules.BotLevel==3)&&Rules.EndsRounds);
+	CHECK(!Rules.IsRemote[0]&&!Rules.IsRemote[3]);
+}
+
+static void TestChosenRules(void)
+{
+	struct GameOptions GO;
+	SetDefaultGameOptions(&GO);
+	GO.StartPos[7]=9;
+	GO.NBBOMB=2;
+	GO.NBBLAST=3;
+	GO.NBMINE=4;
+	GO.SIMULBOMB=5;
+	GO.RETNUCL=0;
+	GO.DISPRETNUCL=GO.CANREV=GO.TEAMPLAY=1;
+	GO.REV_TOUT=6;
+	GO.MCH_TOUT=7;
+	GO.SDDEATH_TOUT=8;
+	GO.MORTPNT=9;
+	GO.AKPNT=10;
+	GO.BOTLEVEL=1;
+	const struct GameRules Rules=RulesOf(GO);
+	CHECK((Rules.StartBombs==2)&&(Rules.StartReach==3)&&(Rules.StartMines==4)&&(Rules.MostBombs==5));
+	CHECK(!Rules.NuclearTakesRemote&&Rules.NuclearRemovesRemote&&Rules.NormalFuseEndsReversed);
+	CHECK((Rules.ReversedMs==6)&&(Rules.FuseMs==7)&&(Rules.SuddenDeathMs==8)&&Rules.IsTeamPlay);
+	CHECK((Rules.KillPoints==9)&&(Rules.SuicidePoints==10)&&(Rules.BotLevel==1)&&(Rules.Starts[7]==9));
+}
+
 static void TestRulesTooHigh(void)
 {
 	struct GameOptions GO;
@@ -220,6 +266,8 @@ int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
 
+	RUN(TestDefaultRules);
+	RUN(TestChosenRules);
 	RUN(TestRulesTooHigh);
 	RUN(TestRulesTooLow);
 	RUN(TestRulesInRange);
