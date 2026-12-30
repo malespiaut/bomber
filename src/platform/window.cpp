@@ -89,9 +89,31 @@ static bool SDLCALL CorrectKey(void*,MSG* pMessage)
 }
 #endif
 
-static void ForgetEvents(void)
+//A dialog gets the release of the key that opened it. SDL would take the next press for a repetition
+static void PumpEvents(void)
 {
 	SDL_PumpEvents();
+#ifdef _WIN32
+	int Count=0;
+	const bool* const pKeys=SDL_GetKeyboardState(&Count);
+	if(std::find(pKeys,pKeys+Count,true)==pKeys+Count)
+	{
+		return;
+	}
+	for(int Key=VK_BACK;Key<0xff;Key++) //The mouse is before
+	{
+		if((GetAsyncKeyState(Key)&0x8000)!=0)
+		{
+			return;
+		}
+	}
+	SDL_ResetKeyboard();
+#endif
+}
+
+static void ForgetEvents(void)
+{
+	PumpEvents();
 	SDL_FlushEvents(SDL_EVENT_FIRST,SDL_EVENT_LAST);
 	int Count=0;
 	const bool* const pKeys=SDL_GetKeyboardState(&Count);
@@ -331,6 +353,10 @@ std::vector<WindowEvent> ReadWindowEvents(void)
 {
 	std::vector<WindowEvent> Events;
 	SDL_Event E;
+	if(pWindow!=NULL)
+	{
+		PumpEvents();
+	}
 	while((pWindow!=NULL)&&SDL_PollEvent(&E))
 	{
 		switch(E.type)
