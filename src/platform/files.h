@@ -1,6 +1,7 @@
 #ifndef _PLATFORM_FILES_H_
 #define _PLATFORM_FILES_H_
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,10 @@ std::vector<std::string> ListFolders(const std::string& Folder,const std::string
 std::vector<std::string> ListFiles(const std::string& Folder,const std::string& Extension="");
 
 bool DoesFileExist(const std::string& Path);
+FILE* OpenFile(const std::string& Path,const char* szMode); //As fopen
+bool RenameFile(const std::string& From,const std::string& To); //Replaces To
+void RemoveFile(const std::string& Path);
+void MakeFolder(const std::string& Path);
 
 bool LoadFileData(const std::string& Path,std::string& Data,size_t MaxSize=SIZE_MAX); //False for a longer file
 //The old file stays whole until the new one is complete

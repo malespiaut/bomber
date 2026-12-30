@@ -273,7 +273,7 @@ const DWORD MAX_RCVFILE=16*1024*1024;
 
 static BOOL AppendRcvFile(const char* lpData,DWORD dwSize)
 {
-	FILE* F=fopen(RcvTmpPath().c_str(),"ab");
+	FILE* F=OpenFile(RcvTmpPath(),"ab");
 	if(F==NULL)
 		return FALSE;
 	fseek(F,0,SEEK_END);
@@ -286,7 +286,7 @@ static BOOL FinishRcvFile(DWORD dwPackedSize,DWORD dwSize)
 {
 	if((dwPackedSize>MAX_RCVFILE)||(dwSize>MAX_RCVFILE))
 		return FALSE;
-	FILE* F=fopen(RcvTmpPath().c_str(),"rb");
+	FILE* F=OpenFile(RcvTmpPath(),"rb");
 	if(F==NULL)
 		return FALSE;
 
@@ -298,15 +298,12 @@ static BOOL FinishRcvFile(DWORD dwPackedSize,DWORD dwSize)
 	fclose(F);
 	bOK=bOK&&(mz_uncompress(dst,&dstsze,src,dwPackedSize)==MZ_OK)&&(dstsze==dwSize);
 
-	if(bOK&&((F=fopen(RcvTmpPath().c_str(),"wb"))!=NULL))
+	if(bOK&&((F=OpenFile(RcvTmpPath(),"wb"))!=NULL))
 	{
 		bOK=fwrite(dst,1,dwSize,F)==dwSize;
 		bOK=(fclose(F)==0)&&bOK;
 		if(bOK)
-		{
-			remove(SkinPath(szRcvFile).c_str());
-			bOK=rename(RcvTmpPath().c_str(),SkinPath(szRcvFile).c_str())==0;
-		}
+			bOK=RenameFile(RcvTmpPath(),SkinPath(szRcvFile));
 	}
 	else
 		bOK=FALSE;
@@ -1396,7 +1393,7 @@ int	ReceiveGameMessage(int To,int From)
 			break;
 		}
 		strcpy(szRcvFile,&Buffer[5]);
-		remove(RcvTmpPath().c_str());
+		RemoveFile(RcvTmpPath());
 		break;
 
 	case	MSG_FILEBLOCK:
@@ -1407,7 +1404,7 @@ int	ReceiveGameMessage(int To,int From)
 		if((szRcvFile[0]!='\0')&&((FILE_BLOCK_SIZE>BufLen-1)||!AppendRcvFile(&Buffer[1],FILE_BLOCK_SIZE)))
 		{
 			szRcvFile[0]='\0';
-			remove(RcvTmpPath().c_str());
+			RemoveFile(RcvTmpPath());
 		}
 		break;
 
@@ -1422,7 +1419,7 @@ int	ReceiveGameMessage(int To,int From)
 		if((szRcvFile[0]!='\0')&&(sze<=BufLen-13)&&AppendRcvFile(&Buffer[13],sze))
 			if(FinishRcvFile(srcsze,dstsze))
 				bSkinReceived=TRUE;
-		remove(RcvTmpPath().c_str());
+		RemoveFile(RcvTmpPath());
 		memset(szRcvFile,0,BMAX_PATH);
 		OutFile("EndFile ok");
 		break;
@@ -1443,7 +1440,7 @@ int	ReceiveGameMessage(int To,int From)
 		TRAITERCV(break;)
 		if(!Settings.TELCLNT||!IsSkinDir(&Buffer[1]))
 			break;
-		_mkdir(SkinPath(&Buffer[1]).c_str());
+		MakeFolder(SkinPath(&Buffer[1]));
 		OutFile("CreateDir recv");
 		break;
 
@@ -1466,7 +1463,7 @@ int	ReceiveGameMessage(int To,int From)
 
 		OutFileEx2("Filename %s",&Buffer[5]);
 		CRCsrcval=*(DWORD*)&Buffer[1];
-		F=fopen(SkinPath(&Buffer[5]).c_str(),"rb");
+		F=OpenFile(SkinPath(&Buffer[5]),"rb");
 
 		if(F!=0)
 		{

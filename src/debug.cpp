@@ -33,7 +33,7 @@ static std::string DebugPath(void)
 void EndOutFile(void)
 {
 	if(!bOut)
-		remove(DebugPath().c_str());
+		RemoveFile(DebugPath());
 	return;
 }
 
@@ -68,7 +68,7 @@ static void WriteLine(const char* szTime,const char* szText)
 {
 	if(bConsole)
 		AppendToConsole(std::string(szText)+"\r\n");
-	FILE* File=fopen(DebugPath().c_str(),"a+");
+	FILE* File=OpenFile(DebugPath(),"a+");
 	if(File!=NULL)
 	{
 		fprintf(File,"%s%s\n",szTime,szText);
@@ -117,7 +117,7 @@ void OutFileLF(void)
 void ClearOutFile(void)
 {
 	FILE	*Fichier;
-	Fichier=fopen(DebugPath().c_str(),"w");
+	Fichier=OpenFile(DebugPath(),"w");
 	if(Fichier!=NULL)
 	{
 		fclose(Fichier);

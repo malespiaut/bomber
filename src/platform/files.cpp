@@ -23,12 +23,12 @@ std::string FindSkinFile(const GameFolders& Folders,const std::string& Name)
 std::string ChooseSaveFolder(const std::string& Game,const std::string& User)
 {
 	const std::string Trial=Game+"~write.tmp"; //The system may also refuse for other reasons than the attributes
-	FILE* F=fopen(Trial.c_str(),"wb");
+	FILE* F=OpenFile(Trial,"wb");
 	std::error_code Error;
 	if(F!=NULL)
 	{
 		fclose(F);
-		fs::remove(Trial,Error);
+		RemoveFile(Trial);
 		return Game;
 	}
 	fs::create_directories(User,Error);
@@ -105,9 +105,36 @@ bool DoesFileExist(const std::string& Path)
 	return fs::is_regular_file(Path,Error);
 }
 
+FILE* OpenFile(const std::string& Path,const char* szMode)
+{
+	return fopen(Path.c_str(),szMode);
+}
+
+bool RenameFile(const std::string& From,const std::string& To)
+{
+	std::error_code Error;
+	fs::rename(From,To,Error);
+	return !Error;
+}
+
+void RemoveFile(const std::string& Path)
+{
+	std::error_code Error;
+	if(DoesFileExist(Path))
+	{
+		fs::remove(Path,Error);
+	}
+}
+
+void MakeFolder(const std::string& Path)
+{
+	std::error_code Error;
+	fs::create_directory(Path,Error);
+}
+
 bool LoadFileData(const std::string& Path,std::string& Data,size_t MaxSize)
 {
-	FILE* F=fopen(Path.c_str(),"rb");
+	FILE* F=OpenFile(Path,"rb");
 	if(F==NULL)
 		return false;
 
@@ -123,18 +150,13 @@ bool LoadFileData(const std::string& Path,std::string& Data,size_t MaxSize)
 bool SaveFileData(const std::string& Path,const std::string& Data)
 {
 	const std::string NewPath=Path+".tmp";
-	FILE* F=fopen(NewPath.c_str(),"wb");
+	FILE* F=OpenFile(NewPath,"wb");
 	if(F==NULL)
 		return false;
 
 	const bool IsWritten=fwrite(Data.data(),1,Data.size(),F)==Data.size();
-	std::error_code Error;
-	if((fclose(F)==0)&&IsWritten)
-	{
-		fs::rename(NewPath,Path,Error);
-		if(!Error)
-			return true;
-	}
-	fs::remove(NewPath,Error);
+	if((fclose(F)==0)&&IsWritten&&RenameFile(NewPath,Path))
+		return true;
+	RemoveFile(NewPath);
 	return false;
 }

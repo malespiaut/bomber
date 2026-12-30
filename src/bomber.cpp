@@ -830,7 +830,7 @@ BOOL InitStartup(const char* lpCmdLine)
 		if(!bWin_NT)
 		{
 			FILE *F=0;
-			F=fopen((Folders.Saves+"Bomber.dat").c_str(),"rt");
+			F=OpenFile(Folders.Saves+"Bomber.dat","rt");
 			if(F!=0)
 			{
 				fgets(szCurConfig,BMAX_PATH,F);
@@ -859,7 +859,7 @@ BOOL InitStartup(const char* lpCmdLine)
 #endif
 
 	if(!Settings.DEBUG)
-		remove((Folders.Saves+"debug.txt").c_str());
+		RemoveFile(Folders.Saves+"debug.txt");
 
 	Temporize();
 	if(strstr(szCmdLine,"-REGISTER"))
@@ -902,9 +902,9 @@ void InitFolders(const std::string& Data,const std::string& User)
 	Folders.Data=Data;
 	Folders.Saves=ChooseSaveFolder(Data,User);
 	Folders.Skin.clear();
-	_mkdir((Folders.Data+"skins").c_str());
-	_mkdir((Folders.Data+"maps").c_str());
-	_mkdir((Folders.Saves+"configs").c_str());
+	MakeFolder(Folders.Data+"skins");
+	MakeFolder(Folders.Data+"maps");
+	MakeFolder(Folders.Saves+"configs");
 	return;
 }
 
@@ -1683,10 +1683,10 @@ int InitGameSession(void)
 /*
 	FILE* FC=NULL;
 	if(strstr(szCmdLine,"-DEDTCP"))
-		FC=fopen("dedicated.tcp","rb");
+		FC=OpenFile("dedicated.tcp","rb");
 	else
 	if(strstr(szCmdLine,"-DEDIPX"))
-		FC=fopen("dedicated.ipx","rb");
+		FC=OpenFile("dedicated.ipx","rb");
 */
 	if(strstr(szCmdLine,"-DEDTCP")||strstr(szCmdLine,"-DEDIPX"))
 	{
@@ -1897,7 +1897,7 @@ void SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 	if(szCfg[0]!='\0')
 		WriteConfigFile(ConfigPath(szCfg),pSettings);
 
-	F=fopen((Folders.Saves+"Bomber.dat").c_str(),"wt");
+	F=OpenFile(Folders.Saves+"Bomber.dat","wt");
 	if(F!=0)
 	{
 		fprintf(F,"%s",szCurConfig);
@@ -2329,7 +2329,7 @@ void GereStats(void)
 	if(TickCount()-LastGereStats<STATS_TOUT)
 		return;
 	LastGereStats=TickCount();
-	FILE* Freq=fopen((Folders.Saves+"req").c_str(),"rt");
+	FILE* Freq=OpenFile(Folders.Saves+"req","rt");
 
 	if(Freq==NULL)
 		return;
@@ -2346,8 +2346,8 @@ void GereStats(void)
 	if(strstr(sname,szSessionName)==0)
 		return;
 
-	remove((Folders.Saves+"req").c_str());
-	FILE* Fans=fopen((Folders.Saves+"ans").c_str(),"wt");
+	RemoveFile(Folders.Saves+"req");
+	FILE* Fans=OpenFile(Folders.Saves+"ans","wt");
 	if(Fans==NULL)
 		return;
 	fprintf(Fans,"Nom de la Session: %s\n",szSessionName);
@@ -2366,8 +2366,8 @@ void GereStats(void)
 void CleanUp(BOOL shwScores)
 {
 	OutFile("Cleaning up...");
-	remove((Folders.Saves+"req").c_str());
-	remove((Folders.Saves+"ans").c_str());
+	RemoveFile(Folders.Saves+"req");
+	RemoveFile(Folders.Saves+"ans");
 	DisableConsole();
 	OutFile("CloseSounds...");
 	CloseSounds();
@@ -3753,7 +3753,7 @@ BOOL FAR PASCAL DirectPlayEnumConnectionsCallback(
    /*
    if(strstr(lpName->lpszShortNameA,"TCP/IP"))
    {
-	   FILE* F=fopen("dedicated.tcp","wb");
+	   FILE* F=OpenFile("dedicated.tcp","wb");
 	   fwrite(&dwConnectionSize,4,1,F);
 	   fwrite(lpConnection,dwConnectionSize,1,F);
 	   fclose(F);
@@ -3761,7 +3761,7 @@ BOOL FAR PASCAL DirectPlayEnumConnectionsCallback(
 
    if(strstr(lpName->lpszShortNameA,"IPX"))
    {
-	   FILE* F=fopen("dedicated.ipx","wb");
+	   FILE* F=OpenFile("dedicated.ipx","wb");
 	   fwrite(&dwConnectionSize,4,1,F);
 	   fwrite(lpConnection,dwConnectionSize,1,F);
 	   fclose(F);
@@ -4530,7 +4530,7 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			{
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETTEXT,iIndex,(int)szDel);
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_DELETESTRING,iIndex, 0);
-				remove(ConfigPath(szDel).c_str());
+				RemoveFile(ConfigPath(szDel));
 				memset(szCurConfig,0,BMAX_PATH);
 				SendMessage(hDlg,WM_INITDIALOG,0,0);
 			}
@@ -5088,7 +5088,7 @@ void SendDir(int player,const char* szDir)
 		strcat(cFileName,"\\");
 		strcat(cFileName,Name.c_str());
 		sz=0;
-		F=fopen(SkinPath(cFileName).c_str(),"rb");
+		F=OpenFile(SkinPath(cFileName),"rb");
 		if(F!=0)
 		{
 			sz=FileCRC(F);
@@ -5136,7 +5136,7 @@ void SendFile(int player,const char* szFileName)
 		if((player!=pl)&&(BCtrl[pl].Control==CTRL_NET)&&BCtrl[pl].Connected)
 			SendGameMessage(FROM_FIRSTLOCALPLAYER,pl,MSG_FILEWAIT,0,0,0,0);
 
-	F=fopen(SkinPath(szFileName).c_str(),"rb");
+	F=OpenFile(SkinPath(szFileName),"rb");
 	if(F==0) 
 	{
 		SendGameMessage(FROM_FIRSTLOCALPLAYER,-1,MSG_FILESENT,0,0,0,0);
@@ -5528,7 +5528,7 @@ int		iidx;
 
 	MessageBox(0,String,LSZ_BESTRSCORES,MB_OK);
 	if(IDYES==MessageBox(0,LSZ_DELSCF,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON2))
-		remove(ScorePath().c_str());
+		RemoveFile(ScorePath());
 	return;
 
 Fail:
@@ -5536,7 +5536,7 @@ Fail:
 	return;
 Fail1:
 	if(IDYES==MessageBox(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
-		remove(ScorePath().c_str());
+		RemoveFile(ScorePath());
 	return;
 }
 

@@ -78,6 +78,22 @@ static void TestNotReplaced(void)
 	CHECK(CountFiles()==2);
 }
 
+static void TestFileNames(void)
+{
+	MakeFolder(FOLDER+"new");
+	MakeFolder(FOLDER+"new");
+	CHECK(fs::is_directory(FOLDER+"new"));
+	CHECK(SaveFileData(FOLDER+"a","one")&&SaveFileData(FOLDER+"b","two"));
+	CHECK(RenameFile(FOLDER+"a",FOLDER+"b"));
+	CHECK(!DoesFileExist(FOLDER+"a")&&(ReadBack(FOLDER+"b")=="one"));
+	CHECK(!RenameFile(FOLDER+"a",FOLDER+"b")&&DoesFileExist(FOLDER+"b"));
+	RemoveFile(FOLDER+"new"); //Not a file
+	RemoveFile(FOLDER+"b");
+	RemoveFile(FOLDER+"b");
+	CHECK(CountFiles()==1);
+	CHECK(OpenFile(FOLDER+"b","rb")==NULL);
+}
+
 #ifndef _WIN32
 //As on a full disk
 static void TestCutWhileWriting(void)
@@ -220,6 +236,7 @@ int main(int argc,char** argv)
 	RUN(TestNoFile);
 	RUN(TestLongFile);
 	RUN(TestNotReplaced);
+	RUN(TestFileNames);
 	RUN(TestFolderOf);
 	RUN(TestSkinFile);
 	RUN(TestLists);
