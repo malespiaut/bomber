@@ -108,6 +108,11 @@ bool IsInside(struct Area A,int X,int Y)
 	return (X>=A.Left)&&(X<A.Left+A.Width)&&(Y>=A.Top)&&(Y<A.Top+A.Height);
 }
 
+bool IsInView(const struct Control& C)
+{
+	return !C.IsShown||C.IsShown();
+}
+
 int CountShown(const struct Control& C)
 {
 	return C.Place.Height/LINE_HEIGHT;

@@ -1,6 +1,7 @@
 //#define _WIN32_WINNT 0x400
 
-#include "ui/startscreen.h" //First: general.h makes macros of min and max
+#include "ui/playersscreen.h" //First: general.h makes macros of min and max
+#include "ui/startscreen.h"
 #include "general.h"
 #include <shellapi.h>
 #include <commctrl.h>
@@ -913,6 +914,48 @@ const char* LoadRemotePlayers(const DPSESSIONDESC2* pDesc)
 	return NULL;
 }
 
+static void OpenMenuScreen(void)
+{
+	OpenScreen();
+	if(!LoadSpriteFile(Folders.Data+szSprFile)) //The menus never have the look of a skin
+	{
+		ErrorMsg(LSZ_CANTLOADSPR,LSZ_DRAWING);
+	}
+}
+
+//False if the player closed the window
+static bool RunGameMenu(Menu& M)
+{
+	M.SwitchScreenMode=SwitchScreenMode;
+	return RunMenu(M);
+}
+
+//How many play on this computer. 0: the player goes back. -1: he closed the window
+static int AskPlayers(int Min,int Max,DWORD& LastCount)
+{
+	struct PlayersSetup Setup=ReadPlayers(Settings,LastCount);
+	bool IsReady=false;
+	Menu M;
+	OpenMenuScreen(); //Forgets what the player did in the dialogs
+	M.Open(MakePlayersScreen(M,Setup,Min,Max,IsReady));
+	const bool IsWindowOpen=RunGameMenu(M);
+
+	//Also when he goes back: he finds his choices again
+	LastCount=Setup.Count;
+	KeepPlayers(Setup,Settings);
+	SaveConfigFile(szCurConfig,&Settings);
+	if(!IsReady)
+	{
+		return IsWindowOpen?0:-1;
+	}
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		strcpy(Bombers[p].Name,Settings.Nom[p]);
+		Bombers[p].Team=p<Setup.Count?Setup.Teams[p]:VOID_TEAM;
+	}
+	return Setup.Count;
+}
+
 int InitClientSession()
 {
 	DPSESSIONDESC2 sessionDesc;
@@ -933,12 +976,10 @@ int InitClientSession()
 
 	if(!bSpectator)
 	{
-		NumLocalPlayers=NumPlayers=OpenDialog(IDD_NUMLOCALPLAYERS,NULL,(DLGPROC)DlgProcNumLocalPlayers);
-		if((NumLocalPlayers<1)||(NumLocalPlayers>3))
-			return 0;
-		if(!OpenDialog(IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
-			return 0;
-		SaveConfigFile(szCurConfig,&Settings);
+		NumLocalPlayers=AskPlayers(1,MAX_PLAYERS-1,dwLastNetNumPlayers);
+		if(NumLocalPlayers<1)
+			return NumLocalPlayers;
+		NumPlayers=NumLocalPlayers;
 	}
 	SaveOwnSettings();
 	
@@ -1084,12 +1125,10 @@ int InitHostSession()
 	if(!bLockedSessionName)
 		OpenDialog(IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
 
-	NumPlayers=OpenDialog(IDD_NUMLOCALPLAYERS,NULL,(DLGPROC)DlgProcNumLocalPlayers);
-	if((NumPlayers<1)||(NumPlayers>4))
-		return 0;
-	if(!OpenDialog(IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
-		return 0;
-	SaveConfigFile(szCurConfig,&Settings);
+	const int Count=AskPlayers(1,MAX_PLAYERS-1,dwLastNetNumPlayers);
+	if(Count<1)
+		return Count;
+	NumPlayers=Count;
 
 	memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
 	sessionDesc.dwSize = sizeof(DPSESSIONDESC2);
@@ -1157,12 +1196,10 @@ int InitMulticastSession(void)
 	if(!bLockedSessionName)
 		OpenDialog(IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
 
-	NumPlayers=OpenDialog(IDD_NUMLOCALPLAYERS,NULL,(DLGPROC)DlgProcNumLocalPlayers);
-	if((NumPlayers<1)||(NumPlayers>4))
-		return 0;
-	if(!OpenDialog(IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
-		return 0;
-	SaveConfigFile(szCurConfig,&Settings);
+	const int Count=AskPlayers(1,MAX_PLAYERS-1,dwLastNetNumPlayers);
+	if(Count<1)
+		return Count;
+	NumPlayers=Count;
 
 	memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
 	sessionDesc.dwSize = sizeof(DPSESSIONDESC2);
@@ -1262,12 +1299,10 @@ return 1;
 int InitLocalSession()
 {
 	int r;
-	NumPlayers=OpenDialog(IDD_NUMPLAYERS,NULL,(DLGPROC)DlgProcNumPlayers);
-	if((NumPlayers<2)||(NumPlayers>4))
-		return 0;
-	if(!OpenDialog(IDD_NOMS,NULL,(DLGPROC)DlgProcNoms))
-		return 0;
-	SaveConfigFile(szCurConfig,&Settings);
+	const int Count=AskPlayers(2,MAX_PLAYERS,dwLastNumPlayers);
+	if(Count<1)
+		return Count;
+	NumPlayers=Count;
 	for(r=0;r<NumPlayers;r++)
 	{
 		BCtrl[r].Control=CTRL_KB;
@@ -1520,20 +1555,9 @@ int InitLobbySession(DPLCONNECTION* conn)
 	return 1;
 }
 
-//False if the player closed the window
-static bool RunGameMenu(Menu& M)
-{
-	M.SwitchScreenMode=SwitchScreenMode;
-	return RunMenu(M);
-}
-
 static void OpenStartScreen(Menu& M,StartChoice& Choice)
 {
-	OpenScreen();
-	if(!LoadSpriteFile(Folders.Data+szSprFile)) //The menus never have the look of a skin
-	{
-		ErrorMsg(LSZ_CANTLOADSPR,LSZ_DRAWING);
-	}
+	OpenMenuScreen();
 	LoadLogo(Folders.Data+szLogoFile);
 
 	//They can change the language and the window: the screen opens again
@@ -3047,111 +3071,6 @@ BOOL CALLBACK DlgProcWaitSPlaying(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPa
 	return (FALSE);
 }
 
-BOOL CALLBACK DlgProcNumPlayers(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		switch(dwLastNumPlayers)
-		{
-		case 2:
-			CheckRadioButton(hDlg,IDC_TWO,IDC_FOUR,IDC_TWO);
-			break;
-		case 3:
-			CheckRadioButton(hDlg,IDC_TWO,IDC_FOUR,IDC_THREE);
-			break;
-		case 4:
-			CheckRadioButton(hDlg,IDC_TWO,IDC_FOUR,IDC_FOUR);
-			break;
-		default:
-			CheckRadioButton(hDlg,IDC_TWO,IDC_FOUR,IDC_TWO);
-			break;
-		}
-
-		SetFocus(hDlg);
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		switch(wParam)
-		{
-			case IDOK:
-				if(IsDlgButtonChecked(hDlg,IDC_TWO)==BST_CHECKED)
-					EndDialog(hDlg,dwLastNumPlayers=2);
-				else
-				if(IsDlgButtonChecked(hDlg,IDC_THREE)==BST_CHECKED)
-					EndDialog(hDlg,dwLastNumPlayers=3);
-				else
-				if(IsDlgButtonChecked(hDlg,IDC_FOUR)==BST_CHECKED)
-					EndDialog(hDlg,dwLastNumPlayers=4);
-				else
-					EndDialog(hDlg,0);
-			break;
-
-			case IDCANCEL:
-					EndDialog(hDlg,0);
-			break;
-
-		}
-		break;
-
-	}
-	return (FALSE);
-}
-
-BOOL CALLBACK DlgProcNumLocalPlayers(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		switch(dwLastNetNumPlayers)
-		{
-		case 1:
-			CheckRadioButton(hDlg,IDC_ONELOCAL,IDC_THREELOCAL,IDC_ONELOCAL);
-			break;
-		case 2:
-			CheckRadioButton(hDlg,IDC_ONELOCAL,IDC_THREELOCAL,IDC_TWOLOCAL);
-			break;
-		case 3:
-			CheckRadioButton(hDlg,IDC_ONELOCAL,IDC_THREELOCAL,IDC_THREELOCAL);
-			break;
-		default:
-			CheckRadioButton(hDlg,IDC_ONELOCAL,IDC_THREELOCAL,IDC_ONELOCAL);
-			break;
-		}
-		SetFocus(hDlg);
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		switch(wParam)
-		{
-			case IDOK:
-				if(IsDlgButtonChecked(hDlg,IDC_ONELOCAL)==BST_CHECKED)
-					EndDialog(hDlg,dwLastNetNumPlayers=1);
-				else
-				if(IsDlgButtonChecked(hDlg,IDC_TWOLOCAL)==BST_CHECKED)
-					EndDialog(hDlg,dwLastNetNumPlayers=2);
-				else
-				if(IsDlgButtonChecked(hDlg,IDC_THREELOCAL)==BST_CHECKED)
-					EndDialog(hDlg,dwLastNetNumPlayers=3);
-				else
-					EndDialog(hDlg,0);
-			break;
-
-			case IDCANCEL:
-					EndDialog(hDlg,0);
-			break;
-
-		}
-		break;
-
-	}
-	return (FALSE);
-}
-
 BOOL FAR PASCAL DedicatedEnumConnectionsCallback(
 	 LPCGUID lpguidSP, LPVOID lpConnection, DWORD dwConnectionSize,
 	 LPCDPNAME lpName, DWORD dwFlags, LPVOID lpContext)
@@ -3951,39 +3870,6 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	}
 	return (FALSE);
 }
-/*
-BOOL CALLBACK DlgProcName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	HWND hWndCtrl;
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		hWndCtrl=GetDlgItem(hDlg,IDC_NICKNAME);
-		SetText(hWndCtrl,Settings.NickName);
-		SetFocus(hWndCtrl);
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		switch(wParam)
-		{
-			case IDOK:
-			hWndCtrl=GetDlgItem(hDlg,IDC_NICKNAME);
-			if(GetText(hWndCtrl,Settings.NickName,32)!=0)
-				EndDialog(hDlg,0);
-			else
-				EndDialog(hDlg,TRUE);
-			break;
-
-		}
-		break;
-
-	}
-	return (FALSE);
-}
-*/
-
 BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	HWND hWndCtrl;
@@ -4045,191 +3931,6 @@ BOOL CALLBACK DlgProcNameSession(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPar
 		}
 		break;
 
-	}
-	return (FALSE);
-}
-
-void AfficheTeams(HWND hDlg,BYTE t1,BYTE t2,BYTE t3,BYTE t4)
-{
-	if(t1>=NUM_TEAMS+1)
-		t1=VOID_TEAM;
-	if(t2>=NUM_TEAMS+1)
-		t2=VOID_TEAM;
-	if(t3>=NUM_TEAMS+1)
-		t3=VOID_TEAM;
-	if(t4>=NUM_TEAMS+1)
-		t4=VOID_TEAM;
-	SetText(GetDlgItem(hDlg,IDC_TEAM1),TeamName[t1]);
-	SetText(GetDlgItem(hDlg,IDC_TEAM2),TeamName[t2]);
-	SetText(GetDlgItem(hDlg,IDC_TEAM3),TeamName[t3]);
-	SetText(GetDlgItem(hDlg,IDC_TEAM4),TeamName[t4]);
-	return;
-}
-
-
-BOOL CALLBACK DlgProcNoms(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	HWND hWndCtrl;
-	static BYTE sTeam1,sTeam2,sTeam3,sTeam4;
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		CheckDlgButton(hDlg,IDC_SAVESCORES,Settings.SAVESCORES?BST_CHECKED:BST_UNCHECKED);
-		hWndCtrl=GetDlgItem(hDlg,IDC_NOM1);
-		SetText(hWndCtrl,Bombers[0].Name);
-		hWndCtrl=GetDlgItem(hDlg,IDC_NOM2);
-		SetText(hWndCtrl,Bombers[1].Name);
-		hWndCtrl=GetDlgItem(hDlg,IDC_NOM3);
-		SetText(hWndCtrl,Bombers[2].Name);
-		hWndCtrl=GetDlgItem(hDlg,IDC_NOM4);
-		SetText(hWndCtrl,Bombers[3].Name);
-
-		EnableWindow(GetDlgItem(hDlg,IDC_NOM2),TRUE);
-		EnableWindow(GetDlgItem(hDlg,IDC_NOM3),TRUE);
-		EnableWindow(GetDlgItem(hDlg,IDC_NOM4),TRUE);
-
-		EnableWindow(GetDlgItem(hDlg,IDC_IA2),TRUE);
-		EnableWindow(GetDlgItem(hDlg,IDC_IA3),TRUE);
-		EnableWindow(GetDlgItem(hDlg,IDC_IA4),TRUE);
-
-		EnableWindow(GetDlgItem(hDlg,IDC_TEAM2),TRUE);
-		EnableWindow(GetDlgItem(hDlg,IDC_TEAM3),TRUE);
-		EnableWindow(GetDlgItem(hDlg,IDC_TEAM4),TRUE);
-		if(NumPlayers<2)
-		{
-			EnableWindow(GetDlgItem(hDlg,IDC_NOM2),0);
-			EnableWindow(GetDlgItem(hDlg,IDC_IA2),0);
-			EnableWindow(GetDlgItem(hDlg,IDC_TEAM2),0);
-		}
-		if(NumPlayers<3)
-		{
-			EnableWindow(GetDlgItem(hDlg,IDC_NOM3),0);
-			EnableWindow(GetDlgItem(hDlg,IDC_IA3),0);
-			EnableWindow(GetDlgItem(hDlg,IDC_TEAM3),0);
-		}
-		if(NumPlayers<4)
-		{
-			EnableWindow(GetDlgItem(hDlg,IDC_NOM4),0);
-			EnableWindow(GetDlgItem(hDlg,IDC_IA4),0);
-			EnableWindow(GetDlgItem(hDlg,IDC_TEAM4),0);
-		}
-
-		CheckDlgButton(hDlg,IDC_IA1,Settings.IsIA[0]? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_IA2,Settings.IsIA[1]? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_IA3,Settings.IsIA[2]? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_IA4,Settings.IsIA[3]? BST_CHECKED:BST_UNCHECKED);
-		sTeam1=Settings.GO.TEAM1;
-		sTeam2=Settings.GO.TEAM2;
-		sTeam3=Settings.GO.TEAM3;
-		sTeam4=Settings.GO.TEAM4;
-		if(sTeam1>=NUM_TEAMS+1)
-			sTeam1=VOID_TEAM;
-		if(sTeam2>=NUM_TEAMS+1)
-			sTeam2=VOID_TEAM;
-		if(sTeam3>=NUM_TEAMS+1)
-			sTeam3=VOID_TEAM;
-		if(sTeam4>=NUM_TEAMS+1)
-			sTeam4=VOID_TEAM;
-
-		AfficheTeams(hDlg,sTeam1,sTeam2,sTeam3,sTeam4);
-		PostMessage(GetDlgItem(hDlg,IDC_NOM1),EM_SETLIMITTEXT,BMAX_NAME,0);
-		PostMessage(GetDlgItem(hDlg,IDC_NOM2),EM_SETLIMITTEXT,BMAX_NAME,0);
-		PostMessage(GetDlgItem(hDlg,IDC_NOM3),EM_SETLIMITTEXT,BMAX_NAME,0);
-		PostMessage(GetDlgItem(hDlg,IDC_NOM4),EM_SETLIMITTEXT,BMAX_NAME,0);
-		SetFocus(hDlg);
-		return(FALSE);
-		break;
-
-
-	case WM_COMMAND:
-		if(HIWORD(wParam)==STN_CLICKED)
-		{
-			switch(LOWORD(wParam))
-			{
-			case IDC_TEAM1:
-				sTeam1++;
-				sTeam1%=NUM_TEAMS+1;
-				AfficheTeams(hDlg,sTeam1,sTeam2,sTeam3,sTeam4);
-				break;
-
-			case IDC_TEAM2:
-				if(NumPlayers>=2)
-				{
-					sTeam2++;
-					sTeam2%=NUM_TEAMS+1;
-					AfficheTeams(hDlg,sTeam1,sTeam2,sTeam3,sTeam4);
-				}
-				break;
-
-			case IDC_TEAM3:
-				if(NumPlayers>=3)
-				{
-					sTeam3++;
-					sTeam3%=NUM_TEAMS+1;
-					AfficheTeams(hDlg,sTeam1,sTeam2,sTeam3,sTeam4);
-				}
-				break;
-
-			case IDC_TEAM4:
-				if(NumPlayers>=4)
-				{
-					sTeam4++;
-					sTeam4%=NUM_TEAMS+1;
-					AfficheTeams(hDlg,sTeam1,sTeam2,sTeam3,sTeam4);
-				}
-				break;
-
-			case IDOK:
-				if(IsDlgButtonChecked(hDlg,IDC_SAVESCORES)==BST_CHECKED)
-					Settings.SAVESCORES=TRUE;
-				else
-					Settings.SAVESCORES=FALSE;
-
-				Bombers[0].Team=Settings.GO.TEAM1=sTeam1;
-				if(NumPlayers>=2)
-					Bombers[1].Team=Settings.GO.TEAM2=sTeam2;
-				else
-					Bombers[1].Team=sTeam2=VOID_TEAM;
-
-				if(NumPlayers>=3)
-					Bombers[2].Team=Settings.GO.TEAM3=sTeam3;
-				else
-					Bombers[2].Team=sTeam3=VOID_TEAM;
-
-				if(NumPlayers>=4)
-					Bombers[3].Team=Settings.GO.TEAM4=sTeam4;
-				else
-					Bombers[3].Team=sTeam4=VOID_TEAM;
-
-				if((sTeam1==VOID_TEAM)&&(sTeam2==VOID_TEAM)&&(sTeam3==VOID_TEAM)&&(sTeam4==VOID_TEAM))
-					Settings.GO.TEAMPLAY=FALSE;
-				else
-					Settings.GO.TEAMPLAY=TRUE;
-
-				if(GetText(GetDlgItem(hDlg,IDC_NOM1),Bombers[0].Name,BMAX_NAME)!=0)
-					if((GetText(GetDlgItem(hDlg,IDC_NOM2),Bombers[1].Name,BMAX_NAME)!=0)||(NumPlayers<2))
-						if((GetText(GetDlgItem(hDlg,IDC_NOM3),Bombers[2].Name,BMAX_NAME)!=0)||(NumPlayers<3))
-							if((GetText(GetDlgItem(hDlg,IDC_NOM4),Bombers[3].Name,BMAX_NAME)!=0)||(NumPlayers<4))
-							{
-								strcpy(Settings.Nom[0],Bombers[0].Name);
-								strcpy(Settings.Nom[1],Bombers[1].Name);
-								strcpy(Settings.Nom[2],Bombers[2].Name);
-								strcpy(Settings.Nom[3],Bombers[3].Name);
-								Settings.IsIA[0]=(IsDlgButtonChecked(hDlg,IDC_IA1)==BST_CHECKED);
-								Settings.IsIA[1]=(IsDlgButtonChecked(hDlg,IDC_IA2)==BST_CHECKED);
-								Settings.IsIA[2]=(IsDlgButtonChecked(hDlg,IDC_IA3)==BST_CHECKED);
-								Settings.IsIA[3]=(IsDlgButtonChecked(hDlg,IDC_IA4)==BST_CHECKED);
-								EndDialog(hDlg,TRUE);
-							}
-				break;
-
-			case IDCANCEL:
-				EndDialog(hDlg,0);
-				break;
-			}
-		}
-		break;
 	}
 	return (FALSE);
 }

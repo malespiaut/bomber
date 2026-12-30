@@ -3,12 +3,35 @@
 #include "drawntext.h"
 #include "samplescreen.h"
 #include "ui/controlview.h"
+#include "ui/playersscreen.h"
 #include "ui/startscreen.h"
 #include <functional>
 
 static struct SampleValues Values;
 static Menu TheMenu;
 static StartChoice Choice;
+static struct PlayersSetup Players;
+static bool IsReady;
+
+static struct Screen MakePlayers(int Min,int Max,const std::string& Name)
+{
+	struct SETTINGS Settings={};
+	Players=ReadPlayers(Settings,Max);
+	for(auto& szName: Players.Names)
+	{
+		CopyText(szName,sizeof(szName),Name.c_str());
+	}
+	const struct Screen S=MakePlayersScreen(TheMenu,Players,Min,Max,IsReady);
+	for(const struct Control& C: S.Controls)
+	{
+		if(C.Label==LSZ_PLAY)
+		{
+			C.Act(); //A wrong name gives the text that asks for another one
+		}
+	}
+	CHECK(!Players.Problem.empty());
+	return S;
+}
 
 struct NamedScreen
 {
@@ -18,6 +41,8 @@ struct NamedScreen
 
 static const struct NamedScreen SCREENS[]={
 	{"sample",[](Language L) {return MakeSample(L,TheMenu,Values);}},
+	{"players without names",[](Language) {return MakePlayers(2,4,"");}},
+	{"network players with long names",[](Language) {return MakePlayers(1,3,Repeat("W",4*BMAX_NAME));}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
 

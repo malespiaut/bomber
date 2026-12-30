@@ -708,6 +708,62 @@ static void TestChatKey(void)
 	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
 }
 
+//Again and again: what comes before the window is ready is forgotten
+static Uint32 SDLCALL PushAgain(void* pEvent,SDL_TimerID,Uint32 Ms)
+{
+	SDL_PushEvent((SDL_Event*)pEvent);
+	return Ms;
+}
+
+static int PlayersAfter(SDL_Event E)
+{
+	const SDL_TimerID Timer=SDL_AddTimer(50,PushAgain,&E);
+	const int Result=InitLocalSession();
+	SDL_RemoveTimer(Timer);
+	return Result;
+}
+
+static void TestLocalPlayers(void)
+{
+	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
+	const char* const FILES[]={"LiberationSans-Bold.ttf","sprites.bmp"};
+	for(const char* szFile: FILES)
+		WriteFile(szFile,ReadWholeFile((std::string(DATA_FOLDER)+szFile).c_str()));
+	SDL_Event Close={},Escape={},Play={};
+	Close.type=SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+	Escape.type=SDL_EVENT_KEY_DOWN;
+	Escape.key.scancode=SDL_SCANCODE_ESCAPE;
+	Play.type=SDL_EVENT_MOUSE_BUTTON_DOWN;
+	Play.button.button=SDL_BUTTON_LEFT;
+	Play.button.clicks=1;
+	Play.button.x=100; //On the button that starts the game
+	Play.button.y=410;
+
+	strcpy(Settings.Nom[0],"Same");
+	strcpy(Settings.Nom[1],"Same");
+	Settings.IsIA[1]=TRUE;
+	Settings.GO.TEAM1=RED_TEAM;
+	Settings.GO.TEAM3=BLUE_TEAM;
+	Settings.DBGMODE=TRUE;
+	CHECK(PlayersAfter(Close)==-1);
+	CHECK(PlayersAfter(Escape)==0);
+	CHECK((GetPicture()[PICTURE_WIDTH*PICTURE_HEIGHT-1]&0xffffff)!=0); //The walls around the menu are drawn
+	CHECK((strcmp(Settings.Nom[0],"Same")==0)&&Settings.IsIA[1]&&(Settings.GO.TEAM3==BLUE_TEAM));
+
+	const int Keys=Bombers[1].Keys;
+	CHECK((PlayersAfter(Play)==1)&&(NumPlayers==2));
+	CHECK((strcmp(Bombers[0].Name,"Same")==0)&&(Bombers[0].Team==RED_TEAM));
+	CHECK((std::string(Bombers[1].Name)==std::string("Same")+LSZ_DP_IA)&&(Bombers[1].Keys==Keys+4));
+	CHECK((Bombers[2].Team==VOID_TEAM)&&Settings.GO.TEAMPLAY);
+	CHECK(strcmp(Settings.Nom[1],"Same")==0);
+
+	CloseGameWindow();
+	CloseDrawing();
+	for(const char* szFile: FILES)
+		remove(szFile);
+	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+}
+
 static void PressKey(int Place)
 {
 	HandleWindowEvent({WindowEventType::KeyPressed,"",Place});
@@ -1954,6 +2010,7 @@ int main(int argc,char** argv)
 	RUN(TestForeignSkin);
 	RUN(TestLanguage);
 	RUN(TestChatKey);
+	RUN(TestLocalPlayers);
 	RUN(TestKeysInChat);
 	RUN(TestHotkeys);
 	RUN(TestKeysOfAll);

@@ -4,6 +4,11 @@
 #include "ui/controlview.h"
 #include <chrono>
 
+static bool CanSelect(const struct Control& C)
+{
+	return (C.Type!=ControlType::Text)&&IsInView(C);
+}
+
 static bool IsField(const struct Control& C)
 {
 	return (C.Type==ControlType::TextField)||(C.Type==ControlType::NumberField);
@@ -90,7 +95,7 @@ void Menu::SelectNext(int Step)
 	for(int c=0;c<Count;c++)
 	{
 		Index=Index<0?(Step>0?0:Count-1):(Index+Step+Count)%Count;
-		if(Controls[Index].Type!=ControlType::Text)
+		if(CanSelect(Controls[Index]))
 		{
 			Select(Index);
 			return;
@@ -302,7 +307,7 @@ void Menu::PressMouse(const WindowEvent& E)
 {
 	struct OpenScreen& S=Screens.back();
 	int Index=S.Data.Controls.size()-1;
-	while((Index>=0)&&((S.Data.Controls[Index].Type==ControlType::Text)||!IsInside(S.Data.Controls[Index].Place,E.X,E.Y)))
+	while((Index>=0)&&(!CanSelect(S.Data.Controls[Index])||!IsInside(S.Data.Controls[Index].Place,E.X,E.Y)))
 	{
 		Index--;
 	}
@@ -402,7 +407,7 @@ void Menu::TurnWheel(const WindowEvent& E)
 	for(size_t c=0;c<S.Data.Controls.size();c++)
 	{
 		struct Control& C=S.Data.Controls[c];
-		if((C.Type==ControlType::List)&&IsInside(C.Place,E.X,E.Y))
+		if((C.Type==ControlType::List)&&IsInView(C)&&IsInside(C.Place,E.X,E.Y))
 		{
 			Select(c);
 			AddTo(C,E.Number);
@@ -489,6 +494,10 @@ void Menu::Draw(void)
 	}
 	for(struct Control& C: S.Data.Controls)
 	{
+		if(!IsInView(C))
+		{
+			continue;
+		}
 		if(C.Type==ControlType::List)
 		{
 			ScrollList(C);

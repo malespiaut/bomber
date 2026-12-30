@@ -609,6 +609,33 @@ static void TestAltEnter(void)
 	TheMenu.SwitchScreenMode=NULL;
 }
 
+//Not drawn, and neither the keys nor the mouse reach it
+static void TestHidden(void)
+{
+	bool IsShown=false;
+	int NbPushed=0,Line=0;
+	struct Screen S;
+	S.Controls={MakeButton({100,100,100},"one",[]{}),MakeButton({100,200,100},"two",[&](void) {NbPushed++;}),
+		MakeList({100,250,100},2,{"a","b","c"},Line),MakeButton({100,350,100},"three",[]{})};
+	S.Controls[1].IsShown=S.Controls[2].IsShown=[&](void) {return IsShown;};
+	struct Screen Without=S;
+	Without.Controls.erase(Without.Controls.begin()+1,Without.Controls.begin()+3);
+	Open(Without);
+	const std::vector<uint32_t> Expected=Pixels();
+	Open(S);
+	CHECK(Pixels()==Expected);
+	Press(MenuKey::Down);
+	CHECK(IsFramed(S.Controls[3]));
+	ClickOn(S.Controls[1].Place);
+	UseMouse(WindowEventType::WheelTurned,110,260);
+	CHECK(IsFramed(S.Controls[3])&&(NbPushed==0)&&(Line==0));
+
+	IsShown=true;
+	ClickOn(S.Controls[1].Place);
+	UseMouse(WindowEventType::WheelTurned,110,260);
+	CHECK(IsFramed(S.Controls[2])&&(NbPushed==1)&&(Line==1));
+}
+
 //Under the controls, over the board
 static void TestOwnDrawing(void)
 {
@@ -776,6 +803,7 @@ int main(int argc,char** argv)
 	RUN(TestOpenFromButton);
 	RUN(TestNothingToSelect);
 	RUN(TestAltEnter);
+	RUN(TestHidden);
 	RUN(TestOwnDrawing);
 	RUN(TestUnused);
 	RUN(TestWindowClosed);

@@ -57,6 +57,7 @@ add_library(bomber_ui STATIC
 	src/ui/mappreview.cpp
 	src/ui/matchview.cpp
 	src/ui/menu.cpp
+	src/ui/playersscreen.cpp
 	src/ui/startscreen.cpp
 	src/ui/textline.cpp
 	src/ui/typedtext.cpp

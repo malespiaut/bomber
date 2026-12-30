@@ -34,6 +34,7 @@ struct Control
 {
 	ControlType Type;
 	struct Area Place;
+	std::function<bool(void)> IsShown; //Always, without it. The selected control must stay in view
 	int LabelWidth; //The value is on the right of it
 	std::string Label;
 	std::function<void(void)> Act; //Of a button. In a list or a field: of Enter, and of a double click
@@ -130,6 +131,7 @@ struct Area LessArea(const struct Control& C); //The arrow on the left of a choi
 struct Area MoreArea(const struct Control& C);
 struct Area BarArea(const struct Control& C); //Of a list, when some of its lines are out of view
 bool IsInside(struct Area A,int X,int Y);
+bool IsInView(const struct Control& C);
 int CountShown(const struct Control& C); //Lines of a list
 
 //The thumb of a slider or a bar with this length, for a number from 0 to Max
