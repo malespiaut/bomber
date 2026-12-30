@@ -8,6 +8,7 @@
 const uint8_t PLACE_RETURN=40;
 const uint8_t PLACE_ESCAPE=41;
 const uint8_t PLACE_TAB=43;
+const uint8_t PLACE_SPACE=44;
 const uint8_t PLACE_F1=58;
 const uint8_t PLACE_F8=65;
 const uint8_t PLACE_F12=69;
