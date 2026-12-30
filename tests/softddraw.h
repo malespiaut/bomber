@@ -23,13 +23,6 @@ public:
 
 	DWORD GetColor(int x,int y) const {return pPixels[y*Desc.dwWidth+x]&0xffffff;}
 
-	//Fonts will change. Text then goes to a place outside of the surface
-	void HideText(void)
-	{
-		SetTextAlign(hPixels,TA_UPDATECP);
-		MoveToEx(hPixels,-10000,-10000,NULL);
-	}
-
 	//32 pixels wide and high
 	void FillCell(int X,int Y,DWORD Color)
 	{
@@ -69,12 +62,17 @@ public:
 		return DD_OK;
 	}
 
-	//The game only fills whole surfaces
+	//The game only fills
 	STDMETHODIMP Blt(LPRECT pTo,LPDIRECTDRAWSURFACE7,LPRECT,DWORD Flags,LPDDBLTFX pEffects)
 	{
-		if((pTo!=NULL)||((Flags&DDBLT_COLORFILL)==0))
+		if((Flags&DDBLT_COLORFILL)==0)
 			return DDERR_UNSUPPORTED;
-		std::fill(pPixels,pPixels+Desc.dwWidth*Desc.dwHeight,pEffects->dwFillColor);
+		const RECT All={0,0,(LONG)Desc.dwWidth,(LONG)Desc.dwHeight};
+		const RECT To=pTo!=NULL?*pTo:All;
+		if((To.left<0)||(To.top<0)||(To.right>All.right)||(To.bottom>All.bottom)||(To.left>=To.right)||(To.top>=To.bottom))
+			return DDERR_INVALIDRECT;
+		for(LONG y=To.top;y<To.bottom;y++)
+			std::fill(pPixels+y*All.right+To.left,pPixels+y*All.right+To.right,pEffects->dwFillColor);
 		return DD_OK;
 	}
 

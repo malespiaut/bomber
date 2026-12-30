@@ -41,7 +41,7 @@ extern LPDIRECTPLAY4A lpDP;
 extern struct GameOptions TmpGO;
 extern struct TextMessages TmpTM;
 extern int i;
-extern int DEFAULT_FONT,DEFAULT_SCORE_FONT;
+extern int DEFAULT_FONT;
 extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
 extern DWORD RefreshRate;
@@ -50,10 +50,9 @@ extern char szCmdLine[],szSessionName[BMAX_NAME];
 extern DWORD SleepTime;
 extern BOOL bLockedSessionName;
 extern char Buff[BMAX_PATH],szCurConfig[BMAX_PATH];
-extern BOOL bScoreRedraw;
-extern int XperScore,YperScore;
+extern int XperScore,AffScoreX;
 extern LPDIRECTDRAW7 lpDD;
-extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSprites,lpDDSScore;
+extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSprites;
 
 static char szTestDir[MAX_PATH];
 static BOOL bRefuseWindows=TRUE;
@@ -81,7 +80,7 @@ static void Setup(void)
 	szCurConfig[0]='\0';
 	bConnected=bDedicated=bDemoMode=bPause=FALSE;
 	lpDD=NULL;
-	lpDDSPrimary=lpDDSBack=lpDDSprites=lpDDSScore=NULL;
+	lpDDSPrimary=lpDDSBack=lpDDSprites=NULL;
 	memset(Bombs,0,sizeof(Bombs));
 	memset(Blasts,0,sizeof(Blasts));
 	memset(NumBombs,0,sizeof(NumBombs));
@@ -150,19 +149,28 @@ static void SetLongNames(void)
 	}
 }
 
+static SoftSurface SoftBack(640,480),SoftSprites(512,512);
+
 static void TestScorePanel(void)
 {
-	static FakeSurface Back,Panel;
-	Back.Init(640,480,32,640*4);
-	Panel.Init(640,480,32,640*4);
-	lpDDSBack=&Back;
-	lpDDSScore=&Panel;
-	bScoreRedraw=TRUE;
-	XperScore=YperScore=X_PER_SCORE;
+	const DWORD BLUE=0x000080;
 	SetLongNames();
+	lpDDSBack=&SoftBack;
+	SoftBack.FillFrom(0,0);
 	Keyboard[DIK_TAB]=0x80;
+	do
+		GereAffScore();
+	while(AffScoreX<XperScore);
+	CHECK(XperScore>X_PER_SCORE); //The names need more than the usual size
+	CHECK((SoftBack.GetColor(XperScore-2,240)==BLUE)&&(SoftBack.GetColor(XperScore-1,240)==0));
+
+	Keyboard[DIK_TAB]=0;
+	GereAffScore(); //It stays one frame more
+	while(AffScoreX>0)
+		GereAffScore();
+	SoftBack.FillFrom(0,0);
 	GereAffScore();
-	CHECK(!bScoreRedraw);
+	CHECK(SoftBack.GetColor(1,240)==0);
 }
 
 static void TestFinalScores(void)
@@ -997,7 +1005,7 @@ static void TestPicturesInMemory(void)
 {
 	InitFakeDDraw();
 	CHECK(DDraw.Caps[0]==DDSCAPS_PRIMARYSURFACE);
-	CHECK(DDraw.Caps.size()==4); //Then the picture, the sprites and the scores
+	CHECK(DDraw.Caps.size()==3); //Then the picture and the sprites
 	for(size_t s=1;s<DDraw.Caps.size();s++)
 		CHECK(DDraw.Caps[s]==(DDSCAPS_OFFSCREENPLAIN|DDSCAPS_SYSTEMMEMORY));
 }
@@ -1030,8 +1038,6 @@ static void TestSpriteBits(void)
 	CHECK(Sprites.Bits[3]==0xff);
 	remove("Sprites.bmp");
 }
-
-static SoftSurface SoftBack(640,480),SoftSprites(512,512);
 
 //Each cell of the sprites has its own colour
 static void DrawInMemory(void)
@@ -1072,6 +1078,21 @@ static void TestBlastRedraw(void)
 	CHECK(!Blasts[1][0].InUse);
 	DrawBoard();
 	CHECK(ReadBack()==Empty);
+}
+
+//As on a dedicated server where nobody plays
+static void TestPanelWithoutPlayers(void)
+{
+	NumPlayers=0;
+	lpDDSBack=&SoftBack;
+	SoftBack.FillFrom(0,0);
+	Keyboard[DIK_TAB]=0x80;
+	do
+		GereAffScore();
+	while(AffScoreX<XperScore);
+	const std::vector<DWORD> Back=ReadBack();
+	CHECK(Back==std::vector<DWORD>(Back.size(),0));
+	AffScoreX=0;
 }
 
 static void TestMessagesMoveUp(void)
@@ -1149,20 +1170,17 @@ static LONG GetFontWeight(HDC hDC)
 static void TestFonts(void)
 {
 	InitFakeDDraw(); //Full screen
-	CHECK((DEFAULT_FONT>=0)&&(DEFAULT_SCORE_FONT>=0));
+	CHECK(DEFAULT_FONT>=0);
 	HDC hDC=CreateCompatibleDC(NULL);
 	HGDIOBJ hSystemFont=GetCurrentObject(hDC,OBJ_FONT);
 	for(int t=0;t<3;t++)
 	{
 		AttachFont(hDC,DEFAULT_FONT);
 		CHECK(GetFontWeight(hDC)>=FW_BOLD);
-		AttachFont(hDC,DEFAULT_SCORE_FONT);
-		CHECK(GetFontWeight(hDC)>=FW_BOLD);
 	}
 	HGDIOBJ hFont=GetCurrentObject(hDC,OBJ_FONT);
 	SelectObject(hDC,hSystemFont);
 	CHECK(GetObjectType(hFont)==OBJ_FONT);
-	DeleteFont(DEFAULT_SCORE_FONT);
 	DeleteFont(DEFAULT_FONT);
 	CHECK(GetObjectType(hFont)!=OBJ_FONT);
 	DeleteDC(hDC);
@@ -1598,6 +1616,7 @@ int main(int argc,char** argv)
 	RUN(TestPicturesInMemory);
 	RUN(TestSpriteBits);
 	RUN(TestBlastRedraw);
+	RUN(TestPanelWithoutPlayers);
 	RUN(TestMessagesMoveUp);
 	RUN(TestChatOnLostScreen);
 	RUN(TestMapFiles);

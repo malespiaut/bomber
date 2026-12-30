@@ -25,7 +25,6 @@ extern	DPID	SpectatorID;
 extern	DPID	MulticastID;
 extern	BOOL	bConnected,bSpectator,bMustReset;
 extern	BOOL	bResetReady[MAX_PLAYERS];
-extern	BOOL	bScoreRedraw;
 extern	BOOL	bShowPing;
 extern	BOOL	bDedicated;
 extern	char	szSessionName[BMAX_NAME];
@@ -530,7 +529,6 @@ void GereSysMsg()
 		Bombers[v].Suicides=RD->AK;
 		Bombers[v].Team=ValidTeam(RD->Team);
 		BCtrl[v].cl_id=RD->cl_id;
-		bScoreRedraw=TRUE;
 		break;
 
 	case DPSYS_CREATEPLAYERORGROUP:
@@ -603,8 +601,6 @@ void GereSysMsg()
 			else
 				lpDP->DestroyPlayer(dpCreate->dpId);
 
-		AllocScoreSurface();
-		bScoreRedraw=TRUE;
 		UpdateOtherGroup();
 		if(IsHost&&(MulticastID!=0))
 			SendGameMessage(FROM_MULTICAST,-1,MSG_MULTICASTID,(int)MulticastID,0,0,0);
@@ -691,7 +687,6 @@ void GereSysMsg()
 		}
 		else
 			AddMessage(LSZ_DP_SPECTATORQUIT,2500,RGB(0,0,240));
-		AllocScoreSurface();
 		break;
 
 	case DPSYS_SESSIONLOST:
@@ -1755,7 +1750,6 @@ int	ReceiveGameMessage(int To,int From)
 			}
 		sprintf(Buffer,LSZ_sKILLEDs,Bombers[o1].Name,Bombers[Num].Name);
 		AddMessage(Buffer,2500,GetBomberColor(o1));
-		bScoreRedraw=TRUE;
 		OutFile("getFrag recv");
 		break;
 
@@ -1764,7 +1758,6 @@ int	ReceiveGameMessage(int To,int From)
 		//Bombers[Num].Suicides++;
 		sprintf(Buffer,LSZ_sSUICIDE,Bombers[Num].Name);
 		AddMessage(Buffer,2500,GetBomberColor(Bombers[Num].Color));
-		bScoreRedraw=TRUE;
 		OutFile("getAK recv");
 		break;
 

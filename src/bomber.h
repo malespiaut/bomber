@@ -115,7 +115,6 @@ void ResetPause(void);
 void ShowScores(void);
 void GereLastFirst(void);
 int GetMaxNameLength(void);
-void AllocScoreSurface(void);
 void InitVersionInfo(void);
 void GereDemoMode(void);
 void LoadMapFile(const char*);

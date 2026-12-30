@@ -11,9 +11,9 @@
 
 extern struct SETTINGS Settings;
 extern BYTE Keyboard[256];
-extern int XperScore,YperScore,AffScoreX;
+extern int XperScore,AffScoreX;
 extern LPDIRECTDRAW7 lpDD;
-extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack,lpDDSScore;
+extern LPDIRECTDRAWSURFACE7 lpDDSPrimary,lpDDSBack;
 
 static const int CELL_SIZE=32;
 static const RECT WHOLE_SCREEN={0,0,640,480};
@@ -144,18 +144,15 @@ struct Picture DrawAllSprites(void)
 
 struct Picture DrawScorePanel(void)
 {
-	//Without the size of a font, the game takes a fixed one
-	SoftSurface& Back=*static_cast<SoftSurface*>(lpDDSBack);
-	Back.hrGetDC=DDERR_SURFACELOST;
-	AllocScoreSurface();
-	Back.hrGetDC=DD_OK;
-	static_cast<SoftSurface*>(lpDDSScore)->HideText();
+	//Without a font, the game writes nothing and takes a fixed size
+	static_cast<SoftSurface*>(lpDDSBack)->hrGetDC=DDERR_SURFACELOST;
 
 	//It slides in while the key is down
 	DrawBoard();
 	Keyboard[DIK_TAB]=0x80;
 	TheGame.StepSeconds=0.1f;
-	while(AffScoreX<XperScore)
+	do
 		GereAffScore();
+	while(AffScoreX<XperScore);
 	return Take(lpDDSBack,XperScore+CELL_SIZE,WHOLE_SCREEN.bottom);
 }

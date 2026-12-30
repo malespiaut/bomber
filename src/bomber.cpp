@@ -42,10 +42,8 @@ const DWORD BLIT_WAIT=DDBLT_WAIT;
 const DWORD dwBltFastCK=DDBLTFAST_SRCCOLORKEY;
 
 const char* DEFAULT_FONTFACE="MS Sans Serif";
-const char* DEFAULT_SCORE_FONTFACE="MS Sans Serif";
 const int POINT_SIZE=10;
-const int SCORE_POINT_SIZE=10;
-int DEFAULT_FONT,DEFAULT_SCORE_FONT;
+int DEFAULT_FONT;
 
 const int FRAME_SLEEP_TIME=5;
 const DWORD SPR_SIZEX=512;
@@ -158,13 +156,11 @@ LPDIRECTDRAW7	 		lpDD;
 LPDIRECTDRAWSURFACE7	lpDDSPrimary;
 LPDIRECTDRAWSURFACE7	lpDDSBack;
 LPDIRECTDRAWSURFACE7	lpDDSprites;
-LPDIRECTDRAWSURFACE7	lpDDSScore;
 LPDIRECTPLAY4A			lpDP;
 LPDIRECTPLAYLOBBY3A		lpDPL;
 
 
 int		AffScoreX;
-BOOL	bScoreRedraw;
 
 
 char	szLastFirst[BMAX_NAME];
@@ -2100,12 +2096,10 @@ void InitDDraw()
 	if(DD_OK==lpDDSBack->GetDC(&hDC))
 	{
 		DEFAULT_FONT=NewFont(hDC,DEFAULT_FONTFACE,POINT_SIZE);
-		DEFAULT_SCORE_FONT=NewFont(hDC,DEFAULT_SCORE_FONTFACE,SCORE_POINT_SIZE);
 		lpDDSBack->ReleaseDC(hDC);
 	}
 	DDSetColorKey(lpDDSBack,RGB(255,0,255));
 
-	AllocScoreSurface();
 	memset(&ddsd,0,sizeof(ddsd));
 	ddsd.dwSize=sizeof(ddsd);
 	lpDD->GetDisplayMode(&ddsd);
@@ -2126,40 +2120,23 @@ int GetMaxNameLength(void)
 	return ml;
 }
 
-void AllocScoreSurface(void)
+//Without a font, the panel keeps its size
+static void MeasurePanel(void)
 {
-	if(lpDDSBack==NULL)
-		return;
-	int ml=GetMaxNameLength();
-
-	ml=ml>12?ml:12;
-	if(lpDDSScore!=0)
-		lpDDSScore->Release();
-	lpDDSScore=NULL;
-
+	const int SHORTEST_NAME=12;
+	HDC hdc;
+	TEXTMETRIC tm;
 	XperScore=X_PER_SCORE;
 	YperScore=Y_PER_SCORE;
-	HDC hdcb;
-	TEXTMETRIC tm;
-	if(DD_OK==lpDDSBack->GetDC(&hdcb))
-	{
-		AttachFont(hdcb,DEFAULT_SCORE_FONT);
-		if(GetTextMetrics(hdcb,&tm)!=0)
-		{
-			XperScore=(ml+1)*tm.tmAveCharWidth;
-			YperScore=4*tm.tmHeight;
-		}
-		lpDDSBack->ReleaseDC(hdcb);
-	}
-
-	const int Height=YperScore*(Settings.GO.TEAMPLAY?CountSides(TheGame,Among::Players):NumPlayers);
-	if(Height==0)
+	if(DD_OK!=lpDDSBack->GetDC(&hdc))
 		return;
-	lpDDSScore=CreatePicture(XperScore,Height);
-	if(lpDDSScore==0)
-		ErrorMsg(LSZ_DD_CANTCREATESC,LSZ_DD_INIT);
-	DDSetColorKey(lpDDSScore,RGB(0,0,0));
-	bScoreRedraw=TRUE;
+	AttachFont(hdc,DEFAULT_FONT);
+	if(GetTextMetrics(hdc,&tm)!=0)
+	{
+		XperScore=(max(GetMaxNameLength(),SHORTEST_NAME)+1)*tm.tmAveCharWidth;
+		YperScore=4*tm.tmHeight;
+	}
+	lpDDSBack->ReleaseDC(hdc);
 	return;
 }
 
@@ -2181,8 +2158,67 @@ void GereLastFirst(void)
 	return;
 }
 
+//Only the part of the picture that this rectangle covers
+static void FillArea(int Left,int Top,int Right,int Bottom,DWORD Color)
+{
+	RECT Area={max(Left,0),max(Top,0),min(Right,640),min(Bottom,480)};
+	if((Area.left>=Area.right)||(Area.top>=Area.bottom))
+		return;
+	DDBLTFX ddbltfx;
+	ddbltfx.dwSize=sizeof(DDBLTFX);
+	ddbltfx.dwFillColor=Color;
+	lpDDSBack->Blt(&Area,NULL,NULL,DDBLT_WAIT|DDBLT_COLORFILL,&ddbltfx);
+	return;
+}
+
+//It comes in from the left
+static void DrawPanel(void)
+{
+	//Of a corner, line by line from the edge: the columns without colour
+	const int CORNER[]={16,13,10,9,8,6,6,5,4,3,3,3,2,2,2};
+	const int NB_LINES=sizeof(CORNER)/sizeof(CORNER[0]);
+	const DWORD BLUE=0x000080;
+
+	const struct GameRules Rules=GetRules();
+	std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
+	if(Scores.empty())
+	{
+		return;
+	}
+	SortScores(Scores,Rules);
+	const int Height=YperScore*(int)Scores.size();
+	const int Left=AffScoreX-XperScore,Top=(480-Height)/2,Bottom=Top+Height;
+	for(int l=0;l<NB_LINES;l++)
+	{
+		const int First=Left+CORNER[l],End=Left+XperScore-CORNER[l];
+		FillArea(First,Top+1+l,End,Top+2+l,BLUE);
+		FillArea(First,Bottom-2-l,End,Bottom-1-l,BLUE);
+	}
+	FillArea(Left+1,Top+1+NB_LINES,Left+XperScore-1,Bottom-1-NB_LINES,BLUE);
+
+	std::string szScores;
+	for(const struct SavedScore& S: Scores)
+	{
+		sprintf(Buff1,"%s\n%ld Points\n  %ld K/%ld AK\n\n",S.Name,Points(S,Rules),S.Kills,S.Suicides);
+		szScores+=Buff1;
+	}
+	HDC hdc;
+	if(DD_OK!=lpDDSBack->GetDC(&hdc))
+		return;
+	AttachFont(hdc,DEFAULT_FONT);
+	SetBkMode(hdc,TRANSPARENT);
+	SetTextColor(hdc,RGB(0,128,0));
+	RECT txtRect={Left,Top+Y_SCORE_BIAS,Left+XperScore,Bottom};
+	DrawText(hdc,szScores.c_str(),-1,&txtRect,DT_CENTER|DT_NOPREFIX);
+	lpDDSBack->ReleaseDC(hdc);
+	return;
+}
+
 void GereAffScore()
 {
+	if(lpDDSBack==NULL)
+		return;
+	MeasurePanel();
 	if(GetAsyncKState(KEY_CODE(DIK_TAB,VK_TAB)))
 	{
 		bScoring=TRUE;
@@ -2205,62 +2241,8 @@ void GereAffScore()
 		bScoring=0;
 	}
 
-	if((AffScoreX>0)&&(lpDDSScore!=NULL)&&(lpDDSBack!=NULL))
-	{
-		RECT txtRect;
-		if(bScoreRedraw)
-		{
-			const struct GameRules Rules=GetRules();
-			std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
-			SortScores(Scores,Rules);
-			const int ns=Scores.size();
-
-			ClearSurface(lpDDSScore,RGB(0,0,0));
-			std::string szScores;
-			for(const struct SavedScore& S: Scores)
-			{
-				sprintf(Buff1,"%s\n%ld Points\n  %ld K/%ld AK\n\n",S.Name,Points(S,Rules),S.Kills,S.Suicides);
-				szScores+=Buff1;
-			}
-			HDC		hdc;
-
-			if(DD_OK==lpDDSScore->GetDC(&hdc))
-			{
-				HBRUSH hb=0,hbr=0;
-				AttachFont(hdc,DEFAULT_SCORE_FONT);
-				hbr=CreateSolidBrush(RGB(0,0,128));
-				hb=(HBRUSH)SelectObject(hdc,hbr);
-				RoundRect(hdc,0,0,XperScore,YperScore*ns,40,40);
-				SelectObject(hdc,hb);
-				DeleteObject(hbr);
-
-				SetBkMode(hdc,TRANSPARENT);
-				SetTextColor(hdc, RGB(0,128,0));
-				SetBkColor(hdc, RGB(0,0,0));
-
-				txtRect.left=0;
-				txtRect.top=Y_SCORE_BIAS;
-				txtRect.right=XperScore;
-				txtRect.bottom=YperScore*ns+Y_SCORE_BIAS;
-				DrawText(hdc,szScores.c_str(),-1,&txtRect,DT_CENTER|DT_NOPREFIX);
-
-				lpDDSScore->ReleaseDC(hdc);
-				bScoreRedraw=0;
-			}
-		}
-
-		txtRect.left=XperScore-AffScoreX;
-		txtRect.top=0;
-		txtRect.right=XperScore;
-		if(!Settings.GO.TEAMPLAY)
-			txtRect.bottom=YperScore*NumPlayers;
-		else
-			txtRect.bottom=YperScore*CountSides(TheGame,Among::Players);
-		lpDDSBack->BltFast(0,(480-txtRect.bottom)>>1,lpDDSScore,&txtRect,dwBltFastCK|BLITFAST_WAIT);
-	}
-	else
-		bScoreRedraw=TRUE;
-
+	if(AffScoreX>0)
+		DrawPanel();
 	return;
 }
 
@@ -2570,7 +2552,6 @@ void ReInitDDraw()
 	FinDDraw();
 	InitDDraw();
 	LoadSprites();
-	bScoreRedraw=TRUE;
 	bCheckRestore=FALSE;
 	return;
 }
@@ -2604,7 +2585,6 @@ if(lpDDSPrimary!=0)
 				return;
 
 		LoadSprites();
-		bScoreRedraw=TRUE;
 		bCheckRestore=FALSE;
 	}
 	else
@@ -2750,12 +2730,10 @@ void FinDDraw(void)
 {
 	SAFE_RELEASE(lpDDSprites)
 	SAFE_RELEASE(lpDDSBack)
-	SAFE_RELEASE(lpDDSScore)
 	SAFE_RELEASE(lpDDSPrimary)
 
 	ReleaseDDObject();
 
-	DeleteFont(DEFAULT_SCORE_FONT);
 	DeleteFont(DEFAULT_FONT);
 	return;
 }
@@ -2991,7 +2969,6 @@ void HandleEvents(void)
 				UpdateRemoteData(E.Other);
 			sprintf(Buff,LSZ_sKILLEDs,Bombers[E.Other].Name,P.Name);
 			AddMessage(Buff,2500,GetBomberColor(E.Other));
-			bScoreRedraw=TRUE;
 			break;
 
 		case EventType::DeathHeard:
@@ -3009,7 +2986,6 @@ void HandleEvents(void)
 			if(IsLocalPlayer(E.Player))
 				UpdateRemoteData(E.Player);
 			PlayForAll(Sound::Suicide,E.Player);
-			bScoreRedraw=TRUE;
 			break;
 
 		case EventType::SuddenDeathStarted:
@@ -3207,7 +3183,6 @@ void ResetAll(void)
 	bReset=0;
 	bMustReset=0;
 	TheGame.IsSudden=false; //The network may start it again while this computer waits
-	bScoreRedraw=TRUE;
 	dwPlays++;
 	if((Settings.MAPDELAY!=0)&&(NbMaps>0)&&(IsHost||!bConnected))
 	{
@@ -3235,7 +3210,6 @@ void ResetAll(void)
 	//The host is gone, and this computer replaces it: nobody else will finish the reset
 	if(IsHost&&!bWasHost)
 		bReset=TRUE;
-	AllocScoreSurface();
 	GereLastFirst();
 #ifdef _DEBUG
 	DebugStart();
@@ -5707,7 +5681,6 @@ void ResetGame(void)
 	bReset=0;
 	bMustReset=0;
 	bReturnPress=FALSE;
-	bScoreRedraw=TRUE;
 
 	PurgeKeyboard();
 
