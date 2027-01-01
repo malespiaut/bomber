@@ -3,14 +3,17 @@
 #include "drawntext.h"
 #include "core/keyboard.h"
 #include "samplescreen.h"
+#include "ui/configsscreen.h"
 #include "ui/controlsscreen.h"
 #include "ui/controlview.h"
 #include "ui/messagesscreen.h"
 #include "ui/optionsscreen.h"
 #include "ui/pickscreen.h"
 #include "ui/playersscreen.h"
+#include "ui/questionscreen.h"
 #include "ui/rulesscreen.h"
 #include "ui/startscreen.h"
+#include <filesystem>
 #include <functional>
 
 static struct SampleValues Values;
@@ -56,6 +59,22 @@ static struct Screen MakePick(bool IsSkin)
 	return IsSkin?MakeSkinsScreen(TheMenu,Nowhere,Options):MakeMapsScreen(TheMenu,Nowhere,Options);
 }
 
+static const std::string LONG_CONFIG=Repeat("W",BMAX_PATH-5);
+
+static struct Screen MakeConfigs(const char* szProblem)
+{
+	const struct GameFolders Folders={"","screens_test.tmp/",""};
+	MakeFolder(Folders.Saves);
+	MakeFolder(Folders.Saves+"configs/");
+	CHECK(SaveFileData(ConfigPath(Folders,LONG_CONFIG),""));
+	return MakeConfigsScreen(TheMenu,Folders,{},LONG_CONFIG,szProblem);
+}
+
+static struct Screen MakeQuestion(const char* szQuestion,const char* szAction)
+{
+	return MakeQuestionScreen(TheMenu,szQuestion,LONG_CONFIG,szAction,[]{});
+}
+
 struct NamedScreen
 {
 	const char* szName;
@@ -88,6 +107,17 @@ static const struct NamedScreen SCREENS[]={
 	{"key",[](Language) {return MakeKeyScreen(TheMenu,Options.C,3,NUM_ACTIONS-1);}},
 	{"skins",[](Language) {return MakePick(true);}},
 	{"maps",[](Language) {return MakePick(false);}},
+	{"damaged configuration",[](Language) {return MakeConfigs(LSZ_BADCONFIG);}},
+	{"protected configuration",[](Language) {return MakeConfigs(LSZ_CONFIGKEPT);}},
+	{"name of a configuration",[](Language) {return MakeConfigNameScreen(TheMenu,{},{},"");}},
+	{"renamed configuration",[](Language)
+	{
+		const struct Screen S=MakeConfigNameScreen(TheMenu,{},{},"..");
+		S.Controls[0].Act(); //Shows what is wrong with the name
+		return S;
+	}},
+	{"deleted configuration",[](Language) {return MakeQuestion(LSZ_ASKDELETE,LSZ_DELETE);}},
+	{"replaced configuration",[](Language) {return MakeQuestion(LSZ_ASKREPLACE,LSZ_REPLACE);}},
 	{"messages",[](Language) {return MakeMessagesScreen(TheMenu,Options.TM,Options.TM);}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
@@ -246,6 +276,7 @@ int main(int argc,char** argv)
 	RUN(TestAllScreens);
 	RUN(TestProblemsFound);
 
+	std::filesystem::remove_all("screens_test.tmp");
 	CloseDrawing();
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
