@@ -8,6 +8,7 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 include(CTest)
 include(cmake/sdl3.cmake)
+include(cmake/enet.cmake)
 
 # The rules of the game, without Windows. Builds on every system.
 add_library(bomber_core STATIC
@@ -88,6 +89,7 @@ if(NOT WIN32)
 		set(sanitizers -fsanitize=address,undefined -fno-sanitize-recover=all)
 		target_compile_options(bomber_core PUBLIC ${sanitizers})
 		target_link_options(bomber_core PUBLIC ${sanitizers})
+		target_compile_options(enet PRIVATE -fsanitize=address)
 	endif()
 endif()
 

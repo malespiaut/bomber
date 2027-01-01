@@ -27,11 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Cache SDL3
+      - name: Cache SDL3 and ENet
         uses: actions/cache@v6
         with:
           path: build/_deps/*-subbuild/*-populate-prefix/src/*.tar.*
-          key: sdl3-source-${{ hashFiles('cmake/sdl3.cmake') }}
+          key: sdl3-source-${{ hashFiles('cmake/sdl3.cmake', 'cmake/enet.cmake') }}
 
       - name: Build the core
         run: |
@@ -75,11 +75,11 @@ jobs:
           sudo rm -rf ~/debs/partial ~/debs/lock
           sudo chown -R "$USER" ~/debs
 
-      - name: Cache SDL3
+      - name: Cache SDL3 and ENet
         uses: actions/cache@v6
         with:
           path: build/_deps/*-subbuild/*-populate-prefix/src/*.tar.*
-          key: sdl3-mingw-${{ hashFiles('cmake/sdl3.cmake') }}
+          key: sdl3-mingw-${{ hashFiles('cmake/sdl3.cmake', 'cmake/enet.cmake') }}
 
       - name: Build
         run: |
