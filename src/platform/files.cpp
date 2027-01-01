@@ -122,6 +122,11 @@ std::string MapPath(const GameFolders& Folders,const std::string& Map)
 	return Folders.Data+(Map.empty()?"":"maps/"+Map+"/")+"bmap.txt";
 }
 
+std::string ConfigPath(const GameFolders& Folders,const std::string& Config)
+{
+	return Folders.Saves+(Config.empty()?"settings":"configs/"+Config)+".txt";
+}
+
 //Rest: what the longest path has beside the name
 static std::vector<std::string> ShortEnough(std::vector<std::string> Names,const std::string& Rest)
 {
@@ -155,6 +160,12 @@ bool DoesFileExist(const std::string& Path)
 {
 	std::error_code Error;
 	return fs::is_regular_file(ToPath(Path),Error);
+}
+
+bool IsSameFile(const std::string& A,const std::string& B)
+{
+	std::error_code Error;
+	return fs::equivalent(ToPath(A),ToPath(B),Error)&&!Error;
 }
 
 FILE* OpenFile(const std::string& Path,const char* szMode)

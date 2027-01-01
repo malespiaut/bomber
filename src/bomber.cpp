@@ -1762,15 +1762,7 @@ void DisableConsole(void)
 	return;
 }
 
-//Without a name: the last settings
-static std::string ConfigPath(const char* szCfg)
-{
-	if(szCfg[0]=='\0')
-		return Folders.Saves+"settings.txt";
-	return Folders.Saves+"configs/"+szCfg+".txt";
-}
-
-//The same in the versions that wrote binary files
+//ConfigPath in the versions that wrote binary files
 static std::string OldConfigPath(const char* szCfg)
 {
 	if(szCfg[0]=='\0')
@@ -1781,9 +1773,9 @@ static std::string OldConfigPath(const char* szCfg)
 bool SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 {
 	FILE* F;
-	bool IsSaved=WriteConfigFile(ConfigPath(""),pSettings);
+	bool IsSaved=WriteConfigFile(ConfigPath(Folders,""),pSettings);
 	if(szCfg[0]!='\0')
-		IsSaved=WriteConfigFile(ConfigPath(szCfg),pSettings)&&IsSaved;
+		IsSaved=WriteConfigFile(ConfigPath(Folders,szCfg),pSettings)&&IsSaved;
 
 	F=OpenFile(Folders.Saves+"Bomber.dat","wt");
 	if(F!=0)
@@ -1799,20 +1791,20 @@ BOOL CreateNewConfigFile(const char* szFN)
 	struct SETTINGS stmp;
 	SetDefaultOptions(&stmp);
 	strcpy(stmp.szConfigName,szFN);
-	if(DoesFileExist(ConfigPath(szFN)))
+	if(DoesFileExist(ConfigPath(Folders,szFN)))
 		return 0;
-	return WriteConfigFile(ConfigPath(szFN),&stmp);
+	return WriteConfigFile(ConfigPath(Folders,szFN),&stmp);
 }
 
 ConfigState LoadConfigFile(const char* szCfg,struct SETTINGS* pSettings)
 {
-	if(!DoesFileExist(ConfigPath(szCfg)))
+	if(!DoesFileExist(ConfigPath(Folders,szCfg)))
 		return DoesFileExist(OldConfigPath(szCfg))?ConfigState::Old:ConfigState::Missing;
 
 	struct SETTINGS sSettings;
 	SetDefaultOptions(&sSettings);
 	sSettings.DEBUG=pSettings->DEBUG; //Of the command line
-	if(!ReadConfigFile(ConfigPath(szCfg),&sSettings))
+	if(!ReadConfigFile(ConfigPath(Folders,szCfg),&sSettings))
 		return ConfigState::Damaged;
 	*pSettings=sSettings;
 	return ConfigState::Good;
@@ -2462,7 +2454,7 @@ void ResetAll(void)
 //After Cancel. The file may have been deleted since
 static void RestoreCurConfig(const char* szOldConfig)
 {
-	strcpy(szCurConfig,DoesFileExist(ConfigPath(szOldConfig))?szOldConfig:"");
+	strcpy(szCurConfig,DoesFileExist(ConfigPath(Folders,szOldConfig))?szOldConfig:"");
 	return;
 }
 
@@ -3162,7 +3154,7 @@ BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			{
 				GetLine(hDlg,IDC_CFGLIST,iIndex,szDel,sizeof(szDel));
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_DELETESTRING,iIndex, 0);
-				RemoveFile(ConfigPath(szDel));
+				RemoveFile(ConfigPath(Folders,szDel));
 				memset(szCurConfig,0,BMAX_PATH);
 				SendMessage(hDlg,WM_INITDIALOG,0,0);
 			}

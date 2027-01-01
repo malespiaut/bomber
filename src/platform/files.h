@@ -24,12 +24,14 @@ std::vector<std::string> ListFolders(const std::string& Folder,const std::string
 std::vector<std::string> ListFiles(const std::string& Folder,const std::string& Extension="");
 std::string SkinFolder(const GameFolders& Folders,const std::string& Skin); //Empty for the default skin, which has no name
 std::string MapPath(const GameFolders& Folders,const std::string& Map); //Without a name: the default map
+std::string ConfigPath(const GameFolders& Folders,const std::string& Config); //Without a name: the last settings
 //What the player can choose, as it is on the disk now. A name that is too long for the game is left out
 std::vector<std::string> ListSkins(const GameFolders& Folders);
 std::vector<std::string> ListMaps(const GameFolders& Folders);
 std::vector<std::string> ListConfigs(const GameFolders& Folders); //Without ".txt"
 
 bool DoesFileExist(const std::string& Path);
+bool IsSameFile(const std::string& A,const std::string& B); //Windows has more than one way to write a name
 FILE* OpenFile(const std::string& Path,const char* szMode); //As fopen
 bool RenameFile(const std::string& From,const std::string& To); //Replaces To
 void RemoveFile(const std::string& Path);
