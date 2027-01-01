@@ -1656,14 +1656,6 @@ int InitGameSession(void)
 			WarningMsg(LSZ_DP_CANTCREATEDP,LSZ_DP_INIT);
 			return -1;
 		}
-/*
-		hr=lpDP->Initialize(0);
-		if(hr!=DP_OK)
-		{
-			WarningMsg(LSZ_DP_CANTINIT,LSZ_DP_INIT);
-			return -1;
-		}
-*/
 		*(DWORD*)Buff=0;
 		if(strstr(szCmdLine,"-DEDTCP"))
 			lpDP->EnumConnections(&BOMBER_GUID,DedicatedEnumConnectionsCallback, (void*)&DPSPGUID_TCPIP, DPCONNECTION_DIRECTPLAY);
@@ -2841,15 +2833,6 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			EndDialog(hDlg,-1);
 			return FALSE;
 		}
-/*
-		hr=lpDP->Initialize(0);
-		if(hr!=DP_OK)
-		{
-			WarningMsg(LSZ_DP_CANTINIT,LSZ_DP_INIT);
-			EndDialog(hDlg,-1);
-			return FALSE;
-		}
-*/
 		lpDP->EnumConnections(&BOMBER_GUID,DirectPlayEnumConnectionsCallback, hDlg, DPCONNECTION_DIRECTPLAY);
 		SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_SETCURSEL,0,0);
 		SetFocus(hDlg);
