@@ -1,4 +1,6 @@
 #include "core/text.h"
+#include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstring>
 
@@ -94,6 +96,46 @@ size_t CountLetters(const char* szText)
 		Count+=!IsInsideLetter(*szText);
 	}
 	return Count;
+}
+
+bool IsSameName(const std::string& A,const std::string& B)
+{
+	const auto IsSame=[](unsigned char a,unsigned char b) {return tolower(a)==tolower(b);};
+	return std::equal(A.begin(),A.end(),B.begin(),B.end(),IsSame);
+}
+
+bool IsPathPart(const std::string& Part)
+{
+	//Also refuses "." and ".."
+	if(!IsUtf8(Part)||Part.empty()||(Part.back()=='.')||(Part.back()==' '))
+	{
+		return false;
+	}
+	for(const char c: Part)
+	{
+		if((uint8_t(c)<' ')||(strchr("\\/:*?\"<>|",c)!=NULL))
+		{
+			return false;
+		}
+	}
+
+	//Windows opens a device for "con", and also for "con.bmp" and "con .bmp"
+	std::string Base=Part.substr(0,Part.find('.'));
+	while(!Base.empty()&&(Base.back()==' '))
+	{
+		Base.pop_back();
+	}
+	for(const char* szDevice: {"con","prn","aux","nul","conin$","conout$"})
+	{
+		if(IsSameName(Base,szDevice))
+		{
+			return false;
+		}
+	}
+	//com1, lpt1... and with a small 1, which has two bytes
+	const std::string Port=Base.substr(0,3),Number=Base.substr(Port.size());
+	const bool IsNumber=(CountLetters(Number.c_str())==1)&&!isalpha((unsigned char)Number[0]);
+	return !IsNumber||(!IsSameName(Port,"com")&&!IsSameName(Port,"lpt"));
 }
 
 //An accent that is a letter of its own, from U+0300 to U+036F

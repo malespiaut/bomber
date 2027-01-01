@@ -88,6 +88,26 @@ static void TestCopy(void)
 	CHECK(strcmp(szSame,"été")==0);
 }
 
+static void TestPathPart(void)
+{
+	for(const char* szGood: {"a","été.txt","read me","con man","confine","com","com10","comx","lpt","a.con",".a"," a","日","compact disc"})
+	{
+		CHECK(IsPathPart(szGood));
+	}
+	for(const char* szBad: {"",".","..","a.","a ","a/b","a\\b","a:b","a*","a?","\"","<",">","|","a\nb","\x1f","\xe9",
+		"con","CON","con.txt","Con .txt","nul","PRN.a.b","aux","conin$","CONOUT$","com1","LPT9","com1.txt","lpt1 .txt","com¹"})
+	{
+		CHECK(!IsPathPart(szBad));
+	}
+	CHECK(!IsPathPart(std::string("a\0b",3)));
+}
+
+static void TestSameName(void)
+{
+	CHECK(IsSameName("","")&&IsSameName("aBc.9","AbC.9")&&IsSameName("été","été"));
+	CHECK(!IsSameName("a","ab")&&!IsSameName("ab","a")&&!IsSameName("a","b"));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -98,6 +118,8 @@ int main(int argc,char** argv)
 	RUN(TestEdges);
 	RUN(TestLastLetter);
 	RUN(TestCopy);
+	RUN(TestPathPart);
+	RUN(TestSameName);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
