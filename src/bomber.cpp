@@ -2184,7 +2184,7 @@ void LoadMapFile(const char* szCMap)
 {
 	std::string Text;
 	struct MapPlan Plan=DefaultMap();
-	if(!LoadFileData(MapPath(Folders,szCMap),Text))
+	if(!LoadFileData(MapPath(Folders,szCMap),Text,MAX_MAP_BYTES))
 		ShowMapError(szCMap,LSZ_CANTOPENsMAP,LSZ_CANTOPENDEFMAP);
 	else if(!ReadMap(Text,Plan))
 		ShowMapError(szCMap,LSZ_ERRINsMAP,LSZ_ERRINDEFMAP);
@@ -3227,7 +3227,7 @@ void ShowMapPreview(HDC hDC,const char* szMap)
 {
 	std::string Text;
 	struct MapPlan Plan=DefaultMap();
-	if(LoadFileData(MapPath(Folders,szMap),Text))
+	if(LoadFileData(MapPath(Folders,szMap),Text,MAX_MAP_BYTES))
 		ReadMap(Text,Plan);
 	const bool IsOnlyHere=GetPicture()==NULL;
 	if(IsOnlyHere&&!OpenDrawing())

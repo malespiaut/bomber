@@ -1451,6 +1451,12 @@ static void TestMapFiles(void)
 	CHECK((Settings.GO.StartPos[0]==0)&&(Settings.GO.StartPos[1]==0));
 	CHECK((strstr(txtMsg[0].Text,"m\\BMap.txt")!=NULL)&&!txtMsg[1].Valide); //Told once
 
+	//A good map with more comments than anybody writes
+	memset(txtMsg,0,sizeof(txtMsg));
+	MakeMap("m",Map+std::string(18,'.')+"2x\n;"+std::string(64*1024,'c'));
+	LoadMapFile("m");
+	CHECK(txtMsg[0].Valide&&(Blocs[1][1].Type==TILE_WALL));
+
 	RemoveMap("m");
 }
 
