@@ -166,6 +166,8 @@ static void TestChoices(void)
 	GameFolders Folders;
 	Folders.Data=FOLDER+"game/";
 	Folders.Saves=FOLDER+"user/";
+	CHECK(SkinFolder(Folders,"").empty()&&(SkinFolder(Folders,"s")==FOLDER+"game/skins/s/"));
+	CHECK((MapPath(Folders,"")==FOLDER+"game/bmap.txt")&&(MapPath(Folders,"m")==FOLDER+"game/maps/m/bmap.txt"));
 	CHECK(ListSkins(Folders).empty()&&ListMaps(Folders).empty()&&ListConfigs(Folders).empty());
 
 	//The longest path of each still has one byte less than BMAX_PATH

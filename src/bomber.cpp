@@ -787,13 +787,9 @@ bool DoesSkinExist(const char* szSkin)
 
 void InitFileSystem()
 {
-	if((strlen(Settings.szSelSkin)==0)||(!DoesSkinExist(Settings.szSelSkin)))
-	{
+	if(!DoesSkinExist(Settings.szSelSkin))
 		memset(Settings.szSelSkin,0,BMAX_PATH);
-		Folders.Skin.clear();
-	}
-	else
-		Folders.Skin=Folders.Data+"skins/"+Settings.szSelSkin+"/";
+	Folders.Skin=SkinFolder(Folders,Settings.szSelSkin);
 	return;
 }
 
@@ -2184,17 +2180,11 @@ static void ShowMapError(const char* szMap,const char* szError,const char* szDef
 	return;
 }
 
-//Without a name: the default map
-static std::string MapPath(const char* szMap)
-{
-	return Folders.Data+(szMap[0]!='\0'?std::string("maps/")+szMap+"/":"")+"bmap.txt";
-}
-
 void LoadMapFile(const char* szCMap)
 {
 	std::string Text;
 	struct MapPlan Plan=DefaultMap();
-	if(!LoadFileData(MapPath(szCMap),Text))
+	if(!LoadFileData(MapPath(Folders,szCMap),Text))
 		ShowMapError(szCMap,LSZ_CANTOPENsMAP,LSZ_CANTOPENDEFMAP);
 	else if(!ReadMap(Text,Plan))
 		ShowMapError(szCMap,LSZ_ERRINsMAP,LSZ_ERRINDEFMAP);
@@ -3237,7 +3227,7 @@ void ShowMapPreview(HDC hDC,const char* szMap)
 {
 	std::string Text;
 	struct MapPlan Plan=DefaultMap();
-	if(LoadFileData(MapPath(szMap),Text))
+	if(LoadFileData(MapPath(Folders,szMap),Text))
 		ReadMap(Text,Plan);
 	const bool IsOnlyHere=GetPicture()==NULL;
 	if(IsOnlyHere&&!OpenDrawing())

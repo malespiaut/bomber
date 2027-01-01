@@ -22,6 +22,8 @@ std::string ChooseSaveFolder(const std::string& Game,const std::string& User);
 //A name that is not in UTF-8, on another system than Windows, is left out
 std::vector<std::string> ListFolders(const std::string& Folder,const std::string& Needed=""); //Only those that hold this file
 std::vector<std::string> ListFiles(const std::string& Folder,const std::string& Extension="");
+std::string SkinFolder(const GameFolders& Folders,const std::string& Skin); //Empty for the default skin, which has no name
+std::string MapPath(const GameFolders& Folders,const std::string& Map); //Without a name: the default map
 //What the player can choose, as it is on the disk now. A name that is too long for the game is left out
 std::vector<std::string> ListSkins(const GameFolders& Folders);
 std::vector<std::string> ListMaps(const GameFolders& Folders);

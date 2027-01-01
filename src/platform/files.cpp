@@ -112,6 +112,16 @@ std::vector<std::string> ListFiles(const std::string& Folder,const std::string& 
 	});
 }
 
+std::string SkinFolder(const GameFolders& Folders,const std::string& Skin)
+{
+	return Skin.empty()?"":Folders.Data+"skins/"+Skin+"/";
+}
+
+std::string MapPath(const GameFolders& Folders,const std::string& Map)
+{
+	return Folders.Data+(Map.empty()?"":"maps/"+Map+"/")+"bmap.txt";
+}
+
 //Rest: what the longest path has beside the name
 static std::vector<std::string> ShortEnough(std::vector<std::string> Names,const std::string& Rest)
 {
