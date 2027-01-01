@@ -15,6 +15,7 @@
 #include "platform/drawing.h"
 #include "platform/window.h"
 #include "platform/language.h"
+#include "ui/configsscreen.h"
 #include "ui/mappreview.h"
 #include "ui/matchview.h"
 #include "ui/textline.h"
@@ -1786,13 +1787,12 @@ bool SaveConfigFile(const char* szCfg,const struct SETTINGS* pSettings)
 	return IsSaved;
 }
 
+//Replaces the file that has this name
 BOOL CreateNewConfigFile(const char* szFN)
 {
 	struct SETTINGS stmp;
 	SetDefaultOptions(&stmp);
 	strcpy(stmp.szConfigName,szFN);
-	if(DoesFileExist(ConfigPath(Folders,szFN)))
-		return 0;
 	return WriteConfigFile(ConfigPath(Folders,szFN),&stmp);
 }
 
@@ -2516,25 +2516,54 @@ static void SaveOptions(void)
 	}
 }
 
-static void OpenOptionsScreen(Menu& M,bool& IsConfirmed)
+//OldConfig: the one that comes back after Cancel
+static void OpenOptionsScreen(Menu& M,bool& IsConfirmed,std::string& OldConfig)
 {
 	struct SETTINGS Defaults;
 	SetDefaultOptions(&Defaults);
+	const auto OpenAgain=[&](void)
+	{
+		M.Close();
+		OpenOptionsScreen(M,IsConfirmed,OldConfig);
+	};
+	struct ConfigsLinks Configs;
+	Configs.Use=[OpenAgain](const std::string& Name)
+	{
+		if(Name.empty())
+		{
+			SetDefaultOptions(&Settings);
+		}
+		else if(LoadConfigFile(Name.c_str(),&Settings)!=ConfigState::Good)
+		{
+			return false;
+		}
+		CopyText(szCurConfig,sizeof(szCurConfig),Name.c_str());
+		//It can have another language and another screen mode
+		UseLanguage();
+		SetScreenMode(ChosenMode());
+		OpenAgain();
+		return true;
+	};
+	Configs.Create=[](const std::string& Name) {return CreateNewConfigFile(Name.c_str())!=0;};
+	Configs.Moved=[OpenAgain,&OldConfig](const std::string& Old,const std::string& New)
+	{
+		if(OldConfig==Old)
+		{
+			OldConfig=New;
+		}
+		if(szCurConfig==Old)
+		{
+			CopyText(szCurConfig,sizeof(szCurConfig),New.c_str());
+			OpenAgain(); //For its title
+		}
+	};
 	struct OptionsLinks Links;
 	Links.OpenSkins=[&M](void) {M.Open(MakeSkinsScreen(M,Folders,Settings));};
 	Links.OpenMaps=[&M](void) {M.Open(MakeMapsScreen(M,Folders,Settings));};
-	Links.OpenConfigs=[&M,&IsConfirmed](void)
+	Links.OpenConfigs=[&M,Configs](void)
 	{
-		const std::string OldConfig=szCurConfig;
-		SaveOptions();
-		if(!OpenDialog(IDD_CONFIGS,NULL,(DLGPROC)DlgProcConfigs))
-		{
-			RestoreCurConfig(OldConfig.c_str());
-		}
-		//The new one can have another language and another screen mode
-		M.Close();
-		SetScreenMode(ChosenMode());
-		OpenOptionsScreen(M,IsConfirmed);
+		SaveOptions(); //In the one that is used now: the player may choose another one
+		M.Open(MakeConfigsScreen(M,Folders,Configs,szCurConfig));
 	};
 	M.Open(MakeOptionsScreen(M,Settings,Defaults,szCurConfig,Links,IsConfirmed));
 }
@@ -2543,10 +2572,10 @@ static void OpenOptionsScreen(Menu& M,bool& IsConfirmed)
 bool ChangeOptions(void)
 {
 	const struct SETTINGS OldSettings=Settings;
-	const std::string OldConfig=szCurConfig;
+	std::string OldConfig=szCurConfig;
 	bool IsConfirmed=false;
 	Menu M;
-	OpenOptionsScreen(M,IsConfirmed);
+	OpenOptionsScreen(M,IsConfirmed,OldConfig);
 	const bool IsWindowOpen=RunGameMenu(M);
 	if(IsConfirmed)
 	{
@@ -3105,125 +3134,6 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			break;
 		}
 		break;
-	}
-	return (FALSE);
-}
-
-BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	int iCount,iIndex;
-	char szDel[BMAX_PATH];
-	const std::vector<std::string> Configs=ListConfigs(Folders);
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		iIndex=0;
-		iCount=SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETCOUNT,0, 0);
-		if(iCount!=LB_ERR)
-			while(iCount>=0)
-				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_DELETESTRING,iCount--, 0);
-		AddLine(hDlg,IDC_CFGLIST,LB_ADDSTRING,LSZ_DEFAULT);
-		for(iCount=0;iCount<(int)Configs.size();iCount++)
-		{
-				AddLine(hDlg,IDC_CFGLIST,LB_ADDSTRING,Configs[iCount].c_str());
-				if(strcmp(Configs[iCount].c_str(),szCurConfig)==0)
-					iIndex=iCount+1;
-		}
-		SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_SETCURSEL,iIndex,0);
-		SetFocus(GetDlgItem(hDlg,IDOK));
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		if(HIWORD(wParam)==LBN_DBLCLK)
-			PostMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
-		if(HIWORD(wParam)!=BN_CLICKED)
-			break;
-
-		switch(LOWORD(wParam))
-		{
-		case IDB_NEWCFG:
-			OpenDialog(IDD_CFGNAME,hDlg,(DLGPROC)DlgProcCfgName);
-			SendMessage(hDlg,WM_INITDIALOG,0,0);
-			break;
-
-		case IDB_DELCFG:
-			iIndex=SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETCURSEL,0, 0);
-			if(iIndex>0)
-			{
-				GetLine(hDlg,IDC_CFGLIST,iIndex,szDel,sizeof(szDel));
-				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_DELETESTRING,iIndex, 0);
-				RemoveFile(ConfigPath(Folders,szDel));
-				memset(szCurConfig,0,BMAX_PATH);
-				SendMessage(hDlg,WM_INITDIALOG,0,0);
-			}
-			SetFocus(GetDlgItem(hDlg,IDOK));
-			break;
-
-		case IDOK:
-			char szSel[BMAX_PATH];
-			iIndex=SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETCURSEL,0, 0);
-			if(iIndex>0)
-			{
-				GetLine(hDlg,IDC_CFGLIST,iIndex,szSel,sizeof(szSel));
-				if(LoadConfigFile(szSel,&Settings)!=ConfigState::Good)
-				{
-					WarningMsg(LSZ_BADCONFIG,szSel);
-					break;
-				}
-				strcpy(szCurConfig,szSel);
-			}
-			else
-			{
-				memset(szCurConfig,0,BMAX_PATH);
-				SetDefaultOptions(&Settings);
-			}
-			UseLanguage();
-			EndDialog(hDlg,TRUE);
-			break;
-
-		case IDCANCEL:
-			EndDialog(hDlg,0);
-			break;
-		}
-		break;
-
-	}
-	return (FALSE);
-}
-BOOL CALLBACK DlgProcCfgName(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	HWND hWndCtrl;
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
-		SetText(hWndCtrl,LSZ_NEWCONFIG);
-		SendMessage(hWndCtrl,EM_SETLIMITTEXT,BMAX_PATH-1-strlen(".txt"),0);
-		SetFocus(hWndCtrl);
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		switch(wParam)
-		{
-			case IDOK:
-			hWndCtrl=GetDlgItem(hDlg,IDC_CFGNAME);
-			if(GetText(hWndCtrl,szCurConfig,BMAX_PATH-strlen(".txt"))!=0)
-				EndDialog(hDlg,CreateNewConfigFile(szCurConfig));
-			else
-				EndDialog(hDlg,0);
-			break;
-
-			case IDCANCEL:
-				EndDialog(hDlg,0);
-			break;
-
-		}
-		break;
-
 	}
 	return (FALSE);
 }

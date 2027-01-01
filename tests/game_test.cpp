@@ -1,3 +1,4 @@
+#include "ui/configsscreen.h"
 #include "ui/optionsscreen.h" //Before the macros min and max of Windows
 #include <windows.h> //Then: general.h leaves the hooks out
 #include "general.h"
@@ -547,23 +548,6 @@ static void Cancel(HWND hDlg)
 	Click(hDlg,IDCANCEL);
 }
 
-static void TypeLongName(HWND hDlg)
-{
-	HWND hEdit=GetDlgItem(hDlg,IDC_CFGNAME);
-	SetWindowText(hEdit,"");
-	for(int c=0;c<2*BMAX_PATH;c++)
-		SendMessage(hEdit,WM_CHAR,'n',0);
-	Click(hDlg,IDOK);
-}
-
-static void TestLongConfigName(void)
-{
-	CHECK(RunDialog(IDD_CFGNAME,(DLGPROC)DlgProcCfgName,TypeLongName)==TRUE);
-	CHECK(strlen(szCurConfig)==BMAX_PATH-5);
-	CHECK(ListConfigs(Folders).size()==1);
-	CHECK(remove((std::string("Configs\\")+szCurConfig+".txt").c_str())==0);
-}
-
 static void TypeForeignName(HWND hDlg)
 {
 	HWND hEdit=GetDlgItem(hDlg,IDC_SESSIONNAME);
@@ -580,12 +564,6 @@ static void TestLettersOfDialogs(void)
 	strcpy(szSessionName,"Session");
 }
 
-static void PickDefaultConfig(HWND hDlg)
-{
-	SendDlgItemMessage(hDlg,IDC_CFGLIST,LB_SETCURSEL,0,0);
-	Click(hDlg,IDOK);
-}
-
 //The settings of a player who changed one name and one message
 static void TestLanguage(void)
 {
@@ -596,8 +574,6 @@ static void TestLanguage(void)
 	CHECK((strcmp(LSZ_PAUSE,"PAUSED")==0)&&(strcmp(TeamName[RED_TEAM],"Red Team")==0));
 	CHECK((strcmp(Settings.Nom[0],"Player 1")==0)&&(strcmp(Settings.Nom[1],"Paul")==0));
 	CHECK((strcmp(Settings.TM.F1TxtMsg,"No F1 Message")==0)&&(strcmp(Settings.TM.F2TxtMsg,"Bravo")==0));
-	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,PickDefaultConfig); //"system"
-	CHECK((strcmp(LSZ_PAUSE,"PAUSED")!=0)==(SystemLanguage()=="fr"));
 
 	strcpy(Settings.szLanguage,"fr");
 	UseLanguage();
@@ -1041,44 +1017,6 @@ static void TestDamagedAtStart(void)
 	CHECK(HasText("settings.txt","volume = 9300\n"));
 	remove("settings.txt");
 	remove("Bomber.dat");
-}
-
-static void SelectSecondConfig(HWND hDlg)
-{
-	SendDlgItemMessage(hDlg,IDC_CFGLIST,LB_SETCURSEL,1,0);
-	Click(hDlg,IDOK);
-}
-
-static BOOL bWarned;
-
-static void CloseWarning(HWND hDlg)
-{
-	bWarned=GetDlgItem(hDlg,IDC_CFGLIST)==NULL;
-	Click(hDlg,bWarned?IDOK:IDCANCEL);
-}
-
-static void SelectDamagedConfig(HWND hDlg)
-{
-	NextStep(CloseWarning,20);
-	SelectSecondConfig(hDlg);
-	Click(hDlg,IDCANCEL);
-}
-
-static void TestDamagedConfigChosen(void)
-{
-	WriteFile("Configs\\a.txt",std::string(sizeof(struct SETTINGS),'x'));
-	strcpy(szCurConfig,"mine");
-	const struct SETTINGS Before=Settings;
-	bWarned=FALSE;
-	CHECK(RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,SelectDamagedConfig)==0); //Still open for Cancel
-	CHECK(bWarned);
-	CHECK(memcmp(&Settings,&Before,sizeof(Before))==0);
-	CHECK(strcmp(szCurConfig,"mine")==0);
-	CHECK(remove("Configs\\a.txt")==0);
-	CHECK(CreateNewConfigFile("a"));
-	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,SelectSecondConfig);
-	CHECK(strcmp(szCurConfig,"a")==0);
-	remove("Configs\\a.txt");
 }
 
 static void TestResetInPause(void)
@@ -1541,11 +1479,34 @@ static void TestSoundTurnedOff(void)
 	remove("beep.wav");
 }
 
-static void CreateThenCancel(HWND hDlg)
+static void PushMouse(Uint32 Type,struct Slot At)
 {
-	CreateNewConfigFile("other");
-	strcpy(szCurConfig,"other"); //As the dialog for the name does
-	Click(hDlg,IDCANCEL);
+	SDL_Event E={};
+	E.type=Type;
+	E.button.button=SDL_BUTTON_LEFT;
+	E.button.clicks=1;
+	E.button.x=At.Left+5;
+	E.button.y=At.Top+5;
+	CHECK(SDL_PushEvent(&E));
+}
+
+static void PushClickAt(struct Slot At)
+{
+	PushMouse(SDL_EVENT_MOUSE_BUTTON_DOWN,At);
+	PushMouse(SDL_EVENT_MOUSE_BUTTON_UP,At);
+}
+
+static void PushClickIn(const struct Screen& S,const char* szLabel)
+{
+	for(const struct Control& C: S.Controls)
+	{
+		if(C.Label==szLabel)
+		{
+			PushClickAt({C.Place.Left,C.Place.Top,C.Place.Width});
+			return;
+		}
+	}
+	CHECK(false);
 }
 
 //A click on a control of the options
@@ -1553,41 +1514,66 @@ static void PushClick(const char* szLabel)
 {
 	Menu M;
 	bool IsConfirmed;
-	for(const struct Control& C: MakeOptionsScreen(M,Settings,Settings,szCurConfig,{},IsConfirmed).Controls)
-	{
-		if(C.Label==szLabel)
-		{
-			SDL_Event E={};
-			E.type=SDL_EVENT_MOUSE_BUTTON_DOWN;
-			E.button.button=SDL_BUTTON_LEFT;
-			E.button.clicks=1;
-			E.button.x=C.Place.Left+C.Place.Width/2;
-			E.button.y=C.Place.Top+C.Place.Height/2;
-			CHECK(SDL_PushEvent(&E));
-			E.type=SDL_EVENT_MOUSE_BUTTON_UP;
-			CHECK(SDL_PushEvent(&E));
-			return;
-		}
-	}
-	CHECK(false);
+	PushClickIn(MakeOptionsScreen(M,Settings,Settings,szCurConfig,{},IsConfirmed),szLabel);
 }
 
-//Step: in the first dialog that opens
-static bool UseOptions(const std::vector<const char*>& Clicks,DialogStep Step=NULL)
+static void PushMenuKey(SDL_Keycode Key,SDL_Scancode Place,SDL_Keymod Held=SDL_KMOD_NONE)
+{
+	SDL_Event E={};
+	E.type=SDL_EVENT_KEY_DOWN;
+	E.key.key=Key;
+	E.key.scancode=Place;
+	E.key.mod=Held;
+	CHECK(SDL_PushEvent(&E));
+}
+
+const int CANCEL=1; //Of the answers
+
+static void PushEnter(void)
+{
+	PushMenuKey(SDLK_RETURN,SDL_SCANCODE_RETURN);
+}
+
+//In the screen of the configurations
+static void PushConfigClick(const char* szLabel)
+{
+	Menu M;
+	PushClickIn(MakeConfigsScreen(M,Folders,{},""),szLabel);
+}
+
+//Opens the configurations and selects one of them, from 0 for the default one
+static void PushConfig(int Line)
+{
+	PushClick(LSZ_CONFIGS);
+	PushMenuKey(SDLK_HOME,SDL_SCANCODE_HOME);
+	for(int l=0;l<Line;l++)
+	{
+		PushMenuKey(SDLK_DOWN,SDL_SCANCODE_DOWN);
+	}
+}
+
+static void PushConfigName(const char* szName)
+{
+	PushMenuKey(SDLK_A,SDL_SCANCODE_A,SDL_KMOD_CTRL);
+	PushMenuKey(SDLK_DELETE,SDL_SCANCODE_DELETE);
+	PushKey(SDL_SCANCODE_N,szName);
+	PushEnter();
+}
+
+static void PushWindowClose(void)
+{
+	SDL_Event Close={};
+	Close.type=SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+	CHECK(SDL_PushEvent(&Close));
+}
+
+static bool UseOptions(const std::vector<const char*>& Clicks)
 {
 	for(const char* szLabel: Clicks)
 	{
 		PushClick(szLabel);
 	}
-	bRefuseWindows=Step==NULL;
-	if(Step!=NULL)
-	{
-		NextStep(Step,20);
-	}
-	const bool Result=ChangeOptions();
-	KillTimer(NULL,idStepTimer);
-	bRefuseWindows=TRUE;
-	return Result;
+	return ChangeOptions();
 }
 
 //OK and the others are at the same place on each screen
@@ -1629,7 +1615,11 @@ static void TestConfirmedOptions(void)
 
 	//What opens from there changes the same settings
 	PushNewMessage();
-	CHECK(UseOptions({LSZ_CONFIGS,LSZ_SOUND,LSZ_OK},CreateThenCancel));
+	PushConfig(0);
+	PushConfigClick(LSZ_NEW);
+	PushConfigName("other");
+	PushClickAt(AnswerSlot(CANCEL));
+	CHECK(UseOptions({LSZ_SOUND,LSZ_OK}));
 	CHECK((strcmp(szCurConfig,"mine")==0)&&HasText("Configs\\mine.txt","\nmessage F1 = new\n")&&!Settings.ENABLESON);
 	remove("Configs\\other.txt");
 
@@ -1652,7 +1642,9 @@ static void TestCancelledOptions(void)
 	PushClick(LSZ_FULLSCREEN);
 	PushClick(LSZ_SOUND);
 	PushNewMessage();
-	CHECK(UseOptions({LSZ_CONFIGS,LSZ_CANCEL},SelectSecondConfig)); //The manager saves them in "mine"
+	PushConfig(1); //Its screen saves them in "mine"
+	PushEnter();
+	CHECK(UseOptions({LSZ_CANCEL}));
 	CHECK(memcmp(&Settings,&Before,sizeof(Before))==0);
 	CHECK(strcmp(szCurConfig,"mine")==0);
 	struct SETTINGS Loaded;
@@ -1660,21 +1652,10 @@ static void TestCancelledOptions(void)
 
 	//The close button cancels too, and ends the program
 	PushClick(LSZ_SOUND);
-	SDL_Event Close={};
-	Close.type=SDL_EVENT_WINDOW_CLOSE_REQUESTED;
-	CHECK(SDL_PushEvent(&Close));
+	PushWindowClose();
 	CHECK(!UseOptions({})&&(memcmp(&Settings,&Before,sizeof(Before))==0));
 	remove("Configs\\a.txt");
 	CloseAfterOptions();
-}
-
-static void PushMenuKey(SDL_Keycode Key,SDL_Scancode Place)
-{
-	SDL_Event E={};
-	E.type=SDL_EVENT_KEY_DOWN;
-	E.key.key=Key;
-	E.key.scancode=Place;
-	CHECK(SDL_PushEvent(&E));
 }
 
 //The last one of the list
@@ -1682,7 +1663,100 @@ static void PickLast(const char* szLabel)
 {
 	PushClick(szLabel);
 	PushMenuKey(SDLK_END,SDL_SCANCODE_END);
-	PushMenuKey(SDLK_RETURN,SDL_SCANCODE_RETURN);
+	PushEnter();
+}
+
+static void TestConfigChosen(void)
+{
+	OpenForOptions();
+	CreateNewConfigFile("a");
+	PushConfig(1);
+	PushEnter();
+	CHECK(UseOptions({LSZ_OK})&&(strcmp(szCurConfig,"a")==0));
+	CHECK((strcmp(LSZ_PAUSE,"PAUSED")!=0)==(SystemLanguage()=="fr")); //Of the new one
+	CHECK(IsLoaded("mine",&Settings));
+	UseLanguage();
+	PushConfig(0);
+	PushEnter();
+	CHECK(UseOptions({LSZ_OK})&&(szCurConfig[0]=='\0')&&(strcmp(Settings.szLanguage,"system")==0));
+	CHECK((strcmp(LSZ_PAUSE,"PAUSED")!=0)==(SystemLanguage()=="fr"));
+	remove("Configs\\a.txt");
+	CloseAfterOptions();
+}
+
+static void TestDamagedConfigChosen(void)
+{
+	OpenForOptions();
+	WriteFile("Configs\\a.txt",std::string(sizeof(struct SETTINGS),'x'));
+	const struct SETTINGS Before=Settings;
+	NbRefused=0;
+	PushConfig(1);
+	PushEnter();
+	PushClickAt(AnswerSlot(CANCEL)); //Still open
+	CHECK(UseOptions({LSZ_OK})&&(NbRefused==0)); //The message is in the screen
+	CHECK((memcmp(&Settings,&Before,sizeof(Before))==0)&&(strcmp(szCurConfig,"mine")==0));
+	CHECK(remove("Configs\\a.txt")==0);
+	CloseAfterOptions();
+}
+
+//The settings follow the file of the current configuration, also after Cancel
+static void TestConfigMoved(void)
+{
+	for(int Answer: {0,CANCEL})
+	{
+		OpenForOptions();
+		PushConfig(1);
+		PushConfigClick(LSZ_RENAME);
+		PushConfigName("new");
+		PushClickAt(AnswerSlot(CANCEL));
+		PushClickAt(AnswerSlot(Answer));
+		CHECK(UseOptions({})&&(strcmp(szCurConfig,"new")==0)&&(ListConfigs(Folders)==Names{"new"}));
+		CHECK(ReadWholeFile("Bomber.dat")=="new");
+
+		PushConfig(1);
+		PushConfigClick(LSZ_DELETE);
+		PushClickAt(AnswerSlot(1));
+		PushClickAt(AnswerSlot(CANCEL));
+		PushClickAt(AnswerSlot(Answer));
+		CHECK(UseOptions({})&&(szCurConfig[0]=='\0')&&ListConfigs(Folders).empty());
+		CloseAfterOptions();
+	}
+
+	//A new one in place of the current one: Cancel does not bring the old values into its file
+	OpenForOptions();
+	Settings.MAPDELAY=42;
+	PushConfig(1);
+	PushConfigClick(LSZ_NEW);
+	PushConfigName("MINE");
+	PushClickAt(AnswerSlot(1));
+	PushClickAt(AnswerSlot(CANCEL));
+	struct SETTINGS Loaded;
+	CHECK(UseOptions({LSZ_CANCEL})&&IsLoaded("mine",&Loaded)&&(Loaded.MAPDELAY==0)&&(Settings.MAPDELAY==42)&&(szCurConfig[0]=='\0'));
+	CloseAfterOptions();
+}
+
+static void TestLongConfigName(void)
+{
+	OpenForOptions();
+	PushConfig(1);
+	PushConfigClick(LSZ_RENAME);
+	const std::string LONG(2*BMAX_PATH,'n'); //SDL keeps only its address
+	PushConfigName(LONG.c_str());
+	PushClickAt(AnswerSlot(CANCEL));
+	CHECK(UseOptions({LSZ_OK}));
+	CHECK((strlen(szCurConfig)==BMAX_PATH-5)&&(ListConfigs(Folders)==Names{szCurConfig}));
+	CHECK(remove((std::string("Configs\\")+szCurConfig+".txt").c_str())==0);
+	CloseAfterOptions();
+}
+
+static void TestCancelConfigName(void)
+{
+	OpenForOptions();
+	PushConfig(1);
+	PushConfigClick(LSZ_NEW);
+	PushWindowClose();
+	CHECK(!UseOptions({})&&(strcmp(szCurConfig,"mine")==0)&&(ListConfigs(Folders)==Names{"mine"}));
+	CloseAfterOptions();
 }
 
 //Installed while the game runs, with letters that the code page of Windows does not have
@@ -1744,45 +1818,6 @@ static void TestLostSession(void)
 	CHECK(RunDialog(IDD_WAITSESSION,(DLGPROC)DlgProcWaitSession,WaitForClose)==0);
 	CHECK(RunDialog(IDD_WAITSPLAYING,(DLGPROC)DlgProcWaitSPlaying,WaitForClose)==0);
 	lpDP=NULL;
-}
-
-static void DoubleClick(HWND hDlg,int IdList)
-{
-	HWND hList=GetDlgItem(hDlg,IdList);
-	const LPARAM SecondLine=MAKELPARAM(10,SendMessage(hList,LB_GETITEMHEIGHT,0,0)*3/2);
-	PostMessage(hList,WM_LBUTTONDOWN,MK_LBUTTON,SecondLine);
-	PostMessage(hList,WM_LBUTTONUP,0,SecondLine);
-	PostMessage(hList,WM_LBUTTONDBLCLK,MK_LBUTTON,SecondLine);
-	PostMessage(hList,WM_LBUTTONUP,0,SecondLine);
-	NextStep(GiveUp,2000);
-}
-
-static void DoubleClickConfig(HWND hDlg)
-{
-	DoubleClick(hDlg,IDC_CFGLIST);
-}
-
-static void TestDoubleClick(void)
-{
-	CreateNewConfigFile("a");
-	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,DoubleClickConfig);
-	CHECK(strcmp(szCurConfig,"a")==0);
-
-	remove("Configs\\a.txt");
-}
-
-static void CloseWindowThenWait(HWND hDlg)
-{
-	PostMessage(hDlg,WM_CLOSE,0,0);
-	NextStep(GiveUp,2000);
-}
-
-static void TestCancelConfigName(void)
-{
-	strcpy(szCurConfig,"mine");
-	CHECK(RunDialog(IDD_CFGNAME,(DLGPROC)DlgProcCfgName,CloseWindowThenWait)==0);
-	CHECK(strcmp(szCurConfig,"mine")==0);
-	CHECK(ListConfigs(Folders).empty());
 }
 
 static void TestLogNotWritable(void)
@@ -1905,7 +1940,6 @@ int main(int argc,char** argv)
 	RUN(TestLongFolder);
 	RUN(TestReadOnlyGame);
 	RUN(TestLongNames);
-	RUN(TestLongConfigName);
 	RUN(TestLettersOfDialogs);
 	RUN(TestLanguage);
 	RUN(TestChatKey);
@@ -1925,7 +1959,6 @@ int main(int argc,char** argv)
 	RUN(TestInvalidConfig);
 	RUN(TestOldConfig);
 	RUN(TestDamagedAtStart);
-	RUN(TestDamagedConfigChosen);
 	RUN(TestPause);
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);
@@ -1949,11 +1982,14 @@ int main(int argc,char** argv)
 	RUN(TestSoundTurnedOff);
 	RUN(TestConfirmedOptions);
 	RUN(TestCancelledOptions);
+	RUN(TestConfigChosen);
+	RUN(TestDamagedConfigChosen);
+	RUN(TestConfigMoved);
+	RUN(TestLongConfigName);
+	RUN(TestCancelConfigName);
 	RUN(TestSkinAndMapChosen);
 	RUN(TestNoSessionChosen);
 	RUN(TestLostSession);
-	RUN(TestDoubleClick);
-	RUN(TestCancelConfigName);
 	RUN(TestLogNotWritable);
 	RUN(TestLongLogText);
 	RUN(TestConsoleSize);

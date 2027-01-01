@@ -45,19 +45,6 @@ int AddLine(HWND hDlg,int Id,UINT Message,const char* szText)
 	return SendDlgItemMessageW(hDlg,Id,Message,0,(LPARAM)ToWide(szText).c_str());
 }
 
-void GetLine(HWND hDlg,int IdList,int Line,char* szTo,int Size)
-{
-	szTo[0]='\0';
-	const int Length=SendDlgItemMessageW(hDlg,IdList,LB_GETTEXTLEN,Line,0);
-	if(Length==LB_ERR)
-	{
-		return;
-	}
-	std::vector<wchar_t> Wide(Length+1);
-	SendDlgItemMessageW(hDlg,IdList,LB_GETTEXT,Line,(LPARAM)&Wide[0]);
-	CopyText(szTo,Size,FromWide(&Wide[0]).c_str());
-}
-
 static HWND ParentOf(HWND hParent)
 {
 	return hParent!=NULL?hParent:GetLastActivePopup((HWND)GetWindowHandle());
