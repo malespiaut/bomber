@@ -131,6 +131,24 @@ bool IsInView(const struct Control& C)
 	return !C.IsShown||C.IsShown();
 }
 
+std::vector<std::string> SplitCells(const std::string& Line)
+{
+	std::vector<std::string> Cells;
+	for(size_t Start=0;Start<=Line.size();)
+	{
+		const size_t End=std::min(Line.find('\t',Start),Line.size());
+		Cells.push_back(Line.substr(Start,End-Start));
+		Start=End+1;
+	}
+	return Cells;
+}
+
+struct Area CellArea(const struct Control& C,struct Area Line,int Number)
+{
+	const int From=(Number>0?C.Columns[Number-1]:0)+MARGIN;
+	return {C.Place.Left+From,Line.Top,C.Columns[Number]-From,Line.Height};
+}
+
 int CountShown(const struct Control& C)
 {
 	return C.Place.Height/LINE_HEIGHT;

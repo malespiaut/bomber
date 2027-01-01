@@ -834,6 +834,44 @@ static void TestLongText(void)
 	CHECK(CountDifferent({0,100+NUM_LINES*LINE_HEIGHT,PICTURE_WIDTH,100},Before)==0);
 }
 
+//The same columns in the head and in the list. What is too long stays in its column
+static void TestColumns(void)
+{
+	const int LEFT=100,TOP=100,FIRST=80,SECOND=150,NUM_LINES=4;
+	CHECK((SplitCells("a\t\tb")==std::vector<std::string>{"a","","b"})&&(SplitCells("").size()==1));
+	int Line=-1;
+	const auto MakeWith=[&](const std::string& Head,const std::vector<std::string>& Lines)
+	{
+		struct Screen S;
+		S.Controls={MakeText({LEFT,TOP,200},Head),MakeList({LEFT,TOP+CONTROL_HEIGHT,200},NUM_LINES,Lines,Line)};
+		for(struct Control& C: S.Controls)
+		{
+			C.Columns={FIRST,SECOND};
+		}
+		return S;
+	};
+	Open(MakeWith("",{}));
+	const std::vector<uint32_t> Before=Pixels();
+	const int LIST_TOP=TOP+CONTROL_HEIGHT+2;
+	for(const std::string& Letter: {std::string("1"),std::string("W")})
+	{
+		const std::string Long=Repeat(Letter,40),Row=Letter+"\t"+Letter,LongRow=Long+"\t"+Long;
+		Open(MakeWith(Row+"\tno column",{Row,LongRow,Letter}));
+		const int Rows[]={TOP,LIST_TOP,LIST_TOP+LINE_HEIGHT,LIST_TOP+2*LINE_HEIGHT};
+		for(int r=0;r<4;r++)
+		{
+			const bool IsLong=r==2,HasSecond=r<3;
+			const auto Count=[&](int From,int To) {return CountDifferent({LEFT+From,Rows[r],To-From,LINE_HEIGHT},Before);};
+			CHECK(Count(0,20)>0);
+			CHECK((Count(25,FIRST)>0)==IsLong);
+			CHECK(Count(FIRST,FIRST+4)==0);
+			CHECK((Count(FIRST+4,SECOND-20)>0)==IsLong);
+			CHECK((Count(SECOND-20,SECOND)>0)==HasSecond);
+			CHECK(Count(SECOND,200)==0);
+		}
+	}
+}
+
 static void TestMessage(void)
 {
 	const struct Screen S=MakeMessageScreen(TheMenu,"title","text");
@@ -948,6 +986,7 @@ int main(int argc,char** argv)
 	RUN(TestMarker);
 	RUN(TestThumb);
 	RUN(TestLongText);
+	RUN(TestColumns);
 	RUN(TestMessage);
 	RUN(TestInWindow);
 	RUN(TestPointerAfterMenu);

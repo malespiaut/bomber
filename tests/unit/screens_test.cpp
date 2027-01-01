@@ -158,7 +158,16 @@ static void CheckTexts(const struct Control& C,std::vector<std::string>& Problem
 	{
 		CheckText(C.Label,LabelArea(C),Problems);
 	}
-	if((C.Type==ControlType::Text)&&(CountShown(C)==1))
+	if((C.Type==ControlType::Text)&&!C.Columns.empty())
+	{
+		const std::vector<std::string> Cells=SplitCells(C.GetText());
+		CHECK(Cells.size()==C.Columns.size());
+		for(size_t c=0;c<Cells.size();c++)
+		{
+			CheckText(Cells[c],CellArea(C,C.Place,c),Problems);
+		}
+	}
+	else if((C.Type==ControlType::Text)&&(CountShown(C)==1))
 	{
 		CheckText(C.GetText(),ValueArea(C),Problems);
 	}

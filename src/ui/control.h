@@ -49,6 +49,10 @@ struct Control
 	size_t MaxBytes; //Of what is typed
 
 	int FirstLine; //In view in a list
+
+	//Of a text or the lines of a list: where each column ends, from the left of the control. They are in the same
+	//place in both, so that a text can be the head of a table. A tab in a line starts the next column
+	std::vector<int> Columns;
 };
 
 struct Slot
@@ -136,6 +140,8 @@ struct Area MoreArea(const struct Control& C);
 struct Area BarArea(const struct Control& C); //Of a list, when some of its lines are out of view
 bool IsInside(struct Area A,int X,int Y);
 bool IsInView(const struct Control& C);
+std::vector<std::string> SplitCells(const std::string& Line);
+struct Area CellArea(const struct Control& C,struct Area Line,int Number); //From 0 on the left
 int CountShown(const struct Control& C); //Lines of a list or a text
 
 //The thumb of a slider or a bar with this length, for a number from 0 to Max
