@@ -138,6 +138,7 @@ BOOL LastCAO;
 BOOL bConsole;
 
 DWORD LastLobbyCheck;
+static DWORD QuitAskedUntil; //0: not asked
 GUID PlayerGUID;
 BOOL bSendLobbyMessages;
 
@@ -1584,6 +1585,7 @@ int InitGameSession(void)
 	MulticastID=OtherGrp=0;
 	memset(MulticastGrp,0,sizeof(MulticastGrp));
 	TheGame.WonAt=0;
+	QuitAskedUntil=0;
 	bChat=0;
 	Keyboard.ReleaseAll();
 	strcpy(ChatText,"\0");
@@ -1958,9 +1960,34 @@ static void SendPreparedText(int Message)
 	return;
 }
 
+//No other computer can go on as host: the others lose the match and their scores
+static bool DoesMatchDepend(void)
+{
+	int NbRemote=0;
+	for(int p=0;p<NumPlayers;p++)
+	{
+		NbRemote+=!IsLocalPlayer(p);
+	}
+	DPSESSIONDESC2 Desc;
+	return bConnected&&IsHost&&(NbRemote>0)&&(ReadSessionDesc(&Desc)==DP_OK)&&((Desc.dwFlags&DPSESSION_MIGRATEHOST)==0);
+}
+
+//A second Escape while the message is there says yes: the match goes on meanwhile
+static bool IsQuitConfirmed(void)
+{
+	const DWORD MESSAGE_MS=2500;
+	if((TickCount()<QuitAskedUntil)||!DoesMatchDepend())
+	{
+		return true;
+	}
+	QuitAskedUntil=TickCount()+MESSAGE_MS;
+	AddMessage(LSZ_ENDSFORALL,MESSAGE_MS,RGB(240,0,0));
+	return false;
+}
+
 static void UseHotkey(int Place)
 {
-	if((Place==PLACE_ESCAPE)&&!bQuit)
+	if((Place==PLACE_ESCAPE)&&!bQuit&&IsQuitConfirmed())
 	{
 		bQuit=TRUE;
 		SendGameMessage(FROM_ALLLOCALPLAYERS,-1,MSG_QUIT,0,0,0,0);

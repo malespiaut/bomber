@@ -852,6 +852,9 @@ GAME_TEXT(DP_SPECTENTER,
 GAME_TEXT(DP_EJECTED,
 	"Vous avez été déconnecté de la session",
 	"You have been deconnected from the session")
+GAME_TEXT(ENDSFORALL,
+	"La partie finira pour tous. Echap encore une fois pour quitter",
+	"The match will end for everyone. Escape once more to quit")
 GAME_TEXT(DP_HOSTQUIT,
 	"L'hôte a quitté, reconnexion en cours ...",
 	"Host has exited, reconnecting ...")
