@@ -637,6 +637,63 @@ static void TestHidden(void)
 }
 
 //Under the controls, over the board
+//All that a key does, in the order of the window
+static bool TapKey(uint8_t Place,const std::vector<WindowEvent>& Meanwhile={})
+{
+	std::vector<WindowEvent> Events={{WindowEventType::KeyPressed,"",Place}};
+	Events.insert(Events.end(),Meanwhile.begin(),Meanwhile.end());
+	Events.push_back({WindowEventType::KeyReleased,"",Place});
+	return TheMenu.Step(Events);
+}
+
+static void TestTakenKey(void)
+{
+	const WindowEvent ENTER={WindowEventType::EnterKey,""},DOWN={WindowEventType::MenuKey,"",0,0,0,MenuKey::Down};
+	const uint8_t PLACE_DOWN=FindKey("Down"),SHIFT=FindKey("Left Shift");
+	std::vector<int> Taken;
+	int NbActs=0,NbOpened=0;
+	struct Screen Wait;
+	Wait.Controls={MakeButton({100,100,100},"back",[&](void) {NbActs++;})};
+	Wait.TakeKey=[&](int Place)
+	{
+		Taken.push_back(Place);
+		TheMenu.Close();
+	};
+	struct Screen Below;
+	Below.Controls={MakeButton({100,200,100},"wait",[&](void)
+	{
+		NbOpened++;
+		TheMenu.Open(Wait);
+	}),MakeButton({100,240,100},"next",[]{})};
+	Open(Below);
+
+	//The key that opens the screen is not the answer, and the answer does not move the menu below
+	const std::vector<WindowEvent> SPACE={{WindowEventType::Letters," "}};
+	TapKey(PLACE_RETURN,{ENTER});
+	CHECK((NbOpened==1)&&Taken.empty());
+	TapKey(PLACE_DOWN,{DOWN,DOWN});
+	CHECK((Taken==std::vector<int>({PLACE_DOWN}))&&IsFramed(Below.Controls[0]));
+	TapKey(PLACE_SPACE,SPACE);
+	TapKey(PLACE_SPACE,SPACE);
+	TapKey(PLACE_RETURN,{ENTER});
+	TapKey(PLACE_RETURN,{ENTER});
+	CHECK((NbOpened==3)&&(NbActs==0)&&(Taken==std::vector<int>({PLACE_DOWN,PLACE_SPACE,PLACE_RETURN})));
+
+	//Of two keys the last one, and never one without a place
+	TapKey(PLACE_RETURN,{ENTER});
+	TapKey(0);
+	PressPlace(SHIFT);
+	TapKey(FindKey("E"),{{WindowEventType::Letters,"E"}});
+	CHECK((Taken.size()==4)&&(Taken.back()==FindKey("E")));
+
+	//Without an answer: Escape, or the mouse
+	TapKey(PLACE_RETURN,{ENTER});
+	CHECK(TapKey(PLACE_ESCAPE)&&IsFramed(Below.Controls[0]));
+	TapKey(PLACE_RETURN,{ENTER});
+	ClickOn(Wait.Controls[0].Place);
+	CHECK((NbActs==1)&&(Taken.size()==4)&&(NbOpened==6));
+}
+
 static void TestOwnDrawing(void)
 {
 	const struct Area A={100,100,100};
@@ -804,6 +861,7 @@ int main(int argc,char** argv)
 	RUN(TestNothingToSelect);
 	RUN(TestAltEnter);
 	RUN(TestHidden);
+	RUN(TestTakenKey);
 	RUN(TestOwnDrawing);
 	RUN(TestUnused);
 	RUN(TestWindowClosed);

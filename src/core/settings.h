@@ -103,6 +103,7 @@ struct SETTINGS
 };
 
 void SetDefaultGameOptions(struct GameOptions* GO);
+void SetDefaultControls(struct Controls* pC);
 GameRules RulesOf(const struct GameOptions& GO); //For a match on this computer alone
 
 //They bring back into their ranges values that come from a file or from a host

@@ -41,7 +41,6 @@ extern HINSTANCE hInst;
 extern BOOL bConsole;
 extern HWND hWndCon;
 extern LPDIRECTPLAY4A lpDP;
-extern struct Controls TmpC;
 extern int i;
 extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
@@ -1774,111 +1773,6 @@ static void TestLostSession(void)
 	lpDP=NULL;
 }
 
-//As Windows tells a dialog about the keyboard
-static void SendKey(HWND hDlg,UINT Message,WPARAM Virtual,uint8_t Place,WORD Flags=0)
-{
-	const uint8_t Scan=ScanOfPlace(Place);
-	PostMessage(hDlg,Message,Virtual,MAKELPARAM(1,(Scan&0x7f)|((Scan&0x80)!=0?KF_EXTENDED:0)|Flags));
-}
-
-//A button of the mouse, and a key that stayed down, are not the answer
-static void PressMouseThenA(HWND hDlg)
-{
-	PostMessage(hDlg,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(5,5));
-	PostMessage(hDlg,WM_LBUTTONUP,0,MAKELPARAM(5,5));
-	SendKey(hDlg,WM_KEYDOWN,VK_SPACE,FindKey("Space"),KF_REPEAT);
-	SendKey(hDlg,WM_KEYDOWN,'A',FindKey("A"));
-	NextStep(GiveUp,2000);
-}
-
-static struct {UINT Message; WPARAM Virtual; const char* szName;} NextKey;
-
-static void PressNextKey(HWND hDlg)
-{
-	CHECK(GetFocus()==hDlg); //It gets the real keys too
-	SendKey(hDlg,NextKey.Message,NextKey.Virtual,FindKey(NextKey.szName));
-	NextStep(GiveUp,2000);
-}
-
-static void PressAltGr(HWND hDlg)
-{
-	keybd_event(VK_RMENU,0x38,KEYEVENTF_EXTENDEDKEY,0);
-	SendKey(hDlg,WM_KEYDOWN,VK_CONTROL,FindKey("Left Ctrl"));
-	SendKey(hDlg,WM_SYSKEYDOWN,VK_MENU,FindKey("Right Alt"));
-	NextStep(GiveUp,2000);
-}
-
-static int AskKey(DialogStep Step)
-{
-	return RunDialog(IDD_PRESSKEY,(DLGPROC)DlgProcPressKey,Step);
-}
-
-static void TestPressedKey(void)
-{
-	CHECK(AskKey(PressMouseThenA)==FindKey("A"));
-	const decltype(NextKey) KEYS[]={{WM_KEYDOWN,VK_RETURN,"Return"},{WM_KEYDOWN,VK_ESCAPE,"Escape"},{WM_KEYDOWN,VK_TAB,"Tab"},
-		{WM_KEYDOWN,VK_UP,"Up"},{WM_KEYDOWN,VK_UP,"Keypad 8"},{WM_SYSKEYDOWN,VK_MENU,"Left Alt"},{WM_SYSKEYDOWN,VK_F10,"F10"},
-		{WM_KEYDOWN,VK_CONTROL,"Left Ctrl"},{WM_KEYDOWN,VK_CONTROL,"Right Ctrl"},{WM_KEYDOWN,VK_NUMLOCK,"Numlock"}};
-	for(const auto& K: KEYS)
-	{
-		NextKey=K;
-		CHECK(AskKey(PressNextKey)==FindKey(K.szName));
-	}
-	CHECK(AskKey(PressAltGr)==FindKey("Right Alt"));
-	keybd_event(VK_RMENU,0x38,KEYEVENTF_EXTENDEDKEY|KEYEVENTF_KEYUP,0);
-}
-
-static std::string TextOf(HWND hDlg,int Id)
-{
-	char szText[BMAX_PATH];
-	GetText(GetDlgItem(hDlg,Id),szText,BMAX_PATH);
-	return szText;
-}
-
-static void AnswerW(HWND hDlg)
-{
-	SendKey(hDlg,WM_KEYDOWN,'Z',FindKey("W")); //As on a French keyboard
-}
-
-static void ChooseKeys(HWND hDlg)
-{
-	CHECK(TextOf(hDlg,IDC_UPLBL)=="E");
-	Click(hDlg,IDC_CTRL4);
-	CHECK((TextOf(hDlg,IDC_UPLBL)==KeyLabel(FindKey("Up")))&&(TextOf(hDlg,IDC_FIRE2LBL)==KeyLabel(FindKey("Delete"))));
-	NextStep(AnswerW,20);
-	Click(hDlg,IDB_DOWN);
-	CHECK(TextOf(hDlg,IDC_DOWNLBL)==KeyLabel(FindKey("W")));
-	Click(hDlg,IDOK);
-}
-
-static void CancelKeys(HWND hDlg)
-{
-	NextStep(AnswerW,20);
-	Click(hDlg,IDB_FIRE3);
-	Click(hDlg,IDCANCEL);
-}
-
-static void ResetKeys(HWND hDlg)
-{
-	Click(hDlg,IDB_RESETCTRL);
-	Click(hDlg,IDOK);
-}
-
-static void TestControlsDialog(void)
-{
-	struct Controls Expected=TmpC=Settings.C;
-	Expected.Keys[3][1]=FindKey("W");
-	RunDialog(IDD_CONTROLS,(DLGPROC)DlgProcControls,ChooseKeys);
-	CHECK(memcmp(&TmpC,&Expected,sizeof(TmpC))==0);
-	RunDialog(IDD_CONTROLS,(DLGPROC)DlgProcControls,CancelKeys);
-	CHECK(memcmp(&TmpC,&Expected,sizeof(TmpC))==0);
-	RunDialog(IDD_CONTROLS,(DLGPROC)DlgProcControls,ResetKeys);
-	CHECK(memcmp(&TmpC,&Settings.C,sizeof(TmpC))==0);
-
-	//The arrows and the keypad share numbers in Windows
-	CHECK(!KeyLabel(FindKey("Up")).empty()&&(KeyLabel(FindKey("Up"))!=KeyLabel(FindKey("Keypad 8"))));
-}
-
 static void DoubleClick(HWND hDlg,int IdList)
 {
 	HWND hList=GetDlgItem(hDlg,IdList);
@@ -2097,8 +1991,6 @@ int main(int argc,char** argv)
 	RUN(TestCancelledOptions);
 	RUN(TestNoSessionChosen);
 	RUN(TestLostSession);
-	RUN(TestPressedKey);
-	RUN(TestControlsDialog);
 	RUN(TestDoubleClick);
 	RUN(TestCancelConfigName);
 	RUN(TestLogNotWritable);

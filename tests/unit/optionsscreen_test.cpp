@@ -32,7 +32,7 @@ static void Setup(void)
 	Settings.ENABLESON=Settings.ENUMEVERY=1; //All options are in sight
 	Defaults=Settings;
 	Opened="";
-	Links={[]{Opened+="controls ";},[]{Opened+="skins ";},[]{Opened+="maps ";},[]{Opened+="configs ";},[]{Opened+="messages ";}};
+	Links={[]{Opened+="skins ";},[]{Opened+="maps ";},[]{Opened+="configs ";},[]{Opened+="messages ";}};
 	IsConfirmed=IsNetwork=false;
 	Open();
 }
@@ -173,20 +173,23 @@ static void TestOutOfSight(void)
 static void TestLinks(void)
 {
 	CHECK(Make().Title.find("mine")!=std::string::npos);
-	for(const char* szLabel: {LSZ_CONTROLS,LSZ_SKINS,LSZ_MAPS,LSZ_CONFIGS,LSZ_MESSAGES})
+	for(const char* szLabel: {LSZ_SKINS,LSZ_MAPS,LSZ_CONFIGS,LSZ_MESSAGES})
 	{
 		CHECK(Click(Part(szLabel).Place));
 	}
-	CHECK(Opened=="controls skins maps configs messages ");
+	CHECK(Opened=="skins maps configs messages ");
 }
 
-//With OK on both screens, or not at all: whoever opens the options gives the rules back too
-static void TestRules(void)
+//With OK on both screens, or not at all: whoever opens the options gives the rules and the keys back too
+static void TestRulesAndKeys(void)
 {
 	Settings.GO.SIMULBOMB=2;
 	CHECK(Click(Part(LSZ_RULES).Place));
 	Press(MenuKey::Right);
 	CHECK(Click(Part(LSZ_OK).Place)&&(Settings.GO.NBBOMB==1));
+	CHECK(Click(Part(LSZ_CONTROLS).Place));
+	CHECK(Click(Part(LSZ_DEFAULT).Place)&&(Settings.C.Keys[0][0]==0)&&Click(Part(LSZ_OK).Place));
+	CHECK(Settings.C.Keys[0][0]!=0);
 	CHECK(!Click(Part(LSZ_OK).Place)&&IsConfirmed);
 }
 
@@ -267,7 +270,7 @@ int main(int argc,char** argv)
 	RUN(TestNumbers);
 	RUN(TestOutOfSight);
 	RUN(TestLinks);
-	RUN(TestRules);
+	RUN(TestRulesAndKeys);
 	RUN(TestNetwork);
 	RUN(TestCancelled);
 	RUN(TestDefaults);

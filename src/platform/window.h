@@ -1,6 +1,7 @@
 #ifndef _PLATFORM_WINDOW_H_
 #define _PLATFORM_WINDOW_H_
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -86,6 +87,7 @@ void SetWindowTitle(const std::string& Title);
 void ShowPicture(void);
 std::vector<WindowEvent> ReadWindowEvents(void); //Since the last call. Call it in each frame
 void WaitForEvents(int MaxMs); //Until there is one to read
+std::string KeyOfLayout(uint8_t Place); //What the key of this place writes on the keyboard of the player. It can be empty
 bool IsEnterDown(void); //While the game waits and reads no events
 
 //HWND, for the dialogs. NULL without a window, or on another system than Windows

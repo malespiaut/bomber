@@ -55,7 +55,6 @@ char szSessionName[BMAX_NAME]="Session";
 struct GameFolders Folders;
 struct SETTINGS Settings;
 struct TextMessages	TmpTM,TmpTM1;
-struct Controls		TmpC,TmpC1;
 
 DWORD LastGereStats;
 
@@ -2550,118 +2549,6 @@ static void RestoreCurConfig(const char* szOldConfig)
 	return;
 }
 
-//Ends with the place of the key
-BOOL CALLBACK DlgProcPressKey(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		SetFocus(hDlg);
-		return FALSE;
-
-	case WM_SETFOCUS:
-		return TRUE; //Else Windows gives the keys to the text in the dialog
-
-	case WM_GETDLGCODE:
-		SetWindowLongPtr(hDlg,DWLP_MSGRESULT,DLGC_WANTALLKEYS); //Also Enter, Tab and the arrows
-		return TRUE;
-
-	case WM_KEYDOWN:
-	case WM_SYSKEYDOWN:
-	{
-		const bool WasDown=(HIWORD(lParam)&KF_REPEAT)!=0;
-		//Windows adds a left Ctrl before AltGr
-		const bool IsAdded=(wParam==VK_CONTROL)&&((GetAsyncKeyState(VK_RMENU)&0x8000)!=0);
-		const uint8_t Place=PlaceOfMessage(wParam,lParam);
-		if(!WasDown&&!IsAdded&&(Place!=0))
-		{
-			EndDialog(hDlg,Place);
-		}
-		return TRUE;
-	}
-	}
-	return (FALSE);
-}
-
-//As the keyboard of the player has it
-std::string KeyLabel(uint8_t Place)
-{
-	const uint8_t Scan=ScanOfPlace(Place);
-	wchar_t szLabel[BMAX_PATH]=L"";
-	GetKeyNameTextW(MAKELONG(0,(Scan&0x7f)|((Scan&0x80)!=0?KF_EXTENDED:0)),szLabel,BMAX_PATH);
-	return szLabel[0]!=L'\0'?FromWide(szLabel):KeyName(Place);
-}
-
-BOOL CALLBACK DlgProcControls(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	//The actions in their order in struct Controls
-	const int LABELS[NUM_ACTIONS]={IDC_UPLBL,IDC_DOWNLBL,IDC_LEFTLBL,IDC_RIGHTLBL,IDC_FIRE1LBL,IDC_FIRE2LBL,IDC_FIRE3LBL};
-	const int BUTTONS[NUM_ACTIONS]={IDB_UP,IDB_DOWN,IDB_LEFT,IDB_RIGHT,IDB_FIRE1,IDB_FIRE2,IDB_FIRE3};
-	static int nCtrl=0;
-	const auto ShowKeys=[&](void)
-	{
-		CheckRadioButton(hDlg,IDC_CTRL1,IDC_CTRL4,IDC_CTRL1+nCtrl);
-		for(int a=0;a<NUM_ACTIONS;a++)
-		{
-			SetText(GetDlgItem(hDlg,LABELS[a]),KeyLabel(TmpC.Keys[nCtrl][a]).c_str());
-		}
-	};
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		TmpC1=TmpC;
-		nCtrl=0;
-		ShowKeys();
-		SetFocus(hDlg);
-		return(FALSE);
-
-	case WM_COMMAND:
-		if(HIWORD(wParam)!=BN_CLICKED)
-		{
-			break;
-		}
-		if(LOWORD(wParam)==IDB_RESETCTRL)
-		{
-			SetDefaultControls(&TmpC);
-			ShowKeys();
-		}
-		if((LOWORD(wParam)>=IDC_CTRL1)&&(LOWORD(wParam)<=IDC_CTRL4))
-		{
-			nCtrl=LOWORD(wParam)-IDC_CTRL1;
-			ShowKeys();
-		}
-		for(int a=0;a<NUM_ACTIONS;a++)
-		{
-			if(LOWORD(wParam)==BUTTONS[a])
-			{
-				const int Place=OpenDialog(IDD_PRESSKEY,hDlg,(DLGPROC)DlgProcPressKey);
-				if(Place>0)
-				{
-					TmpC.Keys[nCtrl][a]=Place;
-				}
-				ShowKeys();
-			}
-		}
-
-		switch(wParam)
-		{
-			case IDOK:
-				EndDialog(hDlg,TRUE);
-			break;
-
-			case IDCANCEL:
-				TmpC=TmpC1;
-				EndDialog(hDlg,0);
-			break;
-
-		}
-		break;
-
-	}
-	return (FALSE);
-}
-
 void ConsoleExecute(const char* szCommand)
 {
 	if(strcmp(szCommand,"HELP\r\n")==0)
@@ -2725,12 +2612,6 @@ static void OpenOptionsScreen(Menu& M,bool& IsConfirmed)
 	struct SETTINGS Defaults;
 	SetDefaultOptions(&Defaults);
 	struct OptionsLinks Links;
-	Links.OpenControls=[](void)
-	{
-		TmpC=Settings.C;
-		OpenDialog(IDD_CONTROLS,NULL,(DLGPROC)DlgProcControls);
-		Settings.C=TmpC;
-	};
 	Links.OpenSkins=[](void) {OpenDialog(IDD_SKINS,NULL,(DLGPROC)DlgProcSkins);};
 	Links.OpenMaps=[](void) {OpenDialog(IDD_MAPS,NULL,(DLGPROC)DlgProcMaps);};
 	Links.OpenMessages=[](void)
@@ -4335,24 +4216,6 @@ void SetDefaultOptions(struct SETTINGS* pSettings)
 	SetDefaultGameOptions(&pSettings->GO);
 	SetDefaultControls(&pSettings->C);
 	SetDefaultTextMessages(&pSettings->TM);
-	return;
-}
-
-void SetDefaultControls(struct Controls* pC)
-{
-	const char* const NAMES[MAX_PLAYERS][NUM_ACTIONS]={
-		{"E","D","S","F","Left Ctrl","Left Shift","Left Alt"},
-		{"Keypad 8","Keypad 5","Keypad 4","Keypad 6","Keypad 0","Keypad 7","Keypad +"},
-		{"I","K","J","L","Space","B","N"},
-		{"Up","Down","Left","Right","End","Delete","Home"},
-	};
-	for(int p=0;p<MAX_PLAYERS;p++)
-	{
-		for(int a=0;a<NUM_ACTIONS;a++)
-		{
-			pC->Keys[p][a]=FindKey(NAMES[p][a]);
-		}
-	}
 	return;
 }
 

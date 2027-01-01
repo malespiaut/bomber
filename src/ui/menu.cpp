@@ -18,7 +18,7 @@ static bool IsField(const struct Control& C)
 void Menu::Open(struct Screen New)
 {
 	HasClosedWindow=false;
-	Screens.push_back({New,-1,{},false,false});
+	Screens.push_back({New,-1,{},false,false,0});
 	SelectNext(1);
 }
 
@@ -417,8 +417,55 @@ void Menu::TurnWheel(const WindowEvent& E)
 	}
 }
 
+static bool IsOfKeyboard(WindowEventType Type)
+{
+	switch(Type)
+	{
+	case WindowEventType::KeyPressed:
+	case WindowEventType::KeyReleased:
+	case WindowEventType::NumberKey:
+	case WindowEventType::Letters:
+	case WindowEventType::EraseKey:
+	case WindowEventType::EnterKey:
+	case WindowEventType::MenuKey:
+	case WindowEventType::Pasted:
+		return true;
+	default:
+		return false;
+	}
+}
+
+//When the key goes up, all that it does is over: the screen below hears nothing of it
+void Menu::WaitForKey(const WindowEvent& E)
+{
+	struct OpenScreen& S=Screens.back();
+	if(E.Type==WindowEventType::KeyPressed)
+	{
+		S.TakenKey=E.Number;
+		if(E.Number==PLACE_ESCAPE)
+		{
+			Close();
+		}
+	}
+	else if((E.Type==WindowEventType::KeyReleased)&&(E.Number!=0)&&(E.Number==S.TakenKey))
+	{
+		S.TakenKey=0;
+		const std::function<void(int)> Copy=S.Data.TakeKey; //It can close the screen that holds it
+		Copy(E.Number);
+	}
+}
+
 void Menu::Handle(const WindowEvent& E)
 {
+	if((E.Type==WindowEventType::KeyReleased)&&(E.Number==PLACE_SPACE))
+	{
+		IsSpaceUsed=false;
+	}
+	if(Screens.back().Data.TakeKey&&IsOfKeyboard(E.Type))
+	{
+		WaitForKey(E);
+		return;
+	}
 	switch(E.Type)
 	{
 	case WindowEventType::Closed:
@@ -446,13 +493,6 @@ void Menu::Handle(const WindowEvent& E)
 		else if(SwitchScreenMode)
 		{
 			SwitchScreenMode();
-		}
-		break;
-
-	case WindowEventType::KeyReleased:
-		if(E.Number==PLACE_SPACE)
-		{
-			IsSpaceUsed=false;
 		}
 		break;
 

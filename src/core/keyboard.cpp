@@ -47,6 +47,21 @@ const char* KeyName(uint8_t Place)
 	return AtPlace(Place).Name;
 }
 
+bool IsGameKey(uint8_t Place)
+{
+	switch(Place)
+	{
+	case PLACE_ESCAPE:
+	case PLACE_TAB:
+	case PLACE_F12:
+	case PLACE_PAUSE:
+	case PLACE_MENU:
+		return true;
+	default:
+		return ((Place>=PLACE_1)&&(Place<=PLACE_4))||((Place>=PLACE_F1)&&(Place<=PLACE_F8));
+	}
+}
+
 uint8_t ScanOfPlace(uint8_t Place)
 {
 	return AtPlace(Place).Scan;

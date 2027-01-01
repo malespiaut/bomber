@@ -288,6 +288,135 @@ GAME_TEXT(CHANCETOTALd,
 GAME_TEXT(CHANCETOTALZERO,
 	"Total : 0. Les caisses ne cachent aucun bonus.",
 	"Total: 0. The crates hide no bonus.")
+GAME_TEXT(PLAYERd,
+	"Joueur %d",
+	"Player %d")
+GAME_TEXT(KEYSOF,
+	"Touches du",
+	"Keys of")
+GAME_TEXT(ACTIONUP,
+	"Haut",
+	"Up")
+GAME_TEXT(ACTIONDOWN,
+	"Bas",
+	"Down")
+GAME_TEXT(ACTIONLEFT,
+	"Gauche",
+	"Left")
+GAME_TEXT(ACTIONRIGHT,
+	"Droite",
+	"Right")
+GAME_TEXT(ACTIONBOMB,
+	"Bombe",
+	"Bomb")
+GAME_TEXT(ACTIONFAKE,
+	"Fausse bombe",
+	"Fake bomb")
+GAME_TEXT(KEYTAKENds,
+	"Aussi : joueur %d, %s",
+	"Also: player %d, %s")
+GAME_TEXT(KEYOFGAME,
+	"Aussi une touche du jeu",
+	"Also a key of the game itself")
+GAME_TEXT(ASKKEYds,
+	"Appuyez sur la touche du joueur %d pour : %s",
+	"Press the key of player %d for: %s")
+GAME_TEXT(KEEPKEY,
+	"Échap : garder la touche actuelle",
+	"Escape: keep the present key")
+GAME_TEXT(KEY_RETURN,
+	"Entrée",
+	"Enter")
+GAME_TEXT(KEY_ESCAPE,
+	"Échap",
+	"Escape")
+GAME_TEXT(KEY_BACKSPACE,
+	"Retour arrière",
+	"Backspace")
+GAME_TEXT(KEY_TAB,
+	"Tab",
+	"Tab")
+GAME_TEXT(KEY_SPACE,
+	"Espace",
+	"Space")
+GAME_TEXT(KEY_CAPSLOCK,
+	"Verr. maj.",
+	"Caps Lock")
+GAME_TEXT(KEY_PRINT,
+	"Impr. écran",
+	"Print Screen")
+GAME_TEXT(KEY_SCROLLLOCK,
+	"Arrêt défil.",
+	"Scroll Lock")
+GAME_TEXT(KEY_PAUSE,
+	"Pause",
+	"Pause")
+GAME_TEXT(KEY_INSERT,
+	"Inser",
+	"Insert")
+GAME_TEXT(KEY_HOME,
+	"Début",
+	"Home")
+GAME_TEXT(KEY_PAGEUP,
+	"Page haut",
+	"Page Up")
+GAME_TEXT(KEY_DELETE,
+	"Suppr",
+	"Delete")
+GAME_TEXT(KEY_END,
+	"Fin",
+	"End")
+GAME_TEXT(KEY_PAGEDOWN,
+	"Page bas",
+	"Page Down")
+GAME_TEXT(KEY_UP,
+	"Flèche haut",
+	"Up arrow")
+GAME_TEXT(KEY_DOWN,
+	"Flèche bas",
+	"Down arrow")
+GAME_TEXT(KEY_LEFT,
+	"Flèche gauche",
+	"Left arrow")
+GAME_TEXT(KEY_RIGHT,
+	"Flèche droite",
+	"Right arrow")
+GAME_TEXT(KEY_NUMLOCK,
+	"Verr. num.",
+	"Num Lock")
+GAME_TEXT(KEY_PADENTER,
+	"Pavé Entrée",
+	"Keypad Enter")
+GAME_TEXT(KEY_MENU,
+	"Menu",
+	"Menu")
+GAME_TEXT(KEY_LEFTCTRL,
+	"Ctrl gauche",
+	"Left Ctrl")
+GAME_TEXT(KEY_LEFTSHIFT,
+	"Maj gauche",
+	"Left Shift")
+GAME_TEXT(KEY_LEFTALT,
+	"Alt gauche",
+	"Left Alt")
+GAME_TEXT(KEY_LEFTGUI,
+	"Windows gauche",
+	"Left Windows")
+GAME_TEXT(KEY_RIGHTCTRL,
+	"Ctrl droite",
+	"Right Ctrl")
+GAME_TEXT(KEY_RIGHTSHIFT,
+	"Maj droite",
+	"Right Shift")
+GAME_TEXT(KEY_RIGHTALT,
+	"Alt droite",
+	"Right Alt")
+GAME_TEXT(KEY_RIGHTGUI,
+	"Windows droite",
+	"Right Windows")
+GAME_TEXT(KEY_PADs,
+	"Pavé %s",
+	"Keypad %s")
 GAME_TEXT(CANTSAVE,
 	"Impossible d'enregistrer les réglages : ils seront perdus à la fin du jeu",
 	"Unable to save the settings: they will be lost when the game ends")
