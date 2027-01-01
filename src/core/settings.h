@@ -13,6 +13,10 @@ const int ST_DEDICATED=0;
 const int ST_MULTICAST=1;
 const int ST_NORMAL=2;
 
+//In hundredths of a decibel. The highest one is as loud as the files
+const int32_t MIN_VOLUME=8500;
+const int32_t MAX_VOLUME=10000;
+
 const uint32_t MIN_FILE_BLOCK=64;
 const uint32_t MAX_FILE_BLOCK=4096; //Must fit in DP_BUFSIZE with the headers
 

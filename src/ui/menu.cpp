@@ -1,5 +1,6 @@
 #include "ui/menu.h"
 #include "core/keyboard.h"
+#include "lstrings.h"
 #include "platform/drawing.h"
 #include "ui/controlview.h"
 #include <chrono>
@@ -558,6 +559,18 @@ bool Menu::Step(const std::vector<WindowEvent>& Events,int Ms)
 	}
 	Draw();
 	return true;
+}
+
+void AddAnswers(struct Screen& S,Menu& M,std::function<void(void)> Keep,std::function<void(void)> Reset)
+{
+	const int LEFT=48,TOP=414,WIDTH=150,STEP=197;
+	S.Controls.push_back(MakeButton({LEFT,TOP,WIDTH},LSZ_OK,[&M,Keep](void)
+	{
+		Keep();
+		M.Close();
+	}));
+	S.Controls.push_back(MakeButton({LEFT+STEP,TOP,WIDTH},LSZ_CANCEL,[&M](void) {M.Close();}));
+	S.Controls.push_back(MakeButton({LEFT+2*STEP,TOP,WIDTH},LSZ_DEFAULT,Reset));
 }
 
 bool RunMenu(Menu& M)

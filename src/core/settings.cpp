@@ -110,7 +110,7 @@ void LimitSettings(struct SETTINGS* pSettings)
 		pSettings->SERVER_TYPE=ST_NORMAL;
 	if(pSettings->NET_TOUT>4) //One of the five connections of the dialog
 		pSettings->NET_TOUT=2;
-	pSettings->Volume=std::clamp<int32_t>(pSettings->Volume,8500,10000);
+	pSettings->Volume=std::clamp(pSettings->Volume,MIN_VOLUME,MAX_VOLUME);
 	pSettings->TEVERY=std::clamp<uint32_t>(pSettings->TEVERY,500,99999);
 	pSettings->MAPDELAY=std::min<uint32_t>(pSettings->MAPDELAY,99);
 	LimitBlockSize(pSettings);

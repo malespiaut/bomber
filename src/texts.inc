@@ -57,6 +57,12 @@ GAME_TEXT(PLAY,
 GAME_TEXT(BACK,
 	"Retour",
 	"Back")
+GAME_TEXT(OK,
+	"OK",
+	"OK")
+GAME_TEXT(CANCEL,
+	"Annuler",
+	"Cancel")
 GAME_TEXT(NONAMEs,
 	"%s : écrivez un nom.",
 	"%s: write a name.")
@@ -135,6 +141,99 @@ GAME_TEXT(NEWMAPs,
 GAME_TEXT(OPTMENU,
 	"Menu des Options - ",
 	"Options Menu - ")
+GAME_TEXT(LANGUAGE,
+	"Langue",
+	"Language")
+GAME_TEXT(LANGUAGEOFSYSTEM,
+	"Celle du système",
+	"That of the system")
+GAME_TEXT(FULLSCREEN,
+	"Plein écran",
+	"Full screen")
+GAME_TEXT(VSYNC,
+	"Synchronisation verticale",
+	"Vertical sync")
+GAME_TEXT(SOUND,
+	"Son",
+	"Sound")
+GAME_TEXT(STEREO,
+	"Son en stéréo",
+	"Stereo sound")
+GAME_TEXT(VOLUME,
+	"Volume",
+	"Volume")
+GAME_TEXT(TEAMBOMBS,
+	"Couleur d'équipe sur les bombes",
+	"Team colour on the bombs")
+GAME_TEXT(TEAMPLAYERS,
+	"Couleur d'équipe sur les joueurs",
+	"Team colour on the players")
+GAME_TEXT(MAPDELAY,
+	"Manches par carte au hasard",
+	"Rounds for each random map")
+GAME_TEXT(MAPDELAYZERO,
+	"0 : la carte choisie",
+	"0: the chosen map")
+GAME_TEXT(RULES,
+	"Règles",
+	"Rules")
+GAME_TEXT(CONTROLS,
+	"Touches",
+	"Controls")
+GAME_TEXT(SKINS,
+	"Skins",
+	"Skins")
+GAME_TEXT(MAPS,
+	"Cartes",
+	"Maps")
+GAME_TEXT(CONFIGS,
+	"Configurations",
+	"Configurations")
+GAME_TEXT(MESSAGES,
+	"Messages",
+	"Messages")
+GAME_TEXT(NETWORK,
+	"Réseau",
+	"Network")
+GAME_TEXT(CANTSAVE,
+	"Impossible d'enregistrer les réglages : ils seront perdus à la fin du jeu",
+	"Unable to save the settings: they will be lost when the game ends")
+GAME_TEXT(SPECTATORS,
+	"Accepter des spectateurs dans mes parties",
+	"Let spectators watch my games")
+GAME_TEXT(NEXTHOST,
+	"Un autre joueur continue la partie si l'hôte s'en va",
+	"Another player goes on with the game if the host leaves")
+GAME_TEXT(SHOWPING,
+	"Afficher le ping régulièrement",
+	"Show the ping regularly")
+GAME_TEXT(SENDSKINS,
+	"Envoyer mes skins aux autres joueurs",
+	"Send my skins to the other players")
+GAME_TEXT(GETSKINS,
+	"Recevoir les skins de l'hôte",
+	"Receive the skins of the host")
+GAME_TEXT(HOSTSKIN,
+	"Prendre le skin de l'hôte",
+	"Use the skin of the host")
+GAME_TEXT(BLOCKSIZE,
+	"Taille des blocs de fichiers envoyés, en octets",
+	"Size of the blocks of sent files, in bytes")
+GAME_TEXT(CONNECTION,
+	"Connexion",
+	"Connection")
+GAME_TEXT(ASYNCSEARCH,
+	"Chercher les parties sans bloquer le jeu",
+	"Search for games without blocking the program")
+GAME_TEXT(REPEATSEARCH,
+	"Chercher les parties sans arrêt",
+	"Search for games again and again")
+GAME_TEXT(SEARCHTIME,
+	"Temps entre deux recherches, en ms",
+	"Time between two searches, in ms")
+GAME_TEXT(DPPROTOCOL,
+	"Utiliser le protocole DirectPlay",
+	"Use the DirectPlay protocol")
 GAME_TEXT(DEFAULT,
 	"Par Défaut",
 	"Default")

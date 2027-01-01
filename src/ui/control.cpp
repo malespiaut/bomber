@@ -33,6 +33,17 @@ struct Control MakeButton(struct Slot S,const std::string& Label,std::function<v
 	return C;
 }
 
+void CopyValues(const std::vector<Control>& From,const std::vector<Control>& To)
+{
+	for(size_t c=0;c<From.size();c++)
+	{
+		if(From[c].GetNumber)
+		{
+			To[c].SetNumber(From[c].GetNumber());
+		}
+	}
+}
+
 static struct Area Narrow(struct Area A,int Left,int Right)
 {
 	return {A.Left+Left,A.Top,std::max(A.Width-Left-Right,0),A.Height};

@@ -57,6 +57,7 @@ add_library(bomber_ui STATIC
 	src/ui/mappreview.cpp
 	src/ui/matchview.cpp
 	src/ui/menu.cpp
+	src/ui/optionsscreen.cpp
 	src/ui/playersscreen.cpp
 	src/ui/startscreen.cpp
 	src/ui/textline.cpp
@@ -119,7 +120,7 @@ target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
 
 target_link_libraries(bomber_objects PUBLIC
 	bomber_ui
-	shell32 version comctl32 ole32 user32 gdi32
+	version ole32 user32 gdi32
 )
 
 add_executable(bomber WIN32 src/bomber.rc)
