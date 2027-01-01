@@ -184,3 +184,16 @@ set_tests_properties(core_includes_refused PROPERTIES
 	PASS_REGULAR_EXPRESSION "windows.h.*SDL.h.*ddraw.h.*general.h.*core/../general.h.*HEADER"
 	FAIL_REGULAR_EXPRESSION "cstdint;random.h"
 )
+
+add_test(NAME texts_used
+	COMMAND ${CMAKE_COMMAND} -DFOLDER=${PROJECT_SOURCE_DIR}/src -P ${CMAKE_CURRENT_SOURCE_DIR}/check_texts.cmake
+)
+
+# The check itself must find the four texts without use
+add_test(NAME texts_used_refused
+	COMMAND ${CMAKE_COMMAND} -DFOLDER=${CMAKE_CURRENT_SOURCE_DIR}/unused_texts -P ${CMAKE_CURRENT_SOURCE_DIR}/check_texts.cmake
+)
+set_tests_properties(texts_used_refused PROPERTIES
+	PASS_REGULAR_EXPRESSION "NOWHERE.*IN_LINE.*IN_BLOCK.*START"
+	FAIL_REGULAR_EXPRESSION "GOOD;AFTER_STARS"
+)
