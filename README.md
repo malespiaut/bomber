@@ -3,7 +3,7 @@
 A BomberMan-style game for Windows, written by Fabien Petitgrand between 1998
 and 2000. Up to four players share one computer, or play over a network with
 DirectPlay. Any player can be computer-controlled. The texts of the game are in
-French or English, those of its dialogs only in French.
+French or English. Only the dialogs of DirectPlay are always in French.
 
 This repository holds the source code of version 1.0.2.7 and the game data of
 version 1.0.2.8, cleaned up so that it builds with current tools.
@@ -72,8 +72,8 @@ key above `S`, also where that key writes Z. In the options, keys have the names
 of your own keyboard.
 
 The texts are in French on a French system, and in English on any other. The
-options can choose another language. The labels in the dialogs stay in French:
-they are part of the program until the dialogs are replaced.
+options can choose another language. The dialogs of DirectPlay stay in French
+until they are replaced.
 
 To move the game elsewhere, take both DLLs along with `bomber.exe` and the data.
 
