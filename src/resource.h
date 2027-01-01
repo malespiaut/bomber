@@ -10,12 +10,10 @@
 #define IDD_CFGNAME                     102
 #define IDD_CONFIGS                     103
 #define IDD_CONTROLS                    104
-#define IDD_MAPS                        106
 #define IDD_NAMESESSION                 107
 #define IDD_PRESSKEY                    112
 #define IDD_PROVIDER                    113
 #define IDD_SESSIONS                    114
-#define IDD_SKINS                       115
 #define IDD_TXTMSG                      117
 #define IDD_WAITSESSION                 118
 #define IDD_WAITSPLAYING                119
@@ -39,12 +37,9 @@
 #define IDC_UPLBL                       1049
 #define IDC_DOWNLBL                     1050
 #define IDC_FIRE2LBL                    1054
-#define IDC_SKINLIST                    1056
 #define IDC_CFGLIST                     1064
 #define IDC_CFGNAME                     1065
 #define IDC_SPECTATOR                   1098
-#define IDC_MAPLIST                     1111
-#define IDC_MAPPREVIEW                  1119
 #define IDC_RDEDICATED                  1121
 #define IDC_RMULTICAST                  1122
 #define IDC_RNORMAL                     1123

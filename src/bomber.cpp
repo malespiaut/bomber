@@ -1,6 +1,7 @@
 //#define _WIN32_WINNT 0x400
 
 #include "ui/optionsscreen.h" //First: general.h makes macros of min and max
+#include "ui/pickscreen.h"
 #include "ui/playersscreen.h"
 #include "ui/startscreen.h"
 #include "general.h"
@@ -2576,8 +2577,8 @@ static void OpenOptionsScreen(Menu& M,bool& IsConfirmed)
 	struct SETTINGS Defaults;
 	SetDefaultOptions(&Defaults);
 	struct OptionsLinks Links;
-	Links.OpenSkins=[](void) {OpenDialog(IDD_SKINS,NULL,(DLGPROC)DlgProcSkins);};
-	Links.OpenMaps=[](void) {OpenDialog(IDD_MAPS,NULL,(DLGPROC)DlgProcMaps);};
+	Links.OpenSkins=[&M](void) {M.Open(MakeSkinsScreen(M,Folders,Settings));};
+	Links.OpenMaps=[&M](void) {M.Open(MakeMapsScreen(M,Folders,Settings));};
 	Links.OpenMessages=[](void)
 	{
 		TmpTM=TmpTM1=Settings.TM;
@@ -3166,151 +3167,6 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			break;
 		}
 		break;
-	}
-	return (FALSE);
-}
-
-BOOL CALLBACK DlgProcSkins(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	int iCount,iIndex;
-	const std::vector<std::string> Skins=ListSkins(Folders);
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		iIndex=0;
-		iCount=SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_GETCOUNT,0, 0);
-		if(iCount!=LB_ERR)
-			while(iCount>=0)
-				SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_DELETESTRING,iCount--, 0);
-		AddLine(hDlg,IDC_SKINLIST,LB_ADDSTRING,LSZ_DEFAULT);
-		for(iCount=0;iCount<(int)Skins.size();iCount++)
-		{
-				AddLine(hDlg,IDC_SKINLIST,LB_ADDSTRING,Skins[iCount].c_str());
-				if(strcmp(Skins[iCount].c_str(),Settings.szSelSkin)==0)
-					iIndex=iCount+1;
-		}
-		SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_SETCURSEL,iIndex,0);
-		SetFocus(GetDlgItem(hDlg,IDOK));
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		if(HIWORD(wParam)==LBN_DBLCLK)
-			PostMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
-
-		if(wParam==IDOK)
-		{
-			char szSel[BMAX_PATH];
-			iIndex=SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_GETCURSEL,0, 0);
-			if(iIndex>0)
-			{
-				GetLine(hDlg,IDC_SKINLIST,iIndex,szSel,sizeof(szSel));
-				strcpy(Settings.szSelSkin,szSel);
-			}
-			else
-				memset(Settings.szSelSkin,0,BMAX_PATH);
-			InitFileSystem();
-			EndDialog(hDlg,0);
-		}
-		else
-			if(wParam==IDCANCEL)
-				EndDialog(hDlg,0);
-		break;
-
-	}
-	return (FALSE);
-}
-
-//In a corner of the picture of the menu, which stays behind the dialog: it gets its pixels back
-void ShowMapPreview(HDC hDC,const char* szMap)
-{
-	std::string Text;
-	struct MapPlan Plan=DefaultMap();
-	if(LoadFileData(MapPath(Folders,szMap),Text,MAX_MAP_BYTES))
-		ReadMap(Text,Plan);
-	const bool IsOnlyHere=GetPicture()==NULL;
-	if(IsOnlyHere&&!OpenDrawing())
-		return;
-	const std::vector<uint32_t> Before(GetPicture(),GetPicture()+PREVIEW_HEIGHT*PICTURE_WIDTH);
-	DrawMapPreview(Plan,0,0);
-
-	struct {BITMAPINFOHEADER Header; DWORD Masks[3];} Info={{},{RGB(255,0,0),RGB(0,255,0),RGB(0,0,255)}};
-	Info.Header.biSize=sizeof(Info.Header);
-	Info.Header.biWidth=PICTURE_WIDTH;
-	Info.Header.biHeight=-PREVIEW_HEIGHT; //From the top
-	Info.Header.biPlanes=1;
-	Info.Header.biBitCount=32;
-	Info.Header.biCompression=BI_BITFIELDS;
-	StretchDIBits(hDC,0,0,PREVIEW_WIDTH,PREVIEW_HEIGHT,0,0,PREVIEW_WIDTH,PREVIEW_HEIGHT,GetPicture(),(BITMAPINFO*)&Info,DIB_RGB_COLORS,SRCCOPY);
-	for(int p=0;p<PREVIEW_HEIGHT*PICTURE_WIDTH;p++)
-		if(p%PICTURE_WIDTH<PREVIEW_WIDTH)
-			FillArea(p%PICTURE_WIDTH,p/PICTURE_WIDTH,1,1,Before[p]);
-	if(IsOnlyHere)
-		CloseDrawing();
-	return;
-}
-
-BOOL CALLBACK DlgProcMaps(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	int iCount,iIndex;
-	HDC hDC;
-	const std::vector<std::string> Maps=ListMaps(Folders);
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		iIndex=0;
-		iCount=SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETCOUNT,0, 0);
-		if(iCount!=LB_ERR)
-			while(iCount>=0)
-				SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_DELETESTRING,iCount--, 0);
-		AddLine(hDlg,IDC_MAPLIST,LB_ADDSTRING,LSZ_DEFAULT);
-		for(iCount=0;iCount<(int)Maps.size();iCount++)
-		{
-				AddLine(hDlg,IDC_MAPLIST,LB_ADDSTRING,Maps[iCount].c_str());
-				if(strcmp(Maps[iCount].c_str(),Settings.szSelMap)==0)
-					iIndex=iCount+1;
-		}
-		SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_SETCURSEL,iIndex,0);
-		SetFocus(GetDlgItem(hDlg,IDC_MAPLIST));
-		return(FALSE);
-		break;
-
-	case WM_PAINT:
-		char szSel[BMAX_PATH];
-		iIndex=SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETCURSEL,0, 0);
-		GetLine(hDlg,IDC_MAPLIST,iIndex,szSel,sizeof(szSel));
-		if(iIndex==0)
-			strcpy(szSel,"\0");
-		ShowMapPreview(hDC=GetDC(GetDlgItem(hDlg,IDC_MAPPREVIEW)),szSel);
-		ReleaseDC(GetDlgItem(hDlg,IDC_MAPPREVIEW),hDC);
-		break;
-
-	case WM_COMMAND:
-		if(HIWORD(wParam)==LBN_DBLCLK)
-			PostMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
-
-		if(HIWORD(wParam)==LBN_SELCHANGE)
-		{
-			PostMessage(hDlg,WM_PAINT,0,0);
-		}
-		if(wParam==IDOK)
-		{
-			char szSel[BMAX_PATH];
-			iIndex=SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETCURSEL,0, 0);
-			GetLine(hDlg,IDC_MAPLIST,iIndex,szSel,sizeof(szSel));
-			if(iIndex>0)
-				strcpy(Settings.szSelMap,szSel);
-			else
-				Settings.szSelMap[0]='\0';
-			EndDialog(hDlg,0);
-		}
-		else
-			if(wParam==IDCANCEL)
-				EndDialog(hDlg,0);
-		break;
-
 	}
 	return (FALSE);
 }

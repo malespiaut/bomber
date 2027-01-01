@@ -102,7 +102,6 @@ void InitVersionInfo(void);
 void GereDemoMode(void);
 void LoadMapFile(const char*);
 void FinDPlay(void);
-void ShowMapPreview(HDC,const char*);
 void DeleteChatChar(void);
 void AddChatChar(const char*);
 void ShowChatText(void);

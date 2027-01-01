@@ -605,23 +605,6 @@ static void TestLanguage(void)
 	CHECK((strcmp(Settings.Nom[0],"Joueur 1")==0)&&(strcmp(Settings.TM.F8TxtMsg,"Pas de Message F8")==0));
 }
 
-static void PickSkin(HWND hDlg)
-{
-	SendDlgItemMessage(hDlg,IDC_SKINLIST,LB_SETCURSEL,1,0);
-	Click(hDlg,IDOK);
-}
-
-//The name of a file can have any letter
-static void TestForeignSkin(void)
-{
-	CHECK(_wmkdir(L"Skins\\\u00e9\u0142\u65e5")==0);
-	RunDialog(IDD_SKINS,(DLGPROC)DlgProcSkins,PickSkin);
-	CHECK(strcmp(Settings.szSelSkin,"éł日")==0);
-	CHECK(_wrmdir(L"Skins\\\u00e9\u0142\u65e5")==0);
-	Settings.szSelSkin[0]='\0';
-	InitFileSystem();
-}
-
 static void PushKey(SDL_Scancode Place,const char* szLetter)
 {
 	SDL_Event E={};
@@ -1460,48 +1443,6 @@ static void TestMapFiles(void)
 	RemoveMap("m");
 }
 
-//The pixels that the dialog gets
-static void TestMapPreview(void)
-{
-	const COLORREF WALL=RGB(0,0,0),FLOOR=RGB(128,128,128),UNTOUCHED=RGB(255,255,255);
-	const HDC hScreen=GetDC(NULL),hDC=CreateCompatibleDC(hScreen);
-	const HBITMAP hBitmap=CreateCompatibleBitmap(hScreen,100,100);
-	const HGDIOBJ hOld=SelectObject(hDC,hBitmap);
-	PatBlt(hDC,0,0,100,100,WHITENESS);
-
-	const std::string Floor(20,'.');
-	std::string Map="2x"+std::string(17,'.')+"1\n"+Floor+"\n";
-	for(int y=2;y<14;y++)
-		Map+=Floor+"\n";
-	MakeMap("m",Map+"4"+std::string(18,'.')+"3\n");
-	ShowMapPreview(hDC,"m");
-	CHECK((GetPixel(hDC,0,0)==RGB(20,200,20))&&(GetPixel(hDC,79,0)==RGB(200,20,20)));
-	CHECK((GetPixel(hDC,79,59)==RGB(20,20,200))&&(GetPixel(hDC,0,59)==RGB(20,200,200)));
-	CHECK((GetPixel(hDC,4,0)==WALL)&&(GetPixel(hDC,7,3)==WALL)&&(GetPixel(hDC,8,0)==FLOOR)&&(GetPixel(hDC,4,4)==FLOOR));
-	CHECK((GetPixel(hDC,80,0)==UNTOUCHED)&&(GetPixel(hDC,0,60)==UNTOUCHED));
-
-	//A damaged map: the default one, as in the match
-	MakeMap("m",Floor+"\n.1");
-	ShowMapPreview(hDC,"m");
-	CHECK((GetPixel(hDC,0,0)==RGB(200,20,20))&&(GetPixel(hDC,4,4)==WALL)&&(GetPixel(hDC,8,4)==FLOOR));
-	CHECK(!txtMsg[0].Valide&&(GetPicture()==NULL));
-
-	//The menu behind the dialog stays as it was
-	CHECK(OpenDrawing());
-	for(int y=0;y<PICTURE_HEIGHT;y+=2)
-		FillArea(y,y,3,1,RGB(y,200,y/2));
-	const std::vector<uint32_t> Before(GetPicture(),GetPicture()+PICTURE_WIDTH*PICTURE_HEIGHT);
-	ShowMapPreview(hDC,"m");
-	CHECK(std::equal(Before.begin(),Before.end(),GetPicture()));
-	CloseDrawing();
-	RemoveMap("m");
-
-	SelectObject(hDC,hOld);
-	DeleteObject(hBitmap);
-	DeleteDC(hDC);
-	ReleaseDC(NULL,hScreen);
-}
-
 static void ListenToSounds(void)
 {
 	UseFileAsCard();
@@ -1725,6 +1666,44 @@ static void TestCancelledOptions(void)
 	CloseAfterOptions();
 }
 
+static void PushMenuKey(SDL_Keycode Key,SDL_Scancode Place)
+{
+	SDL_Event E={};
+	E.type=SDL_EVENT_KEY_DOWN;
+	E.key.key=Key;
+	E.key.scancode=Place;
+	CHECK(SDL_PushEvent(&E));
+}
+
+//The last one of the list
+static void PickLast(const char* szLabel)
+{
+	PushClick(szLabel);
+	PushMenuKey(SDLK_END,SDL_SCANCODE_END);
+	PushMenuKey(SDLK_RETURN,SDL_SCANCODE_RETURN);
+}
+
+//Installed while the game runs, with letters that the code page of Windows does not have
+static void TestSkinAndMapChosen(void)
+{
+	OpenForOptions();
+	CHECK(_wmkdir(L"Skins\\\u00e9\u0142\u65e5")==0);
+	MakeMap("m","");
+	PickLast(LSZ_SKINS);
+	PickLast(LSZ_MAPS);
+	CHECK(UseOptions({LSZ_OK}));
+	CHECK((strcmp(Settings.szSelSkin,"éł日")==0)&&(strcmp(Settings.szSelMap,"m")==0));
+	CHECK(HasText("settings.txt","\nskin = éł日\nmap = m\n"));
+	InitFileSystem();
+	CHECK((strcmp(Settings.szSelSkin,"éł日")==0)&&(Folders.Skin==SkinFolder(Folders,"éł日")));
+
+	CHECK(_wrmdir(L"Skins\\\u00e9\u0142\u65e5")==0);
+	InitFileSystem(); //Gone
+	CHECK((Settings.szSelSkin[0]=='\0')&&Folders.Skin.empty());
+	RemoveMap("m");
+	CloseAfterOptions();
+}
+
 static void JoinNothing(HWND hDlg)
 {
 	Click(hDlg,IDOK);
@@ -1776,11 +1755,6 @@ static void DoubleClick(HWND hDlg,int IdList)
 	NextStep(GiveUp,2000);
 }
 
-static void DoubleClickSkin(HWND hDlg)
-{
-	DoubleClick(hDlg,IDC_SKINLIST);
-}
-
 static void DoubleClickConfig(HWND hDlg)
 {
 	DoubleClick(hDlg,IDC_CFGLIST);
@@ -1788,17 +1762,11 @@ static void DoubleClickConfig(HWND hDlg)
 
 static void TestDoubleClick(void)
 {
-	_mkdir("Skins\\s");
 	CreateNewConfigFile("a");
-	RunDialog(IDD_SKINS,(DLGPROC)DlgProcSkins,DoubleClickSkin);
-	CHECK(strcmp(Settings.szSelSkin,"s")==0);
 	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,DoubleClickConfig);
 	CHECK(strcmp(szCurConfig,"a")==0);
 
 	remove("Configs\\a.txt");
-	_rmdir("Skins\\s");
-	Settings.szSelSkin[0]='\0';
-	InitFileSystem();
 }
 
 static void CloseWindowThenWait(HWND hDlg)
@@ -1937,7 +1905,6 @@ int main(int argc,char** argv)
 	RUN(TestLongNames);
 	RUN(TestLongConfigName);
 	RUN(TestLettersOfDialogs);
-	RUN(TestForeignSkin);
 	RUN(TestLanguage);
 	RUN(TestChatKey);
 	RUN(TestLocalPlayers);
@@ -1974,13 +1941,13 @@ int main(int argc,char** argv)
 	RUN(TestLongLines);
 	RUN(TestBadSkins);
 	RUN(TestMapFiles);
-	RUN(TestMapPreview);
 	RUN(TestSoundsOfEvents);
 	RUN(TestPlaceOfExplosion);
 	RUN(TestNoSounds);
 	RUN(TestSoundTurnedOff);
 	RUN(TestConfirmedOptions);
 	RUN(TestCancelledOptions);
+	RUN(TestSkinAndMapChosen);
 	RUN(TestNoSessionChosen);
 	RUN(TestLostSession);
 	RUN(TestDoubleClick);
