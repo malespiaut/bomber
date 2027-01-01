@@ -85,9 +85,9 @@ One window shows the menus and the matches. The menus work with the keyboard
 without a player, the start screen shows a demonstration.
 
 The window can have any size, and Alt+Enter switches to the full screen and
-back. Escape ends a match, and the close button ends the program. A dedicated
-server has no window: Ctrl+Alt+O opens and closes its console, and Ctrl+Alt+Q
-ends it.
+back. Escape ends a match and shows its scores, and the close button ends the
+program. The scores of all matches are in the start screen. A dedicated server
+has no window: Ctrl+Alt+O opens and closes its console, and Ctrl+Alt+Q ends it.
 
 The [manual](docs/manual.fr.md) (in French) lists the controls, bonuses,
 options and command-line switches. It describes the older version 1.0.2.1: the
