@@ -51,6 +51,18 @@ static void TestOrder(void)
 		CHECK(strcmp(Scores[s].Name,NAMES[s])==0);
 }
 
+static void TestYield(void)
+{
+	std::vector<SavedScore> Scores={{"many rounds",10,0,10},{"no round",0,0,0},{"worst",0,5,1},{"6, 2 kills",2,0,1},
+		{"6, 2 rounds",4,0,2},{"best",3,0,1},{"6, 1 round",4,3,1},{"long ago",0x10000000,0,0xffffffff}};
+	SortScores(Scores,GetRules(),ScoreOrder::ByYield);
+	const char* const NAMES[]={"best","6, 1 round","6, 2 rounds","6, 2 kills","many rounds","long ago","no round","worst"};
+	for(int s=0;s<8;s++)
+	{
+		CHECK(strcmp(Scores[s].Name,NAMES[s])==0);
+	}
+}
+
 static void TestPlayersAlone(void)
 {
 	SetPlayers();
@@ -134,6 +146,7 @@ int main(int argc,char** argv)
 
 	RUN(TestPoints);
 	RUN(TestOrder);
+	RUN(TestYield);
 	RUN(TestPlayersAlone);
 	RUN(TestTeams);
 	RUN(TestShorterName);

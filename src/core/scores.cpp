@@ -10,13 +10,20 @@ int Points(const SavedScore& Score,const GameRules& Rules)
 	return (int)(Rules.KillPoints*Score.Kills-Rules.SuicidePoints*Score.Suicides);
 }
 
-void SortScores(std::vector<SavedScore>& Scores,const GameRules& Rules)
+void SortScores(std::vector<SavedScore>& Scores,const GameRules& Rules,ScoreOrder Order)
 {
+	const bool IsByYield=Order==ScoreOrder::ByYield;
+	const auto RoundsOf=[](const SavedScore& S) {return std::max<int64_t>(S.Rounds,1);}; //A damaged file can have 0
 	const auto IsBetter=[&](const SavedScore& A,const SavedScore& B)
 	{
-		const int PointsA=Points(A,Rules);
-		const int PointsB=Points(B,Rules);
-		return (PointsA>PointsB)||((PointsA==PointsB)&&(A.Kills>B.Kills));
+		//A/a > B/b is A*b > B*a
+		const int64_t ValueA=Points(A,Rules)*(IsByYield?RoundsOf(B):1);
+		const int64_t ValueB=Points(B,Rules)*(IsByYield?RoundsOf(A):1);
+		if(ValueA!=ValueB)
+		{
+			return ValueA>ValueB;
+		}
+		return (A.Kills>B.Kills)||(IsByYield&&(A.Kills==B.Kills)&&(A.Rounds<B.Rounds));
 	};
 	std::stable_sort(Scores.begin(),Scores.end(),IsBetter);
 }

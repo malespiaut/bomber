@@ -10,7 +10,14 @@ struct GameRules;
 const int MAX_SCORES=8; //That a session keeps
 
 int Points(const SavedScore& Score,const GameRules& Rules);
-void SortScores(std::vector<SavedScore>& Scores,const GameRules& Rules); //The best first
+
+enum class ScoreOrder
+{
+	ByPoints,
+	ByYield //Points for each round
+};
+
+void SortScores(std::vector<SavedScore>& Scores,const GameRules& Rules,ScoreOrder Order=ScoreOrder::ByPoints); //The best first
 
 SavedScore PlayerScore(const Bomber& P);
 SavedScore TeamScore(const Game& G,uint8_t Team,const char* Name); //All its players together
