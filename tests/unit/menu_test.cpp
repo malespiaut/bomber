@@ -3,6 +3,7 @@
 #include "drawntext.h"
 #include "samplescreen.h"
 #include "ui/controlview.h"
+#include "ui/questionscreen.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <climits>
@@ -808,6 +809,122 @@ static int CountDifferent(struct Area A,const std::vector<uint32_t>& Before)
 	return Nb;
 }
 
+//In as many lines as it needs, none of them outside of its place
+static void TestLongText(void)
+{
+	const int NUM_LINES=4,NUM_FULL=3;
+	const auto MakeWith=[](const std::string& Text)
+	{
+		struct Screen S;
+		S.Controls={MakeLongText({100,100,100},NUM_LINES,Text)};
+		return S;
+	};
+	Open(MakeWith(""));
+	const std::vector<uint32_t> Before=Pixels();
+	const auto CountInLine=[&](int Line) {return CountDifferent({100,100+Line*LINE_HEIGHT,100,LINE_HEIGHT},Before);};
+	Open(MakeWith("WWWWWWW WWWWWWW WWWWWWW"));
+	int NbInLines=0;
+	for(int l=0;l<NUM_LINES;l++)
+	{
+		CHECK((CountInLine(l)>0)==(l<NUM_FULL));
+		NbInLines+=CountInLine(l);
+	}
+	CHECK(CountDifferent({0,0,PICTURE_WIDTH,PICTURE_HEIGHT},Before)==NbInLines);
+	Open(MakeWith(Repeat("WWWWWWW ",20))); //What has no room is left out
+	CHECK(CountDifferent({0,100+NUM_LINES*LINE_HEIGHT,PICTURE_WIDTH,100},Before)==0);
+}
+
+//The same columns in the head and in the list. What is too long stays in its column
+static void TestColumns(void)
+{
+	const int LEFT=100,TOP=100,FIRST=80,SECOND=150,NUM_LINES=4;
+	CHECK((SplitCells("a\t\tb")==std::vector<std::string>{"a","","b"})&&(SplitCells("").size()==1));
+	int Line=-1;
+	const auto MakeWith=[&](const std::string& Head,const std::vector<std::string>& Lines)
+	{
+		struct Screen S;
+		S.Controls={MakeText({LEFT,TOP,200},Head),MakeList({LEFT,TOP+CONTROL_HEIGHT,200},NUM_LINES,Lines,Line)};
+		for(struct Control& C: S.Controls)
+		{
+			C.Columns={FIRST,SECOND};
+		}
+		return S;
+	};
+	Open(MakeWith("",{}));
+	const std::vector<uint32_t> Before=Pixels();
+	const int LIST_TOP=TOP+CONTROL_HEIGHT+2;
+	for(const std::string& Letter: {std::string("1"),std::string("W")})
+	{
+		const std::string Long=Repeat(Letter,40),Row=Letter+"\t"+Letter,LongRow=Long+"\t"+Long;
+		Open(MakeWith(Row+"\tno column",{Row,LongRow,Letter}));
+		const int Rows[]={TOP,LIST_TOP,LIST_TOP+LINE_HEIGHT,LIST_TOP+2*LINE_HEIGHT};
+		for(int r=0;r<4;r++)
+		{
+			const bool IsLong=r==2,HasSecond=r<3;
+			const auto Count=[&](int From,int To) {return CountDifferent({LEFT+From,Rows[r],To-From,LINE_HEIGHT},Before);};
+			CHECK(Count(0,20)>0);
+			CHECK((Count(25,FIRST)>0)==IsLong);
+			CHECK(Count(FIRST,FIRST+4)==0);
+			CHECK((Count(FIRST+4,SECOND-20)>0)==IsLong);
+			CHECK((Count(SECOND-20,SECOND)>0)==HasSecond);
+			CHECK(Count(SECOND,200)==0);
+		}
+	}
+}
+
+static void TestMessage(void)
+{
+	const struct Screen S=MakeMessageScreen(TheMenu,"title","text");
+	Open(S);
+	CHECK(!PressEnter());
+	Open(S);
+	CHECK(!PressPlace(PLACE_ESCAPE));
+	Open(S);
+	CHECK(!ClickOn(S.Controls[1].Place));
+}
+
+static void PushEvent(Uint32 Type,SDL_Keycode Key=SDLK_UNKNOWN)
+{
+	SDL_Event E={};
+	E.type=Type;
+	if(Key!=SDLK_UNKNOWN)
+	{
+		E.key.key=Key;
+	}
+	CHECK(SDL_PushEvent(&E));
+}
+
+//A button can run a menu of its own, which hides the pointer at its end
+static void TestPointerAfterMenu(void)
+{
+	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
+	SDL_SetHint(SDL_HINT_RENDER_DRIVER,"software");
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Full,Pace::Free));
+	Menu Inner,Outer;
+	struct Screen First,Second;
+	Second.Controls={MakeButton({100,100,100},"",[&](void) {Inner.Close();})};
+	First.Controls={MakeButton({100,100,100},"",[&](void)
+	{
+		PushEvent(SDL_EVENT_KEY_DOWN,SDLK_RETURN);
+		Inner.Open(Second);
+		CHECK(RunMenu(Inner)&&!SDL_CursorVisible());
+	})};
+	int NbDrawn=0;
+	bool IsShown=false;
+	First.Draw=[&](void)
+	{
+		IsShown=SDL_CursorVisible();
+		if(++NbDrawn==2)
+		{
+			PushEvent(SDL_EVENT_WINDOW_CLOSE_REQUESTED);
+		}
+	};
+	PushEvent(SDL_EVENT_KEY_DOWN,SDLK_RETURN);
+	Outer.Open(First);
+	CHECK(!RunMenu(Outer)&&IsShown);
+	CloseGameWindow();
+}
+
 //Not by a colour alone: a player stands on the left of the selected control
 static void TestMarker(void)
 {
@@ -868,7 +985,11 @@ int main(int argc,char** argv)
 	RUN(TestDrawn);
 	RUN(TestMarker);
 	RUN(TestThumb);
+	RUN(TestLongText);
+	RUN(TestColumns);
+	RUN(TestMessage);
 	RUN(TestInWindow);
+	RUN(TestPointerAfterMenu);
 
 	CloseDrawing();
 	printf("%d failed\n",NbFailed);

@@ -13,8 +13,8 @@ int GetText(HWND hWindow,char* szTo,int Size); //Cuts what does not fit. Returns
 int AddLine(HWND hDlg,int Id,UINT Message,const char* szText); //LB_ADDSTRING or CB_ADDSTRING
 
 //Without a parent: in front of the window of the game and its other dialogs, which wait
-int ShowMessage(HWND hParent,const char* szText,const char* szTitle,UINT Flags);
 int OpenDialog(int Id,HWND hParent,DLGPROC pProc);
+bool IsDialogOpen(void);
 
 //DirectPlay and the command line only know the letters of the code page of Windows: the others become '?'
 std::string ToAnsi(const char* szText);

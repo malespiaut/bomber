@@ -1475,6 +1475,34 @@ static void TestUnknownBonus(void)
 
 
 
+//Escape of a host asks once when nobody can replace him, and never else
+static void TestHostLeaves(void)
+{
+	const auto PressesToQuit=[](void)
+	{
+		bQuit=FALSE;
+		int NbPresses=0;
+		while(!bQuit&&(NbPresses<5))
+		{
+			PressKey(PLACE_ESCAPE);
+			NbPresses++;
+		}
+		bQuit=FALSE;
+		return NbPresses;
+	};
+	CHECK(PressesToQuit()==1); //Not the host
+	IsHost=TRUE;
+	DP.Desc.dwFlags=DPSESSION_MIGRATEHOST;
+	CHECK(PressesToQuit()==1);
+	DP.Desc.dwFlags=0;
+	Join(2,0);
+	CHECK(PressesToQuit()==1); //Alone
+	Join(1,1);
+	CHECK((PressesToQuit()==2)&&txtMsg[0].Valide);
+	Sleep(2600);
+	CHECK(PressesToQuit()==2); //The message is gone: it asks again
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -1536,6 +1564,7 @@ int main(int argc,char** argv)
 	RUN(TestUnreadableSkinFile);
 	RUN(TestUnknownBonus);
 	RUN(TestCrushedPlayer);
+	RUN(TestHostLeaves);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

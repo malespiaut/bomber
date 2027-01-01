@@ -1,4 +1,5 @@
 #include "windowtext.h"
+#include "debug.h"
 #include "core/text.h"
 #include "platform/window.h"
 #include <vector>
@@ -50,14 +51,20 @@ static HWND ParentOf(HWND hParent)
 	return hParent!=NULL?hParent:GetLastActivePopup((HWND)GetWindowHandle());
 }
 
-int ShowMessage(HWND hParent,const char* szText,const char* szTitle,UINT Flags)
+static int NbDialogs;
+
+bool IsDialogOpen(void)
 {
-	return MessageBoxW(ParentOf(hParent),ToWide(szText).c_str(),ToWide(szTitle).c_str(),Flags);
+	return NbDialogs>0;
 }
 
 int OpenDialog(int Id,HWND hParent,DLGPROC pProc)
 {
-	return DialogBoxParamW(NULL,MAKEINTRESOURCEW(Id),ParentOf(hParent),pProc,0);
+	NbDialogs++;
+	const int Result=DialogBoxParamW(NULL,MAKEINTRESOURCEW(Id),ParentOf(hParent),pProc,0);
+	NbDialogs--;
+	ShowLateMsg();
+	return Result;
 }
 
 std::string ToAnsi(const char* szText)

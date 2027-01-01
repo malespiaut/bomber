@@ -12,7 +12,9 @@
 #include "ui/playersscreen.h"
 #include "ui/questionscreen.h"
 #include "ui/rulesscreen.h"
+#include "ui/scoresscreen.h"
 #include "ui/startscreen.h"
+#include "ui/textline.h"
 #include <filesystem>
 #include <functional>
 
@@ -75,6 +77,23 @@ static struct Screen MakeQuestion(const char* szQuestion,const char* szAction)
 	return MakeQuestionScreen(TheMenu,szQuestion,LONG_CONFIG,szAction,[]{});
 }
 
+//One that gets lost, or a file without any
+static struct Screen MakeAllScores(const std::string& Data,ScoreOrder Order=ScoreOrder::ByPoints)
+{
+	const char* const PATH="screens_test.tmp.dat";
+	CHECK(SaveFileData(PATH,Data));
+	const struct Screen S=MakeAllScoresScreen(TheMenu,PATH,{},Order);
+	RemoveFile(PATH);
+	return S;
+}
+
+static std::string ScoreData(void)
+{
+	std::string Data;
+	CHECK(AddScores(Data,{{"a",1,2,3}}));
+	return Data;
+}
+
 struct NamedScreen
 {
 	const char* szName;
@@ -118,6 +137,14 @@ static const struct NamedScreen SCREENS[]={
 	}},
 	{"deleted configuration",[](Language) {return MakeQuestion(LSZ_ASKDELETE,LSZ_DELETE);}},
 	{"replaced configuration",[](Language) {return MakeQuestion(LSZ_ASKREPLACE,LSZ_REPLACE);}},
+	{"settings that are not saved",[](Language) {return MakeMessageScreen(TheMenu,LSZ_OPTIONS,LSZ_CANTSAVE);}},
+	{"old settings",[](Language) {return MakeMessageScreen(TheMenu,LSZ_DEFAULT,LSZ_OLDCONFIG);}},
+	{"scores",[](Language) {return MakeScoresScreen(TheMenu,"",{{"a",1,2,3}},{},"");}},
+	{"all scores",[](Language) {return MakeAllScores(ScoreData());}},
+	{"all scores by yield",[](Language) {return MakeAllScores(ScoreData(),ScoreOrder::ByYield);}},
+	{"damaged scores",[](Language) {return MakeAllScores("damaged");}},
+	{"no scores",[](Language) {return MakeAllScores("BSCR");}},
+	{"deleted scores",[](Language) {return MakeQuestionScreen(TheMenu,LSZ_DELSCF,"",LSZ_DELETE,[]{});}},
 	{"messages",[](Language) {return MakeMessagesScreen(TheMenu,Options.TM,Options.TM);}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
@@ -155,9 +182,22 @@ static void CheckTexts(const struct Control& C,std::vector<std::string>& Problem
 	{
 		CheckText(C.Label,LabelArea(C),Problems);
 	}
-	if(C.Type==ControlType::Text)
+	if((C.Type==ControlType::Text)&&!C.Columns.empty())
+	{
+		const std::vector<std::string> Cells=SplitCells(C.GetText());
+		CHECK(Cells.size()==C.Columns.size());
+		for(size_t c=0;c<Cells.size();c++)
+		{
+			CheckText(Cells[c],CellArea(C,C.Place,c),Problems);
+		}
+	}
+	else if((C.Type==ControlType::Text)&&(CountShown(C)==1))
 	{
 		CheckText(C.GetText(),ValueArea(C),Problems);
+	}
+	else if((C.Type==ControlType::Text)&&((int)WrapText(C.GetText(),ValueArea(C).Width).size()>CountShown(C)))
+	{
+		Problems.push_back("not enough lines for \""+C.GetText()+"\"");
 	}
 	if(C.Type==ControlType::NumberField)
 	{
@@ -243,8 +283,10 @@ static void TestProblemsFound(void)
 	};
 	CHECK(Count("title",{MakeText({100,100,300},LONG),MakeButton({100,130,300},LONG,[]{})})==0);
 	CHECK(Count(Repeat(LONG,3),{})==1);
+	CHECK(Count("title",{MakeLongText({100,100,150},2,LONG)})==0);
 	for(const struct Control& C: {
 		MakeText({100,100,100},LONG),
+		MakeLongText({100,100,100},2,Repeat("word ",30)),
 		MakeButton({100,100,100},LONG,[]{}),
 		MakeCheckBox({100,100,100},LONG,Number),
 		MakeSlider({100,100,300,100},LONG,0,1,Number),

@@ -22,7 +22,8 @@ const int TITLE_MARGIN=8;
 enum class Side
 {
 	Left,
-	Middle
+	Middle,
+	Right
 };
 
 static void Fill(struct Area A,uint32_t Color)
@@ -47,8 +48,24 @@ static void DrawPlate(struct Area A,Relief R)
 static void Write(const std::string& Text,struct Area A,uint32_t Color,Side From)
 {
 	const std::string Line=FitText(Text,A.Width);
-	const int Middle=A.Left+(From==Side::Left?GetTextWidth(Line)/2:A.Width/2);
-	WriteText(Line,Middle,A.Top+(A.Height-GetTextSize().Height)/2,Color);
+	const int Width=GetTextWidth(Line);
+	const int Left=From==Side::Left?0:From==Side::Right?A.Width-Width:A.Width/2-Width/2;
+	WriteText(Line,A.Left+Left+Width/2,A.Top+(A.Height-GetTextSize().Height)/2,Color);
+}
+
+//The first column starts on the left, and numbers stand below each other
+static void WriteRow(const struct Control& C,const std::string& Text,struct Area A,uint32_t Color)
+{
+	if(C.Columns.empty())
+	{
+		Write(Text,A,Color,Side::Left);
+		return;
+	}
+	const std::vector<std::string> Cells=SplitCells(Text);
+	for(size_t c=0;(c<Cells.size())&&(c<C.Columns.size());c++)
+	{
+		Write(Cells[c],CellArea(C,A,c),Color,c==0?Side::Left:Side::Right);
+	}
 }
 
 //A board with walls around it
@@ -129,12 +146,28 @@ static void DrawList(const struct Control& C)
 		{
 			Fill(Line,PLATE);
 		}
-		Write(C.Lines[C.FirstLine+l],Line,IsSelected?BLACK:FIELD_TEXT,Side::Left);
+		WriteRow(C,C.Lines[C.FirstLine+l],Line,IsSelected?BLACK:FIELD_TEXT);
 	}
 	if(Bar.Width>0)
 	{
 		Fill(Shrink(Bar,1),PLATE_DARK);
 		DrawPlate({Bar.Left,Bar.Top+ThumbPlace(Bar.Height,Selected,NbLines-1),Bar.Width,THUMB_SIZE},Relief::Raised);
+	}
+}
+
+static void DrawTextLines(const struct Control& C)
+{
+	const struct Area A=ValueArea(C);
+	const int NbShown=CountShown(C);
+	if(NbShown==1)
+	{
+		WriteRow(C,C.GetText(),A,BLACK);
+		return;
+	}
+	const std::vector<std::string> Lines=WrapText(C.GetText(),A.Width);
+	for(int l=0;(l<NbShown)&&(l<(int)Lines.size());l++)
+	{
+		Write(Lines[l],{A.Left,A.Top+l*LINE_HEIGHT,A.Width,LINE_HEIGHT},BLACK,Side::Left);
 	}
 }
 
@@ -163,7 +196,7 @@ void DrawControl(const struct Control& C)
 	switch(C.Type)
 	{
 	case ControlType::Text:
-		Write(C.GetText(),ValueArea(C),BLACK,Side::Left);
+		DrawTextLines(C);
 		return;
 
 	case ControlType::Button:

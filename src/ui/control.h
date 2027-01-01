@@ -49,6 +49,10 @@ struct Control
 	size_t MaxBytes; //Of what is typed
 
 	int FirstLine; //In view in a list
+
+	//Of a text or the lines of a list: where each column ends, from the left of the control. They are in the same
+	//place in both, so that a text can be the head of a table. A tab in a line starts the next column
+	std::vector<int> Columns;
 };
 
 struct Slot
@@ -69,6 +73,7 @@ template<class T> void BindNumber(struct Control& C,T& Value)
 struct Control MakeControl(ControlType Type,struct Slot S,const std::string& Label);
 struct Control MakeText(struct Slot S,const std::string& Text);
 struct Control MakeText(struct Slot S,std::function<std::string(void)> GetText);
+struct Control MakeLongText(struct Slot S,int NbLines,const std::string& Text); //Goes on in the next line where it has no room
 struct Control MakeButton(struct Slot S,const std::string& Label,std::function<void(void)> Act);
 
 template<class T> struct Control MakeCheckBox(struct Slot S,const std::string& Label,T& Value)
@@ -135,7 +140,9 @@ struct Area MoreArea(const struct Control& C);
 struct Area BarArea(const struct Control& C); //Of a list, when some of its lines are out of view
 bool IsInside(struct Area A,int X,int Y);
 bool IsInView(const struct Control& C);
-int CountShown(const struct Control& C); //Lines of a list
+std::vector<std::string> SplitCells(const std::string& Line);
+struct Area CellArea(const struct Control& C,struct Area Line,int Number); //From 0 on the left
+int CountShown(const struct Control& C); //Lines of a list or a text
 
 //The thumb of a slider or a bar with this length, for a number from 0 to Max
 const int THUMB_SIZE=10;

@@ -80,6 +80,9 @@ enum class Pointer
 //player did before is forgotten, and so are the keys that he still holds: they tell nothing when he releases them
 bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed);
 void CloseGameWindow(void);
+bool IsWindowOpen(void);
+//A box of the system, for what the window can not show. It waits for the player. Needs nothing to be open
+void ShowMessageBox(const std::string& Title,const std::string& Text);
 
 void SetScreenMode(ScreenMode Mode);
 void SetPointer(Pointer New);

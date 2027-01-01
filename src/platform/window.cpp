@@ -192,6 +192,16 @@ void CloseGameWindow(void)
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
+bool IsWindowOpen(void)
+{
+	return pWindow!=NULL;
+}
+
+void ShowMessageBox(const std::string& Title,const std::string& Text)
+{
+	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING,Title.c_str(),Text.c_str(),pWindow);
+}
+
 void SetPointer(Pointer New)
 {
 	if(pWindow==NULL)
