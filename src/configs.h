@@ -1,9 +1,5 @@
 #ifndef _CONFIGS_H_
 #define _CONFIGS_H_
-BOOL DoesConfigExist(const char*);
-int GetConfigCount(void);
-int EnumConfigs(const char*);
-void GetConfigName(int,char*);
 BOOL ReadConfigFile(const std::string&,struct SETTINGS*);
 BOOL WriteConfigFile(const std::string&,const struct SETTINGS*);
 #endif

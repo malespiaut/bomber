@@ -12,8 +12,6 @@
 #include "core/scorefile.h"
 #include "debug.h"
 #include "windowtext.h"
-#include "maps.h"
-#include "skins.h"
 #include "configs.h"
 #include "check.h"
 #include "fakedplay.h"
@@ -35,7 +33,6 @@ extern struct ControlBomber BCtrl[MAX_PLAYERS];
 extern struct TEXTMESSAGE txtMsg[TOT_TXTMSG];
 extern const char* TeamName[NUM_TEAMS+1];
 extern BOOL bReset,bConnected,bDedicated,bDemoMode,bPause,bQuit,bExit;
-extern int NbSkins,NbMaps,NbConfigs;
 extern class HeldKeys Keyboard;
 extern HINSTANCE hInst;
 extern BOOL bConsole;
@@ -374,6 +371,8 @@ static std::string ReadWholeFile(const char* szFile)
 	return std::string(std::istreambuf_iterator<char>(F),std::istreambuf_iterator<char>());
 }
 
+using Names=std::vector<std::string>;
+
 static void MakeMap(const char* szName,const std::string& Data)
 {
 	const std::string Dir=std::string("Maps\\")+szName;
@@ -394,14 +393,13 @@ static void TestMapWithoutFile(void)
 	_mkdir("Maps\\bbc");
 	MakeMap("bbb","");
 	MakeMap("ccc","");
-	CHECK(EnumMaps("maps/")==2);
-	CHECK(DoesMapExist("bbb")&&DoesMapExist("ccc"));
+	CHECK((ListMaps(Folders)==Names{"bbb","ccc"}));
 	RemoveMap("bbb");
 	RemoveMap("ccc");
-	CHECK(EnumMaps("maps/")==0);
+	CHECK(ListMaps(Folders).empty());
 	RemoveMap("aaa");
 	RemoveMap("bbc");
-	CHECK(EnumMaps("maps/")==0);
+	CHECK(ListMaps(Folders).empty());
 }
 
 static BOOL IsLoaded(const char* szCfg,struct SETTINGS* pSettings)
@@ -423,8 +421,7 @@ static void TestLongFolder(void)
 	WriteFile((Folder+"b.wav").c_str(),"");
 	WriteFile((Folder+"Configs\\c.txt").c_str(),"");
 
-	EnumAll();
-	CHECK((NbSkins==1)&&(NbMaps==1)&&(NbConfigs==1));
+	CHECK((ListSkins(Folders)==Names{"s"})&&(ListMaps(Folders)==Names{"m"})&&(ListConfigs(Folders)==Names{"c"}));
 	strcpy(Settings.szSelSkin,"s");
 	InitFileSystem();
 	CHECK(strcmp(Settings.szSelSkin,"s")==0);
@@ -465,8 +462,7 @@ static void TestReadOnlyGame(void)
 	for(const char* szFile: {"settings.txt","configs/mine.txt","Bomber.dat",szScoreFile})
 		CHECK(DoesFileExist(User+szFile));
 
-	EnumAll();
-	CHECK((NbConfigs==1)&&IsLoaded("mine",&Settings)&&(Settings.MAPDELAY==42));
+	CHECK((ListConfigs(Folders)==Names{"mine"})&&IsLoaded("mine",&Settings)&&(Settings.MAPDELAY==42));
 	for(const char* szFile: {"settings.txt","configs/mine.txt","Bomber.dat",szScoreFile})
 		remove((User+szFile).c_str());
 	RemoveFolders();
@@ -487,10 +483,7 @@ static void TestLongNames(void)
 	_mkdir("Skins\\ok");
 	WriteFile("Configs\\ok.txt","");
 
-	EnumAll();
-	CHECK((NbMaps==1)&&DoesMapExist("ok"));
-	CHECK((NbSkins==1)&&DoesSkinExist("ok"));
-	CHECK((NbConfigs==1)&&DoesConfigExist("ok.txt"));
+	CHECK((ListMaps(Folders)==Names{"ok"})&&(ListSkins(Folders)==Names{"ok"})&&(ListConfigs(Folders)==Names{"ok"}));
 
 	//The name of a map can also come from a settings file
 	LoadMapFile(std::string(BMAX_PATH-1,'m').c_str());
@@ -503,8 +496,7 @@ static void TestLongNames(void)
 	_rmdir("Skins\\ok");
 	remove(Config.c_str());
 	remove("Configs\\ok.txt");
-	EnumAll();
-	CHECK((NbMaps==0)&&(NbSkins==0)&&(NbConfigs==0));
+	CHECK(ListMaps(Folders).empty()&&ListSkins(Folders).empty()&&ListConfigs(Folders).empty());
 }
 
 typedef void (*DialogStep)(HWND);
@@ -568,8 +560,7 @@ static void TestLongConfigName(void)
 {
 	CHECK(RunDialog(IDD_CFGNAME,(DLGPROC)DlgProcCfgName,TypeLongName)==TRUE);
 	CHECK(strlen(szCurConfig)==BMAX_PATH-5);
-	EnumAll();
-	CHECK(NbConfigs==1);
+	CHECK(ListConfigs(Folders).size()==1);
 	CHECK(remove((std::string("Configs\\")+szCurConfig+".txt").c_str())==0);
 }
 
@@ -624,11 +615,9 @@ static void PickSkin(HWND hDlg)
 static void TestForeignSkin(void)
 {
 	CHECK(_wmkdir(L"Skins\\\u00e9\u0142\u65e5")==0);
-	EnumAll();
 	RunDialog(IDD_SKINS,(DLGPROC)DlgProcSkins,PickSkin);
 	CHECK(strcmp(Settings.szSelSkin,"éł日")==0);
 	CHECK(_wrmdir(L"Skins\\\u00e9\u0142\u65e5")==0);
-	EnumAll();
 	Settings.szSelSkin[0]='\0';
 	InitFileSystem();
 }
@@ -1202,8 +1191,7 @@ static void TestScoresNotWritable(void)
 
 static void TestRandomMapWithoutMaps(void)
 {
-	EnumAll();
-	CHECK(NbMaps==0);
+	CHECK(ListMaps(Folders).empty());
 	Settings.MAPDELAY=1;
 	ResetAll();
 	CHECK(Blocs[1][1].Type==TILE_WALL); //Of the default map
@@ -1419,7 +1407,6 @@ static void TestBadSkins(void)
 			}
 			else
 			{
-				EnumAll();
 				strcpy(Settings.szSelSkin,"bad");
 				InitFileSystem();
 				LoadSprites();
@@ -1442,7 +1429,6 @@ static void TestBadSkins(void)
 	remove("Skins\\bad\\sprites.bmp");
 	_rmdir("Skins\\bad");
 	Settings.szSelSkin[0]='\0';
-	EnumAll();
 	InitFileSystem();
 }
 
@@ -1798,7 +1784,6 @@ static void TestDoubleClick(void)
 {
 	_mkdir("Skins\\s");
 	CreateNewConfigFile("a");
-	EnumAll();
 	RunDialog(IDD_SKINS,(DLGPROC)DlgProcSkins,DoubleClickSkin);
 	CHECK(strcmp(Settings.szSelSkin,"s")==0);
 	RunDialog(IDD_CONFIGS,(DLGPROC)DlgProcConfigs,DoubleClickConfig);
@@ -1806,7 +1791,6 @@ static void TestDoubleClick(void)
 
 	remove("Configs\\a.txt");
 	_rmdir("Skins\\s");
-	EnumAll();
 	Settings.szSelSkin[0]='\0';
 	InitFileSystem();
 }
@@ -1822,8 +1806,7 @@ static void TestCancelConfigName(void)
 	strcpy(szCurConfig,"mine");
 	CHECK(RunDialog(IDD_CFGNAME,(DLGPROC)DlgProcCfgName,CloseWindowThenWait)==0);
 	CHECK(strcmp(szCurConfig,"mine")==0);
-	EnumAll();
-	CHECK(NbConfigs==0);
+	CHECK(ListConfigs(Folders).empty());
 }
 
 static void TestLogNotWritable(void)
@@ -1886,23 +1869,27 @@ static void TestConsoleSize(void)
 static void TestSearchHandles(void)
 {
 	DWORD Before,After;
-	EnumAll();
+	ListSkins(Folders);
 	CHECK(GetProcessHandleCount(GetCurrentProcess(),&Before));
 	for(int e=0;e<10;e++)
-		EnumAll();
+	{
+		ListSkins(Folders);
+		ListMaps(Folders);
+		ListConfigs(Folders);
+	}
 	CHECK(GetProcessHandleCount(GetCurrentProcess(),&After)&&(After==Before));
 }
 
-static void TestFullLists(void)
+static void TestManyNames(void)
 {
 	char szName[BMAX_PATH];
 	int n;
 	for(n=0;n<70;n++)
 	{
-		if((n==1)||(n==63)||(n==64)||(n==69))
+		if((n==1)||(n==64)||(n==65)||(n==69))
 		{
-			EnumAll();
-			CHECK((NbMaps==min(n,64))&&(NbSkins==min(n,64))&&(NbConfigs==min(n,64)));
+			for(const Names& List: {ListMaps(Folders),ListSkins(Folders),ListConfigs(Folders)})
+				CHECK(List.size()==size_t(n));
 		}
 		sprintf(szName,"n%d",n);
 		MakeMap(szName,"");
@@ -1916,8 +1903,7 @@ static void TestFullLists(void)
 		_rmdir((std::string("Skins\\")+szName).c_str());
 		remove((std::string("Configs\\")+szName+".txt").c_str());
 	}
-	EnumAll();
-	CHECK((NbMaps==0)&&(NbSkins==0)&&(NbConfigs==0));
+	CHECK(ListMaps(Folders).empty()&&ListSkins(Folders).empty()&&ListConfigs(Folders).empty());
 }
 
 int main(int argc,char** argv)
@@ -1997,7 +1983,7 @@ int main(int argc,char** argv)
 	RUN(TestLongLogText);
 	RUN(TestConsoleSize);
 	RUN(TestSearchHandles);
-	RUN(TestFullLists);
+	RUN(TestManyNames);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

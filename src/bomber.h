@@ -76,7 +76,7 @@ ConfigState LoadConfigFile(const char*,struct SETTINGS*);
 BOOL CreateNewConfigFile(const char*);
 void SendDir(int,const char*);
 void SendFile(int,const char*);
-void EnumAll(void);
+bool DoesSkinExist(const char*);
 void LoadSprites(void);
 BOOL InitStartup(const char*);
 void GetCmdLineConfig(char*);

@@ -1,4 +1,5 @@
 #include "platform/files.h"
+#include "core/settings.h"
 #include "core/text.h"
 #include <algorithm>
 #include <cctype>
@@ -109,6 +110,35 @@ std::vector<std::string> ListFiles(const std::string& Folder,const std::string& 
 		std::error_code Error;
 		return !Entry.is_directory(Error)&&HasExtension(Name,Extension);
 	});
+}
+
+//Rest: what the longest path has beside the name
+static std::vector<std::string> ShortEnough(std::vector<std::string> Names,const std::string& Rest)
+{
+	const auto IsTooLong=[&](const std::string& Name) {return Name.size()+Rest.size()>=BMAX_PATH;};
+	Names.erase(std::remove_if(Names.begin(),Names.end(),IsTooLong),Names.end());
+	return Names;
+}
+
+std::vector<std::string> ListSkins(const GameFolders& Folders)
+{
+	return ShortEnough(ListFolders(Folders.Data+"skins/"),"skins//explosion.wav");
+}
+
+std::vector<std::string> ListMaps(const GameFolders& Folders)
+{
+	return ShortEnough(ListFolders(Folders.Data+"maps/","bmap.txt"),"maps//bmap.txt");
+}
+
+std::vector<std::string> ListConfigs(const GameFolders& Folders)
+{
+	const std::string EXTENSION=".txt";
+	std::vector<std::string> Names=ShortEnough(ListFiles(Folders.Saves+"configs/",EXTENSION),"");
+	for(std::string& Name: Names)
+	{
+		Name.resize(Name.size()-EXTENSION.size());
+	}
+	return Names;
 }
 
 bool DoesFileExist(const std::string& Path)

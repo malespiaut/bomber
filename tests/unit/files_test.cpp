@@ -161,6 +161,26 @@ static void TestLists(void)
 	CHECK(ListFolders(FOLDER+"none/").empty()&&ListFiles(FOLDER+"none/").empty());
 }
 
+static void TestChoices(void)
+{
+	GameFolders Folders;
+	Folders.Data=FOLDER+"game/";
+	Folders.Saves=FOLDER+"user/";
+	CHECK(ListSkins(Folders).empty()&&ListMaps(Folders).empty()&&ListConfigs(Folders).empty());
+
+	//The longest path of each still has one byte less than BMAX_PATH
+	const std::string Skin(107,'s'),Map(113,'m'),Config(123,'c');
+	for(const char* szMore: {"","+"})
+	{
+		fs::create_directories(Folders.Data+"skins/"+Skin+szMore);
+		Make(Folders.Data+"maps/"+Map+szMore+"/bmap.txt");
+		Make(Folders.Saves+"configs/"+Config+szMore+".txt");
+	}
+	fs::create_directories(Folders.Data+"maps/empty");
+	Make(Folders.Saves+"configs/old.cfg");
+	CHECK((ListSkins(Folders)==Names{Skin})&&(ListMaps(Folders)==Names{Map})&&(ListConfigs(Folders)==Names{Config}));
+}
+
 //No code page of Windows has all these letters
 static void TestForeignNames(void)
 {
@@ -273,6 +293,7 @@ int main(int argc,char** argv)
 	RUN(TestFolderOf);
 	RUN(TestSkinFile);
 	RUN(TestLists);
+	RUN(TestChoices);
 	RUN(TestForeignNames);
 	RUN(TestBrokenNames);
 	RUN(TestCapitalsInEnding);

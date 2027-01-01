@@ -97,9 +97,7 @@ add_library(bomber_objects OBJECT
 	src/clock.cpp
 	src/configs.cpp
 	src/debug.cpp
-	src/maps.cpp
 	src/multi.cpp
-	src/skins.cpp
 	src/windowtext.cpp
 	third_party/miniz/miniz.c
 )
