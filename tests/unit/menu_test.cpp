@@ -3,6 +3,7 @@
 #include "drawntext.h"
 #include "samplescreen.h"
 #include "ui/controlview.h"
+#include "ui/questionscreen.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <climits>
@@ -833,6 +834,17 @@ static void TestLongText(void)
 	CHECK(CountDifferent({0,100+NUM_LINES*LINE_HEIGHT,PICTURE_WIDTH,100},Before)==0);
 }
 
+static void TestMessage(void)
+{
+	const struct Screen S=MakeMessageScreen(TheMenu,"title","text");
+	Open(S);
+	CHECK(!PressEnter());
+	Open(S);
+	CHECK(!PressPlace(PLACE_ESCAPE));
+	Open(S);
+	CHECK(!ClickOn(S.Controls[1].Place));
+}
+
 static void PushEvent(Uint32 Type,SDL_Keycode Key=SDLK_UNKNOWN)
 {
 	SDL_Event E={};
@@ -936,6 +948,7 @@ int main(int argc,char** argv)
 	RUN(TestMarker);
 	RUN(TestThumb);
 	RUN(TestLongText);
+	RUN(TestMessage);
 	RUN(TestInWindow);
 	RUN(TestPointerAfterMenu);
 

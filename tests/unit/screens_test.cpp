@@ -119,6 +119,8 @@ static const struct NamedScreen SCREENS[]={
 	}},
 	{"deleted configuration",[](Language) {return MakeQuestion(LSZ_ASKDELETE,LSZ_DELETE);}},
 	{"replaced configuration",[](Language) {return MakeQuestion(LSZ_ASKREPLACE,LSZ_REPLACE);}},
+	{"settings that are not saved",[](Language) {return MakeMessageScreen(TheMenu,LSZ_OPTIONS,LSZ_CANTSAVE);}},
+	{"old settings",[](Language) {return MakeMessageScreen(TheMenu,LSZ_DEFAULT,LSZ_OLDCONFIG);}},
 	{"messages",[](Language) {return MakeMessagesScreen(TheMenu,Options.TM,Options.TM);}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
