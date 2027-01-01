@@ -982,6 +982,8 @@ static void TestInvalidConfig(void)
 	CHECK(LoadConfigFile("a",&Loaded)==ConfigState::Damaged);
 	WriteFile("Configs\\a.txt","format = 1\nplayer 1 name = \xC9milie\n"); //Not UTF-8
 	CHECK(LoadConfigFile("a",&Loaded)==ConfigState::Damaged);
+	WriteFile("Configs\\a.txt","format = 1\n"+std::string(64*1024,'#')); //Too long
+	CHECK(LoadConfigFile("a",&Loaded)==ConfigState::Damaged);
 	CHECK(LoadConfigFile("b",&Loaded)==ConfigState::Missing);
 	CHECK(memcmp(&Loaded,&Before,sizeof(Before))==0);
 
