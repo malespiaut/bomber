@@ -795,6 +795,48 @@ static void TestInWindow(void)
 	CloseGameWindow();
 }
 
+static void PushEvent(Uint32 Type,SDL_Keycode Key=SDLK_UNKNOWN)
+{
+	SDL_Event E={};
+	E.type=Type;
+	if(Key!=SDLK_UNKNOWN)
+	{
+		E.key.key=Key;
+	}
+	CHECK(SDL_PushEvent(&E));
+}
+
+//A button can run a menu of its own, which hides the pointer at its end
+static void TestPointerAfterMenu(void)
+{
+	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
+	SDL_SetHint(SDL_HINT_RENDER_DRIVER,"software");
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Full,Pace::Free));
+	Menu Inner,Outer;
+	struct Screen First,Second;
+	Second.Controls={MakeButton({100,100,100},"",[&](void) {Inner.Close();})};
+	First.Controls={MakeButton({100,100,100},"",[&](void)
+	{
+		PushEvent(SDL_EVENT_KEY_DOWN,SDLK_RETURN);
+		Inner.Open(Second);
+		CHECK(RunMenu(Inner)&&!SDL_CursorVisible());
+	})};
+	int NbDrawn=0;
+	bool IsShown=false;
+	First.Draw=[&](void)
+	{
+		IsShown=SDL_CursorVisible();
+		if(++NbDrawn==2)
+		{
+			PushEvent(SDL_EVENT_WINDOW_CLOSE_REQUESTED);
+		}
+	};
+	PushEvent(SDL_EVENT_KEY_DOWN,SDLK_RETURN);
+	Outer.Open(First);
+	CHECK(!RunMenu(Outer)&&IsShown);
+	CloseGameWindow();
+}
+
 static int CountDifferent(struct Area A,const std::vector<uint32_t>& Before)
 {
 	int Nb=0;
@@ -869,6 +911,7 @@ int main(int argc,char** argv)
 	RUN(TestMarker);
 	RUN(TestThumb);
 	RUN(TestInWindow);
+	RUN(TestPointerAfterMenu);
 
 	CloseDrawing();
 	printf("%d failed\n",NbFailed);
