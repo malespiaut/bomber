@@ -195,6 +195,13 @@ static void TestSameFile(void)
 #endif
 }
 
+static void TestCapitals(void)
+{
+	Make(FOLDER+"a.txt");
+	CHECK(RenameFile(FOLDER+"a.txt",FOLDER+"A.txt")&&(ListFiles(FOLDER)==Names{"A.txt"}));
+	CHECK(RenameFile(FOLDER+"A.txt",FOLDER+"A.txt")&&(ListFiles(FOLDER)==Names{"A.txt"}));
+}
+
 //No code page of Windows has all these letters
 static void TestForeignNames(void)
 {
@@ -309,6 +316,7 @@ int main(int argc,char** argv)
 	RUN(TestLists);
 	RUN(TestChoices);
 	RUN(TestSameFile);
+	RUN(TestCapitals);
 	RUN(TestForeignNames);
 	RUN(TestBrokenNames);
 	RUN(TestCapitalsInEnding);

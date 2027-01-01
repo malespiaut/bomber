@@ -181,6 +181,23 @@ FILE* OpenFile(const std::string& Path,const char* szMode)
 bool RenameFile(const std::string& From,const std::string& To)
 {
 	std::error_code Error;
+#ifdef _WIN32
+	//When only capitals change, Wine says yes and does nothing
+	if((From!=To)&&IsSameFile(From,To))
+	{
+		const std::string Between=From+".tmp";
+		if(!RenameFile(From,Between))
+		{
+			return false;
+		}
+		if(RenameFile(Between,To))
+		{
+			return true;
+		}
+		RenameFile(Between,From);
+		return false;
+	}
+#endif
 	fs::rename(ToPath(From),ToPath(To),Error);
 	return !Error;
 }
