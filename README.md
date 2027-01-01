@@ -100,6 +100,9 @@ This version cannot join games hosted by the original releases (1.0.2.8 and
 older), nor the reverse: the file-transfer format changed, and so did the
 identifier that DirectPlay uses to find games.
 
+DirectPlay will give way to ENet. The [new protocol](docs/protocol.md) is written
+down, but the game does not use it yet.
+
 ## Add skins and maps
 
 Each skin is a folder in `data/skins/`, and each map a folder in `data/maps/`.
@@ -130,7 +133,7 @@ The game lists them by folder name.
 | `third_party/LiberationSans/` | Licence of the font of the game |
 | `third_party/SDL3/`, `third_party/SDL3_ttf/` | Licences of what the build downloads |
 | `data/` | Logo, default sprites, sounds and map, plus `maps/` and `skins/` |
-| `docs/` | Manual |
+| `docs/` | Manual, [network protocol](docs/protocol.md) |
 | `tests/` | Test programs, run by `ctest` |
 | `tests/unit/` | Tests of `src/core/`, `src/platform/` and `src/ui/` |
 | `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
