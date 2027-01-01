@@ -60,8 +60,10 @@ add_library(bomber_ui STATIC
 	src/ui/matchview.cpp
 	src/ui/menu.cpp
 	src/ui/optionsscreen.cpp
+	src/ui/pickscreen.cpp
 	src/ui/playersscreen.cpp
 	src/ui/rulesscreen.cpp
+	src/ui/skinpreview.cpp
 	src/ui/startscreen.cpp
 	src/ui/textline.cpp
 	src/ui/typedtext.cpp
@@ -97,9 +99,7 @@ add_library(bomber_objects OBJECT
 	src/clock.cpp
 	src/configs.cpp
 	src/debug.cpp
-	src/maps.cpp
 	src/multi.cpp
-	src/skins.cpp
 	src/windowtext.cpp
 	third_party/miniz/miniz.c
 )
@@ -123,7 +123,7 @@ target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
 
 target_link_libraries(bomber_objects PUBLIC
 	bomber_ui
-	version ole32 user32 gdi32
+	version ole32 user32
 )
 
 add_executable(bomber WIN32 src/bomber.rc)

@@ -4,8 +4,6 @@
 #include "core/match.h"
 #include "clock.h"
 #include "platform/window.h"
-#include "maps.h"
-#include "skins.h"
 #include "picturedriver.h"
 #include "check.h"
 #include "driverparts.h"
@@ -29,8 +27,7 @@ static void FindFiles(const std::string& Map)
 {
 	if(!DoesFileExist("bmap.txt"))
 		throw std::runtime_error("the current folder does not hold the data of the game");
-	EnumMaps("maps/");
-	if(!Map.empty()&&!DoesMapExist(Map.c_str()))
+	if(!Map.empty()&&!DoesFileExist("maps/"+Map+"/bmap.txt"))
 		throw std::runtime_error("no map "+Map);
 }
 
@@ -78,7 +75,6 @@ void RunFrame(int Ms)
 //Does what MainGame does before its loop
 void OpenScreen(const std::string& Skin)
 {
-	EnumSkins("skins/");
 	if(!DoesSkinExist(Skin.c_str()))
 		throw std::runtime_error("no skin "+Skin);
 	strcpy(Settings.szSelSkin,Skin.c_str());

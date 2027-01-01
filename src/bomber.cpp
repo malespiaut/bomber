@@ -1,6 +1,7 @@
 //#define _WIN32_WINNT 0x400
 
 #include "ui/optionsscreen.h" //First: general.h makes macros of min and max
+#include "ui/pickscreen.h"
 #include "ui/playersscreen.h"
 #include "ui/startscreen.h"
 #include "general.h"
@@ -28,8 +29,6 @@
 #include "core/suddendeath.h"
 #include "core/text.h"
 #include "clock.h"
-#include "skins.h"
-#include "maps.h"
 #include "configs.h"
 #include "windowtext.h"
 
@@ -127,14 +126,6 @@ BOOL	bReset,bMustReset,bReseted;
 BOOL	bResetReady[MAX_PLAYERS];
 char	szCmdLine[1024];
 
-char	SkinDir[MAX_SKINS][BMAX_PATH];
-int		NbSkins;
-
-char	MapDir[MAX_MAPS][BMAX_PATH];
-int		NbMaps;
-
-char	ConfigName[MAX_CONFIGS][BMAX_PATH];
-int		NbConfigs;
 char	szCurConfig[BMAX_PATH];
 
 BOOL bLobby;
@@ -690,8 +681,6 @@ BOOL InitStartup(const char* lpCmdLine)
 	GetModuleFileNameW(GetModuleHandle(0),szProgram,MAX_PATH);
 #endif
 	InitFolders(FolderOf(FromWide(szProgram)),UserFolder());
-	EnumAll();
-	Temporize();
 
 	sprintf(Buff,"Bomber v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
 	CopyText(szCmdLine,sizeof(szCmdLine),FromAnsi(lpCmdLine).c_str());
@@ -790,37 +779,18 @@ void InitFolders(const std::string& Data,const std::string& User)
 	return;
 }
 
-void EnumAll()
+//The default one always does
+bool DoesSkinExist(const char* szSkin)
 {
-	EnumSkins((Folders.Data+"skins/").c_str());
-	NbSkins=GetSkinCount();
-	for(i=0;i<NbSkins;i++)
-		GetSkinName(i,SkinDir[i]);
-
-	EnumMaps((Folders.Data+"maps/").c_str());
-	NbMaps=GetMapCount();
-	for(i=0;i<NbMaps;i++)
-		GetMapName(i,MapDir[i]);
-
-	EnumConfigs((Folders.Saves+"configs/").c_str());
-	NbConfigs=GetConfigCount();
-	for(i=0;i<NbConfigs;i++)
-	{
-		GetConfigName(i,ConfigName[i]);
-		ConfigName[i][strlen(ConfigName[i])-4]=0;
-	}
-	return;
+	const std::vector<std::string> Skins=ListSkins(Folders);
+	return (szSkin[0]=='\0')||(std::find(Skins.begin(),Skins.end(),szSkin)!=Skins.end());
 }
 
 void InitFileSystem()
 {
-	if((strlen(Settings.szSelSkin)==0)||(!DoesSkinExist(Settings.szSelSkin)))
-	{
+	if(!DoesSkinExist(Settings.szSelSkin))
 		memset(Settings.szSelSkin,0,BMAX_PATH);
-		Folders.Skin.clear();
-	}
-	else
-		Folders.Skin=Folders.Data+"skins/"+Settings.szSelSkin+"/";
+	Folders.Skin=SkinFolder(Folders,Settings.szSelSkin);
 	return;
 }
 
@@ -2211,17 +2181,11 @@ static void ShowMapError(const char* szMap,const char* szError,const char* szDef
 	return;
 }
 
-//Without a name: the default map
-static std::string MapPath(const char* szMap)
-{
-	return Folders.Data+(szMap[0]!='\0'?std::string("maps/")+szMap+"/":"")+"bmap.txt";
-}
-
 void LoadMapFile(const char* szCMap)
 {
 	std::string Text;
 	struct MapPlan Plan=DefaultMap();
-	if(!LoadFileData(MapPath(szCMap),Text))
+	if(!LoadFileData(MapPath(Folders,szCMap),Text,MAX_MAP_BYTES))
 		ShowMapError(szCMap,LSZ_CANTOPENsMAP,LSZ_CANTOPENDEFMAP);
 	else if(!ReadMap(Text,Plan))
 		ShowMapError(szCMap,LSZ_ERRINsMAP,LSZ_ERRINDEFMAP);
@@ -2462,15 +2426,16 @@ void ResetAll(void)
 	bMustReset=0;
 	TheGame.IsSudden=false; //The network may start it again while this computer waits
 	dwPlays++;
-	if((Settings.MAPDELAY!=0)&&(NbMaps>0)&&(IsHost||!bConnected))
+	const std::vector<std::string> Maps=ListMaps(Folders);
+	if((Settings.MAPDELAY!=0)&&!Maps.empty()&&(IsHost||!bConnected))
 	{
 		if(dwPlays>=Settings.MAPDELAY)
 		{
 			dwPlays=0;
 			char szNewMap[BMAX_PATH];
 			do
-			strcpy(szNewMap,MapDir[NextRandom(Dice)%NbMaps]);
-			while((NbMaps>1)&&!strcmp(szNewMap,szCurMap));
+			strcpy(szNewMap,Maps[NextRandom(Dice)%Maps.size()].c_str());
+			while((Maps.size()>1)&&!strcmp(szNewMap,szCurMap));
 			strcpy(szCurMap,szNewMap);
 			FormatText(Buff,BMAX_PATH,LSZ_NEWMAPs,szCurMap);
 			AddMessage(Buff,2500,RGB(0,0,200));
@@ -2612,8 +2577,8 @@ static void OpenOptionsScreen(Menu& M,bool& IsConfirmed)
 	struct SETTINGS Defaults;
 	SetDefaultOptions(&Defaults);
 	struct OptionsLinks Links;
-	Links.OpenSkins=[](void) {OpenDialog(IDD_SKINS,NULL,(DLGPROC)DlgProcSkins);};
-	Links.OpenMaps=[](void) {OpenDialog(IDD_MAPS,NULL,(DLGPROC)DlgProcMaps);};
+	Links.OpenSkins=[&M](void) {M.Open(MakeSkinsScreen(M,Folders,Settings));};
+	Links.OpenMaps=[&M](void) {M.Open(MakeMapsScreen(M,Folders,Settings));};
 	Links.OpenMessages=[](void)
 	{
 		TmpTM=TmpTM1=Settings.TM;
@@ -3206,174 +3171,25 @@ BOOL CALLBACK DlgProcSessions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 	return (FALSE);
 }
 
-BOOL CALLBACK DlgProcSkins(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	int iCount,iIndex;
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		iIndex=0;
-		iCount=SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_GETCOUNT,0, 0);
-		if(iCount!=LB_ERR)
-			while(iCount>=0)
-				SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_DELETESTRING,iCount--, 0);
-		AddLine(hDlg,IDC_SKINLIST,LB_ADDSTRING,LSZ_DEFAULT);
-		for(iCount=0;iCount<NbSkins;iCount++)
-		{
-				AddLine(hDlg,IDC_SKINLIST,LB_ADDSTRING,SkinDir[iCount]);
-				if(strcmp(SkinDir[iCount],Settings.szSelSkin)==0)
-					iIndex=iCount+1;
-		}
-		SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_SETCURSEL,iIndex,0);
-		SetFocus(GetDlgItem(hDlg,IDOK));
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		if(HIWORD(wParam)==LBN_DBLCLK)
-			PostMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
-
-		if(wParam==IDOK)
-		{
-			char szSel[BMAX_PATH];
-			iIndex=SendDlgItemMessage(hDlg,IDC_SKINLIST, LB_GETCURSEL,0, 0);
-			if(iIndex>0)
-			{
-				GetLine(hDlg,IDC_SKINLIST,iIndex,szSel,sizeof(szSel));
-				strcpy(Settings.szSelSkin,szSel);
-			}
-			else
-				memset(Settings.szSelSkin,0,BMAX_PATH);
-			InitFileSystem();
-			EndDialog(hDlg,0);
-		}
-		else
-			if(wParam==IDCANCEL)
-				EndDialog(hDlg,0);
-		break;
-
-	}
-	return (FALSE);
-}
-
-//In a corner of the picture of the menu, which stays behind the dialog: it gets its pixels back
-void ShowMapPreview(HDC hDC,const char* szMap)
-{
-	std::string Text;
-	struct MapPlan Plan=DefaultMap();
-	if(LoadFileData(MapPath(szMap),Text))
-		ReadMap(Text,Plan);
-	const bool IsOnlyHere=GetPicture()==NULL;
-	if(IsOnlyHere&&!OpenDrawing())
-		return;
-	const std::vector<uint32_t> Before(GetPicture(),GetPicture()+PREVIEW_HEIGHT*PICTURE_WIDTH);
-	DrawMapPreview(Plan,0,0);
-
-	struct {BITMAPINFOHEADER Header; DWORD Masks[3];} Info={{},{RGB(255,0,0),RGB(0,255,0),RGB(0,0,255)}};
-	Info.Header.biSize=sizeof(Info.Header);
-	Info.Header.biWidth=PICTURE_WIDTH;
-	Info.Header.biHeight=-PREVIEW_HEIGHT; //From the top
-	Info.Header.biPlanes=1;
-	Info.Header.biBitCount=32;
-	Info.Header.biCompression=BI_BITFIELDS;
-	StretchDIBits(hDC,0,0,PREVIEW_WIDTH,PREVIEW_HEIGHT,0,0,PREVIEW_WIDTH,PREVIEW_HEIGHT,GetPicture(),(BITMAPINFO*)&Info,DIB_RGB_COLORS,SRCCOPY);
-	for(int p=0;p<PREVIEW_HEIGHT*PICTURE_WIDTH;p++)
-		if(p%PICTURE_WIDTH<PREVIEW_WIDTH)
-			FillArea(p%PICTURE_WIDTH,p/PICTURE_WIDTH,1,1,Before[p]);
-	if(IsOnlyHere)
-		CloseDrawing();
-	return;
-}
-
-BOOL CALLBACK DlgProcMaps(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	int iCount,iIndex;
-	HDC hDC;
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		iIndex=0;
-		iCount=SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETCOUNT,0, 0);
-		if(iCount!=LB_ERR)
-			while(iCount>=0)
-				SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_DELETESTRING,iCount--, 0);
-		AddLine(hDlg,IDC_MAPLIST,LB_ADDSTRING,LSZ_DEFAULT);
-		for(iCount=0;iCount<NbMaps;iCount++)
-		{
-				AddLine(hDlg,IDC_MAPLIST,LB_ADDSTRING,MapDir[iCount]);
-				if(strcmp(MapDir[iCount],Settings.szSelMap)==0)
-					iIndex=iCount+1;
-		}
-		SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_SETCURSEL,iIndex,0);
-		SetFocus(GetDlgItem(hDlg,IDC_MAPLIST));
-		return(FALSE);
-		break;
-
-	case WM_PAINT:
-		char szSel[BMAX_PATH];
-		iIndex=SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETCURSEL,0, 0);
-		GetLine(hDlg,IDC_MAPLIST,iIndex,szSel,sizeof(szSel));
-		if(iIndex==0)
-			strcpy(szSel,"\0");
-		ShowMapPreview(hDC=GetDC(GetDlgItem(hDlg,IDC_MAPPREVIEW)),szSel);
-		ReleaseDC(GetDlgItem(hDlg,IDC_MAPPREVIEW),hDC);
-		break;
-
-	case WM_COMMAND:
-		if(HIWORD(wParam)==LBN_DBLCLK)
-			PostMessage(hDlg,WM_COMMAND,(BN_CLICKED<<16)|IDOK,(LPARAM)GetDlgItem(hDlg,IDOK));
-
-		if(HIWORD(wParam)==LBN_SELCHANGE)
-		{
-			PostMessage(hDlg,WM_PAINT,0,0);
-		}
-		if(wParam==IDOK)
-		{
-			char szSel[BMAX_PATH];
-			iIndex=SendDlgItemMessage(hDlg,IDC_MAPLIST, LB_GETCURSEL,0, 0);
-			GetLine(hDlg,IDC_MAPLIST,iIndex,szSel,sizeof(szSel));
-			if(iIndex>0)
-				strcpy(Settings.szSelMap,szSel);
-			else
-				Settings.szSelMap[0]='\0';
-			EndDialog(hDlg,0);
-		}
-		else
-			if(wParam==IDCANCEL)
-				EndDialog(hDlg,0);
-		break;
-
-	}
-	return (FALSE);
-}
-
 BOOL CALLBACK DlgProcConfigs(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	int iCount,iIndex;
 	char szDel[BMAX_PATH];
+	const std::vector<std::string> Configs=ListConfigs(Folders);
 
 	switch (msg)
 	{
 	case WM_INITDIALOG:
-		EnumConfigs((Folders.Saves+"configs/").c_str());
-		NbConfigs=GetConfigCount();
-		for(i=0;i<NbConfigs;i++)
-		{
-			GetConfigName(i,ConfigName[i]);
-			ConfigName[i][strlen(ConfigName[i])-4]=0;
-		}
 		iIndex=0;
 		iCount=SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_GETCOUNT,0, 0);
 		if(iCount!=LB_ERR)
 			while(iCount>=0)
 				SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_DELETESTRING,iCount--, 0);
 		AddLine(hDlg,IDC_CFGLIST,LB_ADDSTRING,LSZ_DEFAULT);
-		for(iCount=0;iCount<NbConfigs;iCount++)
+		for(iCount=0;iCount<(int)Configs.size();iCount++)
 		{
-				AddLine(hDlg,IDC_CFGLIST,LB_ADDSTRING,ConfigName[iCount]);
-				if(strcmp(ConfigName[iCount],szCurConfig)==0)
+				AddLine(hDlg,IDC_CFGLIST,LB_ADDSTRING,Configs[iCount].c_str());
+				if(strcmp(Configs[iCount].c_str(),szCurConfig)==0)
 					iIndex=iCount+1;
 		}
 		SendDlgItemMessage(hDlg,IDC_CFGLIST, LB_SETCURSEL,iIndex,0);
@@ -3907,7 +3723,6 @@ void InitSounds(void)
 
 void LoadSkin(const char* szSkin)
 {
-	EnumAll();
 	if(!DoesSkinExist(szSkin))
 		return;
 	if(!bSkinReceived&&(strcmp(Settings.szSelSkin,szSkin)==0))

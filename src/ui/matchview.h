@@ -12,7 +12,13 @@ struct TeamMarks
 	bool OnPlayers;
 };
 
-void DrawBoard(const Game& G); //Floor, walls, crates and bonuses
+struct Cells
+{
+	int Left,Top,Width,Height;
+};
+
+void DrawCells(const Game& G,struct Cells Part); //Floor, walls, crates and bonuses
+void DrawBoard(const Game& G); //All cells
 void DrawMoving(const Game& G,TeamMarks Marks); //Blasts, bombs, players
 void DrawBlast(const Blast& B);
 void DrawBomb(const Game& G,int Owner,const Bomb& B,TeamMarks Marks);

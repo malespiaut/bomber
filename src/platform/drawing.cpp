@@ -11,8 +11,12 @@ const int MAX_FILE_SIDE=2048;
 const size_t MAX_FILE_BYTES=17*1024*1024; //The largest one with 32 bits, and its header
 
 static SDL_Surface* pPicture;
-static SDL_Surface* pSprites; //Knows the transparent color
-static SDL_Surface* pSolidSprites; //The same pixels, all drawn
+static struct
+{
+	SDL_Surface* pKeyed; //Knows the transparent color
+	SDL_Surface* pSolid; //The same pixels, all drawn
+} Sprites[2]; //For each SpriteSet
+static SpriteSet Used;
 static SDL_Surface* pLogo;
 static TTF_Font* pFont;
 
@@ -20,27 +24,36 @@ bool OpenDrawing(void)
 {
 	CloseDrawing();
 	pPicture=SDL_CreateSurface(PICTURE_WIDTH,PICTURE_HEIGHT,PIXELS);
-	pSprites=SDL_CreateSurface(SPRITES_SIDE,SPRITES_SIDE,PIXELS);
-	if(pSprites!=NULL)
+	bool IsComplete=pPicture!=NULL;
+	for(auto& S: Sprites)
 	{
-		SDL_SetSurfaceColorKey(pSprites,true,SDL_MapSurfaceRGB(pSprites,255,0,255));
-		pSolidSprites=SDL_CreateSurfaceFrom(SPRITES_SIDE,SPRITES_SIDE,PIXELS,pSprites->pixels,pSprites->pitch);
+		S.pKeyed=SDL_CreateSurface(SPRITES_SIDE,SPRITES_SIDE,PIXELS);
+		if(S.pKeyed!=NULL)
+		{
+			SDL_SetSurfaceColorKey(S.pKeyed,true,SDL_MapSurfaceRGB(S.pKeyed,255,0,255));
+			S.pSolid=SDL_CreateSurfaceFrom(SPRITES_SIDE,SPRITES_SIDE,PIXELS,S.pKeyed->pixels,S.pKeyed->pitch);
+		}
+		IsComplete=IsComplete&&(S.pSolid!=NULL);
 	}
-	if((pPicture==NULL)||(pSolidSprites==NULL))
+	if(!IsComplete)
 	{
 		CloseDrawing();
-		return false;
 	}
-	return true;
+	return IsComplete;
 }
 
 void CloseDrawing(void)
 {
 	SDL_DestroySurface(pLogo);
-	SDL_DestroySurface(pSolidSprites);
-	SDL_DestroySurface(pSprites);
+	for(auto& S: Sprites)
+	{
+		SDL_DestroySurface(S.pSolid);
+		SDL_DestroySurface(S.pKeyed);
+		S={};
+	}
+	Used=SpriteSet::Game;
 	SDL_DestroySurface(pPicture);
-	pLogo=pSolidSprites=pSprites=pPicture=NULL;
+	pLogo=pPicture=NULL;
 	if(pFont!=NULL)
 	{
 		TTF_CloseFont(pFont);
@@ -109,7 +122,7 @@ static SDL_Surface* LoadBitmap(const std::string& Path,int MaxWidth,int MaxHeigh
 	return pFile;
 }
 
-bool LoadSpriteFile(const std::string& Path)
+bool LoadSpriteFile(const std::string& Path,SpriteSet Set)
 {
 	if(pPicture==NULL)
 	{
@@ -120,9 +133,14 @@ bool LoadSpriteFile(const std::string& Path)
 	{
 		return false;
 	}
-	const bool IsCopied=SDL_BlitSurfaceScaled(pFile,NULL,pSolidSprites,NULL,SDL_SCALEMODE_NEAREST);
+	const bool IsCopied=SDL_BlitSurfaceScaled(pFile,NULL,Sprites[(int)Set].pSolid,NULL,SDL_SCALEMODE_NEAREST);
 	SDL_DestroySurface(pFile);
 	return IsCopied;
+}
+
+void UseSprites(SpriteSet Set)
+{
+	Used=Set;
 }
 
 bool LoadLogo(const std::string& Path)
@@ -150,7 +168,8 @@ void DrawSprite(int FromX,int FromY,int X,int Y,ColorKey Key)
 {
 	const SDL_Rect From={FromX,FromY,SPRITE_SIZE,SPRITE_SIZE};
 	const SDL_Rect To={X,Y,SPRITE_SIZE,SPRITE_SIZE};
-	SDL_BlitSurface(Key==ColorKey::Used?pSprites:pSolidSprites,&From,pPicture,&To);
+	const auto& S=Sprites[(int)Used];
+	SDL_BlitSurface(Key==ColorKey::Used?S.pKeyed:S.pSolid,&From,pPicture,&To);
 }
 
 void FillArea(int X,int Y,int Width,int Height,uint32_t Color)

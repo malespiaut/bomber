@@ -32,11 +32,11 @@ static void DrawPart(Place From,int Number,int X,int Y,ColorKey Key=ColorKey::Us
 	DrawSprite(From.X+SPRITE_SIZE*Number,From.Y,X,Y,Key);
 }
 
-void DrawBoard(const Game& G)
+void DrawCells(const Game& G,struct Cells Part)
 {
-	for(int x=0;x<BOARD_WIDTH;x++)
+	for(int x=Part.Left;x<Part.Left+Part.Width;x++)
 	{
-		for(int y=0;y<BOARD_HEIGHT;y++)
+		for(int y=Part.Top;y<Part.Top+Part.Height;y++)
 		{
 			const Tile& T=G.Tiles[x][y];
 			const int X=x*SPRITE_SIZE,Y=y*SPRITE_SIZE;
@@ -56,6 +56,11 @@ void DrawBoard(const Game& G)
 			}
 		}
 	}
+}
+
+void DrawBoard(const Game& G)
+{
+	DrawCells(G,{0,0,BOARD_WIDTH,BOARD_HEIGHT});
 }
 
 static void DrawMark(int Team,int X,int Y)

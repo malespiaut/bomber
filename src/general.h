@@ -14,10 +14,6 @@
 
 const int MAX_SESSION_PLAYERS=0;
 
-const int MAX_MAPS=64;
-const int MAX_CONFIGS=64;
-const int MAX_SKINS=64;
-
 const int TOT_TXTMSG=16;
 
 const int BS_PLAYING=1<<1;

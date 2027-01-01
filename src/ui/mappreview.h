@@ -3,7 +3,7 @@
 #include <cstdint>
 #include "core/mapfile.h"
 
-const int PREVIEW_CELL=4; //In pixels
+const int PREVIEW_CELL=12; //In pixels
 const int PREVIEW_WIDTH=BOARD_WIDTH*PREVIEW_CELL;
 const int PREVIEW_HEIGHT=BOARD_HEIGHT*PREVIEW_CELL;
 

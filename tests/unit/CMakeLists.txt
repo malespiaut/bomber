@@ -96,6 +96,14 @@ target_link_libraries(optionsscreen_test PRIVATE bomber_ui)
 add_test(NAME optionsscreen_test COMMAND optionsscreen_test)
 set_tests_properties(optionsscreen_test PROPERTIES TIMEOUT 120)
 
+# In the build folder: it writes files
+add_executable(pickscreen_test pickscreen_test.cpp)
+target_include_directories(pickscreen_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_compile_definitions(pickscreen_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
+target_link_libraries(pickscreen_test PRIVATE bomber_ui)
+add_test(NAME pickscreen_test COMMAND pickscreen_test)
+set_tests_properties(pickscreen_test PROPERTIES TIMEOUT 120)
+
 add_executable(playersscreen_test playersscreen_test.cpp)
 target_include_directories(playersscreen_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(playersscreen_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")

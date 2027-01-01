@@ -3,6 +3,8 @@
 #include <string>
 #include "core/board.h"
 
+const size_t MAX_MAP_BYTES=64*1024; //Of a file: there is room for comments
+
 struct MapPlan
 {
 	bool IsWall[BOARD_WIDTH][BOARD_HEIGHT];

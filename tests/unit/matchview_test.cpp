@@ -1,5 +1,6 @@
 #include "ui/matchview.h"
 #include "drawntext.h"
+#include "core/game.h"
 #include "core/scores.h"
 #include "core/text.h"
 #include <cstdint>
@@ -169,6 +170,25 @@ static void TestUsualNames(void)
 	CHECK(MeasurePanel({},Rules).Width>0);
 }
 
+static void TestCells(void)
+{
+	static Game G={};
+	G.Tiles[3][4].Type=TILE_WALL;
+	CHECK(LoadSpriteFile(DATA_FOLDER "sprites.bmp"));
+	DrawBoard(G);
+	const std::vector<uint32_t> Board(GetPicture(),GetPicture()+PICTURE_WIDTH*PICTURE_HEIGHT);
+	Erase();
+	DrawCells(G,{2,4,3,1});
+	int NbWrong=0;
+	for(int p=0;p<PICTURE_WIDTH*PICTURE_HEIGHT;p++)
+	{
+		const int Column=p%PICTURE_WIDTH/32,Row=p/PICTURE_WIDTH/32;
+		const bool IsInside=(Column>=2)&&(Column<5)&&(Row==4);
+		NbWrong+=(GetPicture()[p]&0xffffff)!=(IsInside?Board[p]&0xffffff:DARK);
+	}
+	CHECK(NbWrong==0);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -178,6 +198,7 @@ int main(int argc,char** argv)
 	RUN(TestPointsOfEach);
 	RUN(TestTeams);
 	RUN(TestUsualNames);
+	RUN(TestCells);
 
 	CloseDrawing();
 	printf("%d failed\n",NbFailed);
