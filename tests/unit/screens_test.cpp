@@ -6,6 +6,7 @@
 #include "ui/controlsscreen.h"
 #include "ui/controlview.h"
 #include "ui/optionsscreen.h"
+#include "ui/pickscreen.h"
 #include "ui/playersscreen.h"
 #include "ui/rulesscreen.h"
 #include "ui/startscreen.h"
@@ -47,6 +48,13 @@ static struct Screen MakeOptionsOrNetwork(bool IsNetwork)
 	return IsNetwork?MakeNetworkScreen(TheMenu,Options,Options):MakeOptionsScreen(TheMenu,Options,Options,"",Links,IsConfirmed);
 }
 
+//Without any file, all are damaged
+static struct Screen MakePick(bool IsSkin)
+{
+	const struct GameFolders Nowhere={"missing/","missing/",""};
+	return IsSkin?MakeSkinsScreen(TheMenu,Nowhere,Options):MakeMapsScreen(TheMenu,Nowhere,Options);
+}
+
 struct NamedScreen
 {
 	const char* szName;
@@ -77,6 +85,8 @@ static const struct NamedScreen SCREENS[]={
 		return MakeControlsScreen(TheMenu,Options.C);
 	}},
 	{"key",[](Language) {return MakeKeyScreen(TheMenu,Options.C,3,NUM_ACTIONS-1);}},
+	{"skins",[](Language) {return MakePick(true);}},
+	{"maps",[](Language) {return MakePick(false);}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
 

@@ -186,6 +186,12 @@ GAME_TEXT(SKINS,
 GAME_TEXT(MAPS,
 	"Cartes",
 	"Maps")
+GAME_TEXT(BADSKIN,
+	"Ce skin est illisible : le jeu prendra les images par défaut",
+	"This skin is unreadable: the game will use the default pictures")
+GAME_TEXT(BADMAP,
+	"Cette carte est illisible : le jeu prendra la carte par défaut",
+	"This map is unreadable: the game will use the default map")
 GAME_TEXT(CONFIGS,
 	"Configurations",
 	"Configurations")
