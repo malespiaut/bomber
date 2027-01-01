@@ -127,7 +127,7 @@ The game lists them by folder name.
 |---|---|
 | `src/` | Game code and resources |
 | `src/core/` | Rules of the game, for every system |
-| `src/net/` | What the programs of a network match tell each other |
+| `src/net/` | What the programs of a network match tell each other, and how |
 | `src/platform/` | What depends on the system |
 | `src/ui/` | What the player sees |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |

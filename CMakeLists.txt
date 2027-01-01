@@ -41,10 +41,11 @@ target_compile_options(bomber_core
 
 # What the programs of a network match tell each other. Only the rules are below it.
 add_library(bomber_net STATIC
+	src/net/enettransport.cpp
 	src/net/messages.cpp
 )
 target_compile_options(bomber_net PRIVATE -Wall -Wextra)
-target_link_libraries(bomber_net PUBLIC bomber_core)
+target_link_libraries(bomber_net PUBLIC bomber_core PRIVATE enet)
 
 # Files, drawing, window, sound, and later the rest that depends on the system.
 add_library(bomber_platform STATIC

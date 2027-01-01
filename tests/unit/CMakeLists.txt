@@ -13,6 +13,12 @@ target_link_libraries(messages_test PRIVATE bomber_net)
 add_test(NAME messages_test COMMAND messages_test WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 set_tests_properties(messages_test PROPERTIES TIMEOUT 120)
 
+add_executable(transport_test transport_test.cpp ${PROJECT_SOURCE_DIR}/tests/badline.cpp ${PROJECT_SOURCE_DIR}/tests/memorynetwork.cpp)
+target_include_directories(transport_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_link_libraries(transport_test PRIVATE bomber_net enet)
+add_test(NAME transport_test COMMAND transport_test)
+set_tests_properties(transport_test PROPERTIES TIMEOUT 120)
+
 # In the build folder: it writes files
 add_executable(files_test files_test.cpp)
 target_include_directories(files_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)

@@ -15,6 +15,10 @@ set(allowed "^[ \t]*#[ \t]*include[ \t]*(<[a-z_0-9]+>|\"(${LAYERS})/[a-z_0-9]+\\
 foreach(file ${files})
 	file(STRINGS ${file} lines REGEX "#[ \t]*(include|import)")
 	foreach(line ${lines})
+		# The only file that knows ENet
+		if(file MATCHES "/src/net/enettransport\\.cpp$" AND line STREQUAL "#include <enet/enet.h>")
+			continue()
+		endif()
 		if(NOT line MATCHES "${allowed}")
 			message(SEND_ERROR "${file} must not have: ${line}")
 		endif()
