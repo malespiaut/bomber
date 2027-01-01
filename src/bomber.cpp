@@ -53,7 +53,6 @@ char szSessionName[BMAX_NAME]="Session";
 
 struct GameFolders Folders;
 struct SETTINGS Settings;
-struct TextMessages	TmpTM,TmpTM1;
 
 DWORD LastGereStats;
 
@@ -2460,53 +2459,6 @@ void ResetAll(void)
  	return;
 }
 
-BOOL CALLBACK DlgProcTxtMsg(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		SetText(GetDlgItem(hDlg,IDC_F1TXT),TmpTM1.F1TxtMsg);
-		SetText(GetDlgItem(hDlg,IDC_F2TXT),TmpTM1.F2TxtMsg);
-		SetText(GetDlgItem(hDlg,IDC_F3TXT),TmpTM1.F3TxtMsg);
-		SetText(GetDlgItem(hDlg,IDC_F4TXT),TmpTM1.F4TxtMsg);
-		SetText(GetDlgItem(hDlg,IDC_F5TXT),TmpTM1.F5TxtMsg);
-		SetText(GetDlgItem(hDlg,IDC_F6TXT),TmpTM1.F6TxtMsg);
-		SetText(GetDlgItem(hDlg,IDC_F7TXT),TmpTM1.F7TxtMsg);
-		SetText(GetDlgItem(hDlg,IDC_F8TXT),TmpTM1.F8TxtMsg);
-		SetFocus(GetDlgItem(hDlg,IDOK));
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		switch(wParam)
-		{
-			case IDOK:
-				GetText(GetDlgItem(hDlg,IDC_F1TXT),TmpTM.F1TxtMsg,BMAX_PATH);
-				GetText(GetDlgItem(hDlg,IDC_F2TXT),TmpTM.F2TxtMsg,BMAX_PATH);
-				GetText(GetDlgItem(hDlg,IDC_F3TXT),TmpTM.F3TxtMsg,BMAX_PATH);
-				GetText(GetDlgItem(hDlg,IDC_F4TXT),TmpTM.F4TxtMsg,BMAX_PATH);
-				GetText(GetDlgItem(hDlg,IDC_F5TXT),TmpTM.F5TxtMsg,BMAX_PATH);
-				GetText(GetDlgItem(hDlg,IDC_F6TXT),TmpTM.F6TxtMsg,BMAX_PATH);
-				GetText(GetDlgItem(hDlg,IDC_F7TXT),TmpTM.F7TxtMsg,BMAX_PATH);
-				GetText(GetDlgItem(hDlg,IDC_F8TXT),TmpTM.F8TxtMsg,BMAX_PATH);
-
-				EndDialog(hDlg,TRUE);
-			break;
-
-			case IDCANCEL:
-					EndDialog(hDlg,0);
-			break;
-			case IDB_RESETTM:
-				SetDefaultTextMessages(&TmpTM1);
-				SendMessage(hDlg,WM_INITDIALOG,0,0);
-				break;
-		}
-		break;
-
-	}
-	return (FALSE);
-}
-
 //After Cancel. The file may have been deleted since
 static void RestoreCurConfig(const char* szOldConfig)
 {
@@ -2579,12 +2531,6 @@ static void OpenOptionsScreen(Menu& M,bool& IsConfirmed)
 	struct OptionsLinks Links;
 	Links.OpenSkins=[&M](void) {M.Open(MakeSkinsScreen(M,Folders,Settings));};
 	Links.OpenMaps=[&M](void) {M.Open(MakeMapsScreen(M,Folders,Settings));};
-	Links.OpenMessages=[](void)
-	{
-		TmpTM=TmpTM1=Settings.TM;
-		OpenDialog(IDD_TXTMSG,NULL,(DLGPROC)DlgProcTxtMsg);
-		Settings.TM=TmpTM;
-	};
 	Links.OpenConfigs=[&M,&IsConfirmed](void)
 	{
 		const std::string OldConfig=szCurConfig;

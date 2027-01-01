@@ -5,6 +5,7 @@
 #include "samplescreen.h"
 #include "ui/controlsscreen.h"
 #include "ui/controlview.h"
+#include "ui/messagesscreen.h"
 #include "ui/optionsscreen.h"
 #include "ui/pickscreen.h"
 #include "ui/playersscreen.h"
@@ -44,7 +45,7 @@ static struct Screen MakeOptionsOrNetwork(bool IsNetwork)
 {
 	Options.ENABLESON=Options.ENUMEVERY=1; //They put others out of sight
 	const std::function<void(void)> Nothing=[]{};
-	const struct OptionsLinks Links={Nothing,Nothing,Nothing,Nothing};
+	const struct OptionsLinks Links={Nothing,Nothing,Nothing};
 	return IsNetwork?MakeNetworkScreen(TheMenu,Options,Options):MakeOptionsScreen(TheMenu,Options,Options,"",Links,IsConfirmed);
 }
 
@@ -87,6 +88,7 @@ static const struct NamedScreen SCREENS[]={
 	{"key",[](Language) {return MakeKeyScreen(TheMenu,Options.C,3,NUM_ACTIONS-1);}},
 	{"skins",[](Language) {return MakePick(true);}},
 	{"maps",[](Language) {return MakePick(false);}},
+	{"messages",[](Language) {return MakeMessagesScreen(TheMenu,Options.TM,Options.TM);}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
 

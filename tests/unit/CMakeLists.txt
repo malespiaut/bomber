@@ -104,6 +104,13 @@ target_link_libraries(pickscreen_test PRIVATE bomber_ui)
 add_test(NAME pickscreen_test COMMAND pickscreen_test)
 set_tests_properties(pickscreen_test PROPERTIES TIMEOUT 120)
 
+add_executable(messagesscreen_test messagesscreen_test.cpp)
+target_include_directories(messagesscreen_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_compile_definitions(messagesscreen_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
+target_link_libraries(messagesscreen_test PRIVATE bomber_ui)
+add_test(NAME messagesscreen_test COMMAND messagesscreen_test)
+set_tests_properties(messagesscreen_test PROPERTIES TIMEOUT 120)
+
 add_executable(playersscreen_test playersscreen_test.cpp)
 target_include_directories(playersscreen_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(playersscreen_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")

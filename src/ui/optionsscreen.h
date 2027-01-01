@@ -8,7 +8,7 @@
 //What the options lead to. Each one changes the same settings
 struct OptionsLinks
 {
-	std::function<void(void)> OpenSkins,OpenMaps,OpenConfigs,OpenMessages;
+	std::function<void(void)> OpenSkins,OpenMaps,OpenConfigs;
 };
 
 //It changes Settings, and the window with it, before the player confirms: whoever opens it gives

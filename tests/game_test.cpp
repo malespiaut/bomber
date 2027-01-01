@@ -1546,15 +1546,6 @@ static void CreateThenCancel(HWND hDlg)
 	Click(hDlg,IDCANCEL);
 }
 
-static DialogStep pManagerStep; //In the dialog after the one of the messages
-
-static void ChangeMessage(HWND hDlg)
-{
-	SetWindowText(GetDlgItem(hDlg,IDC_F1TXT),"new");
-	NextStep(pManagerStep,20);
-	Click(hDlg,IDOK);
-}
-
 //A click on a control of the options
 static void PushClick(const char* szLabel)
 {
@@ -1597,6 +1588,14 @@ static bool UseOptions(const std::vector<const char*>& Clicks,DialogStep Step=NU
 	return Result;
 }
 
+//OK and the others are at the same place on each screen
+static void PushNewMessage(void)
+{
+	PushClick(LSZ_MESSAGES);
+	PushKey(SDL_SCANCODE_N,"new");
+	PushClick(LSZ_OK);
+}
+
 static void OpenForOptions(void)
 {
 	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
@@ -1626,9 +1625,9 @@ static void TestConfirmedOptions(void)
 	CHECK((strcmp(LSZ_PAUSE,"PAUSED")!=0)==(SystemLanguage()=="fr"));
 	CHECK(HasText("settings.txt","\nsound = yes\n")&&HasText("Configs\\mine.txt","\nsound = yes\n"));
 
-	//The dialogs that open from there change the same settings
-	pManagerStep=CreateThenCancel;
-	CHECK(UseOptions({LSZ_MESSAGES,LSZ_CONFIGS,LSZ_SOUND,LSZ_OK},ChangeMessage));
+	//What opens from there changes the same settings
+	PushNewMessage();
+	CHECK(UseOptions({LSZ_CONFIGS,LSZ_SOUND,LSZ_OK},CreateThenCancel));
 	CHECK((strcmp(szCurConfig,"mine")==0)&&HasText("Configs\\mine.txt","\nmessage F1 = new\n")&&!Settings.ENABLESON);
 	remove("Configs\\other.txt");
 
@@ -1648,9 +1647,10 @@ static void TestCancelledOptions(void)
 	OpenForOptions();
 	CreateNewConfigFile("a");
 	const struct SETTINGS Before=Settings;
-	pManagerStep=SelectSecondConfig;
 	PushClick(LSZ_FULLSCREEN);
-	CHECK(UseOptions({LSZ_SOUND,LSZ_MESSAGES,LSZ_CONFIGS,LSZ_CANCEL},ChangeMessage)); //The manager saves them in "mine"
+	PushClick(LSZ_SOUND);
+	PushNewMessage();
+	CHECK(UseOptions({LSZ_CONFIGS,LSZ_CANCEL},SelectSecondConfig)); //The manager saves them in "mine"
 	CHECK(memcmp(&Settings,&Before,sizeof(Before))==0);
 	CHECK(strcmp(szCurConfig,"mine")==0);
 	struct SETTINGS Loaded;

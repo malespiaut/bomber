@@ -198,6 +198,9 @@ GAME_TEXT(CONFIGS,
 GAME_TEXT(MESSAGES,
 	"Messages",
 	"Messages")
+GAME_TEXT(MESSAGESHELP,
+	"En réseau, ces touches envoient un message aux autres joueurs :",
+	"In a network game, these keys send a message to the other players:")
 GAME_TEXT(NETWORK,
 	"Réseau",
 	"Network")
