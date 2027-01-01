@@ -41,8 +41,6 @@ extern HINSTANCE hInst;
 extern BOOL bConsole;
 extern HWND hWndCon;
 extern LPDIRECTPLAY4A lpDP;
-extern int i;
-extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
 extern char ChatText[BMAX_PATH];
 extern const char* szScoreFile;
@@ -534,7 +532,7 @@ static int RunDialog(int IdDialog,DLGPROC pDlgProc,DialogStep Step)
 {
 	bRefuseWindows=FALSE;
 	NextStep(Step,20);
-	int Result=OpenDialog(IdDialog,NULL,pDlgProc);
+	int Result=OpenDialog(IdDialog,pDlgProc);
 	KillTimer(NULL,idStepTimer);
 	bRefuseWindows=TRUE;
 	return Result;
@@ -543,11 +541,6 @@ static int RunDialog(int IdDialog,DLGPROC pDlgProc,DialogStep Step)
 static void Click(HWND hDlg,int IdButton)
 {
 	SendMessage(hDlg,WM_COMMAND,IdButton,(LPARAM)GetDlgItem(hDlg,IdButton));
-}
-
-static void Cancel(HWND hDlg)
-{
-	Click(hDlg,IDCANCEL);
 }
 
 static void TypeForeignName(HWND hDlg)

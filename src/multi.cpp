@@ -452,7 +452,7 @@ void GereSysMsg()
 
 			if((sessionDesc.dwUser3&BS_PLAYING)==0)
 			{
-				hr=OpenDialog(IDD_WAITSESSION,NULL,(DLGPROC)DlgProcWaitSession);
+				hr=OpenDialog(IDD_WAITSESSION,(DLGPROC)DlgProcWaitSession);
 				if(hr!=TRUE)
 					ErrorMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_MPMODE);
 			}

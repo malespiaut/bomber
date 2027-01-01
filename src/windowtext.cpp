@@ -41,14 +41,9 @@ int GetText(HWND hWindow,char* szTo,int Size)
 	return strlen(szTo);
 }
 
-int AddLine(HWND hDlg,int Id,UINT Message,const char* szText)
+int AddLine(HWND hDlg,int IdList,const char* szText)
 {
-	return SendDlgItemMessageW(hDlg,Id,Message,0,(LPARAM)ToWide(szText).c_str());
-}
-
-static HWND ParentOf(HWND hParent)
-{
-	return hParent!=NULL?hParent:GetLastActivePopup((HWND)GetWindowHandle());
+	return SendDlgItemMessageW(hDlg,IdList,LB_ADDSTRING,0,(LPARAM)ToWide(szText).c_str());
 }
 
 static int NbDialogs;
@@ -58,10 +53,11 @@ bool IsDialogOpen(void)
 	return NbDialogs>0;
 }
 
-int OpenDialog(int Id,HWND hParent,DLGPROC pProc)
+int OpenDialog(int Id,DLGPROC pProc)
 {
 	NbDialogs++;
-	const int Result=DialogBoxParamW(NULL,MAKEINTRESOURCEW(Id),ParentOf(hParent),pProc,0);
+	const HWND hParent=GetLastActivePopup((HWND)GetWindowHandle());
+	const int Result=DialogBoxParamW(NULL,MAKEINTRESOURCEW(Id),hParent,pProc,0);
 	NbDialogs--;
 	ShowLateMsg();
 	return Result;
