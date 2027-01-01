@@ -110,7 +110,7 @@ add_library(bomber_objects OBJECT
 
 target_include_directories(bomber_objects PUBLIC third_party/miniz)
 
-target_compile_definitions(bomber_objects PUBLIC LANG_FR WIN32 _WINDOWS
+target_compile_definitions(bomber_objects PUBLIC WIN32 _WINDOWS
 	MINIZ_NO_ARCHIVE_APIS
 	MINIZ_NO_STDIO
 	MINIZ_NO_TIME

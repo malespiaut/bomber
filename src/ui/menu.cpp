@@ -626,7 +626,7 @@ bool RunMenu(Menu& M)
 	while(M.Step(ReadWindowEvents(),Ms))
 	{
 		SetPointer(Pointer::Shown); //Each time: a button can run another menu
-		const Clock::time_point Start=Clock::now(); //After the step: a dialog can be open in it for a long time
+		const Clock::time_point Start=Clock::now(); //After the step: another menu can be open in it for a long time
 		ShowPicture();
 		WaitForEvents(LONGEST_WAIT_MS);
 		Ms=std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-Start).count();

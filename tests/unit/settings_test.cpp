@@ -1,9 +1,7 @@
 #include "core/settings.h"
-#include "core/keyboard.h"
 #include "check.h"
 #include <fstream>
 #include <iterator>
-#include <set>
 #include <string>
 
 static const std::string HEADER="format = 1\n";
@@ -245,17 +243,29 @@ static void TestKeys(void)
 	CHECK(IsSame(S,Expected));
 }
 
+//As in the manual
 static void TestDefaultKeys(void)
 {
+	const int KEYPAD_0=98,KEYPAD_PLUS=87,SPACE=44,LEFT_CTRL=224,LEFT_SHIFT=225,LEFT_ALT=226;
+	const int RIGHT=79,LEFT=80,DOWN=81,UP=82,HOME=74,DELETE_KEY=76,END=77;
+	const auto Letter=[](char Name) {return 4+Name-'A';};
+	const auto Keypad=[](int Digit) {return 88+Digit;};
+	//Up, down, left, right, bomb, detonator, fake bomb
+	const int EXPECTED[MAX_PLAYERS][NUM_ACTIONS]={
+		{Letter('E'),Letter('D'),Letter('S'),Letter('F'),LEFT_CTRL,LEFT_SHIFT,LEFT_ALT},
+		{Keypad(8),Keypad(5),Keypad(4),Keypad(6),KEYPAD_0,Keypad(7),KEYPAD_PLUS},
+		{Letter('I'),Letter('K'),Letter('J'),Letter('L'),SPACE,Letter('B'),Letter('N')},
+		{UP,DOWN,LEFT,RIGHT,END,DELETE_KEY,HOME},
+	};
 	struct Controls C;
 	SetDefaultControls(&C);
-	std::set<int> Places;
-	for(const auto& Keys: C.Keys)
+	for(int p=0;p<MAX_PLAYERS;p++)
 	{
-		Places.insert(std::begin(Keys),std::end(Keys));
+		for(int a=0;a<NUM_ACTIONS;a++)
+		{
+			CHECK(C.Keys[p][a]==EXPECTED[p][a]);
+		}
 	}
-	CHECK((Places.size()==MAX_PLAYERS*NUM_ACTIONS)&&(Places.count(0)==0)); //All known, and each one once
-	CHECK((C.Keys[0][0]==FindKey("E"))&&(C.Keys[3][6]==FindKey("Home")));
 }
 
 //Files had the numbers of Windows and of DirectInput. The same places as before

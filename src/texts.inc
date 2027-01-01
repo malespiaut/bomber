@@ -81,18 +81,6 @@ GAME_TEXT(NORDTSC,
 GAME_TEXT(REQU586,
 	"Processeur Pentium® ou compatible requis.",
 	"Pentium® or compatible processor required.")
-GAME_TEXT(DI_FAILED,
-	"CoCreateInstance(IDirectInput) a échoué",
-	"CoCreateInstance(IDirectInput) failed")
-GAME_TEXT(DI_INIT,
-	"Initialisation DirectInput",
-	"DirectInput initialization")
-GAME_TEXT(DI_CANTINIT,
-	"Echec de l'initialisation de l'interface DirectInput",
-	"DirectInput interface initialization failure")
-GAME_TEXT(DI_CANTCREATEKB,
-	"CreateDevice(Keyboard) a échoué",
-	"CreateDevice(Keyboard) failed")
 GAME_TEXT(DRAWING,
 	"Affichage",
 	"Display")
@@ -603,9 +591,6 @@ GAME_TEXT(COMPRESSs,
 GAME_TEXT(SENDsTOs,
 	"Envoi de %s à %s ...",
 	"Sending %s to %s ...")
-GAME_TEXT(ERROR,
-	"Erreur",
-	"Error")
 GAME_TEXT(SCAFTERdHdMdS,
 	"Scores après %ldh %ldmin %lds",
 	"Scoring after %ldh %ldmin %lds")
@@ -687,9 +672,6 @@ GAME_TEXT(DP_INIT,
 GAME_TEXT(DP_NOSP,
 	"Le fournisseur d'accès requis n'est pas présent",
 	"The required service provider is not present")
-GAME_TEXT(DP_CANTINIT,
-	"Impossible d'initialiser l'interface DirectPlay",
-	"Unable to initialize DirectPlay interface")
 GAME_TEXT(DP_CANTCREATEDP,
 	"Impossible de créer l'interface DirectPlay",
 	"Unable to create DirectPlay interface")
@@ -795,9 +777,6 @@ GAME_TEXT(DP_MPMODE,
 GAME_TEXT(DP_FULL,
 	"Nombre maximum de joueurs actifs atteint",
 	"The session has no room for more players")
-GAME_TEXT(DP_CANTRETOWNINFO,
-	"Impossible d'obtenir les informations sur votre joueur",
-	"Unable to obtain your player's informations")
 GAME_TEXT(DP_PINGsld,
 	"Ping de %s : %ld ms",
 	"Ping of %s: %ld ms")

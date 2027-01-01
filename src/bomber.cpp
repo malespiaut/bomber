@@ -118,7 +118,7 @@ int		AffScoreX;
 
 
 char	szLastFirst[BMAX_NAME];
-int		i,j;
+int		i;
 struct Random& Dice=TheGame.Dice;
 BOOL	bConnected,bSpectator;
 BOOL	bDedicated;
@@ -958,7 +958,7 @@ int InitClientSession()
 	int Me;
 
 	bReseted=FALSE;
-	r=OpenDialog(IDD_SESSIONS,NULL,(DLGPROC)DlgProcSessions);
+	r=OpenDialog(IDD_SESSIONS,(DLGPROC)DlgProcSessions);
 	if (r==-1) return 0;
 	if(r==0) 
 	{
@@ -1005,7 +1005,7 @@ int InitClientSession()
 		if((sessionDesc.dwUser3&BS_PLAYING)&&(sessionDesc.dwUser4>1))
 		{
 			dwPlayingSession=sessionDesc.dwUser1;
-			r=OpenDialog(IDD_WAITSPLAYING,NULL,(DLGPROC)DlgProcWaitSPlaying);
+			r=OpenDialog(IDD_WAITSPLAYING,(DLGPROC)DlgProcWaitSPlaying);
 			if(r!=TRUE)
 			{
 				WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
@@ -1018,7 +1018,7 @@ int InitClientSession()
 
 	if((sessionDesc.dwUser3&BS_PLAYING)==0)
 	{
-		r=OpenDialog(IDD_WAITSESSION,NULL,(DLGPROC)DlgProcWaitSession);
+		r=OpenDialog(IDD_WAITSESSION,(DLGPROC)DlgProcWaitSession);
 		if(r!=TRUE)
 		{
 			WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
@@ -1115,7 +1115,7 @@ int InitHostSession()
 	for(int ct=0;ct<MAX_PLAYERS;ct++)
 		bResetReady[ct]=TRUE;
 	if(!bLockedSessionName)
-		OpenDialog(IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
+		OpenDialog(IDD_NAMESESSION,(DLGPROC)DlgProcNameSession);
 
 	const int Count=AskPlayers(1,MAX_PLAYERS-1,dwLastNetNumPlayers);
 	if(Count<1)
@@ -1186,7 +1186,7 @@ int InitMulticastSession(void)
 	for(int ct=0;ct<MAX_PLAYERS;ct++)
 		bResetReady[ct]=TRUE;
 	if(!bLockedSessionName)
-		OpenDialog(IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
+		OpenDialog(IDD_NAMESESSION,(DLGPROC)DlgProcNameSession);
 
 	const int Count=AskPlayers(1,MAX_PLAYERS-1,dwLastNetNumPlayers);
 	if(Count<1)
@@ -1253,7 +1253,7 @@ int InitDedicatedSession(void)
 		bResetReady[ct]=TRUE;
 	SaveConfigFile(szCurConfig,&Settings);
 	if(!bLockedSessionName)
-		OpenDialog(IDD_NAMESESSION,NULL,(DLGPROC)DlgProcNameSession);
+		OpenDialog(IDD_NAMESESSION,(DLGPROC)DlgProcNameSession);
 	NumPlayers=0;
 
 	memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
@@ -1442,7 +1442,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 			if(sessionDesc.dwUser3&BS_PLAYING&&(sessionDesc.dwUser4>1))
 			{
 				dwPlayingSession=sessionDesc.dwUser1;
-				r=OpenDialog(IDD_WAITSPLAYING,NULL,(DLGPROC)DlgProcWaitSPlaying);
+				r=OpenDialog(IDD_WAITSPLAYING,(DLGPROC)DlgProcWaitSPlaying);
 				if(r!=TRUE)
 				{
 					WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
@@ -1455,7 +1455,7 @@ int InitLobbySession(DPLCONNECTION* conn)
 
 		if((sessionDesc.dwUser3&BS_PLAYING)==0)
 		{
-			r=OpenDialog(IDD_WAITSESSION,NULL,(DLGPROC)DlgProcWaitSession);
+			r=OpenDialog(IDD_WAITSESSION,(DLGPROC)DlgProcWaitSession);
 			if(r!=TRUE)
 			{
 				WarningMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_INIT);
@@ -1656,14 +1656,6 @@ int InitGameSession(void)
 			WarningMsg(LSZ_DP_CANTCREATEDP,LSZ_DP_INIT);
 			return -1;
 		}
-/*
-		hr=lpDP->Initialize(0);
-		if(hr!=DP_OK)
-		{
-			WarningMsg(LSZ_DP_CANTINIT,LSZ_DP_INIT);
-			return -1;
-		}
-*/
 		*(DWORD*)Buff=0;
 		if(strstr(szCmdLine,"-DEDTCP"))
 			lpDP->EnumConnections(&BOMBER_GUID,DedicatedEnumConnectionsCallback, (void*)&DPSPGUID_TCPIP, DPCONNECTION_DIRECTPLAY);
@@ -1747,7 +1739,7 @@ int InitGameSession(void)
 	if(Choice==StartChoice::LocalGame)
 		return InitLocalSession();
 
-	if(OpenDialog(IDD_PROVIDER,NULL,(DLGPROC)DlgProcProvider)!=1)
+	if(OpenDialog(IDD_PROVIDER,(DLGPROC)DlgProcProvider)!=1)
 		return 0;
 	bConnected=TRUE;
 	InitMulti();
@@ -2785,8 +2777,8 @@ BOOL FAR PASCAL DirectPlayEnumConnectionsCallback(
    HWND     hWnd = (HWND) lpContext;
    LRESULT	iIndex;
    BYTE*   lpConnectionBuffer;
-   iIndex = AddLine(hWnd,IDC_SPCOMBO,LB_ADDSTRING,FromAnsi(lpName->lpszShortNameA).c_str());
-   if (iIndex==CB_ERR)
+   iIndex = AddLine(hWnd,IDC_SPCOMBO,FromAnsi(lpName->lpszShortNameA).c_str());
+   if (iIndex==LB_ERR)
 	   return TRUE;
    /*
    if(strstr(lpName->lpszShortNameA,"TCP/IP"))
@@ -2841,15 +2833,6 @@ BOOL CALLBACK DlgProcProvider(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			EndDialog(hDlg,-1);
 			return FALSE;
 		}
-/*
-		hr=lpDP->Initialize(0);
-		if(hr!=DP_OK)
-		{
-			WarningMsg(LSZ_DP_CANTINIT,LSZ_DP_INIT);
-			EndDialog(hDlg,-1);
-			return FALSE;
-		}
-*/
 		lpDP->EnumConnections(&BOMBER_GUID,DirectPlayEnumConnectionsCallback, hDlg, DPCONNECTION_DIRECTPLAY);
 		SendDlgItemMessage(hDlg,IDC_SPCOMBO,LB_SETCURSEL,0,0);
 		SetFocus(hDlg);
@@ -3041,7 +3024,7 @@ BOOL FAR PASCAL EnumSessionsCallback(
 		}
 	}
 
-	iIndex = AddLine(hWnd,IDC_SESSIONLIST,LB_ADDSTRING,szLine);
+	iIndex = AddLine(hWnd,IDC_SESSIONLIST,szLine);
 
 	if (iIndex == LB_ERR)
 		return TRUE;

@@ -90,7 +90,7 @@ void LimitBlockSize(struct SETTINGS* pSettings)
 	pSettings->FILE_BLOCK_SIZE=std::clamp(pSettings->FILE_BLOCK_SIZE,MIN_FILE_BLOCK,MAX_FILE_BLOCK);
 }
 
-//The ranges of the dialog
+//The screens of the menus have no other limits
 void LimitGameOptions(struct GameOptions* GO)
 {
 	const uint8_t MAX_POINTS=32;
@@ -125,7 +125,7 @@ void LimitSettings(struct SETTINGS* pSettings)
 {
 	if(pSettings->SERVER_TYPE>ST_NORMAL)
 		pSettings->SERVER_TYPE=ST_NORMAL;
-	if(pSettings->NET_TOUT>4) //One of the five connections of the dialog
+	if(pSettings->NET_TOUT>4) //One of the five connections of the options
 		pSettings->NET_TOUT=2;
 	pSettings->Volume=std::clamp(pSettings->Volume,MIN_VOLUME,MAX_VOLUME);
 	pSettings->TEVERY=std::clamp<uint32_t>(pSettings->TEVERY,500,99999);

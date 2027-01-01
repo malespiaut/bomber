@@ -452,20 +452,11 @@ void GereSysMsg()
 
 			if((sessionDesc.dwUser3&BS_PLAYING)==0)
 			{
-				hr=OpenDialog(IDD_WAITSESSION,NULL,(DLGPROC)DlgProcWaitSession);
+				hr=OpenDialog(IDD_WAITSESSION,(DLGPROC)DlgProcWaitSession);
 				if(hr!=TRUE)
 					ErrorMsg(LSZ_DP_FREEZEDSESSION,LSZ_DP_MPMODE);
 			}
 
-			/*
-			lpDP->GetPlayerName(SpectatorID,0,&dpName.dwSize);
-			BYTE* dpN=new BYTE[dpName.dwSize];
-			ct=lpDP->GetPlayerName(SpectatorID,dpN,&dpName.dwSize);
-			if(ct!=DP_OK)
-				ErrorMsg(LSZ_DP_CANTRETOWNINFO,LSZ_DP_MPMODE);
-			dpName=*((DPNAME*)dpN);
-			delete[] dpN;
-			*/
 			ct=lpDP->DestroyPlayer(SpectatorID);
 			if(ct!=DP_OK)
 				ErrorMsg(LSZ_DP_CANTDELPLAYER,LSZ_DP_MPMODE);

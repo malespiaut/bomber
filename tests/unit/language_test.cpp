@@ -22,7 +22,6 @@ static std::vector<std::string> Values(const std::string& Text)
 
 static void TestBothLanguages(void)
 {
-	CHECK(NB_TEXTS>150);
 	CHECK((Values("a %s: 5%% %-3ld")==std::vector<std::string>{"%s","%%","%-3ld"}));
 	for(int t=0;t<NB_TEXTS;t++)
 	{

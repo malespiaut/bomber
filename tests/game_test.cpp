@@ -41,8 +41,6 @@ extern HINSTANCE hInst;
 extern BOOL bConsole;
 extern HWND hWndCon;
 extern LPDIRECTPLAY4A lpDP;
-extern int i;
-extern char szCurMap[BMAX_PATH];
 extern BOOL bChat;
 extern char ChatText[BMAX_PATH];
 extern const char* szScoreFile;
@@ -534,7 +532,7 @@ static int RunDialog(int IdDialog,DLGPROC pDlgProc,DialogStep Step)
 {
 	bRefuseWindows=FALSE;
 	NextStep(Step,20);
-	int Result=OpenDialog(IdDialog,NULL,pDlgProc);
+	int Result=OpenDialog(IdDialog,pDlgProc);
 	KillTimer(NULL,idStepTimer);
 	bRefuseWindows=TRUE;
 	return Result;
@@ -543,11 +541,6 @@ static int RunDialog(int IdDialog,DLGPROC pDlgProc,DialogStep Step)
 static void Click(HWND hDlg,int IdButton)
 {
 	SendMessage(hDlg,WM_COMMAND,IdButton,(LPARAM)GetDlgItem(hDlg,IdButton));
-}
-
-static void Cancel(HWND hDlg)
-{
-	Click(hDlg,IDCANCEL);
 }
 
 static void TypeForeignName(HWND hDlg)
@@ -583,13 +576,18 @@ static void TestLanguage(void)
 	CHECK((strcmp(Settings.Nom[0],"Joueur 1")==0)&&(strcmp(Settings.TM.F8TxtMsg,"Pas de Message F8")==0));
 }
 
-static void PushKey(SDL_Scancode Place,const char* szLetter)
+static void PushKeyEvent(SDL_EventType Type,SDL_Scancode Place)
 {
 	SDL_Event E={};
-	E.type=SDL_EVENT_KEY_DOWN;
+	E.type=Type;
 	E.key.scancode=Place;
 	CHECK(SDL_PushEvent(&E));
-	E={};
+}
+
+static void PushKey(SDL_Scancode Place,const char* szLetter)
+{
+	PushKeyEvent(SDL_EVENT_KEY_DOWN,Place);
+	SDL_Event E={};
 	E.type=SDL_EVENT_TEXT_INPUT;
 	E.text.text=szLetter;
 	CHECK(SDL_PushEvent(&E));
@@ -728,6 +726,21 @@ static void TestKeysWhileLoading(void)
 	szCmdLine[0]='\0';
 	bQuit=FALSE;
 	RemoveGameFiles();
+}
+
+//Both between two frames: the player still makes one step
+static void TestShortPress(void)
+{
+	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	PushKeyEvent(SDL_EVENT_KEY_DOWN,SDL_SCANCODE_E);
+	PushKeyEvent(SDL_EVENT_KEY_UP,SDL_SCANCODE_E);
+	HandleWindowEvents();
+	CHECK(GetHeldKeys(0).Up);
+	HandleWindowEvents();
+	CHECK(!GetHeldKeys(0).Up);
+	CloseGameWindow();
+	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
 }
 
 static void PressKey(int Place)
@@ -2104,6 +2117,7 @@ int main(int argc,char** argv)
 	RUN(TestChatKey);
 	RUN(TestLocalPlayers);
 	RUN(TestKeysWhileLoading);
+	RUN(TestShortPress);
 	RUN(TestKeysInChat);
 	RUN(TestHotkeys);
 	RUN(TestKeysOfAll);
