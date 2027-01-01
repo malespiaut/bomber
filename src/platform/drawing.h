@@ -16,6 +16,12 @@ enum class ColorKey
 	Used //What is (255, 0, 255) in the sprites stays as it was in the picture
 };
 
+enum class SpriteSet
+{
+	Game,
+	Preview //Of a skin that the player looks at in the menus. They keep their own sprites
+};
+
 struct TextSize
 {
 	int Width; //Of a letter, on average
@@ -27,7 +33,8 @@ void CloseDrawing(void);
 
 //A picture of all sprites. Another size than 512x512 is stretched. False for a bad file,
 //or one larger than 2048x2048
-bool LoadSpriteFile(const std::string& Path);
+bool LoadSpriteFile(const std::string& Path,SpriteSet Set=SpriteSet::Game);
+void UseSprites(SpriteSet Set); //From now on. At first those of the game
 
 //The name of the game. False for a bad file, or one larger than the picture. Then none is drawn
 bool LoadLogo(const std::string& Path);

@@ -147,6 +147,31 @@ static void TestColorKey(void)
 	remove(FILE_NAME);
 }
 
+//The menus show a skin and keep their own sprites
+static void TestTwoSets(void)
+{
+	WriteBitmap(SPRITES_SIDE);
+	CHECK(LoadSpriteFile(FILE_NAME));
+	WriteBitmap(1);
+	CHECK(LoadSpriteFile(FILE_NAME,SpriteSet::Preview));
+	remove(FILE_NAME);
+	CHECK(!LoadSpriteFile(FILE_NAME,SpriteSet::Preview));
+	DrawSprite(64,96,0,0,ColorKey::Used);
+	UseSprites(SpriteSet::Preview);
+	DrawSprite(64,96,32,0,ColorKey::Used);
+	CHECK((ColorAt(0,0)==FileColor(64,96))&&(ColorAt(32,0)==FileColor(0,0)));
+	UseSprites(SpriteSet::Game);
+	DrawSprite(64,96,32,0,ColorKey::Used);
+	CHECK(ColorAt(32,0)==FileColor(64,96));
+
+	UseSprites(SpriteSet::Preview);
+	WriteBitmap(SPRITES_SIDE);
+	CHECK(OpenDrawing()&&LoadSpriteFile(FILE_NAME)); //Starts again with the first set
+	DrawSprite(64,96,0,0,ColorKey::Used);
+	CHECK(ColorAt(0,0)==FileColor(64,96));
+	remove(FILE_NAME);
+}
+
 static void TestBadSpriteFile(void)
 {
 	CHECK(!LoadSpriteFile("missing.bmp"));
@@ -392,6 +417,7 @@ int main(int argc,char** argv)
 
 	RUN(TestSprite);
 	RUN(TestColorKey);
+	RUN(TestTwoSets);
 	RUN(TestBadSpriteFile);
 	RUN(TestHugeSprites);
 	RUN(TestStretchedSprites);
