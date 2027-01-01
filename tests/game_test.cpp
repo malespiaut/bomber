@@ -26,6 +26,7 @@
 #include "ibomber.h"
 #include "resource.h"
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <string>
 
@@ -642,11 +643,25 @@ static int PlayersAfter(SDL_Event E)
 
 static const char* const GAME_FILES[]={"LiberationSans-Bold.ttf","sprites.bmp"};
 
-static void TestLocalPlayers(void)
+static void PutGameFiles(void)
 {
 	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
 	for(const char* szFile: GAME_FILES)
 		WriteFile(szFile,ReadWholeFile((std::string(DATA_FOLDER)+szFile).c_str()));
+}
+
+static void RemoveGameFiles(void)
+{
+	CloseGameWindow();
+	CloseDrawing();
+	for(const char* szFile: GAME_FILES)
+		remove(szFile);
+	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+}
+
+static void TestLocalPlayers(void)
+{
+	PutGameFiles();
 	SDL_Event Close={},Escape={},Play={};
 	Close.type=SDL_EVENT_WINDOW_CLOSE_REQUESTED;
 	Escape.type=SDL_EVENT_KEY_DOWN;
@@ -675,11 +690,7 @@ static void TestLocalPlayers(void)
 	CHECK((Bombers[2].Team==VOID_TEAM)&&Settings.GO.TEAMPLAY);
 	CHECK(strcmp(Settings.Nom[1],"Same")==0);
 
-	CloseGameWindow();
-	CloseDrawing();
-	for(const char* szFile: GAME_FILES)
-		remove(szFile);
-	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+	RemoveGameFiles();
 }
 
 //The first look at the clock with a window is after the sounds: a key comes then, and the close button later
@@ -706,9 +717,7 @@ static struct ClockTime PushWhileLoading(void)
 
 static void TestKeysWhileLoading(void)
 {
-	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
-	for(const char* szFile: GAME_FILES)
-		WriteFile(szFile,ReadWholeFile((std::string(DATA_FOLDER)+szFile).c_str()));
+	PutGameFiles();
 	strcpy(szCmdLine,"-DEMO");
 	struct ClockTime (*const RealClock)(void)=ReadClock;
 	ReadClock=PushWhileLoading;
@@ -717,10 +726,7 @@ static void TestKeysWhileLoading(void)
 	CHECK(bExit); //By the close button, not by the key
 	szCmdLine[0]='\0';
 	bQuit=FALSE;
-	CloseGameWindow();
-	for(const char* szFile: GAME_FILES)
-		remove(szFile);
-	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+	RemoveGameFiles();
 }
 
 static void PressKey(int Place)
@@ -1017,6 +1023,7 @@ static void StartWith(const char* szCfg)
 	strcpy(szCurConfig,szCfg);
 	memset(&Settings,'z',sizeof(Settings));
 	NbRefused=0;
+	LaterMsg("","");
 	LoadStartConfig();
 }
 
@@ -1028,17 +1035,17 @@ static void TestOldConfig(void)
 	WriteFile("Configs\\mine.cfg",Old);
 
 	StartWith("mine");
-	CHECK(NbRefused>0); //A warning
+	CHECK(HasLateMsg()&&(NbRefused==0)); //A warning, once there is a window
 	CHECK((strcmp(szCurConfig,"mine")==0)&&(Settings.GO.NBMINE==0)&&(Settings.Volume==9300));
 	CHECK(ReadWholeFile("Configs\\mine.cfg")==Old);
 	StartWith("mine"); //Now it has a new file
-	CHECK(NbRefused==0);
+	CHECK(!HasLateMsg());
 	remove("Configs\\mine.txt");
 	remove("Configs\\mine.cfg");
 
 	remove("settings.txt");
 	StartWith("");
-	CHECK((NbRefused>0)&&(Settings.Volume==9300));
+	CHECK(HasLateMsg()&&(Settings.Volume==9300));
 	CHECK(ReadWholeFile("Bomber")==Old);
 	CHECK(HasText("settings.txt","volume = 9300\n"));
 	remove("Bomber");
@@ -1050,15 +1057,89 @@ static void TestDamagedAtStart(void)
 {
 	WriteFile("settings.txt","damaged");
 	StartWith("");
-	CHECK((NbRefused>0)&&(Settings.Volume==9300)&&(Settings.GO.NBMINE==0));
+	CHECK(HasLateMsg()&&(Settings.Volume==9300)&&(Settings.GO.NBMINE==0));
 	CHECK(ReadWholeFile("settings.txt")=="damaged"); //The player can repair it
 
 	remove("settings.txt");
 	StartWith("");
-	CHECK((NbRefused==0)&&(Settings.Volume==9300));
+	CHECK(!HasLateMsg()&&(Settings.Volume==9300));
 	CHECK(HasText("settings.txt","volume = 9300\n"));
 	remove("settings.txt");
 	remove("Bomber.dat");
+}
+
+//In the window: E is what the player does then. Ms: after the start
+static void CheckInWindow(const std::function<void(void)>& Show,SDL_Event E,int Ms=50)
+{
+	NbRefused=0;
+	bExit=FALSE;
+	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,BLACK);
+	const SDL_TimerID Timer=SDL_AddTimer(Ms,PushAgain,&E);
+	Show();
+	SDL_RemoveTimer(Timer);
+	CHECK((NbRefused==0)&&(ColorAt(0,0)!=BLACK)); //The walls around the menu
+	CHECK((bExit!=0)==(E.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED));
+}
+
+static SDL_Event PressedKey(SDL_Keycode Key,SDL_Scancode Place=SDL_SCANCODE_UNKNOWN)
+{
+	SDL_Event E={};
+	E.type=SDL_EVENT_KEY_DOWN;
+	E.key.key=Key;
+	E.key.scancode=Place;
+	return E;
+}
+
+static SDL_Event WindowClosed(void)
+{
+	SDL_Event E={};
+	E.type=SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+	return E;
+}
+
+static void OpenTestWindow(void)
+{
+	PutGameFiles();
+	Settings.DBGMODE=TRUE;
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	InitDrawing();
+}
+
+static void WarnInDialog(HWND hDlg)
+{
+	WarningMsg("text","title"); //It would wait forever if it was shown now: the window gets no key
+	CHECK(HasLateMsg());
+	Click(hDlg,IDOK);
+}
+
+static void TestMessages(void)
+{
+	const auto Warn=[](void) {WarningMsg("text","title");};
+	NbRefused=0;
+	Warn();
+	CHECK(NbRefused>0); //A box of the system: there is no window
+
+	OpenTestWindow();
+	CheckInWindow(Warn,PressedKey(SDLK_RETURN));
+	CheckInWindow(Warn,WindowClosed());
+	CheckInWindow([](void)
+	{
+		RunDialog(IDD_NAMESESSION,(DLGPROC)DlgProcNameSession,WarnInDialog);
+		CHECK(!HasLateMsg());
+	},PressedKey(SDLK_RETURN));
+
+	//What was wrong before there was a window comes first. Without it, the demo would start at once
+	strcpy(szCmdLine,"-DEMO");
+	LaterMsg("text","title");
+	CheckInWindow([](void) {CHECK(InitGameSession()==-1);},WindowClosed());
+	LaterMsg("text","title");
+	CheckInWindow([](void) {CHECK((InitGameSession()==1)&&bDemoMode&&!HasLateMsg());},PressedKey(SDLK_RETURN));
+	LaterMsg("","");
+	szCmdLine[0]='\0';
+
+	remove("sprites.bmp");
+	Warn(); //Does not wait for the window
+	RemoveGameFiles();
 }
 
 static void TestResetInPause(void)
@@ -1668,9 +1749,19 @@ static void TestConfirmedOptions(void)
 	//The player hears of it when they can not be saved
 	remove("settings.txt");
 	_mkdir("settings.txt");
-	NbRefused=0;
-	CHECK(UseOptions({LSZ_SOUND,LSZ_OK}));
-	CHECK((NbRefused==1)&&Settings.ENABLESON);
+	PutGameFiles();
+	InitDrawing();
+	CheckInWindow([](void) {CHECK(UseOptions({LSZ_SOUND,LSZ_OK})&&Settings.ENABLESON);},PressedKey(SDLK_RETURN),500);
+	PushClick(LSZ_CONFIGS);
+	PushEnter(); //Closes only the message above the configurations: they still add one
+	PushConfigClick(LSZ_NEW);
+	PushConfigName("other");
+	PushClickAt(AnswerSlot(CANCEL));
+	PushClickAt(AnswerSlot(CANCEL));
+	PushWindowClose(); //If the message is missing, another screen could stay open
+	CHECK(UseOptions({}));
+	CHECK(remove("Configs\\other.txt")==0);
+	RemoveGameFiles();
 	CHECK(_rmdir("settings.txt")==0);
 	remove("settings.txt.tmp");
 	CloseAfterOptions();
@@ -2003,6 +2094,7 @@ int main(int argc,char** argv)
 	RUN(TestOldConfig);
 	RUN(TestDamagedAtStart);
 	RUN(TestPause);
+	RUN(TestMessages);
 	RUN(TestResetInPause);
 	RUN(TestLastDirection);
 	RUN(TestScoresAfterClose);

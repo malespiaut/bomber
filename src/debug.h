@@ -8,6 +8,9 @@ void OutFileLF(void);
 void ClearOutFile(void);
 void ErrorMsg(LPCSTR,LPCSTR);
 void WarningMsg(LPCSTR,LPCSTR);
+void LaterMsg(const char*,const char*);
+bool HasLateMsg(void);
+void ShowLateMsg(void);
 void EndOutFile(void);
 char* strtoupper(char*);
 

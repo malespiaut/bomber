@@ -129,13 +129,19 @@ void ClearOutFile(void)
 	return;
 }
 
+static void LogMessage(const char* szText,const char* szTitle)
+{
+	char szLine[BMAX_PATH];
+	FormatText(szLine,BMAX_PATH,"%s: %s",szTitle,szText);
+	OutFile(szLine);
+	return;
+}
+
+//Ends the program, and the console with it: a dedicated server shows it too
 void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 {
-	char TmpBuff[BMAX_PATH];
-	ShowMessage(NULL,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
-
-	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
-	OutFile(TmpBuff);
+	ShowMessage(Prompt,Title);
+	LogMessage(Prompt,Title);
 
 	CleanUp(0);
 	FinalShutdown();
@@ -143,11 +149,41 @@ void ErrorMsg(LPCSTR Prompt,LPCSTR Title)
 	return;
 }
 
+//In the console of a dedicated server, else in the window. A dialog of Windows would keep the player away from the window
 void WarningMsg(LPCSTR Prompt,LPCSTR Title)
 {
-	char TmpBuff[BMAX_PATH];
-	ShowMessage(NULL,Prompt,Title,MB_OK|MB_ICONEXCLAMATION|MB_SYSTEMMODAL);
-	FormatText(TmpBuff,BMAX_PATH,"%s: %s",Title,Prompt);
-	OutFile(TmpBuff);
+	if(IsDialogOpen())
+	{
+		LaterMsg(Prompt,Title);
+		return;
+	}
+	if(!bConsole)
+		ShowMessage(Prompt,Title);
+	LogMessage(Prompt,Title);
+	return;
+}
+
+static std::string LateText,LateTitle; //Of the last one. Empty if there is none
+
+//A warning that waits for ShowLateMsg
+void LaterMsg(const char* szText,const char* szTitle)
+{
+	LateText=szText;
+	LateTitle=szTitle;
+	return;
+}
+
+bool HasLateMsg(void)
+{
+	return !LateText.empty();
+}
+
+void ShowLateMsg(void)
+{
+	if(!HasLateMsg())
+		return;
+	const std::string Text=LateText;
+	LateText.clear();
+	WarningMsg(Text.c_str(),LateTitle.c_str());
 	return;
 }

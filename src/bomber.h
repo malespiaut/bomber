@@ -105,6 +105,7 @@ void FinDPlay(void);
 void DeleteChatChar(void);
 void AddChatChar(const char*);
 void ShowChatText(void);
+void ShowMessage(const char*,const char*);
 void GereStats(void);
 
 #if	0 //Tmporisation init/clean ?

@@ -502,7 +502,9 @@ static void TestNoWindow(void)
 	WaitForEvents(60000);
 	CHECK(ReadWindowEvents().empty()&&(GetWindowHandle()==NULL)&&!IsEnterDown());
 	CHECK(!SDL_WasInit(SDL_INIT_VIDEO));
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free)&&IsWindowOpen());
 	CloseGameWindow();
+	CHECK(!IsWindowOpen());
 
 	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"missing");
 	CHECK(!OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));

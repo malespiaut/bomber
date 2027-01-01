@@ -3,6 +3,7 @@
 #include "ui/optionsscreen.h" //First: general.h makes macros of min and max
 #include "ui/pickscreen.h"
 #include "ui/playersscreen.h"
+#include "ui/questionscreen.h"
 #include "ui/startscreen.h"
 #include "general.h"
 #include <dplobby.h>
@@ -562,7 +563,7 @@ void GetCmdLineConfig(char* szCfg)
 	return;
 }
 
-//Without a good file: the default settings, and a warning if there is a file
+//Without a good file: the default settings, and a warning if there is a file. The window is not open yet
 static void FinishStartConfig(ConfigState State)
 {
 	if(State==ConfigState::Good)
@@ -571,11 +572,11 @@ static void FinishStartConfig(ConfigState State)
 	const char* szTitle=szCurConfig[0]!='\0'?szCurConfig:LSZ_DEFAULT;
 	if(State==ConfigState::Damaged)
 	{
-		WarningMsg(LSZ_BADCONFIGDEF,szTitle);
+		LaterMsg(LSZ_BADCONFIGDEF,szTitle);
 		return; //The player can still repair the file
 	}
 	if(State==ConfigState::Old)
-		WarningMsg(LSZ_OLDCONFIG,szTitle);
+		LaterMsg(LSZ_OLDCONFIG,szTitle);
 	SaveConfigFile(szCurConfig,&Settings);
 	return;
 }
@@ -894,6 +895,30 @@ static bool RunGameMenu(Menu& M)
 {
 	M.SwitchScreenMode=SwitchScreenMode;
 	return RunMenu(M);
+}
+
+//Outside of the other menus. To close the window ends the program, as everywhere
+static void RunScreens(const std::function<void(Menu&)>& Open)
+{
+	Menu M;
+	OpenMenuScreen();
+	Open(M);
+	if(!RunGameMenu(M))
+	{
+		bExit=TRUE;
+	}
+}
+
+//In the window of the game, or in a box of the system if it can not be used
+void ShowMessage(const char* szText,const char* szTitle)
+{
+	const bool CanDraw=IsWindowOpen()&&!IsDialogOpen()&&(GetTextSize().Height>0)&&LoadSpriteFile(Folders.Data+szSprFile);
+	if(!CanDraw)
+	{
+		ShowMessageBox(szTitle,szText);
+		return;
+	}
+	RunScreens([&](Menu& M) {M.Open(MakeMessageScreen(M,szTitle,szText));});
 }
 
 //How many play on this computer. 0: the player goes back. -1: he closed the window
@@ -1703,6 +1728,13 @@ int InitGameSession(void)
 		return 1;
 	}
 
+	if(HasLateMsg())
+	{
+		OpenMenuScreen();
+		ShowLateMsg();
+	}
+	if(bExit)
+		return -1;
 	const StartChoice Choice=strstr(szCmdLine,"-DEMO")!=NULL?StartChoice::Demo:AskStart();
 	if(Choice==StartChoice::Quit)
 		return -1;
@@ -1752,6 +1784,7 @@ void EnableConsole(void)
 	sprintf(Buff,LSZ_DED_TITLE,szSessionName);
 	SetText(hWndCon,Buff);
 	bConsole=TRUE;
+	ShowLateMsg();
 	return;
 }
 
@@ -2509,14 +2542,6 @@ void ConsoleExecute(const char* szCommand)
 	return;
 }
 
-static void SaveOptions(void)
-{
-	if(!SaveConfigFile(szCurConfig,&Settings))
-	{
-		WarningMsg(LSZ_CANTSAVE,LSZ_OPTIONS);
-	}
-}
-
 //OldConfig: the one that comes back after Cancel
 static void OpenOptionsScreen(Menu& M,bool& IsConfirmed,std::string& OldConfig)
 {
@@ -2563,8 +2588,12 @@ static void OpenOptionsScreen(Menu& M,bool& IsConfirmed,std::string& OldConfig)
 	Links.OpenMaps=[&M](void) {M.Open(MakeMapsScreen(M,Folders,Settings));};
 	Links.OpenConfigs=[&M,Configs](void)
 	{
-		SaveOptions(); //In the one that is used now: the player may choose another one
+		const bool IsSaved=SaveConfigFile(szCurConfig,&Settings); //In the one that is used now: the player may choose another one
 		M.Open(MakeConfigsScreen(M,Folders,Configs,szCurConfig));
+		if(!IsSaved)
+		{
+			M.Open(MakeMessageScreen(M,LSZ_OPTIONS,LSZ_CANTSAVE));
+		}
 	};
 	M.Open(MakeOptionsScreen(M,Settings,Defaults,szCurConfig,Links,IsConfirmed));
 }
@@ -2581,8 +2610,11 @@ bool ChangeOptions(void)
 	if(IsConfirmed)
 	{
 		UseLanguage();
-		SaveOptions();
-		return true;
+		if(!SaveConfigFile(szCurConfig,&Settings))
+		{
+			WarningMsg(LSZ_CANTSAVE,LSZ_OPTIONS);
+		}
+		return !bExit;
 	}
 	Settings=OldSettings;
 	UseLanguage();
