@@ -6,6 +6,7 @@ One game is the **host**, all others are **clients**. Clients talk only to the
 host. Messages go through [ENet](http://enet.bespin.org) 1.3.18, over UDP.
 
 The game does not use this protocol yet: it still plays with DirectPlay.
+`src/net/messages.h` holds the messages. The list on the local network is not written yet.
 
 Nothing is encrypted or compressed. ENet knows only IPv4, and so does the game.
 

@@ -7,6 +7,12 @@ foreach(test board_test bomb_test bonus_test bot_test botview_test crates_test d
 	set_tests_properties(${test} PROPERTIES TIMEOUT 120)
 endforeach()
 
+add_executable(messages_test messages_test.cpp)
+target_include_directories(messages_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_link_libraries(messages_test PRIVATE bomber_net)
+add_test(NAME messages_test COMMAND messages_test WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+set_tests_properties(messages_test PROPERTIES TIMEOUT 120)
+
 # In the build folder: it writes files
 add_executable(files_test files_test.cpp)
 target_include_directories(files_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
@@ -174,6 +180,10 @@ endif()
 
 add_test(NAME core_includes
 	COMMAND ${CMAKE_COMMAND} -DFOLDER=${PROJECT_SOURCE_DIR}/src/core -P ${CMAKE_CURRENT_SOURCE_DIR}/check_includes.cmake
+)
+
+add_test(NAME net_includes
+	COMMAND ${CMAKE_COMMAND} -DFOLDER=${PROJECT_SOURCE_DIR}/src/net "-DLAYERS=core|net" -P ${CMAKE_CURRENT_SOURCE_DIR}/check_includes.cmake
 )
 
 # The check itself must find the six wrong lines

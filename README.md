@@ -33,7 +33,7 @@ Run the tests with `tools/test-wine.sh build`, which needs
 ### Without the game, on Linux
 
 The rules of the game are in `src/core/`, which needs no Windows. Without
-the toolchain file, GCC or Clang builds this library, `src/platform/`, `src/ui/`
+the toolchain file, GCC or Clang builds this library, `src/net/`, `src/platform/`, `src/ui/`
 and their tests, but not the game:
 
 ```sh
@@ -127,6 +127,7 @@ The game lists them by folder name.
 |---|---|
 | `src/` | Game code and resources |
 | `src/core/` | Rules of the game, for every system |
+| `src/net/` | What the programs of a network match tell each other |
 | `src/platform/` | What depends on the system |
 | `src/ui/` | What the player sees |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
@@ -135,7 +136,7 @@ The game lists them by folder name.
 | `data/` | Logo, default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual, [network protocol](docs/protocol.md) |
 | `tests/` | Test programs, run by `ctest` |
-| `tests/unit/` | Tests of `src/core/`, `src/platform/` and `src/ui/` |
+| `tests/unit/` | Tests of `src/core/`, `src/net/`, `src/platform/` and `src/ui/` |
 | `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
 | `tests/reference/` | [Matches and pictures](tests/reference/README.md) that must not change |
 | `cmake/` | Zig toolchain file and download of SDL3 and SDL3_ttf |

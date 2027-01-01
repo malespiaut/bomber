@@ -1,12 +1,16 @@
-# Fails if a file includes anything but the core and the C++ standard library.
-# Usage: cmake -DFOLDER=src/core -P check_includes.cmake
+# Fails if a file includes anything but the C++ standard library and the given
+# layers, which are separated by |. Without any: the core.
+# Usage: cmake -DFOLDER=src/net "-DLAYERS=core|net" -P check_includes.cmake
+if(NOT LAYERS)
+	set(LAYERS core)
+endif()
 file(GLOB_RECURSE files ${FOLDER}/*)
 if(NOT files)
 	message(FATAL_ERROR "no file in ${FOLDER}")
 endif()
 
 # Names of the standard library have no dot: <windows.h> and <SDL3/SDL.h> do.
-set(allowed "^[ \t]*#[ \t]*include[ \t]*(<[a-z_0-9]+>|\"core/[a-z_0-9]+\\.h\")")
+set(allowed "^[ \t]*#[ \t]*include[ \t]*(<[a-z_0-9]+>|\"(${LAYERS})/[a-z_0-9]+\\.h\")")
 
 foreach(file ${files})
 	file(STRINGS ${file} lines REGEX "#[ \t]*(include|import)")
