@@ -88,6 +88,7 @@ void ShowPicture(void);
 std::vector<WindowEvent> ReadWindowEvents(void); //Since the last call. Call it in each frame
 void WaitForEvents(int MaxMs); //Until there is one to read
 std::string KeyOfLayout(uint8_t Place); //What the key of this place writes on the keyboard of the player. It can be empty
+void ForgetInput(void); //As OpenGameWindow does, but the close button and the focus still count. After the program was busy
 bool IsEnterDown(void); //While the game waits and reads no events
 
 //HWND, for the dialogs. NULL without a window, or on another system than Windows
