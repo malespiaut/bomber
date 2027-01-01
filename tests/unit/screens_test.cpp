@@ -13,6 +13,7 @@
 #include "ui/questionscreen.h"
 #include "ui/rulesscreen.h"
 #include "ui/startscreen.h"
+#include "ui/textline.h"
 #include <filesystem>
 #include <functional>
 
@@ -155,9 +156,13 @@ static void CheckTexts(const struct Control& C,std::vector<std::string>& Problem
 	{
 		CheckText(C.Label,LabelArea(C),Problems);
 	}
-	if(C.Type==ControlType::Text)
+	if((C.Type==ControlType::Text)&&(CountShown(C)==1))
 	{
 		CheckText(C.GetText(),ValueArea(C),Problems);
+	}
+	else if((C.Type==ControlType::Text)&&((int)WrapText(C.GetText(),ValueArea(C).Width).size()>CountShown(C)))
+	{
+		Problems.push_back("not enough lines for \""+C.GetText()+"\"");
 	}
 	if(C.Type==ControlType::NumberField)
 	{
@@ -243,8 +248,10 @@ static void TestProblemsFound(void)
 	};
 	CHECK(Count("title",{MakeText({100,100,300},LONG),MakeButton({100,130,300},LONG,[]{})})==0);
 	CHECK(Count(Repeat(LONG,3),{})==1);
+	CHECK(Count("title",{MakeLongText({100,100,150},2,LONG)})==0);
 	for(const struct Control& C: {
 		MakeText({100,100,100},LONG),
+		MakeLongText({100,100,100},2,Repeat("word ",30)),
 		MakeButton({100,100,100},LONG,[]{}),
 		MakeCheckBox({100,100,100},LONG,Number),
 		MakeSlider({100,100,300,100},LONG,0,1,Number),

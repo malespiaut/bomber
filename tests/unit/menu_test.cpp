@@ -795,6 +795,44 @@ static void TestInWindow(void)
 	CloseGameWindow();
 }
 
+static int CountDifferent(struct Area A,const std::vector<uint32_t>& Before)
+{
+	int Nb=0;
+	for(int y=A.Top;y<A.Top+A.Height;y++)
+	{
+		for(int x=A.Left;x<A.Left+A.Width;x++)
+		{
+			Nb+=ColorAt(x,y)!=(Before[y*PICTURE_WIDTH+x]&0xffffff);
+		}
+	}
+	return Nb;
+}
+
+//In as many lines as it needs, none of them outside of its place
+static void TestLongText(void)
+{
+	const int NUM_LINES=4,NUM_FULL=3;
+	const auto MakeWith=[](const std::string& Text)
+	{
+		struct Screen S;
+		S.Controls={MakeLongText({100,100,100},NUM_LINES,Text)};
+		return S;
+	};
+	Open(MakeWith(""));
+	const std::vector<uint32_t> Before=Pixels();
+	const auto CountInLine=[&](int Line) {return CountDifferent({100,100+Line*LINE_HEIGHT,100,LINE_HEIGHT},Before);};
+	Open(MakeWith("WWWWWWW WWWWWWW WWWWWWW"));
+	int NbInLines=0;
+	for(int l=0;l<NUM_LINES;l++)
+	{
+		CHECK((CountInLine(l)>0)==(l<NUM_FULL));
+		NbInLines+=CountInLine(l);
+	}
+	CHECK(CountDifferent({0,0,PICTURE_WIDTH,PICTURE_HEIGHT},Before)==NbInLines);
+	Open(MakeWith(Repeat("WWWWWWW ",20))); //What has no room is left out
+	CHECK(CountDifferent({0,100+NUM_LINES*LINE_HEIGHT,PICTURE_WIDTH,100},Before)==0);
+}
+
 static void PushEvent(Uint32 Type,SDL_Keycode Key=SDLK_UNKNOWN)
 {
 	SDL_Event E={};
@@ -835,19 +873,6 @@ static void TestPointerAfterMenu(void)
 	Outer.Open(First);
 	CHECK(!RunMenu(Outer)&&IsShown);
 	CloseGameWindow();
-}
-
-static int CountDifferent(struct Area A,const std::vector<uint32_t>& Before)
-{
-	int Nb=0;
-	for(int y=A.Top;y<A.Top+A.Height;y++)
-	{
-		for(int x=A.Left;x<A.Left+A.Width;x++)
-		{
-			Nb+=ColorAt(x,y)!=(Before[y*PICTURE_WIDTH+x]&0xffffff);
-		}
-	}
-	return Nb;
 }
 
 //Not by a colour alone: a player stands on the left of the selected control
@@ -910,6 +935,7 @@ int main(int argc,char** argv)
 	RUN(TestDrawn);
 	RUN(TestMarker);
 	RUN(TestThumb);
+	RUN(TestLongText);
 	RUN(TestInWindow);
 	RUN(TestPointerAfterMenu);
 

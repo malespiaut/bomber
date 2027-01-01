@@ -26,6 +26,13 @@ struct Control MakeText(struct Slot S,std::function<std::string(void)> GetText)
 	return C;
 }
 
+struct Control MakeLongText(struct Slot S,int NbLines,const std::string& Text)
+{
+	struct Control C=MakeText(S,Text);
+	C.Place.Height=NbLines*LINE_HEIGHT;
+	return C;
+}
+
 struct Control MakeButton(struct Slot S,const std::string& Label,std::function<void(void)> Act)
 {
 	struct Control C=MakeControl(ControlType::Button,S,Label);

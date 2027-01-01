@@ -68,6 +68,60 @@ static void TestNoRoom(void)
 	}
 }
 
+static std::string Join(const std::vector<std::string>& Lines)
+{
+	std::string Text;
+	for(const std::string& Line: Lines)
+	{
+		Text+=(Text.empty()?"":" ")+Line;
+	}
+	return Text;
+}
+
+//Nothing is lost at any width, and each line takes all words that it can
+static void TestWrappedText(void)
+{
+	const std::string TEXT="Le fichier n'a pas pu être modifié : le dossier est peut-être protégé";
+	const int Longest=GetTextWidth("peut-être"),Whole=GetTextWidth(TEXT);
+	CHECK((WrapText(TEXT,Whole)==std::vector<std::string>{TEXT})&&WrapText("",100).empty());
+	CHECK(WrapText(TEXT,Whole-1).size()==2);
+	for(int Width=Longest;Width<Whole;Width++)
+	{
+		const std::vector<std::string> Lines=WrapText(TEXT,Width);
+		CHECK(Join(Lines)==TEXT);
+		for(size_t l=0;l<Lines.size();l++)
+		{
+			CHECK(GetTextWidth(Lines[l])<=Width);
+			const std::string Next=l+1<Lines.size()?Lines[l+1].substr(0,Lines[l+1].find(' ')):"";
+			CHECK(Next.empty()||(GetTextWidth(Lines[l]+" "+Next)>Width));
+		}
+	}
+}
+
+static void TestWrappedLetters(void)
+{
+	for(const std::string& Word: LONG_NAMES)
+	{
+		for(const int Width: {-1,0,1,50,200})
+		{
+			std::string All;
+			for(const std::string& Line: WrapText(Word,Width))
+			{
+				CHECK(IsUtf8(Line)&&((GetTextWidth(Line)<=Width)||(LetterEdges(Line).size()==2)));
+				All+=Line;
+			}
+			CHECK(All==Word);
+		}
+	}
+	for(const char* szText: {" "," a","a ","  a  b  "})
+	{
+		for(const int Width: {0,10,100})
+		{
+			CHECK(WrapText(szText,Width).size()<=strlen(szText));
+		}
+	}
+}
+
 //Without a font nothing is written
 static void TestNoFont(void)
 {
@@ -183,6 +237,8 @@ int main(int argc,char** argv)
 	RUN(TestWholeText);
 	RUN(TestCutText);
 	RUN(TestNoRoom);
+	RUN(TestWrappedText);
+	RUN(TestWrappedLetters);
 	RUN(TestNoFont);
 	RUN(TestLongMessages);
 	RUN(TestTowerOfAccents);

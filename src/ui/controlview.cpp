@@ -138,6 +138,22 @@ static void DrawList(const struct Control& C)
 	}
 }
 
+static void DrawTextLines(const struct Control& C)
+{
+	const struct Area A=ValueArea(C);
+	const int NbShown=CountShown(C);
+	if(NbShown==1)
+	{
+		Write(C.GetText(),A,BLACK,Side::Left);
+		return;
+	}
+	const std::vector<std::string> Lines=WrapText(C.GetText(),A.Width);
+	for(int l=0;(l<NbShown)&&(l<(int)Lines.size());l++)
+	{
+		Write(Lines[l],{A.Left,A.Top+l*LINE_HEIGHT,A.Width,LINE_HEIGHT},BLACK,Side::Left);
+	}
+}
+
 static std::string ValueText(const struct Control& C)
 {
 	switch(C.Type)
@@ -163,7 +179,7 @@ void DrawControl(const struct Control& C)
 	switch(C.Type)
 	{
 	case ControlType::Text:
-		Write(C.GetText(),ValueArea(C),BLACK,Side::Left);
+		DrawTextLines(C);
 		return;
 
 	case ControlType::Button:
