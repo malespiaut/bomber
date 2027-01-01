@@ -12,6 +12,7 @@
 #include "ui/playersscreen.h"
 #include "ui/questionscreen.h"
 #include "ui/rulesscreen.h"
+#include "ui/scoresscreen.h"
 #include "ui/startscreen.h"
 #include "ui/textline.h"
 #include <filesystem>
@@ -76,6 +77,23 @@ static struct Screen MakeQuestion(const char* szQuestion,const char* szAction)
 	return MakeQuestionScreen(TheMenu,szQuestion,LONG_CONFIG,szAction,[]{});
 }
 
+//One that gets lost, or a file without any
+static struct Screen MakeAllScores(const std::string& Data,ScoreOrder Order=ScoreOrder::ByPoints)
+{
+	const char* const PATH="screens_test.tmp.dat";
+	CHECK(SaveFileData(PATH,Data));
+	const struct Screen S=MakeAllScoresScreen(TheMenu,PATH,{},Order);
+	RemoveFile(PATH);
+	return S;
+}
+
+static std::string ScoreData(void)
+{
+	std::string Data;
+	CHECK(AddScores(Data,{{"a",1,2,3}}));
+	return Data;
+}
+
 struct NamedScreen
 {
 	const char* szName;
@@ -121,6 +139,12 @@ static const struct NamedScreen SCREENS[]={
 	{"replaced configuration",[](Language) {return MakeQuestion(LSZ_ASKREPLACE,LSZ_REPLACE);}},
 	{"settings that are not saved",[](Language) {return MakeMessageScreen(TheMenu,LSZ_OPTIONS,LSZ_CANTSAVE);}},
 	{"old settings",[](Language) {return MakeMessageScreen(TheMenu,LSZ_DEFAULT,LSZ_OLDCONFIG);}},
+	{"scores",[](Language) {return MakeScoresScreen(TheMenu,"",{{"a",1,2,3}},{},"");}},
+	{"all scores",[](Language) {return MakeAllScores(ScoreData());}},
+	{"all scores by yield",[](Language) {return MakeAllScores(ScoreData(),ScoreOrder::ByYield);}},
+	{"damaged scores",[](Language) {return MakeAllScores("damaged");}},
+	{"no scores",[](Language) {return MakeAllScores("BSCR");}},
+	{"deleted scores",[](Language) {return MakeQuestionScreen(TheMenu,LSZ_DELSCF,"",LSZ_DELETE,[]{});}},
 	{"messages",[](Language) {return MakeMessagesScreen(TheMenu,Options.TM,Options.TM);}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };

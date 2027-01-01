@@ -622,14 +622,26 @@ GAME_TEXT(ANDdAK,
 	"Et %ld Suicides\n\n",
 	"And %ld Autokills\n\n")
 GAME_TEXT(ERRSCFILE,
-	"Fichier des scores erroné.\nLe supprimer ?",
-	"Mistaken scoring file.\nDelete ?")
+	"Le fichier des scores est endommagé. Le supprimer ?",
+	"The score file is damaged. Delete it?")
 GAME_TEXT(SCORES,
 	"Scores",
 	"Scores")
 GAME_TEXT(SCENTITLE,
 	"N:JOUEUR\tPOINTS\tPARTIES VICTIMES SUICIDES\n",
 	"N:PLAYER\tPOINTS\tGAMES  VICTIMS AUTOKILLS\n")
+GAME_TEXT(SCOREHEAD,
+	"Joueur\tPoints\tParties\tVictimes\tSuicides",
+	"Player\tPoints\tGames\tVictims\tAutokills")
+GAME_TEXT(ALLMATCHES,
+	"Toutes les parties",
+	"All matches")
+GAME_TEXT(BYPOINTS,
+	"Par points",
+	"By points")
+GAME_TEXT(BYYIELD,
+	"Par rendement",
+	"By accuracy")
 GAME_TEXT(BESTPSCORES,
 	"Meilleurs Scores (aux Points)",
 	"Best Scores (regarding Points)")

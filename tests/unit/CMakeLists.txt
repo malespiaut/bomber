@@ -133,6 +133,14 @@ target_link_libraries(rulesscreen_test PRIVATE bomber_ui)
 add_test(NAME rulesscreen_test COMMAND rulesscreen_test)
 set_tests_properties(rulesscreen_test PROPERTIES TIMEOUT 120)
 
+# In the build folder: it writes files
+add_executable(scoresscreen_test scoresscreen_test.cpp)
+target_include_directories(scoresscreen_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_compile_definitions(scoresscreen_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
+target_link_libraries(scoresscreen_test PRIVATE bomber_ui)
+add_test(NAME scoresscreen_test COMMAND scoresscreen_test)
+set_tests_properties(scoresscreen_test PROPERTIES TIMEOUT 120)
+
 add_executable(startscreen_test startscreen_test.cpp)
 target_include_directories(startscreen_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(startscreen_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
