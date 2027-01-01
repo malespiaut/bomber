@@ -9,6 +9,10 @@ bool IsUtf8(const std::string& Text);
 //For a text from an older version, which wrote the letters of Windows 1252. UTF-8 stays as it is
 std::string ToUtf8(const std::string& Text);
 
+bool IsSameName(const std::string& A,const std::string& B); //Of a file: A and a are the same for Windows
+//One folder or file name, without anything that Windows treats specially
+bool IsPathPart(const std::string& Part);
+
 size_t CountLetters(const char* szText);
 //Where a text can be cut: before each letter, and at its end. An accent stays with its letter
 std::vector<size_t> LetterEdges(const std::string& Text);

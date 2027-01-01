@@ -168,6 +168,7 @@ static void TestChoices(void)
 	Folders.Saves=FOLDER+"user/";
 	CHECK(SkinFolder(Folders,"").empty()&&(SkinFolder(Folders,"s")==FOLDER+"game/skins/s/"));
 	CHECK((MapPath(Folders,"")==FOLDER+"game/bmap.txt")&&(MapPath(Folders,"m")==FOLDER+"game/maps/m/bmap.txt"));
+	CHECK((ConfigPath(Folders,"")==FOLDER+"user/settings.txt")&&(ConfigPath(Folders,"c")==FOLDER+"user/configs/c.txt"));
 	CHECK(ListSkins(Folders).empty()&&ListMaps(Folders).empty()&&ListConfigs(Folders).empty());
 
 	//The longest path of each still has one byte less than BMAX_PATH
@@ -181,6 +182,24 @@ static void TestChoices(void)
 	fs::create_directories(Folders.Data+"maps/empty");
 	Make(Folders.Saves+"configs/old.cfg");
 	CHECK((ListSkins(Folders)==Names{Skin})&&(ListMaps(Folders)==Names{Map})&&(ListConfigs(Folders)==Names{Config}));
+}
+
+static void TestSameFile(void)
+{
+	Make(FOLDER+"é.txt");
+	Make(FOLDER+"b.txt");
+	CHECK(IsSameFile(FOLDER+"é.txt",FOLDER+"é.txt")&&!IsSameFile(FOLDER+"é.txt",FOLDER+"b.txt"));
+	CHECK(!IsSameFile(FOLDER+"none",FOLDER+"none"));
+#ifdef _WIN32
+	CHECK(IsSameFile(FOLDER+"É.TXT",FOLDER+"é.txt"));
+#endif
+}
+
+static void TestCapitals(void)
+{
+	Make(FOLDER+"a.txt");
+	CHECK(RenameFile(FOLDER+"a.txt",FOLDER+"A.txt")&&(ListFiles(FOLDER)==Names{"A.txt"}));
+	CHECK(RenameFile(FOLDER+"A.txt",FOLDER+"A.txt")&&(ListFiles(FOLDER)==Names{"A.txt"}));
 }
 
 //No code page of Windows has all these letters
@@ -296,6 +315,8 @@ int main(int argc,char** argv)
 	RUN(TestSkinFile);
 	RUN(TestLists);
 	RUN(TestChoices);
+	RUN(TestSameFile);
+	RUN(TestCapitals);
 	RUN(TestForeignNames);
 	RUN(TestBrokenNames);
 	RUN(TestCapitalsInEnding);

@@ -52,6 +52,7 @@ target_link_libraries(bomber_platform PUBLIC bomber_core PRIVATE SDL3_ttf::SDL3_
 # What the player sees, drawn through the platform.
 add_library(bomber_ui STATIC
 	src/lstrings.cpp
+	src/ui/configsscreen.cpp
 	src/ui/control.cpp
 	src/ui/controlview.cpp
 	src/ui/controlsscreen.cpp
@@ -59,9 +60,11 @@ add_library(bomber_ui STATIC
 	src/ui/mappreview.cpp
 	src/ui/matchview.cpp
 	src/ui/menu.cpp
+	src/ui/messagesscreen.cpp
 	src/ui/optionsscreen.cpp
 	src/ui/pickscreen.cpp
 	src/ui/playersscreen.cpp
+	src/ui/questionscreen.cpp
 	src/ui/rulesscreen.cpp
 	src/ui/skinpreview.cpp
 	src/ui/startscreen.cpp

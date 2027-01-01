@@ -195,9 +195,39 @@ GAME_TEXT(BADMAP,
 GAME_TEXT(CONFIGS,
 	"Configurations",
 	"Configurations")
+GAME_TEXT(NEW,
+	"Nouvelle",
+	"New")
+GAME_TEXT(RENAME,
+	"Renommer",
+	"Rename")
+GAME_TEXT(DELETE,
+	"Supprimer",
+	"Delete")
+GAME_TEXT(REPLACE,
+	"Remplacer",
+	"Replace")
+GAME_TEXT(CONFIGNAME,
+	"Nom",
+	"Name")
+GAME_TEXT(BADNAME,
+	"Un fichier ne peut pas porter ce nom",
+	"A file can not have this name")
+GAME_TEXT(ASKREPLACE,
+	"Cette configuration existe déjà. Son contenu sera perdu :",
+	"This configuration exists already. Its content will be lost:")
+GAME_TEXT(ASKDELETE,
+	"Cette configuration sera perdue :",
+	"This configuration will be lost:")
+GAME_TEXT(CONFIGKEPT,
+	"Le fichier n'a pas pu être modifié : le dossier est peut-être protégé",
+	"The file could not be changed: the folder may be protected")
 GAME_TEXT(MESSAGES,
 	"Messages",
 	"Messages")
+GAME_TEXT(MESSAGESHELP,
+	"En réseau, ces touches envoient un message aux autres joueurs :",
+	"In a network game, these keys send a message to the other players:")
 GAME_TEXT(NETWORK,
 	"Réseau",
 	"Network")

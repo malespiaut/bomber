@@ -2,6 +2,7 @@
 #include <memory>
 #include "lstrings.h"
 #include "ui/controlsscreen.h"
+#include "ui/messagesscreen.h"
 #include "ui/rulesscreen.h"
 
 const int LEFT=48;
@@ -71,7 +72,7 @@ struct Screen MakeOptionsScreen(Menu& M,struct SETTINGS& Settings,const struct S
 		{LSZ_SKINS,Links.OpenSkins},
 		{LSZ_MAPS,Links.OpenMaps},
 		{LSZ_CONFIGS,Links.OpenConfigs},
-		{LSZ_MESSAGES,Links.OpenMessages},
+		{LSZ_MESSAGES,[&M,&Settings,Defaults](void) {M.Open(MakeMessagesScreen(M,Settings.TM,Defaults.TM));}},
 		{LSZ_NETWORK,[&M,&Settings,Defaults](void) {M.Open(MakeNetworkScreen(M,Settings,Defaults));}},
 	};
 	int Top=TOP;

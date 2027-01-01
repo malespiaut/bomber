@@ -76,6 +76,7 @@ private:
 //At the bottom of a screen that changes something: OK, Cancel and the default values. OK keeps the
 //values and closes the screen, Cancel only closes it, as Escape does
 const int NUM_ANSWERS=3;
+struct Slot AnswerSlot(int Number); //Where they are, for a screen with others: from 0 on the left
 void AddAnswers(struct Screen& S,Menu& M,std::function<void(void)> Keep,std::function<void(void)> Reset);
 
 bool RunMenu(Menu& M); //In the window, until no screen is left. False if the player closed the window

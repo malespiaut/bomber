@@ -601,16 +601,21 @@ bool Menu::Step(const std::vector<WindowEvent>& Events,int Ms)
 	return true;
 }
 
-void AddAnswers(struct Screen& S,Menu& M,std::function<void(void)> Keep,std::function<void(void)> Reset)
+struct Slot AnswerSlot(int Number)
 {
 	const int LEFT=48,TOP=414,WIDTH=150,STEP=197;
-	S.Controls.push_back(MakeButton({LEFT,TOP,WIDTH},LSZ_OK,[&M,Keep](void)
+	return {LEFT+Number*STEP,TOP,WIDTH};
+}
+
+void AddAnswers(struct Screen& S,Menu& M,std::function<void(void)> Keep,std::function<void(void)> Reset)
+{
+	S.Controls.push_back(MakeButton(AnswerSlot(0),LSZ_OK,[&M,Keep](void)
 	{
 		Keep();
 		M.Close();
 	}));
-	S.Controls.push_back(MakeButton({LEFT+STEP,TOP,WIDTH},LSZ_CANCEL,[&M](void) {M.Close();}));
-	S.Controls.push_back(MakeButton({LEFT+2*STEP,TOP,WIDTH},LSZ_DEFAULT,Reset));
+	S.Controls.push_back(MakeButton(AnswerSlot(1),LSZ_CANCEL,[&M](void) {M.Close();}));
+	S.Controls.push_back(MakeButton(AnswerSlot(2),LSZ_DEFAULT,Reset));
 }
 
 bool RunMenu(Menu& M)

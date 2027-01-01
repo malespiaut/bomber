@@ -113,35 +113,6 @@ static BOOL NeedsGuarantee(char Msg)
 	return (Msg!=MSG_UPDATE)&&(Msg!=MSG_SNDFORME);
 }
 
-//One folder or file name, without anything Windows treats specially
-static BOOL IsPathPart(const char* szPart,int Len)
-{
-	//Also refuses "." and ".."
-	if(!IsUtf8(std::string(szPart,Len)))
-		return FALSE;
-	if((Len<=0)||(szPart[Len-1]=='.')||(szPart[Len-1]==' '))
-		return FALSE;
-	for(int c=0;c<Len;c++)
-		if(((BYTE)szPart[c]<' ')||strchr("\\/:*?\"<>|",szPart[c]))
-			return FALSE;
-
-	//Windows opens a device for "con", and also for "con.bmp" and "con .bmp"
-	int Base=0;
-	while((Base<Len)&&(szPart[Base]!='.'))
-		Base++;
-	while((Base>0)&&(szPart[Base-1]==' '))
-		Base--;
-	const char* Devices[]={"con","prn","aux","nul","conin$","conout$"};
-	for(int d=0;d<6;d++)
-		if((Base==(int)strlen(Devices[d]))&&(_strnicmp(szPart,Devices[d],Base)==0))
-			return FALSE;
-	//com1, lpt1... and with a small 1, which has two bytes
-	if((Base>=4)&&(CountLetters(std::string(szPart+3,Base-3).c_str())==1)&&!isalpha((BYTE)szPart[3]))
-		if((_strnicmp(szPart,"com",3)==0)||(_strnicmp(szPart,"lpt",3)==0))
-			return FALSE;
-	return TRUE;
-}
-
 const char szSkinsPrefix[]="Skins\\"; //In messages, as older versions send it
 
 //"Skins\folder", the only folder another player may create
@@ -150,7 +121,7 @@ static BOOL IsSkinDir(const char* szPath)
 	if((strlen(szPath)>=BMAX_PATH)||(strncmp(szPath,szSkinsPrefix,strlen(szSkinsPrefix))!=0))
 		return FALSE;
 	szPath+=strlen(szSkinsPrefix);
-	return IsPathPart(szPath,strlen(szPath));
+	return IsPathPart(szPath);
 }
 
 //"Skins\folder\file", the only file another player may read or write.
@@ -167,7 +138,7 @@ static BOOL IsSkinFile(const char* szPath)
 	char szDir[BMAX_PATH];
 	strcpy(szDir,szPath);
 	szDir[szFile-szPath]='\0';
-	return IsSkinDir(szDir)&&IsPathPart(szFile+1,strlen(szFile+1));
+	return IsSkinDir(szDir)&&IsPathPart(szFile+1);
 }
 
 //Where a file or folder of a message is on this computer. Check it with IsSkinFile or IsSkinDir before
