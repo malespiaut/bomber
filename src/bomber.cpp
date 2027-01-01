@@ -256,6 +256,7 @@ int MainGame(void)
 #endif
 
 	InitMulti();
+	ForgetInput(); //The sound can take seconds to open
 
 //**************************** DEBUT ******************************
 	while(!bQuit)
