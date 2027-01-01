@@ -111,14 +111,27 @@ static void PumpEvents(void)
 #endif
 }
 
-static void ForgetEvents(void)
+static void Forget(SDL_EventType First,SDL_EventType Last)
 {
 	PumpEvents();
-	SDL_FlushEvents(SDL_EVENT_FIRST,SDL_EVENT_LAST);
+	SDL_FlushEvents(First,Last);
 	int Count=0;
 	const bool* const pKeys=SDL_GetKeyboardState(&Count);
 	std::copy_n(pKeys,std::min<int>(Count,SDL_SCANCODE_COUNT),IsHeldBefore);
 	IsButtonDown=false;
+}
+
+static void ForgetEvents(void)
+{
+	Forget(SDL_EVENT_FIRST,SDL_EVENT_LAST);
+}
+
+void ForgetInput(void)
+{
+	if(pWindow!=NULL)
+	{
+		Forget(SDL_EVENT_KEY_DOWN,SDL_EVENT_MOUSE_WHEEL); //All keys, letters and the mouse
+	}
 }
 
 bool OpenGameWindow(const std::string& Title,ScreenMode Mode,Pace Speed)

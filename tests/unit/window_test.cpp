@@ -207,6 +207,23 @@ static void TestEvents(void)
 	SDL_QuitSubSystem(SDL_INIT_EVENTS);
 }
 
+//A program that loaded for long: the keys were not for what comes now, the close button was
+static void TestForgottenInput(void)
+{
+	CHECK(OpenGameWindow("Bomber",ScreenMode::Window,Pace::Free));
+	ReadWindowEvents();
+	Push(SDL_EVENT_KEY_DOWN,SDLK_A,SDL_SCANCODE_A);
+	Push(SDL_EVENT_TEXT_INPUT);
+	Push(SDL_EVENT_KEY_UP,SDLK_A,SDL_SCANCODE_A);
+	Push(SDL_EVENT_MOUSE_BUTTON_DOWN);
+	Push(SDL_EVENT_WINDOW_FOCUS_LOST);
+	Push(SDL_EVENT_WINDOW_CLOSE_REQUESTED);
+	ForgetInput();
+	const std::vector<WindowEvent> Events=ReadWindowEvents();
+	CHECK(Events.size()==2);
+	CHECK((Events.size()==2)&&(Events[0].Type==WindowEventType::FocusLost)&&(Events[1].Type==WindowEventType::Closed));
+}
+
 //The menus and the matches share it
 static void TestSameWindow(void)
 {
@@ -694,6 +711,7 @@ int main(int argc,char** argv)
 	RUN(TestSamePixels);
 	RUN(TestFullScreen);
 	RUN(TestEvents);
+	RUN(TestForgottenInput);
 	RUN(TestSameWindow);
 	RUN(TestRepeatedKeys);
 	RUN(TestMenuKeys);

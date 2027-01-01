@@ -640,11 +640,12 @@ static int PlayersAfter(SDL_Event E)
 	return Result;
 }
 
+static const char* const GAME_FILES[]={"LiberationSans-Bold.ttf","sprites.bmp"};
+
 static void TestLocalPlayers(void)
 {
 	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
-	const char* const FILES[]={"LiberationSans-Bold.ttf","sprites.bmp"};
-	for(const char* szFile: FILES)
+	for(const char* szFile: GAME_FILES)
 		WriteFile(szFile,ReadWholeFile((std::string(DATA_FOLDER)+szFile).c_str()));
 	SDL_Event Close={},Escape={},Play={};
 	Close.type=SDL_EVENT_WINDOW_CLOSE_REQUESTED;
@@ -676,7 +677,48 @@ static void TestLocalPlayers(void)
 
 	CloseGameWindow();
 	CloseDrawing();
-	for(const char* szFile: FILES)
+	for(const char* szFile: GAME_FILES)
+		remove(szFile);
+	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+}
+
+//The first look at the clock with a window is after the sounds: a key comes then, and the close button later
+static struct ClockTime PushWhileLoading(void)
+{
+	static int NbCalls;
+	int NbWindows=0;
+	SDL_free(SDL_GetWindows(&NbWindows));
+	NbCalls=NbWindows>0?NbCalls+1:0;
+	SDL_Event E={};
+	if(NbCalls==1)
+	{
+		E.type=SDL_EVENT_KEY_DOWN;
+		E.key.scancode=SDL_SCANCODE_ESCAPE;
+		SDL_PushEvent(&E);
+	}
+	if(NbCalls==200)
+	{
+		E.type=SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+		SDL_PushEvent(&E);
+	}
+	return {++NowMs,1000};
+}
+
+static void TestKeysWhileLoading(void)
+{
+	SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");
+	for(const char* szFile: GAME_FILES)
+		WriteFile(szFile,ReadWholeFile((std::string(DATA_FOLDER)+szFile).c_str()));
+	strcpy(szCmdLine,"-DEMO");
+	struct ClockTime (*const RealClock)(void)=ReadClock;
+	ReadClock=PushWhileLoading;
+	MainGame();
+	ReadClock=RealClock;
+	CHECK(bExit); //By the close button, not by the key
+	szCmdLine[0]='\0';
+	bQuit=FALSE;
+	CloseGameWindow();
+	for(const char* szFile: GAME_FILES)
 		remove(szFile);
 	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
 }
@@ -1944,6 +1986,7 @@ int main(int argc,char** argv)
 	RUN(TestLanguage);
 	RUN(TestChatKey);
 	RUN(TestLocalPlayers);
+	RUN(TestKeysWhileLoading);
 	RUN(TestKeysInChat);
 	RUN(TestHotkeys);
 	RUN(TestKeysOfAll);
