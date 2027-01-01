@@ -195,6 +195,99 @@ GAME_TEXT(MESSAGES,
 GAME_TEXT(NETWORK,
 	"Réseau",
 	"Network")
+GAME_TEXT(BONUSCHANCES,
+	"Chances des bonus",
+	"Chances of the bonuses")
+GAME_TEXT(STARTBOMBS,
+	"Bombes au début",
+	"Bombs at the start")
+GAME_TEXT(STARTMINES,
+	"Mines au début",
+	"Mines at the start")
+GAME_TEXT(STARTREACH,
+	"Portée des bombes au début, en cases",
+	"Reach of the bombs at the start, in squares")
+GAME_TEXT(MOSTBOMBS,
+	"Bombes et mines au plus, avec les bonus",
+	"Most bombs and mines, with the bonuses")
+GAME_TEXT(CRATES,
+	"Pourcentage de caisses",
+	"Percentage of crates")
+GAME_TEXT(KILLPOINTS,
+	"Points gagnés par victime",
+	"Points won for each victim")
+GAME_TEXT(SUICIDEPOINTS,
+	"Points perdus par suicide",
+	"Points lost for each suicide")
+GAME_TEXT(REVERSEDTIME,
+	"Durée des touches inversées, en secondes",
+	"Time of the reversed keys, in seconds")
+GAME_TEXT(FUSETIME,
+	"Durée des mèches courtes et longues, en secondes",
+	"Time of the short and long fuses, in seconds")
+GAME_TEXT(SUDDENDEATHTIME,
+	"Mort subite après, en secondes (0 : jamais)",
+	"Sudden death after, in seconds (0: never)")
+GAME_TEXT(BOTLEVEL,
+	"Niveau des joueurs IA",
+	"Level of the AI players")
+GAME_TEXT(NUCLEARTAKES,
+	"La bombe atomique retire leur détonateur aux joueurs",
+	"The nuclear bomb takes the detonator of the players")
+GAME_TEXT(NUCLEARREMOVES,
+	"La bombe atomique retire du terrain les bonus détonateur",
+	"The nuclear bomb removes the detonator bonuses from the board")
+GAME_TEXT(NORMALENDS,
+	"Les mèches normales annulent l'inversion des touches",
+	"Normal fuses also end the reversed keys")
+GAME_TEXT(BONUSNOTHING,
+	"Pas de bonus",
+	"No bonus")
+GAME_TEXT(BONUSREACH,
+	"Portée +1",
+	"Reach +1")
+GAME_TEXT(BONUSBOMB,
+	"+1 bombe",
+	"+1 bomb")
+GAME_TEXT(BONUSLONGEST,
+	"Portée maximale",
+	"Longest reach")
+GAME_TEXT(BONUSSHORT,
+	"Mèches courtes",
+	"Short fuses")
+GAME_TEXT(BONUSNORMAL,
+	"Mèches normales",
+	"Normal fuses")
+GAME_TEXT(BONUSLONG,
+	"Mèches longues",
+	"Long fuses")
+GAME_TEXT(BONUSFAKE,
+	"Fausses bombes",
+	"Fake bombs")
+GAME_TEXT(BONUSREMOTE,
+	"Détonateur",
+	"Detonator")
+GAME_TEXT(BONUSNUCLEAR,
+	"Bombe atomique",
+	"Nuclear bomb")
+GAME_TEXT(BONUSBLOWUP,
+	"Tout exploser",
+	"Blow up all")
+GAME_TEXT(BONUSTELEPORT,
+	"Téléportation",
+	"Teleport")
+GAME_TEXT(BONUSMINE,
+	"+1 mine",
+	"+1 mine")
+GAME_TEXT(BONUSREVERSED,
+	"Touches inversées",
+	"Reversed keys")
+GAME_TEXT(CHANCETOTALd,
+	"Total : %d. La chance d'un bonus est son nombre sur ce total.",
+	"Total: %d. The chance of a bonus is its number out of this total.")
+GAME_TEXT(CHANCETOTALZERO,
+	"Total : 0. Les caisses ne cachent aucun bonus.",
+	"Total: 0. The crates hide no bonus.")
 GAME_TEXT(CANTSAVE,
 	"Impossible d'enregistrer les réglages : ils seront perdus à la fin du jeu",
 	"Unable to save the settings: they will be lost when the game ends")

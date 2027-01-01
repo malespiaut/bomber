@@ -90,6 +90,13 @@ target_link_libraries(playersscreen_test PRIVATE bomber_ui)
 add_test(NAME playersscreen_test COMMAND playersscreen_test)
 set_tests_properties(playersscreen_test PROPERTIES TIMEOUT 120)
 
+add_executable(rulesscreen_test rulesscreen_test.cpp)
+target_include_directories(rulesscreen_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_compile_definitions(rulesscreen_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
+target_link_libraries(rulesscreen_test PRIVATE bomber_ui)
+add_test(NAME rulesscreen_test COMMAND rulesscreen_test)
+set_tests_properties(rulesscreen_test PROPERTIES TIMEOUT 120)
+
 add_executable(startscreen_test startscreen_test.cpp)
 target_include_directories(startscreen_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(startscreen_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")

@@ -378,91 +378,6 @@ END
 
 #if defined(APSTUDIO_INVOKED) || defined(LANG_FR)
 #if defined(APSTUDIO_INVOKED)
-IDD_GAMEOPT$(LANG_FR) DIALOG DISCARDABLE  0, 0, 402, 196
-#else
-IDD_GAMEOPT DIALOG DISCARDABLE  0, 0, 402, 196
-#endif
-STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
-    WS_CAPTION
-CAPTION "Rèles de jeu"
-FONT 8, "MS Sans Serif"
-BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,105,175,50,14
-    PUSHBUTTON      "Annuler",IDCANCEL,225,175,50,14
-    RTEXT           "Pas de bonus",IDC_STATIC,10,20,60,10
-    EDITTEXT        IDC_BONUS0,75,20,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Portée +1",IDC_STATIC,10,36,60,10
-    EDITTEXT        IDC_BONUS3,75,36,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "+1 Bombe",IDC_STATIC,10,50,60,10
-    EDITTEXT        IDC_BONUS4,75,50,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Méga-Bombe",IDC_STATIC,10,65,60,10
-    EDITTEXT        IDC_BONUS5,75,65,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Mèches courtes",IDC_STATIC,10,81,60,10
-    EDITTEXT        IDC_BONUS6,75,81,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Mèches normales",IDC_STATIC,10,95,60,10
-    EDITTEXT        IDC_BONUS7,75,95,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Mèches longues",IDC_STATIC,10,111,60,10
-    EDITTEXT        IDC_BONUS8,75,111,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Fausses bombes",IDC_STATIC,10,126,60,10
-    EDITTEXT        IDC_BONUS9,75,126,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Détonateur",IDC_STATIC,10,140,60,10
-    EDITTEXT        IDC_BONUS10,75,140,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Bombe atomique",IDC_STATIC,10,156,60,10
-    EDITTEXT        IDC_BONUS11,75,156,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Tout exploser",IDC_STATIC,110,20,60,10
-    EDITTEXT        IDC_BONUS12,175,20,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Téléportation",IDC_STATIC,110,36,60,10
-    EDITTEXT        IDC_BONUS14,175,36,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "+1 Mine",IDC_STATIC,110,50,60,10
-    EDITTEXT        IDC_BONUS15,175,50,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Inversion touches",IDC_STATIC,110,65,60,10
-    EDITTEXT        IDC_BONUS16,175,65,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Nombre maximum de bombes",IDC_STATIC,305,20,60,20
-    EDITTEXT        IDC_SIMULBOMB,371,20,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Pourcentage de caisses",IDC_STATIC,305,47,60,20
-    EDITTEXT        IDC_BLOC_COND,371,47,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Nombre initial de bombes",IDC_STATIC,305,71,60,20
-    EDITTEXT        IDC_NBBOMB,371,71,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Puissance initiale des bombes",IDC_STATIC,210,20,60,20
-    EDITTEXT        IDC_NBBLAST,275,20,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    PUSHBUTTON      "Reset",IDB_RESETGO,165,175,50,14
-    RTEXT           "Nombre initial de mines",IDC_STATIC,210,46,60,20
-    EDITTEXT        IDC_NBMINE,275,46,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Nombre de points par victime",IDC_STATIC,210,71,60,20
-    EDITTEXT        IDC_MORTPNT,275,71,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Nombre de points perdus par suicide",IDC_STATIC,210,95,
-                    60,20
-    EDITTEXT        IDC_AKPNT,275,95,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_RETNUCL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,110,
-                    127,8,8
-    CTEXT           "Supprimer le détonateur en mode Sudden Death",
-                    IDC_STATIC,120,120,80,20
-    CONTROL         "",IDC_DISPRETNUCL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,
-                    110,102,8,8
-    CTEXT           "Pas de bonus détonateur en mode Sudden Death",
-                    IDC_STATIC,120,95,80,20
-    RTEXT           "Durée d'inversion des touches",IDC_STATIC,210,121,60,20
-    EDITTEXT        IDC_REV_TOUT,275,121,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Durée des mèches longues/courtes",IDC_STATIC,210,145,60,
-                    20
-    EDITTEXT        IDC_MCH_TOUT,275,145,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_CANREV,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,110,
-                    152,8,8
-    CTEXT           "Mèches normales annulant l'inversion des touches",
-                    IDC_STATIC,120,145,85,20
-    CTEXT           "Répartition des bonus",IDC_STATIC,10,5,190,10
-    CTEXT           "Options générales",IDC_STATIC,215,5,180,10
-    CTEXT           "Règles du jeu",IDC_STATIC,110,80,90,10
-    RTEXT           "Durée avant Sudden Death",IDC_STATIC,305,95,60,20
-    EDITTEXT        IDC_SDDEATH_TOUT,371,95,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    LTEXT           "Niveau des joueurs IA :",IDC_STATIC,320,120,75,8
-    COMBOBOX        IDC_BOTLEVEL,320,130,75,55,CBS_DROPDOWNLIST | WS_VSCROLL | 
-                    WS_TABSTOP
-END
-#endif
-
-#if defined(APSTUDIO_INVOKED) || defined(LANG_FR)
-#if defined(APSTUDIO_INVOKED)
 IDD_MAPS$(LANG_FR) DIALOGEX 0, 0, 102, 197
 #else
 IDD_MAPS DIALOGEX 0, 0, 102, 197
@@ -643,90 +558,6 @@ BEGIN
     CONTROL         "",IDC_MAPPREVIEW,"Static",SS_BLACKFRAME,20,124,61,44,
                     WS_EX_DLGMODALFRAME | WS_EX_CLIENTEDGE | 
                     WS_EX_STATICEDGE
-END
-#endif
-
-#if defined(APSTUDIO_INVOKED) || defined(LANG_EN)
-#if defined(APSTUDIO_INVOKED)
-IDD_GAMEOPT$(LANG_EN) DIALOG DISCARDABLE  0, 0, 402, 196
-#else
-IDD_GAMEOPT DIALOG DISCARDABLE  0, 0, 402, 196
-#endif
-STYLE DS_ABSALIGN | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | 
-    WS_CAPTION
-CAPTION "Game rules"
-FONT 8, "MS Sans Serif"
-BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,105,175,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,225,175,50,14
-    RTEXT           "No bonus",IDC_STATIC,10,20,60,10
-    EDITTEXT        IDC_BONUS0,75,20,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Stenght +1",IDC_STATIC,10,36,60,10
-    EDITTEXT        IDC_BONUS3,75,36,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "+1 Bomb",IDC_STATIC,10,50,60,10
-    EDITTEXT        IDC_BONUS4,75,50,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Méga-Bomb",IDC_STATIC,10,65,60,10
-    EDITTEXT        IDC_BONUS5,75,65,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Short tails",IDC_STATIC,10,81,60,10
-    EDITTEXT        IDC_BONUS6,75,81,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Standards tails",IDC_STATIC,10,95,60,10
-    EDITTEXT        IDC_BONUS7,75,95,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Long tails",IDC_STATIC,10,111,60,10
-    EDITTEXT        IDC_BONUS8,75,111,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Joke bombs",IDC_STATIC,10,126,60,10
-    EDITTEXT        IDC_BONUS9,75,126,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Remote control",IDC_STATIC,10,140,60,10
-    EDITTEXT        IDC_BONUS10,75,140,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Bombe atomique",IDC_STATIC,10,156,60,10
-    EDITTEXT        IDC_BONUS11,75,156,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "All explode",IDC_STATIC,110,20,60,10
-    EDITTEXT        IDC_BONUS12,175,20,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Teleport",IDC_STATIC,110,36,60,10
-    EDITTEXT        IDC_BONUS14,175,36,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "+1 Mine",IDC_STATIC,110,50,60,10
-    EDITTEXT        IDC_BONUS15,175,50,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Revrsed keys",IDC_STATIC,110,65,60,10
-    EDITTEXT        IDC_BONUS16,175,65,25,10,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Maximum bomb number",IDC_STATIC,305,20,60,20
-    EDITTEXT        IDC_SIMULBOMB,371,20,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Crates proprtion",IDC_STATIC,305,47,60,20
-    EDITTEXT        IDC_BLOC_COND,371,47,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Initial number of mines",IDC_STATIC,305,71,60,20
-    EDITTEXT        IDC_NBBOMB,371,71,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Initial bombs strenght",IDC_STATIC,210,20,60,20
-    EDITTEXT        IDC_NBBLAST,275,20,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    PUSHBUTTON      "Reset",IDB_RESETGO,165,175,50,14
-    RTEXT           "Initial mine number",IDC_STATIC,210,46,60,20
-    EDITTEXT        IDC_NBMINE,275,46,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Number of points by victim",IDC_STATIC,210,71,60,20
-    EDITTEXT        IDC_MORTPNT,275,71,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Number of lost points by autokill",IDC_STATIC,210,95,60,
-                    20
-    EDITTEXT        IDC_AKPNT,275,95,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_RETNUCL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,110,
-                    127,8,8
-    CTEXT           "Remove remote control in Sudden Death mode",IDC_STATIC,
-                    120,120,80,20
-    CONTROL         "",IDC_DISPRETNUCL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,
-                    110,102,8,8
-    CTEXT           "No remote control bonus in Sudden Death mode",
-                    IDC_STATIC,120,95,80,20
-    RTEXT           "Reversed keys duration",IDC_STATIC,210,121,60,20
-    EDITTEXT        IDC_REV_TOUT,275,121,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Short/Long tails duration",IDC_STATIC,210,145,60,20
-    EDITTEXT        IDC_MCH_TOUT,275,145,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_CANREV,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,110,
-                    152,8,8
-    CTEXT           "Standards tails gives back non-reversed keys",
-                    IDC_STATIC,120,145,85,20
-    CTEXT           "Bonus repartition",IDC_STATIC,10,5,190,10
-    CTEXT           "General options",IDC_STATIC,215,5,180,10
-    CTEXT           "Game rules",IDC_STATIC,110,80,90,10
-    RTEXT           "Time before Sudden Death",IDC_STATIC,305,95,60,20
-    EDITTEXT        IDC_SDDEATH_TOUT,371,95,25,15,ES_AUTOHSCROLL | ES_NUMBER
-    LTEXT           "AI players strenght :",IDC_STATIC,320,120,75,8
-    COMBOBOX        IDC_BOTLEVEL,320,130,75,55,CBS_DROPDOWNLIST | WS_VSCROLL | 
-                    WS_TABSTOP
 END
 #endif
 
@@ -939,14 +770,6 @@ BEGIN
         BOTTOMMARGIN, 40
     END
 
-    "IDD_GAMEOPT$(LANG_FR)", DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 395
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 189
-    END
-
     "IDD_MAPS$(LANG_FR)", DIALOG
     BEGIN
         LEFTMARGIN, 5
@@ -1017,14 +840,6 @@ BEGIN
         RIGHTMARGIN, 95
         TOPMARGIN, 7
         BOTTOMMARGIN, 190
-    END
-
-    "IDD_GAMEOPT$(LANG_EN)", DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 395
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 189
     END
 
     "IDD_CONTROLS$(LANG_EN)", DIALOG

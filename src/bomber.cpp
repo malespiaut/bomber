@@ -54,7 +54,6 @@ char szSessionName[BMAX_NAME]="Session";
 
 struct GameFolders Folders;
 struct SETTINGS Settings;
-struct GameOptions	TmpGO,TmpGO1;
 struct TextMessages	TmpTM,TmpTM1;
 struct Controls		TmpC,TmpC1;
 
@@ -2726,12 +2725,6 @@ static void OpenOptionsScreen(Menu& M,bool& IsConfirmed)
 	struct SETTINGS Defaults;
 	SetDefaultOptions(&Defaults);
 	struct OptionsLinks Links;
-	Links.OpenRules=[](void)
-	{
-		TmpGO=TmpGO1=Settings.GO;
-		OpenDialog(IDD_GAMEOPT,NULL,(DLGPROC)DlgProcGameOptions);
-		Settings.GO=TmpGO;
-	};
 	Links.OpenControls=[](void)
 	{
 		TmpC=Settings.C;
@@ -3469,137 +3462,6 @@ BOOL CALLBACK DlgProcMaps(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		else
 			if(wParam==IDCANCEL)
 				EndDialog(hDlg,0);
-		break;
-
-	}
-	return (FALSE);
-}
-
-BOOL CALLBACK DlgProcGameOptions(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-	char szText[BMAX_PATH];
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		while(CB_ERR!=SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_DELETESTRING,0,0));
-
-		AddLine(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,LSZ_NOVICE);
-		AddLine(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,LSZ_MEDIUM);
-		AddLine(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,LSZ_ADVANCED);
-		AddLine(hDlg,IDC_BOTLEVEL,CB_ADDSTRING,LSZ_EXPERT);
-
-		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_SETITEMDATA,0,0);
-		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_SETITEMDATA,1,1);
-		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_SETITEMDATA,2,2);
-		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_SETITEMDATA,3,3);
-
-		SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_SETCURSEL,TmpGO1.BOTLEVEL,0);
-
-		SetText(GetDlgItem(hDlg,IDC_BONUS0),_ltoa((int)TmpGO1.BonusRepart[0],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS3),_ltoa((int)TmpGO1.BonusRepart[3],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS4),_ltoa((int)TmpGO1.BonusRepart[4],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS5),_ltoa((int)TmpGO1.BonusRepart[5],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS6),_ltoa((int)TmpGO1.BonusRepart[6],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS7),_ltoa((int)TmpGO1.BonusRepart[7],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS8),_ltoa((int)TmpGO1.BonusRepart[8],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS9),_ltoa((int)TmpGO1.BonusRepart[9],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS10),_ltoa((int)TmpGO1.BonusRepart[10],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS11),_ltoa((int)TmpGO1.BonusRepart[11],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS12),_ltoa((int)TmpGO1.BonusRepart[12],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS14),_ltoa((int)TmpGO1.BonusRepart[14],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS15),_ltoa((int)TmpGO1.BonusRepart[15],szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BONUS16),_ltoa((int)TmpGO1.BonusRepart[16],szText,10));
-
-		SetText(GetDlgItem(hDlg,IDC_SIMULBOMB),_ltoa(TmpGO1.SIMULBOMB,szText,10));
-		SetText(GetDlgItem(hDlg,IDC_NBBOMB),_ltoa(TmpGO1.NBBOMB,szText,10));
-		SetText(GetDlgItem(hDlg,IDC_NBMINE),_ltoa(TmpGO1.NBMINE,szText,10));
-		SetText(GetDlgItem(hDlg,IDC_NBBLAST),_ltoa(TmpGO1.NBBLAST,szText,10));
-		SetText(GetDlgItem(hDlg,IDC_BLOC_COND),_ltoa(TmpGO1.BLOC_COND,szText,10));
-		SetText(GetDlgItem(hDlg,IDC_MORTPNT),_ltoa(TmpGO1.MORTPNT,szText,10));
-		SetText(GetDlgItem(hDlg,IDC_AKPNT),_ltoa(TmpGO1.AKPNT,szText,10));
-		SetText(GetDlgItem(hDlg,IDC_REV_TOUT),_ltoa(TmpGO1.REV_TOUT/1000,szText,10));
-		SetText(GetDlgItem(hDlg,IDC_MCH_TOUT),_ltoa(TmpGO1.MCH_TOUT/1000,szText,10));
-		SetText(GetDlgItem(hDlg,IDC_SDDEATH_TOUT),_ltoa(TmpGO1.SDDEATH_TOUT/1000,szText,10));
-
-		CheckDlgButton(hDlg,IDC_RETNUCL,TmpGO1.RETNUCL? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_DISPRETNUCL,TmpGO1.DISPRETNUCL? BST_CHECKED:BST_UNCHECKED);
-		CheckDlgButton(hDlg,IDC_CANREV,TmpGO1.CANREV? BST_CHECKED:BST_UNCHECKED);
-		SetFocus(GetDlgItem(hDlg,IDOK));
-		return(FALSE);
-		break;
-
-	case WM_COMMAND:
-		if(wParam==IDOK)
-		{
-			TmpGO.RETNUCL=(IsDlgButtonChecked(hDlg,IDC_RETNUCL)==BST_CHECKED);
-			TmpGO.DISPRETNUCL=(IsDlgButtonChecked(hDlg,IDC_DISPRETNUCL)==BST_CHECKED);
-			TmpGO.CANREV=(IsDlgButtonChecked(hDlg,IDC_CANREV)==BST_CHECKED);
-
-			GetText(GetDlgItem(hDlg,IDC_BONUS0),szText,BMAX_PATH);
-			TmpGO.BonusRepart[0]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS3),szText,BMAX_PATH);
-			TmpGO.BonusRepart[3]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS4),szText,BMAX_PATH);
-			TmpGO.BonusRepart[4]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS5),szText,BMAX_PATH);
-			TmpGO.BonusRepart[5]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS6),szText,BMAX_PATH);
-			TmpGO.BonusRepart[6]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS7),szText,BMAX_PATH);
-			TmpGO.BonusRepart[7]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS8),szText,BMAX_PATH);
-			TmpGO.BonusRepart[8]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS9),szText,BMAX_PATH);
-			TmpGO.BonusRepart[9]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS10),szText,BMAX_PATH);
-			TmpGO.BonusRepart[10]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS11),szText,BMAX_PATH);
-			TmpGO.BonusRepart[11]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS12),szText,BMAX_PATH);
-			TmpGO.BonusRepart[12]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS14),szText,BMAX_PATH);
-			TmpGO.BonusRepart[14]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS15),szText,BMAX_PATH);
-			TmpGO.BonusRepart[15]=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BONUS16),szText,BMAX_PATH);
-			TmpGO.BonusRepart[16]=atob(szText);
-
-			TmpGO.BOTLEVEL=SendDlgItemMessage(hDlg,IDC_BOTLEVEL,CB_GETCURSEL,0,0);
-
-			GetText(GetDlgItem(hDlg,IDC_SDDEATH_TOUT),szText,BMAX_PATH);
-			TmpGO.SDDEATH_TOUT=1000*atodw(szText);
-			GetText(GetDlgItem(hDlg,IDC_REV_TOUT),szText,BMAX_PATH);
-			TmpGO.REV_TOUT=1000*atodw(szText);
-			GetText(GetDlgItem(hDlg,IDC_MCH_TOUT),szText,BMAX_PATH);
-			TmpGO.MCH_TOUT=1000*atodw(szText);
-			GetText(GetDlgItem(hDlg,IDC_MORTPNT),szText,BMAX_PATH);
-			TmpGO.MORTPNT=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_AKPNT),szText,BMAX_PATH);
-			TmpGO.AKPNT=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_NBMINE),szText,BMAX_PATH);
-			TmpGO.NBMINE=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_NBBOMB),szText,BMAX_PATH);
-			TmpGO.NBBOMB=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_NBBLAST),szText,BMAX_PATH);
-			TmpGO.NBBLAST=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_SIMULBOMB),szText,BMAX_PATH);
-			TmpGO.SIMULBOMB=atob(szText);
-			GetText(GetDlgItem(hDlg,IDC_BLOC_COND),szText,BMAX_PATH);
-			TmpGO.BLOC_COND=atob(szText);
-			LimitGameOptions(&TmpGO);
-			EndDialog(hDlg,TRUE);
-		}
-		else
-			if(wParam==IDCANCEL)
-				EndDialog(hDlg,0);
-			else
-				if(wParam==IDB_RESETGO)
-				{
-					SetDefaultGameOptions(&TmpGO1);
-					SendMessage(hDlg,WM_INITDIALOG,0,0);
-					break;
-				}
 		break;
 
 	}
@@ -4492,24 +4354,6 @@ void SetDefaultControls(struct Controls* pC)
 		}
 	}
 	return;
-}
-
-BYTE atob(const char* string)
-{
-	int v=atol(string);
-	if(v<0)
-		return 0;
-	if(v>255)
-		return 255;
-	return (BYTE)v;
-}
-
-DWORD atodw(const char* string)
-{
-	int v=atol(string);
-	if(v<0)
-		return 0;
-	return (DWORD)v;
 }
 
 DWORD FileCRC(FILE* Fich)

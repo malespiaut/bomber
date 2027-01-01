@@ -5,6 +5,7 @@
 #include "ui/controlview.h"
 #include "ui/optionsscreen.h"
 #include "ui/playersscreen.h"
+#include "ui/rulesscreen.h"
 #include "ui/startscreen.h"
 #include <functional>
 
@@ -40,7 +41,7 @@ static struct Screen MakeOptionsOrNetwork(bool IsNetwork)
 {
 	Options.ENABLESON=Options.ENUMEVERY=1; //They put others out of sight
 	const std::function<void(void)> Nothing=[]{};
-	const struct OptionsLinks Links={Nothing,Nothing,Nothing,Nothing,Nothing,Nothing};
+	const struct OptionsLinks Links={Nothing,Nothing,Nothing,Nothing,Nothing};
 	return IsNetwork?MakeNetworkScreen(TheMenu,Options,Options):MakeOptionsScreen(TheMenu,Options,Options,"",Links,IsConfirmed);
 }
 
@@ -56,6 +57,13 @@ static const struct NamedScreen SCREENS[]={
 	{"network players with long names",[](Language) {return MakePlayers(1,3,Repeat("W",4*BMAX_NAME));}},
 	{"options",[](Language) {return MakeOptionsOrNetwork(false);}},
 	{"network options",[](Language) {return MakeOptionsOrNetwork(true);}},
+	{"rules",[](Language) {return MakeRulesScreen(TheMenu,Options.GO);}},
+	{"no bonuses",[](Language) {return MakeBonusScreen(TheMenu,Options.GO);}},
+	{"bonuses",[](Language)
+	{
+		std::fill(std::begin(Options.GO.BonusRepart),std::end(Options.GO.BonusRepart),255);
+		return MakeBonusScreen(TheMenu,Options.GO);
+	}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
 

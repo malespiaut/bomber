@@ -1614,17 +1614,12 @@ static void CreateThenCancel(HWND hDlg)
 	Click(hDlg,IDCANCEL);
 }
 
-static void TypeMines(HWND hDlg)
-{
-	SetWindowText(GetDlgItem(hDlg,IDC_NBMINE),"5");
-	NextStep(CreateThenCancel,20); //In the next dialog
-	Click(hDlg,IDOK);
-}
+static DialogStep pManagerStep; //In the dialog after the one of the messages
 
 static void ChangeMessage(HWND hDlg)
 {
 	SetWindowText(GetDlgItem(hDlg,IDC_F1TXT),"new");
-	NextStep(SelectSecondConfig,20);
+	NextStep(pManagerStep,20);
 	Click(hDlg,IDOK);
 }
 
@@ -1700,8 +1695,9 @@ static void TestConfirmedOptions(void)
 	CHECK(HasText("settings.txt","\nsound = yes\n")&&HasText("Configs\\mine.txt","\nsound = yes\n"));
 
 	//The dialogs that open from there change the same settings
-	CHECK(UseOptions({LSZ_RULES,LSZ_CONFIGS,LSZ_SOUND,LSZ_OK},TypeMines));
-	CHECK((strcmp(szCurConfig,"mine")==0)&&HasText("Configs\\mine.txt","\nmines at start = 5\n")&&!Settings.ENABLESON);
+	pManagerStep=CreateThenCancel;
+	CHECK(UseOptions({LSZ_MESSAGES,LSZ_CONFIGS,LSZ_SOUND,LSZ_OK},ChangeMessage));
+	CHECK((strcmp(szCurConfig,"mine")==0)&&HasText("Configs\\mine.txt","\nmessage F1 = new\n")&&!Settings.ENABLESON);
 	remove("Configs\\other.txt");
 
 	//The player hears of it when they can not be saved
@@ -1720,6 +1716,7 @@ static void TestCancelledOptions(void)
 	OpenForOptions();
 	CreateNewConfigFile("a");
 	const struct SETTINGS Before=Settings;
+	pManagerStep=SelectSecondConfig;
 	PushClick(LSZ_FULLSCREEN);
 	CHECK(UseOptions({LSZ_SOUND,LSZ_MESSAGES,LSZ_CONFIGS,LSZ_CANCEL},ChangeMessage)); //The manager saves them in "mine"
 	CHECK(memcmp(&Settings,&Before,sizeof(Before))==0);
