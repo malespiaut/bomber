@@ -51,7 +51,6 @@ void ResetMulti(void);
 void AffMessage(void);
 void AddMessage(const char*,DWORD,DWORD);
 void GereAffScore(void);
-void MsgBoxScores(void);
 void SetDefaultOptions(struct SETTINGS*);
 void SetDefaultTextMessages(struct TextMessages*);
 void InitDrawing(void);

@@ -615,21 +615,12 @@ GAME_TEXT(SCAFTERdMdS,
 GAME_TEXT(SCAFTERdS,
 	"Scores après %lds",
 	"Scoring after %lds")
-GAME_TEXT(dVICTIMES,
-	"%ld Victimes\n",
-	"%ld Victims\n")
-GAME_TEXT(ANDdAK,
-	"Et %ld Suicides\n\n",
-	"And %ld Autokills\n\n")
 GAME_TEXT(ERRSCFILE,
 	"Le fichier des scores est endommagé. Le supprimer ?",
 	"The score file is damaged. Delete it?")
 GAME_TEXT(SCORES,
 	"Scores",
 	"Scores")
-GAME_TEXT(SCENTITLE,
-	"N:JOUEUR\tPOINTS\tPARTIES VICTIMES SUICIDES\n",
-	"N:PLAYER\tPOINTS\tGAMES  VICTIMS AUTOKILLS\n")
 GAME_TEXT(SCOREHEAD,
 	"Joueur\tPoints\tParties\tVictimes\tSuicides",
 	"Player\tPoints\tGames\tVictims\tAutokills")

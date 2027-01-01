@@ -4,6 +4,7 @@
 #include "ui/pickscreen.h"
 #include "ui/playersscreen.h"
 #include "ui/questionscreen.h"
+#include "ui/scoresscreen.h"
 #include "ui/startscreen.h"
 #include "general.h"
 #include <dplobby.h>
@@ -71,7 +72,6 @@ char		szCurMap[BMAX_PATH];
 DWORD		dwVersion;
 DWORD		dwProto;
 char		Buff[BMAX_PATH];
-char		Buff1[BMAX_PATH];
 HINSTANCE	hInst;
 HWND		hWndCon;
 int			TCount,FCount;
@@ -1561,7 +1561,8 @@ static void OpenStartScreen(Menu& M,StartChoice& Choice)
 		}
 	};
 	sprintf(Buff,"v%ld.%ld.%ld.%ld",dwVersion>>24,(dwVersion>>16)&255,(dwVersion>>8)&255,dwVersion&255);
-	M.Open(MakeStartScreen(M,Choice,Buff,OpenOptions,MsgBoxScores));
+	const auto ShowAllScores=[&M](void) {M.Open(MakeAllScoresScreen(M,Folders.Saves+szScoreFile,GetRules()));};
+	M.Open(MakeStartScreen(M,Choice,Buff,OpenOptions,ShowAllScores));
 }
 
 static StartChoice AskStart(void)
@@ -3692,18 +3693,22 @@ static std::string ScorePath(void)
 	return Folders.Saves+szScoreFile;
 }
 
-static void SaveScores(void)
+//False if the file is damaged: then nothing changes
+static bool SaveScores(void)
 {
 	std::string Data;
 	if(DoesFileExist(ScorePath())&&!LoadFileData(ScorePath(),Data))
-		return;
+		return true;
 	if(!AddScores(Data,TheGame.Scores))
-	{
-		if(IDYES!=ShowMessage(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
-			return;
-		Data.clear();
-		AddScores(Data,TheGame.Scores);
-	}
+		return false;
+	SaveFileData(ScorePath(),Data);
+	return true;
+}
+
+static void ReplaceScores(void)
+{
+	std::string Data;
+	AddScores(Data,TheGame.Scores);
 	SaveFileData(ScorePath(),Data);
 	return;
 }
@@ -3727,132 +3732,21 @@ void ShowScores(void)
 		sprintf(Title,LSZ_SCAFTERdS,(RunTime/1000)%60);
 
 	SortScores(Scores,Rules);
-	std::string szScores;
-	for(const struct SavedScore& S: Scores)
+	//First: the table of all matches holds this one too
+	const bool IsDamaged=Settings.SAVESCORES&&!bDemoMode&&!SaveScores();
+
+	if(!bExit&&IsWindowOpen()) //He closed the window: he waits for nothing more
 	{
-		sprintf(Buff1,"%s\n",S.Name);
-		szScores+=Buff1;
-		sprintf(Buff1,"%ld Points\n",Points(S,Rules));
-		szScores+=Buff1;
-		sprintf(Buff1,LSZ_dVICTIMES,S.Kills);
-		szScores+=Buff1;
-		sprintf(Buff1,LSZ_ANDdAK,S.Suicides);
-		szScores+=Buff1;
-	}
-
-	if(!bExit) //He closed the window: he waits for nothing more
-		ShowMessage(0,szScores.c_str(),Title,MB_OK);
-
-	if(Settings.SAVESCORES&&!bDemoMode)
-	{
-		SaveScores();
-		Scores.clear(); //Or they would be added again
-	}
-	return;
-}
-
-void MsgBoxScores(void)
-{
-std::string Data;
-std::vector<struct SavedScore> iScore;
-const struct GameRules Rules=GetRules();
-int		iidx;
-
-	if(!LoadFileData(ScorePath(),Data)) goto Fail;
-	if(!ReadScores(Data,iScore)) goto Fail1;
-
-	SortScores(iScore,Rules);
-	iidx=iScore.size();
-	BOOL Xchg;
-	struct SavedScore Temp;
-	char String[2048];
-	sprintf(String,LSZ_SCENTITLE);
-	for(i=0;i<iidx;i++)
-	{
-		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
-		if(CountLetters(iScore[i].Name)<8)
-			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
-		else
-			sprintf(Buff,"%d: %s\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
-		if(strlen(String)+strlen(Buff)>2000)
+		RunScreens([&](Menu& M)
 		{
-			strcat(String,"...");
-			ShowMessage(0,String,LSZ_BESTPSCORES,MB_OK);
-//			strcpy(String,"...\n");
-			sprintf(String,LSZ_SCENTITLE);
-		}
-		strcat(String,Buff);
-	}
-
-	ShowMessage(0,String,LSZ_BESTPSCORES,MB_OK);
-
-	do
-	{
-		Xchg=0;
-		for(i=0;i<iidx-1;i++)
-		{
-			float cp=Points(iScore[i+1],Rules)/(float)iScore[i+1].Rounds;
-			float c=Points(iScore[i],Rules)/(float)iScore[i].Rounds;
-			if(cp>c)
+			M.Open(MakeScoresScreen(M,Title,Scores,Rules,ScorePath()));
+			if(IsDamaged)
 			{
-				Xchg=TRUE;
-				Temp=iScore[i+1];
-				iScore[i+1]=iScore[i];
-				iScore[i]=Temp;
+				M.Open(MakeQuestionScreen(M,LSZ_ERRSCFILE,"",LSZ_DELETE,ReplaceScores));
 			}
-			else
-				if((cp==c)&&(iScore[i+1].Kills>iScore[i].Kills))
-				{
-					Xchg=TRUE;
-					Temp=iScore[i+1];
-					iScore[i+1]=iScore[i];
-					iScore[i]=Temp;
-				}
-				else
-					if((cp==c)&&(iScore[i+1].Kills==iScore[i].Kills)&&(iScore[i+1].Rounds<iScore[i].Rounds))
-					{
-						Xchg=TRUE;
-						Temp=iScore[i+1];
-						iScore[i+1]=iScore[i];
-						iScore[i]=Temp;
-					}
-		}
+		});
 	}
-	while(Xchg);
-
-	sprintf(String,LSZ_SCENTITLE);
-	for(i=0;i<iidx;i++)
-	{
-		//"N:NOM\t\tPOINTS\tPARTIES VICTIMES SUICIDES\n"
-		if(CountLetters(iScore[i].Name)<8)
-			sprintf(Buff,"%d: %s\t\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
-		else
-			sprintf(Buff,"%d: %s\t%6d\t%7d\t%8d\t%8d\n",
-				i+1,iScore[i].Name,Points(iScore[i],Rules),iScore[i].Rounds,iScore[i].Kills,iScore[i].Suicides);
-		if(strlen(String)+strlen(Buff)>2000)
-		{
-			strcat(String,"...");
-			ShowMessage(0,String,LSZ_BESTRSCORES,MB_OK);
-//			strcpy(String,"...\n");
-			sprintf(String,LSZ_SCENTITLE);
-		}
-		strcat(String,Buff);
-	}
-
-	ShowMessage(0,String,LSZ_BESTRSCORES,MB_OK);
-	if(IDYES==ShowMessage(0,LSZ_DELSCF,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON2))
-		RemoveFile(ScorePath());
-	return;
-
-Fail:
-	ShowMessage(0,LSZ_NOSAVEDSCORES,LSZ_SCORES,MB_OK);
-	return;
-Fail1:
-	if(IDYES==ShowMessage(0,LSZ_ERRSCFILE,LSZ_SCORES,MB_YESNO|MB_DEFBUTTON1))
-		RemoveFile(ScorePath());
+	Scores.clear(); //Or they would be added again
 	return;
 }
 

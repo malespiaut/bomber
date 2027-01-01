@@ -29,6 +29,7 @@
 #include <functional>
 #include <iterator>
 #include <string>
+#include <thread>
 
 extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
@@ -1159,21 +1160,25 @@ static void TestLastDirection(void)
 	CHECK((Bombers[1].X>5*32+16)&&(Bombers[1].Y==5*32+16));
 }
 
+//He closed the window: no table waits for him, but it is saved
 static void TestScoresAfterClose(void)
 {
+	OpenTestWindow();
 	remove(szScoreFile);
-	for(const BOOL bClosed: {FALSE,TRUE})
-	{
-		TheGame.Scores.resize(2);
-		strcpy(TheGame.Scores[0].Name,"a");
-		strcpy(TheGame.Scores[1].Name,"b");
-		NbRefused=0;
-		bExit=bClosed;
-		ShowScores();
-		CHECK((NbRefused>0)==!bClosed);
-		CHECK(DoesFileExist(szScoreFile)); //Saved all the same
-		remove(szScoreFile);
-	}
+	FillScores();
+	bExit=TRUE;
+	ShowScores();
+	CHECK(DoesFileExist(szScoreFile));
+	remove(szScoreFile);
+
+	FillScores();
+	CheckInWindow(ShowScores,PressedKey(SDLK_RETURN));
+	CHECK(DoesFileExist(szScoreFile)&&TheGame.Scores.empty());
+	remove(szScoreFile);
+	FillScores();
+	CheckInWindow(ShowScores,WindowClosed());
+	remove(szScoreFile);
+	RemoveGameFiles();
 }
 
 static void TestScoresAfterDemo(void)
@@ -1219,11 +1224,32 @@ static void TestScoreFileBytes(void)
 	remove(szScoreFile);
 }
 
+//The old scores stay until the player says yes
 static void TestDamagedScores(void)
 {
+	OpenTestWindow();
 	WriteFile(szScoreFile,"not scores");
-	MsgBoxScores();
+	FillScores();
+	CheckInWindow(ShowScores,PressedKey(SDLK_ESCAPE,SDL_SCANCODE_ESCAPE));
+	CHECK(ReadWholeFile(szScoreFile)=="not scores");
+
+	SDL_Event Yes={};
+	Yes.type=SDL_EVENT_MOUSE_BUTTON_DOWN;
+	Yes.button.button=SDL_BUTTON_LEFT;
+	Yes.button.clicks=1;
+	Yes.button.x=AnswerSlot(1).Left+5;
+	Yes.button.y=AnswerSlot(1).Top+5;
+	FillScores();
+	std::thread Player([&](void) //Yes, and back
+	{
+		SDL_Delay(300);
+		SDL_PushEvent(&Yes);
+	});
+	CheckInWindow(ShowScores,PressedKey(SDLK_ESCAPE,SDL_SCANCODE_ESCAPE),1000);
+	Player.join();
+	CHECK(ReadWholeFile(szScoreFile).size()==4+MAX_SCORES*sizeof(struct ScoreRecord));
 	CHECK(remove(szScoreFile)==0); //Fails when the file is still open
+	RemoveGameFiles();
 }
 
 static void TestScoresNotWritable(void)

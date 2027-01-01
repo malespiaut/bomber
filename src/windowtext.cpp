@@ -51,11 +51,6 @@ static HWND ParentOf(HWND hParent)
 	return hParent!=NULL?hParent:GetLastActivePopup((HWND)GetWindowHandle());
 }
 
-int ShowMessage(HWND hParent,const char* szText,const char* szTitle,UINT Flags)
-{
-	return MessageBoxW(ParentOf(hParent),ToWide(szText).c_str(),ToWide(szTitle).c_str(),Flags);
-}
-
 static int NbDialogs;
 
 bool IsDialogOpen(void)
