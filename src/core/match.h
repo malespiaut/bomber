@@ -20,6 +20,10 @@ void StartRound(Game& G,const GameRules& Rules); //On the board that is there
 float LimitStep(float Seconds); //For Game::StepSeconds: a slow computer slows the players down
 void StepMatch(Game& G,const StepInput& In,const GameRules& Rules); //All rules, once
 
+//In two steps: another computer can choose, and this one does it
+Deed ChooseDeed(const Game& G,int Num); //From Bomber::Does
+void DoDeed(Game& G,int Num,Deed D); //Where he stands. Nothing if his kit does not allow it
+
 enum class Among
 {
 	Players,

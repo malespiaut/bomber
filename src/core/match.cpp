@@ -119,23 +119,40 @@ void StartRound(Game& G,const GameRules& Rules)
 	G.Round++;
 }
 
-static void UseBombs(Game& G,int Num)
+Deed ChooseDeed(const Game& G,int Num)
 {
 	const Bomber& P=G.Bombers[Num];
 	if(P.Does.Bomb)
 	{
-		PlaceBomb(G,Num,P.HasRemote?BOMB_REMOTE:P.FuseType);
+		return Deed::Bomb;
 	}
-	else if(P.Does.Detonator)
+	if(P.Does.Detonator)
 	{
-		if(!UseDetonator(G,Num)&&(P.MinesLeft>0))
+		return OldestRemoteBomb(G,Num)>=0?Deed::Detonator:P.MinesLeft>0?Deed::Mine:Deed::None;
+	}
+	return P.Does.Fake&&P.HasFakes?Deed::FakeBomb:Deed::None;
+}
+
+void DoDeed(Game& G,int Num,Deed D)
+{
+	const Bomber& P=G.Bombers[Num];
+	switch(D)
+	{
+	case Deed::None: break;
+	case Deed::Bomb: PlaceBomb(G,Num,P.HasRemote?BOMB_REMOTE:P.FuseType); break;
+	case Deed::Detonator: UseDetonator(G,Num); break;
+	case Deed::Mine:
+		if(P.MinesLeft>0)
 		{
 			PlaceBomb(G,Num,BOMB_MINE);
 		}
-	}
-	else if(P.Does.Fake&&P.HasFakes)
-	{
-		PlaceBomb(G,Num,BOMB_FAKE);
+		break;
+	case Deed::FakeBomb:
+		if(P.HasFakes)
+		{
+			PlaceBomb(G,Num,BOMB_FAKE);
+		}
+		break;
 	}
 }
 
@@ -172,7 +189,7 @@ static void StepPlayer(Game& G,int Num,const StepInput& In,const GameRules& Rule
 		MoveBot(G,Num,Rules);
 	}
 	EndBonuses(P,G.Now,Rules);
-	UseBombs(G,Num);
+	DoDeed(G,Num,ChooseDeed(G,Num));
 
 	const struct Speed Way=SpeedOf(P);
 	WalkPlayer(G,Num,Way.X,Way.Y,Rules);

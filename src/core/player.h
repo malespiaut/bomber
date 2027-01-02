@@ -29,6 +29,16 @@ struct Actions
 	bool Fake;
 };
 
+//What the keys of a player come to. These numbers go through the network
+enum class Deed: uint8_t
+{
+	None,
+	Bomb,
+	Detonator,
+	Mine,
+	FakeBomb
+};
+
 enum class Axis: uint8_t
 {
 	None,
