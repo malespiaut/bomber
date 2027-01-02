@@ -38,6 +38,13 @@ target_compile_options(bomber_core
 	PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:-ffp-contract=off>
 )
 
+# What the programs of a network match tell each other. Only the rules are below it.
+add_library(bomber_net STATIC
+	src/net/messages.cpp
+)
+target_compile_options(bomber_net PRIVATE -Wall -Wextra)
+target_link_libraries(bomber_net PUBLIC bomber_core)
+
 # Files, drawing, window, sound, and later the rest that depends on the system.
 add_library(bomber_platform STATIC
 	src/platform/drawing.cpp
