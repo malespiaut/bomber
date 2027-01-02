@@ -102,14 +102,18 @@ F1 to F8 send the messages of the options to all. To write one, press 1 (2 for t
 second player of a computer), type it, and press Enter. Tab chooses who gets it: all, the own
 team, or one player. Meanwhile the match goes on, and nobody at this computer can walk.
 
+Everyone plays with the skin of the host. Who lacks it gets it from him during the match, into
+`skins/`. A skin that is there already stays as it is. At most 16 files and 32 MB are
+sent. The options can refuse all this.
+
 The game uses the UDP port 31998, or 31999 to 32001 if that one is in use: the
 host reads then what the others have to add to his address. To play over the
 Internet, his router must pass this port on. Only IPv4 works, and nothing is
 encrypted. The [network protocol](docs/protocol.md) tells the rest.
 
-DirectPlay gave way to ENet, and these parts are not back yet: skins from the host,
-the list of the games on the local network, watching, and the dedicated server
-(`-DEDTCP` and `-DEDIPX` do nothing). When the host leaves, the match ends for all.
+DirectPlay gave way to ENet, and these parts are not back yet: the list of the
+games on the local network, watching, and the dedicated server (`-DEDTCP` and
+`-DEDIPX` do nothing). When the host leaves, the match ends for all.
 
 This version cannot play with older ones, nor can they with this one.
 

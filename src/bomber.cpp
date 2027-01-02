@@ -233,7 +233,9 @@ static void BeginNetMatch(void)
 	{
 		NewNetGame.Map=szCurMap;
 		NewNetGame.Options=Settings.GO;
+		NewNetGame.Skin=ReadSkin(Folders,Settings.szSelSkin,Settings.TELSVR?Sending::Files:Sending::Name);
 		Net.Begin(TheGame,NewNetGame);
+		NewNetGame.Skin={};
 		const std::string PortNews=PortText(Net.Port());
 		if(!PortNews.empty())
 			AddMessage(PortNews.c_str(),10000,RGB(0,0,240));
@@ -844,6 +846,7 @@ void InitFolders(const std::string& Data,const std::string& User)
 	Folders.Saves=ChooseSaveFolder(Data,User);
 	Folders.Skin.clear();
 	MakeFolder(Folders.Data+"skins");
+	RemoveFolder(SkinFolder(Folders,RECEIVED_SKIN)); //The game stopped while it wrote it
 	MakeFolder(Folders.Data+"maps");
 	MakeFolder(Folders.Saves+"configs");
 	return;
@@ -2518,6 +2521,11 @@ static void StepNetMatch(void)
 	if(Net.IsClient()&&(TheGame.Round!=Round))
 	{
 		GereLastFirst();
+	}
+	const std::optional<std::string> Skin=Settings.LOADSKIN?Net.NewSkin(Folders,Settings.TELCLNT):std::nullopt;
+	if(Skin)
+	{
+		LoadSkin(Skin->c_str());
 	}
 	ShowPings();
 	if(Net.IsWaiting())
