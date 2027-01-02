@@ -652,6 +652,23 @@ static void TestPortInUse(void)
 	CHECK((OpenEnet({0x01020304,0},Error)==nullptr)&&(Error==OpenError::NoNetwork));
 }
 
+static void TestFreePort(void)
+{
+	OpenError Error;
+	const auto First=OpenEnet(LOCAL,Error);
+	const Address Used={LOCAL.Ip,First->Port()};
+	CHECK((OpenFreePort(Used,1,Error)==nullptr)&&(Error==OpenError::PortInUse));
+	const auto Next=OpenFreePort(Used,NUM_GAME_PORTS,Error);
+	CHECK(Next&&(Error==OpenError::None)&&(Next->Port()>Used.Port)&&(Next->Port()<Used.Port+NUM_GAME_PORTS));
+}
+
+static void TestFindComputer(void)
+{
+	uint32_t Ip=0;
+	CHECK(FindComputer("localhost",Ip)&&(Ip>>24==127));
+	CHECK(!FindComputer("nobody.invalid",Ip));
+}
+
 //A program that uses ENet in another way
 struct Stranger
 {
@@ -1088,6 +1105,8 @@ int main(int argc,char** argv)
 	RUN(TestSameInMemory);
 	RUN(TestWithEnet);
 	RUN(TestPortInUse);
+	RUN(TestFreePort);
+	RUN(TestFindComputer);
 	RUN(TestStrangers);
 	RUN(TestLyingParts);
 	RUN(TestMissingMessage);

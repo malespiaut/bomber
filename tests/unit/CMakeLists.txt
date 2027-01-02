@@ -7,7 +7,7 @@ foreach(test board_test bomb_test bonus_test bot_test botview_test crates_test d
 	set_tests_properties(${test} PROPERTIES TIMEOUT 120)
 endforeach()
 
-foreach(test changes_test messages_test)
+foreach(test address_test changes_test messages_test)
 	add_executable(${test} ${test}.cpp)
 	target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 	target_link_libraries(${test} PRIVATE bomber_net)
