@@ -16,13 +16,21 @@ static std::string CleanMap(const std::string& Map)
 	return IsGood?Map:"";
 }
 
-Host::Host(Transport& Net,Game& G,const HostSetup& Setup): Net(Net),G(G),Name(CleanText(Setup.Name)),Rules{Setup.Options,CleanMap(Setup.Map)},LastId(HOST_ID)
+Host::Host(Transport& Net,Game& G,const HostSetup& Setup): Net(Net),G(G),Name(CleanText(Setup.Name)),LastId(HOST_ID)
 {
-	LimitGameOptions(&Rules.Options); //Else nobody would take them
+	SetRules(Setup.Options,Setup.Map);
 	ClearBombs(G);
 	G.NumPlayers=0;
 	G.Scores.clear();
 	AddPlayers(HOST_ID,CleanPlayers(Setup.Players));
+}
+
+void Host::SetRules(const GameOptions& Options,const std::string& Map)
+{
+	Rules={Options,CleanMap(Map)};
+	LimitGameOptions(&Rules.Options); //Else nobody would take them
+	SetTeamPlay();
+	AskForRules();
 }
 
 void Host::AddPlayers(uint8_t Id,const std::vector<NewPlayer>& New)
@@ -75,6 +83,13 @@ void Host::SetTeamPlay(void)
 		return;
 	}
 	Rules.Options.TEAMPLAY=IsTeamPlay;
+	AskForRules();
+}
+
+//They go out with the next match
+void Host::AskForRules(void)
+{
+	HasNews=true;
 	for(Peer& P: Peers)
 	{
 		P.HasRules=false;
@@ -151,6 +166,18 @@ bool Host::IsFlood(Peer& P)
 	return P.NumMessages>HANDLED_MESSAGES;
 }
 
+bool Host::MayTake(const Peer& P,const Message& M) const
+{
+	int NumPlayers=0,NumHumans=0;
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		const bool IsOwn=Players.Ids[p]==P.Id;
+		NumPlayers+=IsOwn;
+		NumHumans+=IsOwn&&(G.Bombers[p].Keys<FIRST_BOT_KEYS);
+	}
+	return MayCome(M,Side::Client,P.Now)&&IsForOwn(M,NumPlayers,NumHumans);
+}
+
 void Host::Receive(int Number,const std::string& Data)
 {
 	Peer* const P=Find(Number);
@@ -159,7 +186,7 @@ void Host::Receive(int Number,const std::string& Data)
 		return;
 	}
 	const std::optional<Message> M=ReadMessage(Data);
-	if(!M)
+	if(!M||!MayTake(*P,*M))
 	{
 		return;
 	}
@@ -175,10 +202,6 @@ void Host::Receive(int Number,const std::string& Data)
 
 void Host::Take(Peer& P,const HelloMessage& M)
 {
-	if(P.Now!=Stage::Connected)
-	{
-		return;
-	}
 	if(M.Version!=PROTOCOL_VERSION)
 	{
 		Refuse(P.Number,RefuseReason::OtherVersion);
@@ -189,10 +212,6 @@ void Host::Take(Peer& P,const HelloMessage& M)
 
 void Host::Take(Peer& P,const JoinMessage& M)
 {
-	if(P.Now!=Stage::Greeted)
-	{
-		return;
-	}
 	if(M.Kind!=JoinKind::Play)
 	{
 		Refuse(P.Number,M.Kind==JoinKind::Watch?RefuseReason::NoSpectators:RefuseReason::NotKnown);
@@ -226,6 +245,22 @@ void Host::DropStrangers(void)
 	}
 }
 
+//The caller has started one, or the whole match again: that gives a new time
+void Host::SeeNewRound(void)
+{
+	if((G.Round==ToldRound)&&(G.StartedAt==ToldStart))
+	{
+		return;
+	}
+	ToldRound=G.Round;
+	ToldStart=G.StartedAt;
+	HasNews=true;
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		Players.Jumps[p]++;
+	}
+}
+
 //All get the whole match, and the same bytes
 void Host::TellNews(void)
 {
@@ -254,6 +289,7 @@ void Host::TellNews(void)
 void Host::Step(uint32_t Clock)
 {
 	Now=Clock;
+	SeeNewRound();
 	for(const NetEvent& E: Net.Receive(0))
 	{
 		switch(E.What)

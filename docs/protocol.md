@@ -7,7 +7,8 @@ host. Messages go through [ENet](http://enet.bespin.org) 1.3.18, over UDP.
 
 The game does not use this protocol yet: it still plays with DirectPlay.
 `src/net/messages.h` holds the messages, `host.h` and `client.h` the two sides. So far, players can join
-and leave, and each time all clients get the whole match. The rest is not written yet.
+and leave, and the host can change the rules and start rounds: each time all clients get the whole match.
+The rest is not written yet.
 
 Nothing is encrypted or compressed. ENet knows only IPv4, and so does the game.
 
@@ -157,6 +158,9 @@ Everything that arrives is hostile.
 
 A host refuses 2, 4 to 7, 10 to 13 and 15, whoever sends them. So nobody but the host can
 set rules, map, skin or round.
+
+One table in `src/net/gate.cpp` says who may send what, and how far the two must be. The host also refuses a
+`CHAT` or `MOVES` that counts other players than the program has.
 
 The numbers and layouts of `HELLO` and `REFUSED` must never change: all other versions
 read them.
