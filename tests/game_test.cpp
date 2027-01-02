@@ -29,7 +29,6 @@
 #include <functional>
 #include <iterator>
 #include <string>
-#include <thread>
 
 extern struct SETTINGS Settings;
 extern struct ControlBomber BCtrl[MAX_PLAYERS];
@@ -625,18 +624,35 @@ static void TestChatKey(void)
 	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
 }
 
-//Again and again: what comes before the window is ready is forgotten
-static Uint32 SDLCALL PushAgain(void* pEvent,SDL_TimerID,Uint32 Ms)
+//Not before the first picture of a menu: a key that came earlier would close the menu before it is
+//drawn. Then again and again, for the menus that come next
+static Uint32 SDLCALL PushWhenDrawn(void* pEvents,SDL_TimerID,Uint32 Ms)
 {
-	SDL_PushEvent((SDL_Event*)pEvent);
+	if((GetPicture()==NULL)||(ColorAt(0,0)==BLACK))
+	{
+		return Ms;
+	}
+	for(SDL_Event& E: *(std::vector<SDL_Event>*)pEvents)
+	{
+		SDL_PushEvent(&E);
+	}
 	return Ms;
+}
+
+//Events: what the player does, in this order, when he sees a menu
+static void ShowTo(const std::function<void(void)>& Show,std::vector<SDL_Event> Events)
+{
+	const Uint32 LOOK_MS=10;
+	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,BLACK);
+	const SDL_TimerID Timer=SDL_AddTimer(LOOK_MS,PushWhenDrawn,&Events);
+	Show();
+	SDL_RemoveTimer(Timer);
 }
 
 static int PlayersAfter(SDL_Event E)
 {
-	const SDL_TimerID Timer=SDL_AddTimer(50,PushAgain,&E);
-	const int Result=InitLocalSession();
-	SDL_RemoveTimer(Timer);
+	int Result=0;
+	ShowTo([&](void) {Result=InitLocalSession();},{E});
 	return Result;
 }
 
@@ -1082,17 +1098,14 @@ static void TestDamagedAtStart(void)
 	remove("Bomber.dat");
 }
 
-//In the window: E is what the player does then. Ms: after the start
-static void CheckInWindow(const std::function<void(void)>& Show,SDL_Event E,int Ms=50)
+//In the window
+static void CheckInWindow(const std::function<void(void)>& Show,const std::vector<SDL_Event>& Events)
 {
 	NbRefused=0;
 	bExit=FALSE;
-	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,BLACK);
-	const SDL_TimerID Timer=SDL_AddTimer(Ms,PushAgain,&E);
-	Show();
-	SDL_RemoveTimer(Timer);
+	ShowTo(Show,Events);
 	CHECK((NbRefused==0)&&(ColorAt(0,0)!=BLACK)); //The walls around the menu
-	CHECK((bExit!=0)==(E.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED));
+	CHECK((bExit!=0)==(Events.back().type==SDL_EVENT_WINDOW_CLOSE_REQUESTED));
 }
 
 static SDL_Event PressedKey(SDL_Keycode Key,SDL_Scancode Place=SDL_SCANCODE_UNKNOWN)
@@ -1134,20 +1147,20 @@ static void TestMessages(void)
 	CHECK(NbRefused>0); //A box of the system: there is no window
 
 	OpenTestWindow();
-	CheckInWindow(Warn,PressedKey(SDLK_RETURN));
-	CheckInWindow(Warn,WindowClosed());
+	CheckInWindow(Warn,{PressedKey(SDLK_RETURN)});
+	CheckInWindow(Warn,{WindowClosed()});
 	CheckInWindow([](void)
 	{
 		RunDialog(IDD_NAMESESSION,(DLGPROC)DlgProcNameSession,WarnInDialog);
 		CHECK(!HasLateMsg());
-	},PressedKey(SDLK_RETURN));
+	},{PressedKey(SDLK_RETURN)});
 
 	//What was wrong before there was a window comes first. Without it, the demo would start at once
 	strcpy(szCmdLine,"-DEMO");
 	LaterMsg("text","title");
-	CheckInWindow([](void) {CHECK(InitGameSession()==-1);},WindowClosed());
+	CheckInWindow([](void) {CHECK(InitGameSession()==-1);},{WindowClosed()});
 	LaterMsg("text","title");
-	CheckInWindow([](void) {CHECK((InitGameSession()==1)&&bDemoMode&&!HasLateMsg());},PressedKey(SDLK_RETURN));
+	CheckInWindow([](void) {CHECK((InitGameSession()==1)&&bDemoMode&&!HasLateMsg());},{PressedKey(SDLK_RETURN)});
 	LaterMsg("","");
 	szCmdLine[0]='\0';
 
@@ -1185,11 +1198,11 @@ static void TestScoresAfterClose(void)
 	remove(szScoreFile);
 
 	FillScores();
-	CheckInWindow(ShowScores,PressedKey(SDLK_RETURN));
+	CheckInWindow(ShowScores,{PressedKey(SDLK_RETURN)});
 	CHECK(DoesFileExist(szScoreFile)&&TheGame.Scores.empty());
 	remove(szScoreFile);
 	FillScores();
-	CheckInWindow(ShowScores,WindowClosed());
+	CheckInWindow(ShowScores,{WindowClosed()});
 	remove(szScoreFile);
 	RemoveGameFiles();
 }
@@ -1243,7 +1256,7 @@ static void TestDamagedScores(void)
 	OpenTestWindow();
 	WriteFile(szScoreFile,"not scores");
 	FillScores();
-	CheckInWindow(ShowScores,PressedKey(SDLK_ESCAPE,SDL_SCANCODE_ESCAPE));
+	CheckInWindow(ShowScores,{PressedKey(SDLK_ESCAPE,SDL_SCANCODE_ESCAPE)});
 	CHECK(ReadWholeFile(szScoreFile)=="not scores");
 
 	SDL_Event Yes={};
@@ -1253,13 +1266,7 @@ static void TestDamagedScores(void)
 	Yes.button.x=AnswerSlot(1).Left+5;
 	Yes.button.y=AnswerSlot(1).Top+5;
 	FillScores();
-	std::thread Player([&](void) //Yes, and back
-	{
-		SDL_Delay(300);
-		SDL_PushEvent(&Yes);
-	});
-	CheckInWindow(ShowScores,PressedKey(SDLK_ESCAPE,SDL_SCANCODE_ESCAPE),1000);
-	Player.join();
+	CheckInWindow(ShowScores,{Yes,PressedKey(SDLK_ESCAPE,SDL_SCANCODE_ESCAPE)}); //And back
 	CHECK(ReadWholeFile(szScoreFile).size()==4+MAX_SCORES*sizeof(struct ScoreRecord));
 	CHECK(remove(szScoreFile)==0); //Fails when the file is still open
 	RemoveGameFiles();
@@ -1790,7 +1797,7 @@ static void TestConfirmedOptions(void)
 	_mkdir("settings.txt");
 	PutGameFiles();
 	InitDrawing();
-	CheckInWindow([](void) {CHECK(UseOptions({LSZ_SOUND,LSZ_OK})&&Settings.ENABLESON);},PressedKey(SDLK_RETURN),500);
+	CheckInWindow([](void) {CHECK(UseOptions({LSZ_SOUND,LSZ_OK})&&Settings.ENABLESON);},{PressedKey(SDLK_RETURN)});
 	PushClick(LSZ_CONFIGS);
 	PushEnter(); //Closes only the message above the configurations: they still add one
 	PushConfigClick(LSZ_NEW);
