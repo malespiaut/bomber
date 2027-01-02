@@ -10,6 +10,7 @@
 #include "net/enettransport.h"
 #include "net/host.h"
 #include "netmatchgame.h"
+#include "smallestmessages.h"
 
 static void Setup(void) {}
 
@@ -545,6 +546,71 @@ static void TestWrongJoins(void)
 	}
 }
 
+//A client that plays or not yet, and sends all that only the host may send. It claims to be others too
+static void TestOnlyHost(void)
+{
+	for(const bool IsIn: {false,true})
+	{
+		World W({Human("host")});
+		const OwnClient& A=W.Join({Human("a",RED_TEAM)});
+		RawPeer& Other=W.Connect();
+		RawPeer& R=W.Connect();
+		W.StepNet();
+		for(RawPeer* const p: {&Other,&R})
+		{
+			p->Send(HelloMessage{});
+			if(IsIn||(p==&Other))
+			{
+				p->Send(JoinMessage{JoinKind::Play,{Human("x")}});
+			}
+		}
+		for(int s=0;s<5;s++)
+		{
+			W.StepNet();
+		}
+		const std::string Before=TextOf(W.G);
+		const size_t NumOther=Other.Got.size();
+		const size_t NumOwn=R.Got.size();
+		CHECK((W.G.NumPlayers==(IsIn?4:3))&&(NumOther>=3));
+
+		const auto SendAll=[&](const Message& M)
+		{
+			for(const Channel C: {Channel::Match,Channel::Places,Channel::Skins})
+			{
+				R.pNet->Send(R.Other,C,WriteMessage(M));
+			}
+		};
+		for(const Message& M: SmallestMessages())
+		{
+			if(!std::holds_alternative<JoinMessage>(M))
+			{
+				SendAll(M);
+			}
+		}
+		GameOptions Easy=UsualOptions();
+		Easy.NBBOMB=Easy.SIMULBOMB=50;
+		SendAll(RulesMessage{Easy,"circus"});
+		PlayerRecord Dead={};
+		Dead.Id=1;
+		Dead.IsDead=true;
+		Dead.Name="dead";
+		Dead.At={16,16};
+		Dead.FuseType=BOMB_NORMAL;
+		SendAll(ChangesMessage{2,W.G.Now,true,{},{Dead}});
+		SendAll(ChangesMessage{2,W.G.Now,false,{},{PlayerLeftRecord{0}}});
+		SendAll(SaidMessage{0,ChatTo::All,"I am the host"});
+		SendAll(ChatMessage{1,ChatTo::All,NOBODY_THERE,0,"I am another one"}); //He has one player only
+		SendAll(MovesMessage{1,2,{{W.G.Now,{{{48,48},0,{LOOK_LEFT,0,0},Deed::Bomb},{{48,48},0,{LOOK_LEFT,0,0},Deed::Bomb}}}}});
+		for(int s=0;s<10;s++)
+		{
+			W.StepNet();
+		}
+		CHECK((TextOf(W.G)==Before)&&(W.H->Options().NBBOMB==1)&&(W.H->Options().TEAMPLAY==1));
+		CHECK((Other.Got.size()==NumOther)&&(R.Got.size()==NumOwn)&&!R.IsGone);
+		CHECK(A.C->IsPlaying()&&(TextOf(A.C->Match())==Before)&&(A.C->Rules().Options.NBBOMB==1));
+	}
+}
+
 //They hold the places of others, but not for long
 static void TestStrangers(void)
 {
@@ -694,6 +760,30 @@ static void TestHostileHost(void)
 	Check(ALL,Changes(9,true,{Tile}),true);
 	Check(ALL,Rules,true);
 	Check(ALL,Changes(1,false));
+	for(const Message& M: SmallestMessages())
+	{
+		if(MayCome(M,Side::Client,Stage::Connected)||MayCome(M,Side::Client,Stage::Greeted)||MayCome(M,Side::Client,Stage::Playing))
+		{
+			Check(ALL,M); //Only a client sends this
+		}
+	}
+	//A PLACES can overtake the others
+	const Message Places=PlacesMessage{1,1,0,0,{}};
+	Check({},Places,true);
+	Check({Welcome},Places,true);
+	Check(ALL,Places,true);
+
+	//Numbers out of their ranges: it keeps the rules that it has
+	std::string Wild=WriteMessage(Rules);
+	const int FIRST_START=1+NUM_BONUS+1,START_BOMBS=FIRST_START+2*MAX_PLAYERS;
+	CheckHostileHost(ALL,Changed(Wild,FIRST_START,char(BOARD_WIDTH)));
+	CheckHostileHost(ALL,Changed(Wild,FIRST_START+1,char(BOARD_HEIGHT)));
+	CheckHostileHost(ALL,Changed(Wild,START_BOMBS,char(51)));
+	CheckHostileHost(ALL,Wild.substr(0,Wild.size()-1));
+	const std::string OneTile=WriteMessage(Changes(2,false,{Tile}));
+	const size_t BONUS=OneTile.size()-3;
+	CheckHostileHost(ALL,Changed(OneTile,BONUS,NUM_BONUS),true);
+	CheckHostileHost(ALL,Changed(OneTile,BONUS,NUM_BONUS+1));
 	Check(ALL,Changes(3,false));
 	Check(ALL,Changes(2,false,{Tile,PlayerLeftRecord{0}})); //Nobody plays
 }
@@ -801,6 +891,7 @@ int main(int argc,char** argv)
 	RUN(TestHostClosesAnyway);
 	RUN(TestJoinAtRoundEnd);
 	RUN(TestWrongJoins);
+	RUN(TestOnlyHost);
 	RUN(TestStrangers);
 	RUN(TestFloods);
 	RUN(TestManyVisitors);

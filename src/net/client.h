@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "net/changes.h"
+#include "net/gate.h"
 #include "net/transport.h"
 
 const int ANSWER_MS=5000; //From the start to the first match
@@ -33,7 +34,7 @@ public:
 	void Step(uint32_t Now); //Of a clock in milliseconds
 	void Leave(void);
 
-	bool IsPlaying(void) const {return Now==Stage::Playing;}
+	bool IsPlaying(void) const {return !IsOver&&(Now==Stage::Playing);}
 	EndReason End(void) const {return Reason;} //When it is over, by the host or the line
 	uint16_t HostVersion(void) const {return OtherVersion;}
 
@@ -44,21 +45,12 @@ public:
 	const RulesMessage& Rules(void) const {return HostRules;}
 
 private:
-	enum class Stage
-	{
-		Connecting,
-		Joining,
-		Welcomed,
-		Ruled, //It has the rules
-		Playing,
-		Ended
-	};
-
 	Transport& Net;
 	const int Host; //Of Net
 	const JoinMessage Join;
 	const uint32_t StartedAt;
-	Stage Now=Stage::Connecting;
+	Stage Now=Stage::Connected;
+	bool IsOver=false;
 	EndReason Reason=EndReason::None;
 	uint16_t OtherVersion=0;
 	uint8_t OwnId=0;
@@ -70,11 +62,7 @@ private:
 
 	void Finish(EndReason Why);
 	void Receive(const std::string& Data);
-	bool Take(const RefusedMessage& M);
-	bool Take(const WelcomeMessage& M);
-	bool Take(const RulesMessage& M);
-	bool Take(const ChangesMessage& M);
-	bool Take(const LeavingMessage& M);
-	template<class Other> bool Take(const Other&);
+	bool Take(const Message& M);
+	bool TakeChanges(const ChangesMessage& M);
 };
 #endif

@@ -3,6 +3,7 @@
 #include <random>
 #include "core/bomb.h"
 #include "check.h"
+#include "smallestmessages.h"
 
 static void Setup(void) {}
 
@@ -32,13 +33,6 @@ static GameOptions Limits(void)
 	GO.REV_TOUT=GO.MCH_TOUT=UINT32_MAX;
 	GO.SDDEATH_TOUT=1000000;
 	GO.BOTLEVEL=3;
-	return GO;
-}
-
-static GameOptions Smallest(void)
-{
-	GameOptions GO={};
-	GO.NBBLAST=1;
 	return GO;
 }
 
@@ -135,14 +129,6 @@ static std::vector<Known> KnownMessages(void)
 		{GetBlockMessage{15,0x0102},Raw("\x0e" "\x0f\x02\x01\x00\x00")},
 		{BlockMessage{2,0x0103,std::string("a\0\xff",3)},Raw("\x0f" "\x02\x03\x01\x00\x00" "\x03\x00" "a\x00\xff")},
 	};
-}
-
-static std::vector<Message> SmallestMessages(void)
-{
-	return {HelloMessage{0},RefusedMessage{RefuseReason(0),0},JoinMessage{JoinKind::Watch,{}},WelcomeMessage{1,1,false,""},
-		RulesMessage{Smallest(),""},ChangesMessage{1,0,false,{},{}},PlacesMessage{0,0,0,0,{}},MovesMessage{1,0,{}},
-		ChatMessage{0,ChatTo::All,NOBODY_THERE,0,"a"},SaidMessage{0,ChatTo::All,"a"},HeirsMessage{},
-		LeavingMessage{LeaveReason::HostLeaves},SkinMessage{},GetBlockMessage{0,0},BlockMessage{0,0,"a"}};
 }
 
 static std::string Full(size_t Size)

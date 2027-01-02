@@ -1,4 +1,5 @@
 #include "net/client.h"
+#include <algorithm>
 
 static EndReason ReasonOf(const RefusedMessage& M)
 {
@@ -20,12 +21,12 @@ Client::Client(Transport& Net,Address HostAt,const std::vector<NewPlayer>& Playe
 
 void Client::Finish(EndReason Why)
 {
-	if(Now==Stage::Ended)
+	if(IsOver)
 	{
 		return;
 	}
 	Net.Leave(Host);
-	Now=Stage::Ended;
+	IsOver=true;
 	Reason=Why;
 }
 
@@ -35,49 +36,10 @@ void Client::Leave(void)
 	Net.Receive(0); //It goes out now
 }
 
-//Each Take: false if this message may not come now, or can not be
-
-bool Client::Take(const RefusedMessage& M)
-{
-	if(Now!=Stage::Joining)
-	{
-		return false;
-	}
-	OtherVersion=M.Version;
-	Finish(ReasonOf(M));
-	return true;
-}
-
-bool Client::Take(const WelcomeMessage& M)
-{
-	if(Now!=Stage::Joining)
-	{
-		return false;
-	}
-	OwnId=M.Id;
-	Name=M.Game;
-	Now=Stage::Welcomed;
-	return true;
-}
-
-bool Client::Take(const RulesMessage& M)
-{
-	if(Now<Stage::Welcomed)
-	{
-		return false;
-	}
-	HostRules=M;
-	if(Now==Stage::Welcomed)
-	{
-		Now=Stage::Ruled;
-	}
-	return true;
-}
-
-bool Client::Take(const ChangesMessage& M)
+bool Client::TakeChanges(const ChangesMessage& M)
 {
 	const bool IsNext=(Now==Stage::Playing)&&(M.Number==LastChange+1);
-	if((Now<Stage::Ruled)||(!M.IsWhole&&!IsNext)||!ApplyChanges(Known,KnownSeats,M))
+	if((!M.IsWhole&&!IsNext)||!ApplyChanges(Known,KnownSeats,M))
 	{
 		return false;
 	}
@@ -86,25 +48,40 @@ bool Client::Take(const ChangesMessage& M)
 	return true;
 }
 
-bool Client::Take(const LeavingMessage& M)
+//False if it can not be
+bool Client::Take(const Message& M)
 {
-	if(Now<Stage::Welcomed)
+	if(const auto* pRefused=std::get_if<RefusedMessage>(&M))
 	{
-		return false;
+		OtherVersion=pRefused->Version;
+		Finish(ReasonOf(*pRefused));
 	}
-	Finish(M.Reason==LeaveReason::HostLeaves?EndReason::HostLeft:EndReason::TooManyMessages);
-	return true;
-}
-
-template<class Other> bool Client::Take(const Other&)
-{
+	else if(const auto* pWelcome=std::get_if<WelcomeMessage>(&M))
+	{
+		OwnId=pWelcome->Id;
+		Name=pWelcome->Game;
+		Now=Stage::Welcomed;
+	}
+	else if(const auto* pRules=std::get_if<RulesMessage>(&M))
+	{
+		HostRules=*pRules;
+		Now=std::max(Now,Stage::Ruled);
+	}
+	else if(const auto* pChanges=std::get_if<ChangesMessage>(&M))
+	{
+		return TakeChanges(*pChanges);
+	}
+	else if(const auto* pLeaving=std::get_if<LeavingMessage>(&M))
+	{
+		Finish(pLeaving->Reason==LeaveReason::HostLeaves?EndReason::HostLeft:EndReason::TooManyMessages);
+	}
 	return true;
 }
 
 void Client::Receive(const std::string& Data)
 {
 	const std::optional<Message> M=ReadMessage(Data);
-	if(!M||!std::visit([&](const auto& One) {return Take(One);},*M))
+	if(!M||!MayCome(*M,Side::Host,Now)||!Take(*M))
 	{
 		Finish(EndReason::WrongMessage);
 	}
@@ -119,14 +96,14 @@ void Client::Step(uint32_t Clock)
 			Net.Leave(E.Peer); //This is no host
 			continue;
 		}
-		if(Now==Stage::Ended)
+		if(IsOver)
 		{
 			continue;
 		}
 		switch(E.What)
 		{
 		case NetEvent::Kind::Connected:
-			Now=Stage::Joining;
+			Now=Stage::Greeted;
 			Net.Send(Host,Channel::Match,WriteMessage(HelloMessage{}));
 			Net.Send(Host,Channel::Match,WriteMessage(Join));
 			break;

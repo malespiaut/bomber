@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "net/changes.h"
+#include "net/gate.h"
 #include "net/transport.h"
 
 const int JOIN_MS=3000; //From the connection to JOIN
@@ -33,12 +34,6 @@ public:
 	bool IsClosed(void) const; //All know it, or had time enough
 
 private:
-	enum class Stage
-	{
-		Connected,
-		Greeted, //HELLO was good
-		Playing
-	};
 	struct Peer
 	{
 		int Number; //Of Net
@@ -72,6 +67,7 @@ private:
 	void Drop(int Number);
 	void Refuse(int Number,RefuseReason Reason);
 	bool IsFlood(Peer& P);
+	bool MayTake(const Peer& P,const Message& M) const;
 	void Receive(int Number,const std::string& Data);
 	void Take(Peer& P,const HelloMessage& M);
 	void Take(Peer& P,const JoinMessage& M);

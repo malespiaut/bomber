@@ -151,6 +151,18 @@ bool Host::IsFlood(Peer& P)
 	return P.NumMessages>HANDLED_MESSAGES;
 }
 
+bool Host::MayTake(const Peer& P,const Message& M) const
+{
+	int NumPlayers=0,NumHumans=0;
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		const bool IsOwn=Players.Ids[p]==P.Id;
+		NumPlayers+=IsOwn;
+		NumHumans+=IsOwn&&(G.Bombers[p].Keys<FIRST_BOT_KEYS);
+	}
+	return MayCome(M,Side::Client,P.Now)&&IsForOwn(M,NumPlayers,NumHumans);
+}
+
 void Host::Receive(int Number,const std::string& Data)
 {
 	Peer* const P=Find(Number);
@@ -159,7 +171,7 @@ void Host::Receive(int Number,const std::string& Data)
 		return;
 	}
 	const std::optional<Message> M=ReadMessage(Data);
-	if(!M)
+	if(!M||!MayTake(*P,*M))
 	{
 		return;
 	}
@@ -175,10 +187,6 @@ void Host::Receive(int Number,const std::string& Data)
 
 void Host::Take(Peer& P,const HelloMessage& M)
 {
-	if(P.Now!=Stage::Connected)
-	{
-		return;
-	}
 	if(M.Version!=PROTOCOL_VERSION)
 	{
 		Refuse(P.Number,RefuseReason::OtherVersion);
@@ -189,10 +197,6 @@ void Host::Take(Peer& P,const HelloMessage& M)
 
 void Host::Take(Peer& P,const JoinMessage& M)
 {
-	if(P.Now!=Stage::Greeted)
-	{
-		return;
-	}
 	if(M.Kind!=JoinKind::Play)
 	{
 		Refuse(P.Number,M.Kind==JoinKind::Watch?RefuseReason::NoSpectators:RefuseReason::NotKnown);

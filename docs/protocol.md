@@ -158,6 +158,9 @@ Everything that arrives is hostile.
 A host refuses 2, 4 to 7, 10 to 13 and 15, whoever sends them. So nobody but the host can
 set rules, map, skin or round.
 
+One table in `src/net/gate.cpp` says who may send what, and how far the two must be. The host also refuses a
+`CHAT` or `MOVES` that counts other players than the program has.
+
 The numbers and layouts of `HELLO` and `REFUSED` must never change: all other versions
 read them.
 
