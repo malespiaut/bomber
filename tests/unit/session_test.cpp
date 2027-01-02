@@ -546,6 +546,84 @@ static void TestWrongJoins(void)
 	}
 }
 
+//Each client has what the host chose: rules, map, and the same board from the start of a round on
+static void TestRulesMapAndRound(void)
+{
+	World W({Human("host")});
+	for(const char* szName: {"a","b","c"})
+	{
+		W.Join({Human(szName)},{30,0,0});
+	}
+	const auto HaveAll=[&](const std::string& Map,int StartBombs)
+	{
+		for(int s=0;s<5;s++)
+		{
+			W.StepNet();
+		}
+		int Nb=0;
+		for(const auto& p: W.Clients)
+		{
+			const Client& C=*p->C;
+			Nb+=C.IsPlaying()&&(C.Rules().Map==Map)&&(C.Rules().Options.NBBOMB==StartBombs)&&(TextOf(C.Match())==TextOf(W.G));
+		}
+		return Nb==3;
+	};
+	for(int s=0;s<15;s++)
+	{
+		W.StepNet();
+	}
+	CHECK(HaveAll("circus",1));
+
+	//Other rules, and nothing else
+	GameOptions New=UsualOptions();
+	New.NBBOMB=4;
+	New.TEAMPLAY=true; //Nobody has a team
+	W.H->SetRules(New,"circus");
+	CHECK(HaveAll("circus",4)&&!W.Clients[0]->C->Rules().Options.TEAMPLAY);
+
+	//Another map, which comes with the next round. Its starts are rules
+	MapPlan Plan=DefaultMap();
+	Plan.IsWall[5][5]=!Plan.IsWall[5][5];
+	Plan.Starts[0]=10;
+	New.StartPos[0]=10;
+	W.H->SetRules(New,"oldmap");
+	const uint8_t Jump=W.Clients[0]->C->Players().Jumps[1];
+	NewRound(W.G,W.H->Options(),Plan);
+	CHECK(HaveAll("oldmap",4));
+	const Client& C=*W.Clients[2]->C;
+	CHECK((C.Rules().Options.StartPos[0]==10)&&(C.Match().Bombers[0].X==10*32+16)&&(C.Match().Bombers[3].BombsLeft==4));
+	CHECK((C.Match().Round==2)&&(CountSides(C.Match(),Among::Living)==4)&&(C.Players().Jumps[1]==uint8_t(Jump+1)));
+
+	//The whole match again, with the same number of the round
+	W.G.Now+=20;
+	W.G.Bombers[1].Kills=5;
+	StartMatch(W.G);
+	StartRound(W.G,RulesOf(W.H->Options()));
+	StartRound(W.G,RulesOf(W.H->Options()));
+	CHECK((W.G.Round==2)&&HaveAll("oldmap",4));
+
+	//A new round by itself, after the end of this one
+	const int Before=W.NumRounds;
+	for(int p=1;p<4;p++)
+	{
+		W.G.Bombers[p].Look=LOOK_DEAD;
+	}
+	while(W.NumRounds==Before)
+	{
+		W.Step();
+	}
+	CHECK(HaveAll("oldmap",4)&&(CountSides(W.G,Among::Living)==4));
+
+	W.H->SetRules(New,"../up"); //No other computer may take this name
+	CHECK(HaveAll("",4));
+	W.H->SetRules(New,std::string(200,'x'));
+	CHECK(HaveAll("",4));
+	New.SIMULBOMB=255;
+	New.NBBOMB=60;
+	W.H->SetRules(New,"c");
+	CHECK(HaveAll("c",50));
+}
+
 //A client that plays or not yet, and sends all that only the host may send. It claims to be others too
 static void TestOnlyHost(void)
 {
@@ -891,6 +969,7 @@ int main(int argc,char** argv)
 	RUN(TestHostClosesAnyway);
 	RUN(TestJoinAtRoundEnd);
 	RUN(TestWrongJoins);
+	RUN(TestRulesMapAndRound);
 	RUN(TestOnlyHost);
 	RUN(TestStrangers);
 	RUN(TestFloods);

@@ -20,7 +20,7 @@ struct HostSetup
 };
 
 //The one program that has the true match. It lets players in and out, and tells them the match. The
-//caller plays it, between two steps. Net and G must live longer
+//caller plays it and starts the rounds, between two steps. Net and G must live longer
 class Host
 {
 public:
@@ -29,6 +29,8 @@ public:
 
 	void Step(uint32_t Now); //Of a clock in milliseconds, not of the match
 	const GameOptions& Options(void) const {return Rules.Options;} //With teams as soon as a player has one
+
+	void SetRules(const GameOptions& Options,const std::string& Map); //All get them before the next round
 
 	void Close(void); //Nobody comes in any more. Goes on with Step until IsClosed
 	bool IsClosed(void) const; //All know it, or had time enough
@@ -54,13 +56,16 @@ private:
 	uint8_t LastId;
 	uint32_t Now=0;
 	uint32_t LastChange=0;
-	bool HasNews=false; //Somebody came or left
+	bool HasNews=false; //Somebody came or left, or other rules, or a new round
+	uint32_t ToldRound=0; //Of the last step
+	uint32_t ToldStart=0;
 	bool IsClosing=false;
 	uint32_t ClosingSince=0;
 
 	void AddPlayers(uint8_t Id,const std::vector<NewPlayer>& New);
 	void TakeOut(uint8_t Id);
 	void SetTeamPlay(void);
+	void AskForRules(void);
 	uint8_t FreeId(void);
 	Peer* Find(int Number);
 	void Send(const Peer& P,const Message& M);
@@ -72,6 +77,7 @@ private:
 	void Take(Peer& P,const HelloMessage& M);
 	void Take(Peer& P,const JoinMessage& M);
 	void DropStrangers(void);
+	void SeeNewRound(void);
 	void TellNews(void);
 };
 #endif
