@@ -230,3 +230,12 @@ set_tests_properties(texts_used_refused PROPERTIES
 	PASS_REGULAR_EXPRESSION "NOWHERE.*IN_LINE.*IN_BLOCK.*START"
 	FAIL_REGULAR_EXPRESSION "GOOD;AFTER_STARS"
 )
+
+# Real programs. Without Windows: it needs a shell
+if(NOT WIN32)
+	add_executable(net_node ${PROJECT_SOURCE_DIR}/tests/net_node.cpp ${PROJECT_SOURCE_DIR}/tests/badline.cpp ${PROJECT_SOURCE_DIR}/tests/memorynetwork.cpp)
+	target_include_directories(net_node PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+	target_link_libraries(net_node PRIVATE bomber_net enet)
+	add_test(NAME net_processes COMMAND ${PROJECT_SOURCE_DIR}/tests/net_processes.sh $<TARGET_FILE:net_node>)
+	set_tests_properties(net_processes PROPERTIES TIMEOUT 120)
+endif()
