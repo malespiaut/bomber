@@ -94,7 +94,13 @@ static void Walk(Game& G,Bomber& P,float DX,float DY)
 	P.Y=NextPosition(P.Y,DY,G.StepSeconds,BOARD_HEIGHT);
 }
 
-void WalkPlayer(Game& G,int Num,float DX,float DY,const GameRules& Rules)
+struct Speed SpeedOf(const Bomber& P)
+{
+	const int Most=WALK_SPEED*P.Steering;
+	return {P.Does.Left?-Most:P.Does.Right?Most:0,P.Does.Up?-Most:P.Does.Down?Most:0};
+}
+
+void MovePlayer(Game& G,int Num,float DX,float DY)
 {
 	Bomber& P=G.Bombers[Num];
 	if(!P.InGame||(P.Look==LOOK_DEAD))
@@ -118,7 +124,16 @@ void WalkPlayer(Game& G,int Num,float DX,float DY,const GameRules& Rules)
 	}
 
 	Walk(G,P,DX,DY);
-	TakeBonus(G,Num,Rules);
+}
+
+void WalkPlayer(Game& G,int Num,float DX,float DY,const GameRules& Rules)
+{
+	const Bomber& P=G.Bombers[Num];
+	if(P.InGame&&(P.Look!=LOOK_DEAD))
+	{
+		MovePlayer(G,Num,DX,DY);
+		TakeBonus(G,Num,Rules);
+	}
 }
 
 void GuessWalk(Game& G,int Num)

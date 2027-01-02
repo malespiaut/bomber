@@ -190,6 +190,38 @@ static void TestTakesBonus(void)
 	CHECK((G.Bombers[0].Reach==3)&&(G.Tiles[11][7].Bonus==0));
 }
 
+//As for a player whose bonus another computer gives
+static void TestMovesWithoutBonus(void)
+{
+	G.StepSeconds=STEP;
+	G.Tiles[11][7].Bonus=BONUS_LONGER_BLAST;
+	MoveTo(0,10,7);
+	MoveTo(1,10,7);
+	for(int s=0;s<20;s++)
+	{
+		MovePlayer(G,0,WALK_SPEED,0);
+		WalkPlayer(G,1,WALK_SPEED,0,GameRules{});
+		CHECK(IsAt(0,G.Bombers[1].X,G.Bombers[1].Y));
+	}
+	CHECK((G.Bombers[0].Reach==2)&&(G.Bombers[1].Reach==3));
+	G.Bombers[0].Look=LOOK_DEAD;
+	const float X=G.Bombers[0].X;
+	MovePlayer(G,0,WALK_SPEED,0);
+	CHECK(G.Bombers[0].X==X);
+}
+
+static void TestSpeedOfKeys(void)
+{
+	struct Bomber P={};
+	P.Steering=1;
+	P.Does.Left=P.Does.Down=true;
+	CHECK((SpeedOf(P).X==-WALK_SPEED)&&(SpeedOf(P).Y==WALK_SPEED));
+	P.Steering=-1;
+	CHECK((SpeedOf(P).X==WALK_SPEED)&&(SpeedOf(P).Y==-WALK_SPEED));
+	P.Does={};
+	CHECK((SpeedOf(P).X==0)&&(SpeedOf(P).Y==0));
+}
+
 static void TestRemotePlayer(void)
 {
 	G.StepSeconds=STEP;
@@ -224,6 +256,8 @@ int main(int argc,char** argv)
 	RUN(TestDeadStays);
 	RUN(TestLongStep);
 	RUN(TestTakesBonus);
+	RUN(TestMovesWithoutBonus);
+	RUN(TestSpeedOfKeys);
 	RUN(TestRemotePlayer);
 
 	printf("%d failed\n",NbFailed);

@@ -174,19 +174,17 @@ static void StepPlayer(Game& G,int Num,const StepInput& In,const GameRules& Rule
 	EndBonuses(P,G.Now,Rules);
 	UseBombs(G,Num);
 
-	const int Speed=WALK_SPEED*P.Steering;
-	const int DX=P.Does.Left?-Speed:P.Does.Right?Speed:0;
-	const int DY=P.Does.Up?-Speed:P.Does.Down?Speed:0;
-	WalkPlayer(G,Num,DX,DY,Rules);
-	if((DX!=P.ToldDX)||(DY!=P.ToldDY))
+	const struct Speed Way=SpeedOf(P);
+	WalkPlayer(G,Num,Way.X,Way.Y,Rules);
+	if((Way.X!=P.ToldDX)||(Way.Y!=P.ToldDY))
 	{
 		P.ToldAt-=Rules.TellMs; //Now
 	}
-	P.ToldDX=DX;
-	P.ToldDY=DY;
+	P.ToldDX=Way.X;
+	P.ToldDY=Way.Y;
 
 	TriggerMines(G,Num);
-	TellPosition(G,Num,DX,DY,Rules);
+	TellPosition(G,Num,Way.X,Way.Y,Rules);
 }
 
 static void StepPlayers(Game& G,const StepInput& In,const GameRules& Rules)
