@@ -127,7 +127,7 @@ static void Teleport(Game& G,int Num,const GameRules& Rules)
 	}
 	while(IsBlocked(G,X,Y));
 
-	if(!Rules.IsRemote[p])
+	if(!Rules.IsRemote[p]||Rules.DecidesForAll)
 	{
 		MoveToTile(G.Bombers[p],X,Y);
 		G.Bombers[p].ToldAt-=Rules.TellMs; //The others must know now

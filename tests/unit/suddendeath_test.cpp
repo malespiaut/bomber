@@ -98,6 +98,10 @@ static void TestWallKills(void)
 	CHECK((G.Bombers[1].Look!=LOOK_DEAD)&&(G.Bombers[1].Suicides==0)); //His own computer decides
 	CHECK((G.Bombers[2].Look!=LOOK_DEAD)&&(G.Bombers[3].Suicides==0));
 	CHECK(CountEvents(EventType::PlayerSuicide)==1);
+
+	Rules.DecidesForAll=true;
+	DropWall(G,5,5,Rules);
+	CHECK((G.Bombers[1].Look==LOOK_DEAD)&&(G.Bombers[1].Suicides==1)&&(G.Bombers[0].Suicides==1));
 }
 
 static void TestCountdown(void)
