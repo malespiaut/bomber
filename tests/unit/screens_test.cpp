@@ -6,6 +6,7 @@
 #include "ui/configsscreen.h"
 #include "ui/controlsscreen.h"
 #include "ui/controlview.h"
+#include "ui/joinscreen.h"
 #include "ui/messagesscreen.h"
 #include "ui/optionsscreen.h"
 #include "ui/pickscreen.h"
@@ -94,6 +95,13 @@ static std::string ScoreData(void)
 	return Data;
 }
 
+static char szAddress[BMAX_PATH],szGameName[BMAX_NAME];
+
+static struct Screen MakeJoin(const char* szStatus)
+{
+	return MakeJoinScreen(TheMenu,szAddress,[]{},[szStatus](void) {return std::string(szStatus);});
+}
+
 struct NamedScreen
 {
 	const char* szName;
@@ -146,6 +154,8 @@ static const struct NamedScreen SCREENS[]={
 	{"no scores",[](Language) {return MakeAllScores("BSCR");}},
 	{"deleted scores",[](Language) {return MakeQuestionScreen(TheMenu,LSZ_DELSCF,"",LSZ_DELETE,[]{});}},
 	{"messages",[](Language) {return MakeMessagesScreen(TheMenu,Options.TM,Options.TM);}},
+	{"new network game",[](Language) {return MakeGameNameScreen(TheMenu,szGameName,IsReady);}},
+	{"address of a game",[](Language) {return MakeJoin("");}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
 

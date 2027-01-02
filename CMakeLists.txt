@@ -69,6 +69,7 @@ add_library(bomber_ui STATIC
 	src/ui/control.cpp
 	src/ui/controlview.cpp
 	src/ui/controlsscreen.cpp
+	src/ui/joinscreen.cpp
 	src/ui/keytext.cpp
 	src/ui/mappreview.cpp
 	src/ui/matchview.cpp

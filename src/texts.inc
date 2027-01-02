@@ -837,3 +837,15 @@ GAME_TEXT(ENDSFORALL,
 GAME_TEXT(DP_HOSTQUIT,
 	"L'hôte a quitté, reconnexion en cours ...",
 	"Host has exited, reconnecting ...")
+GAME_TEXT(ADDRESS,
+	"Adresse:",
+	"Address:")
+GAME_TEXT(ADDRESSHELP,
+	"Par exemple 192.168.1.2 ou 192.168.1.2:31999",
+	"For example 192.168.1.2 or 192.168.1.2:31999")
+GAME_TEXT(JOIN,
+	"Rejoindre",
+	"Join")
+GAME_TEXT(GAMENAME,
+	"Nom de la partie:",
+	"Name of the game:")
