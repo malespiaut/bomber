@@ -91,6 +91,7 @@ Players of the host and bots burn in the fires of now.
 | Peers of a host | 16: clients, spectators, and those that are not in yet |
 | Largest message | 24576 bytes. ENet cuts it into packets and refuses a larger one |
 | Lost | Nothing received for 5000 ms |
+| Flood | A peer is out with more than 4096 messages at once, or 1000 each second for long. Also with more than 4096 messages, or 1 MB, that wait for an earlier one |
 
 | Channel | Guaranteed | Messages |
 |---|---|---|
@@ -126,6 +127,7 @@ Everything that arrives is hostile.
 - A host handles at most 200 messages of a peer in one second, and cuts the
   connection of one that sends 1000. A peer without a `JOIN` after 3000 ms
   is cut too, and so is one for which more than 1 MB waits without having arrived.
+  The same for one of which more than 1 MB waits, as an earlier message is missing.
 - A client that gets a wrong message from its host leaves: its match could differ
   from now on. It also leaves when more than 1 MB of `CHANGES` waits for V. A skin is no
   part of the match: wrong skin messages only stop the transfer.

@@ -15,8 +15,8 @@ You need [CMake](https://cmake.org) 3.20 or later and
 headers and the resource compiler. Last built on Linux with CMake 4.5.2 and
 Zig 0.18.0-dev.1385.
 
-The first build downloads [SDL3](https://www.libsdl.org) 3.4.22 and SDL3_ttf
-3.2.2, about 8 MB, and checks them.
+The first build downloads [SDL3](https://www.libsdl.org) 3.4.22, SDL3_ttf
+3.2.2 and [ENet](http://enet.bespin.org) 1.3.18, about 8 MB, and checks them.
 
 ```sh
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/zig-x86-windows.cmake
@@ -42,7 +42,7 @@ cmake --build build/native
 ctest --test-dir build/native --output-on-failure
 ```
 
-SDL3, SDL3_ttf, FreeType and HarfBuzz are built from source here (40 MB to download),
+SDL3, SDL3_ttf, FreeType, HarfBuzz and ENet are built from source here (40 MB to download),
 with only the parts that are in use. They need no other package.
 
 The address and undefined-behaviour sanitizers are on. `-DSANITIZE=OFF` turns
@@ -127,19 +127,19 @@ The game lists them by folder name.
 |---|---|
 | `src/` | Game code and resources |
 | `src/core/` | Rules of the game, for every system |
-| `src/net/` | What the programs of a network match tell each other |
+| `src/net/` | What the programs of a network match tell each other, and how |
 | `src/platform/` | What depends on the system |
 | `src/ui/` | What the player sees |
 | `third_party/miniz/` | [miniz](https://github.com/richgel999/miniz) 3.1.2, compresses files sent to other players |
 | `third_party/LiberationSans/` | Licence of the font of the game |
-| `third_party/SDL3/`, `third_party/SDL3_ttf/` | Licences of what the build downloads |
+| `third_party/SDL3/`, `third_party/SDL3_ttf/`, `third_party/ENet/` | Licences of what the build downloads |
 | `data/` | Logo, default sprites, sounds and map, plus `maps/` and `skins/` |
 | `docs/` | Manual, [network protocol](docs/protocol.md) |
 | `tests/` | Test programs, run by `ctest` |
 | `tests/unit/` | Tests of `src/core/`, `src/net/`, `src/platform/` and `src/ui/` |
 | `tests/acceptance/` | [Scripts](tests/acceptance/README.md) that tell what a player sees |
 | `tests/reference/` | [Matches and pictures](tests/reference/README.md) that must not change |
-| `cmake/` | Zig toolchain file and download of SDL3 and SDL3_ttf |
+| `cmake/` | Zig toolchain file and download of SDL3, SDL3_ttf and ENet |
 | `tools/` | Scripts to run the tests and to merge |
 
 ## Original release
@@ -164,7 +164,8 @@ The author supplied no licence with the game, so none is given here: all rights
 to the code and data remain with the author. The `winter` skin is by another
 author, who set [separate terms](data/skins/winter/read_me.txt).
 
-miniz is under the [MIT licence](third_party/miniz/LICENSE).
+miniz is under the [MIT licence](third_party/miniz/LICENSE), and so is
+[ENet](third_party/ENet/LICENSE).
 
 The font of the game, `data/LiberationSans-Bold.ttf`, comes from the
 [Liberation fonts](https://github.com/liberationfonts/liberation-fonts) 2.1.5,

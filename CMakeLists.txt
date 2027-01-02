@@ -8,6 +8,7 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 include(CTest)
 include(cmake/sdl3.cmake)
+include(cmake/enet.cmake)
 
 # The rules of the game, without Windows. Builds on every system.
 add_library(bomber_core STATIC
@@ -40,10 +41,11 @@ target_compile_options(bomber_core
 
 # What the programs of a network match tell each other. Only the rules are below it.
 add_library(bomber_net STATIC
+	src/net/enettransport.cpp
 	src/net/messages.cpp
 )
 target_compile_options(bomber_net PRIVATE -Wall -Wextra)
-target_link_libraries(bomber_net PUBLIC bomber_core)
+target_link_libraries(bomber_net PUBLIC bomber_core PRIVATE enet)
 
 # Files, drawing, window, sound, and later the rest that depends on the system.
 add_library(bomber_platform STATIC
@@ -88,6 +90,7 @@ if(NOT WIN32)
 		set(sanitizers -fsanitize=address,undefined -fno-sanitize-recover=all)
 		target_compile_options(bomber_core PUBLIC ${sanitizers})
 		target_link_options(bomber_core PUBLIC ${sanitizers})
+		target_compile_options(enet PRIVATE -fsanitize=address)
 	endif()
 endif()
 
