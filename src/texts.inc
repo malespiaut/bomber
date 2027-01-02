@@ -669,9 +669,6 @@ GAME_TEXT(NAME4,
 GAME_TEXT(DP_INIT,
 	"Initialisation Multijoueurs",
 	"Multiplayer initialization")
-GAME_TEXT(DP_NOSP,
-	"Le fournisseur d'accès requis n'est pas présent",
-	"The required service provider is not present")
 GAME_TEXT(DP_CANTCREATEDP,
 	"Impossible de créer l'interface DirectPlay",
 	"Unable to create DirectPlay interface")
@@ -882,6 +879,9 @@ GAME_TEXT(LINELOST,
 GAME_TEXT(WRONGMESSAGE,
 	"L'hôte a envoyé un message incorrect",
 	"The host sent a wrong message")
+GAME_TEXT(WAITSHOST,
+	"En attente de l'hôte...",
+	"Waiting for the host...")
 GAME_TEXT(OTHERPORTd,
 	"Les autres doivent ajouter :%d à votre adresse",
 	"The others must add :%d to your address")

@@ -150,7 +150,7 @@ target_compile_options(bomber_objects PUBLIC $<$<COMPILE_LANGUAGE:C,CXX>:
 >)
 
 target_link_libraries(bomber_objects PUBLIC
-	bomber_ui
+	bomber_netmatch
 	version ole32 user32
 )
 

@@ -1,6 +1,8 @@
 //#define _WIN32_WINNT 0x400
 
 #include "ui/optionsscreen.h" //First: general.h makes macros of min and max
+#include "netmatch.h"
+#include "ui/joinscreen.h"
 #include "ui/pickscreen.h"
 #include "ui/playersscreen.h"
 #include "ui/questionscreen.h"
@@ -139,6 +141,9 @@ BOOL bConsole;
 
 DWORD LastLobbyCheck;
 static DWORD QuitAskedUntil; //0: not asked
+static NetMatch Net; //The match with other computers, without DirectPlay
+static struct HostSetup NewNetGame;
+static DWORD LastPingShown;
 GUID PlayerGUID;
 BOOL bSendLobbyMessages;
 
@@ -158,6 +163,22 @@ int APIENTRY WinMain(HINSTANCE hInstance,
 
 	FinalShutdown();
 	return 0;
+}
+
+//For the network: a new match or a pause does not change it
+static DWORD NetClock(void)
+{
+	const struct ClockTime Time=ReadClock();
+	return CounterToMs(Time.Count,Time.Freq);
+}
+
+//Sounds and pictures can take long to load. The host must hear of this computer in between
+static void KeepInNetMatch(void)
+{
+	if(Net.IsClient())
+	{
+		Net.Step(NetClock(),TheGame,{});
+	}
 }
 
 void InitTimers(void)
@@ -204,6 +225,41 @@ static void CloseScreen(void)
 	CloseDrawing();
 }
 
+//Now that everything is loaded: who joins waits for nothing
+static void BeginNetMatch(void)
+{
+	if(!Net.IsClient())
+	{
+		NewNetGame.Map=szCurMap;
+		NewNetGame.Options=Settings.GO;
+		Net.Begin(TheGame,NewNetGame);
+		const std::string PortNews=PortText(Net.Port());
+		if(!PortNews.empty())
+			AddMessage(PortNews.c_str(),10000,RGB(0,0,240));
+	}
+	LastPingShown=NetClock();
+	SetHeldStep(GameLoop);
+}
+
+//Tells the others, and why it ended when that was not the choice of the player
+static void EndNetMatch(void)
+{
+	SetHeldStep({});
+	const std::string Why=Net.EndText();
+	Net.Stop(NetClock());
+	if(!Why.empty()&&!bExit)
+		ShowMessage(Why.c_str(),LSZ_DP_MPMODE);
+	NameTeams(TheGame.Scores,TeamName);
+}
+
+//In the language of this player
+static std::vector<struct SavedScore> ScoresNow(const struct GameRules& Rules)
+{
+	std::vector<struct SavedScore> Scores=CurrentScores(TheGame,Net.IsOn()?TEAM_MARKS:TeamName,Rules);
+	NameTeams(Scores,TeamName);
+	return Scores;
+}
+
 int MainGame(void)
 {
 	bQuit=FALSE;
@@ -228,8 +284,13 @@ int MainGame(void)
 		NetSendTime=150;
 
 	InitFileSystem();
-	strcpy(szCurMap,Settings.szSelMap);
-	InitBlocs(Settings.GO.BLOC_COND);
+	if(Net.IsClient())
+		CopyText(szCurMap,BMAX_PATH,Net.Rules().Map.c_str());
+	else
+	{
+		strcpy(szCurMap,Settings.szSelMap);
+		InitBlocs(Settings.GO.BLOC_COND);
+	}
 
 	Temporize();
 	if(bDedicated)
@@ -237,15 +298,18 @@ int MainGame(void)
 	else
 	{
 		OpenScreen();
-		Temporize();
+		KeepInNetMatch();
 		InitSounds();
-		Temporize();
+		KeepInNetMatch();
 		LoadSprites();
-		Temporize();
+		KeepInNetMatch();
 	}
 
 	InitTimers();
-	ResetGame();
+	if(Net.Port()!=0)
+		BeginNetMatch();
+	if(!Net.IsClient())
+		ResetGame();
 	szLastFirst[0]='\0';
 
 	SetWindowTitle(szTitle);
@@ -274,8 +338,10 @@ int MainGame(void)
 			Sleep(SleepTime-timer);
 	}
 
+	if(Net.IsOn())
+		EndNetMatch();
 	const struct GameRules Rules=GetRules();
-	for(const struct SavedScore& Score: CurrentScores(TheGame,TeamName,Rules))
+	for(const struct SavedScore& Score: ScoresNow(Rules))
 		KeepScore(TheGame,Score,Rules);
 	CleanUp(TRUE);
 	return bLobby||bExit?0:-1;
@@ -478,7 +544,7 @@ void GereDemoMode(void)
 
 void SetPause(void)
 {
-	if(bConnected||bPause)
+	if(bConnected||bPause||Net.IsOn())
 		return;
 	bPause=TRUE;
 	StartPauseTick=TickCount();
@@ -892,10 +958,10 @@ static void OpenMenuScreen(void)
 }
 
 //False if the player closed the window
-static bool RunGameMenu(Menu& M)
+static bool RunGameMenu(Menu& M,const std::function<void(void)>& Meanwhile={})
 {
 	M.SwitchScreenMode=SwitchScreenMode;
-	return RunMenu(M);
+	return RunMenu(M,Meanwhile);
 }
 
 //Outside of the other menus. To close the window ends the program, as everywhere
@@ -1574,9 +1640,87 @@ static StartChoice AskStart(void)
 	return RunGameMenu(M)?Choice:StartChoice::Quit;
 }
 
+//Those of AskPlayers, on this computer
+static std::vector<NewPlayer> OwnPlayers(int Count)
+{
+	std::vector<NewPlayer> Players;
+	for(int p=0;p<Count;p++)
+	{
+		const bool IsBot=Settings.IsIA[p]!=0;
+		char szName[BMAX_NAME];
+		FormatText(szName,BMAX_NAME,"%s%s",Bombers[p].Name,IsBot?LSZ_DP_IA:"");
+		Players.push_back({szName,Bombers[p].Team,IsBot});
+	}
+	return Players;
+}
+
+//Others join it during the match
+static int InitNetGame(void)
+{
+	static char szGameName[BMAX_NAME];
+	if((szGameName[0]=='\0')||bLockedSessionName)
+	{
+		strcpy(szGameName,szSessionName);
+	}
+	bool IsReady=false;
+	RunScreens([&](Menu& M) {M.Open(MakeGameNameScreen(M,szGameName,IsReady));});
+	if(bExit||!IsReady)
+	{
+		return bExit?-1:0;
+	}
+	const int Count=AskPlayers(1,MAX_PLAYERS,dwLastNetNumPlayers);
+	if(Count<1)
+	{
+		return Count;
+	}
+	const std::string Error=Net.Open();
+	if(!Error.empty())
+	{
+		ShowMessage(Error.c_str(),LSZ_CREATEGAME);
+		return bExit?-1:0;
+	}
+	SaveOwnSettings();
+	NewNetGame.Name=szGameName;
+	NewNetGame.Players=OwnPlayers(Count);
+	return 1;
+}
+
+static int JoinNetGame(void)
+{
+	static char szAddress[BMAX_PATH];
+	const int Count=AskPlayers(1,MAX_PLAYERS,dwLastNetNumPlayers);
+	if(Count<1)
+	{
+		return Count;
+	}
+	Joining J;
+	Menu M;
+	OpenMenuScreen();
+	M.Open(MakeJoinScreen(M,szAddress,[&](void) {J.Start(szAddress,OwnPlayers(Count));},[&](void) {return J.Text();}));
+	const auto Step=[&](void)
+	{
+		J.Step(NetClock());
+		if(J.IsPlaying())
+		{
+			M.Close();
+		}
+	};
+	if(!RunGameMenu(M,Step))
+	{
+		return -1;
+	}
+	if(!J.IsPlaying())
+	{
+		return 0;
+	}
+	SaveOwnSettings();
+	Net.Follow(std::move(J));
+	Settings.GO=Net.Rules().Options;
+	return 1;
+}
+
 int InitGameSession(void)
 {
-	int hr;
 	RestoreOwnSettings();
 	//A host migration may have replaced the name given with -SNAME
 	if(bLockedSessionName)
@@ -1599,130 +1743,6 @@ int InitGameSession(void)
 		txtMsg[i].Valide=0;
 	cl_id=NextRandom(Dice);
 
-	DWORD dwCSSize=0;
-	char *connSettings;
-
-	if(lpDPL==NULL)
-		CoCreateInstance(CLSID_DirectPlayLobby,NULL,CLSCTX_INPROC_SERVER,IID_IDirectPlayLobby3A,(void**)&lpDPL);
-
-	if(lpDPL)
-	{
-		hr=lpDPL->GetConnectionSettings(0,0,&dwCSSize);
-		if(hr!=DPERR_NOTLOBBIED)
-		{
-			connSettings=new char[dwCSSize];
-			hr=lpDPL->GetConnectionSettings(0,connSettings,&dwCSSize);
-			if(hr==DP_OK)
-			{
-				bConnected=TRUE;
-				hr=InitLobbySession((DPLCONNECTION*)connSettings);
-				SAFE_DELETE_ARRAY(connSettings);
-				//A new attempt would join the same lobby again, and fail the same way
-				if(hr!=1)
-					return -1;
-				bLobby=TRUE;
-				return 1;
-			}
-			SAFE_DELETE_ARRAY(connSettings);
-		}
-		else
-			SAFE_RELEASE(lpDPL);
-	}
-/*
-	FILE* FC=NULL;
-	if(strstr(szCmdLine,"-DEDTCP"))
-		FC=OpenFile("dedicated.tcp","rb");
-	else
-	if(strstr(szCmdLine,"-DEDIPX"))
-		FC=OpenFile("dedicated.ipx","rb");
-*/
-	if(strstr(szCmdLine,"-DEDTCP")||strstr(szCmdLine,"-DEDIPX"))
-	{
-		/*
-		fread(&i,4,1,FC);
-		BYTE* lpCSettings=new BYTE[i];
-		fread(lpCSettings,i,1,FC);
-		fclose(FC);
-		*/
-
-		if(lpDP==NULL)
-		{
-			CoCreateInstance( CLSID_DirectPlay, NULL, CLSCTX_INPROC_SERVER,
-							 IID_IDirectPlay4A, (LPVOID*)&lpDP);
-		}
-
-		if(lpDP==NULL)
-		{
-			WarningMsg(LSZ_DP_CANTCREATEDP,LSZ_DP_INIT);
-			return -1;
-		}
-		*(DWORD*)Buff=0;
-		if(strstr(szCmdLine,"-DEDTCP"))
-			lpDP->EnumConnections(&BOMBER_GUID,DedicatedEnumConnectionsCallback, (void*)&DPSPGUID_TCPIP, DPCONNECTION_DIRECTPLAY);
-		else
-			if(strstr(szCmdLine,"-DEDIPX"))
-				lpDP->EnumConnections(&BOMBER_GUID,DedicatedEnumConnectionsCallback, (void*)&DPSPGUID_IPX, DPCONNECTION_DIRECTPLAY);
-
-		i=*(DWORD*)Buff;
-		if(i==0)
-		{
-			WarningMsg(LSZ_DP_NOSP,LSZ_DP_INIT);
-			return -1;
-		}
-
-		hr=lpDP->InitializeConnection(Buff+4,NULL);
-		if(hr!=DP_OK)
-		{
-			WarningMsg(LSZ_DP_CANTINITCONN,LSZ_DP_INIT);
-			return -1;
-		}
-
-//		if(!bLockedSessionName)
-//			sprintf(szSessionName,"Session #%ld",NextRandom(Dice)%30000);
-
-		NumPlayers=0;
-		IsHost=bDedicated=bConnected=TRUE;
-
-		DPSESSIONDESC2 sessionDesc;
-		memset(&sessionDesc,0,sizeof(DPSESSIONDESC2));
-		sessionDesc.dwSize = sizeof(DPSESSIONDESC2);
-
-		sessionDesc.dwFlags = DPSESSION_KEEPALIVE|DPSESSION_OPTIMIZELATENCY;
-		if(Settings.USEDPPROTO)
-			sessionDesc.dwFlags|=DPSESSION_DIRECTPLAYPROTOCOL;
-
-		sessionDesc.guidApplication = BOMBER_GUID;
-		sessionDesc.dwMaxPlayers = MAX_SESSION_PLAYERS;
-		std::string AnsiName=ToAnsi(szSessionName);
-		sessionDesc.lpszSessionNameA=&AnsiName[0];
-		sessionDesc.dwUser1=0;
-		sessionDesc.dwUser2=dwProto;
-		sessionDesc.dwUser3=BS_PLAYING|BS_DEDICATED;
-		sessionDesc.dwUser4=NumPlayers;
-
-		if(lpDP->Open(&sessionDesc, DPOPEN_CREATE)!=DP_OK)
-		{
-			WarningMsg(LSZ_DP_CANTCREATE,LSZ_DP_INIT);
-			return -1;
-		}
-
-		if(lpDP->CreatePlayer(&SpectatorID, 0,0, 0,0,DPPLAYER_SPECTATOR)!=DP_OK)
-		{
-			WarningMsg(LSZ_DP_CANTCREATESPECT,LSZ_DP_INIT);
-			return -1;
-		}
-		MulticastID=SpectatorID;
-
-		if(strstr(szCmdLine,"-NOCONSOLE")==0)
-			EnableConsole();
-		OutFile(LSZ_DED_STARTED);
-		if(Settings.USEDPPROTO)
-			OutFile(LSZ_DED_DPPROTOON);
-		else
-			OutFile(LSZ_DED_DPPROTOOFF);
-		return 1;
-	}
-
 	if(HasLateMsg())
 	{
 		OpenMenuScreen();
@@ -1739,36 +1759,7 @@ int InitGameSession(void)
 	if(Choice==StartChoice::LocalGame)
 		return InitLocalSession();
 
-	if(OpenDialog(IDD_PROVIDER,(DLGPROC)DlgProcProvider)!=1)
-		return 0;
-	bConnected=TRUE;
-	InitMulti();
-	if(!IsHost)
-		return InitClientSession();
-
-	switch(Settings.SERVER_TYPE)
-	{
-	case ST_DEDICATED:
-		bDedicated=TRUE;
-		hr=InitDedicatedSession();
-		if(hr==1)
-		{
-			if(strstr(szCmdLine,"-NOCONSOLE")==0)
-				EnableConsole();
-			OutFile(LSZ_DED_STARTED);
-			if(Settings.USEDPPROTO)
-				OutFile(LSZ_DED_DPPROTOON);
-			else
-				OutFile(LSZ_DED_DPPROTOOFF);
-		}
-		return hr;
-
-	case ST_MULTICAST:
-		return InitMulticastSession();
-
-	default:
-		return InitHostSession();
-	}
+	return IsHost?InitNetGame():JoinNetGame();
 }
 
 void EnableConsole(void)
@@ -1851,7 +1842,7 @@ void InitDrawing(void)
 void GereLastFirst(void)
 {
 	const struct GameRules Rules=GetRules();
-	std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
+	std::vector<struct SavedScore> Scores=ScoresNow(Rules);
 	if(Scores.empty())
 		return;
 
@@ -1874,7 +1865,7 @@ static bool IsKeyHeld(uint8_t Place)
 void GereAffScore()
 {
 	const struct GameRules Rules=GetRules();
-	const std::vector<struct SavedScore> Scores=CurrentScores(TheGame,TeamName,Rules);
+	const std::vector<struct SavedScore> Scores=ScoresNow(Rules);
 	const struct PanelSize Size=MeasurePanel(Scores,Rules);
 	const int XperScore=Size.Width;
 	if(IsKeyHeld(PLACE_TAB))
@@ -1955,6 +1946,10 @@ static void SendPreparedText(int Message)
 //No other computer can go on as host: the others lose the match and their scores
 static bool DoesMatchDepend(void)
 {
+	if(Net.IsOn())
+	{
+		return !Net.IsClient()&&Net.HasOthers();
+	}
 	int NbRemote=0;
 	for(int p=0;p<NumPlayers;p++)
 	{
@@ -2008,7 +2003,7 @@ static void UseHotkey(int Place)
 		break;
 
 	case PLACE_MENU:
-		bReset=bReset||!bConnected||IsHost;
+		bReset=bReset||(!Net.IsClient()&&(!bConnected||IsHost));
 		break;
 
 	case PLACE_PAUSE:
@@ -2432,8 +2427,10 @@ void ExploseBomb(int a,int b)
 static struct StepInput GetStepInput(void)
 {
 	struct StepInput In={};
-	for(int p=0;p<NumPlayers;p++)
-		if(IsLocalPlayer(p)&&(Bombers[p].Keys<FIRST_BOT_KEYS))
+	for(int p=0;p<(Net.IsClient()?MAX_PLAYERS:NumPlayers);p++)
+		if(Net.IsClient()) //By the number on this computer
+			In.Held[p]=GetHeldKeys(p);
+		else if(IsLocalPlayer(p)&&(Bombers[p].Keys<FIRST_BOT_KEYS))
 			In.Held[p]=GetHeldKeys(Bombers[p].Keys);
 	return In;
 }
@@ -2444,10 +2441,56 @@ static struct TeamMarks GetTeamMarks(void)
 	return {AreTeams&&Settings.BOMBTCOLOR,AreTeams&&Settings.PLAYERTCOLOR};
 }
 
+static void ShowPings(void)
+{
+	const DWORD PING_MS=5000;
+	if(!bShowPing&&(!Settings.SHOWPING||(NetClock()-LastPingShown<PING_MS)))
+	{
+		return;
+	}
+	bShowPing=FALSE;
+	LastPingShown=NetClock();
+	for(int p=0;p<NumPlayers;p++)
+	{
+		FormatText(Buff,BMAX_PATH,LSZ_DP_PINGsld,Bombers[p].Name,Net.DelayOf(p));
+		AddMessage(Buff,2500,GetBomberColor(p));
+	}
+}
+
+static void StepNetMatch(void)
+{
+	const DWORD Round=TheGame.Round;
+	Net.Step(NetClock(),TheGame,GetStepInput());
+	Settings.GO=Net.Rules().Options;
+	for(const std::string& News: Net.TakeNews())
+	{
+		AddMessage(News.c_str(),2500,RGB(0,0,240));
+	}
+	if(Net.IsClient()&&(Net.Rules().Map!=szCurMap))
+	{
+		CopyText(szCurMap,BMAX_PATH,Net.Rules().Map.c_str());
+		FormatText(Buff,BMAX_PATH,LSZ_NEWMAPs,szCurMap);
+		AddMessage(Buff,2500,RGB(0,0,200));
+	}
+	if(Net.IsClient()&&(TheGame.Round!=Round))
+	{
+		GereLastFirst();
+	}
+	ShowPings();
+	if(Net.IsWaiting())
+	{
+		DrawMessage(LSZ_WAITSHOST,240,RGB(240,0,0));
+	}
+	bQuit=bQuit||!Net.EndText().empty();
+}
+
 void StepGame(void)
 {
-	TheGame.Now=TickCount();
-	StepMatch(TheGame,GetStepInput(),GetRules());
+	TheGame.Now=Net.IsClient()?TheGame.Now:TickCount();
+	if(Net.IsOn())
+		StepNetMatch();
+	else
+		StepMatch(TheGame,GetStepInput(),GetRules());
 	HandleEvents();
 
 	DrawMoving(TheGame,GetTeamMarks());
@@ -2495,6 +2538,7 @@ void ResetAll(void)
 	ResetMulti();
 	SetFloorPictures(TheGame);
 	ResetGame();
+	Net.SetRules(Settings.GO,szCurMap);
 	//The host is gone, and this computer replaces it: nobody else will finish the reset
 	if(IsHost&&!bWasHost)
 		bReset=TRUE;
