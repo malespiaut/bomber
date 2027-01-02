@@ -20,7 +20,7 @@ static std::string CleanMap(const std::string& Map)
 	return IsGood?Map:"";
 }
 
-Host::Host(Transport& Net,Game& G,const HostSetup& Setup): Net(Net),G(G),Name(CleanText(Setup.Name)),LastId(HOST_ID)
+Host::Host(Transport& Net,Game& G,const HostSetup& Setup): Net(Net),G(G),Name(CleanText(Setup.Name)),Skin(Setup.Skin),LastId(HOST_ID)
 {
 	ClearBombs(G);
 	G.NumPlayers=0;
@@ -235,6 +235,10 @@ void Host::Receive(int Number,const std::string& Data)
 		{
 			PassOn(P->Id,*pChat);
 		}
+	}
+	else if(const auto* pGet=std::get_if<GetBlockMessage>(&*M))
+	{
+		P->Skin.Take(*pGet,Skin);
 	}
 }
 
@@ -482,6 +486,10 @@ void Host::TellNewcomers(void)
 		const Game Nothing={};
 		Send(P,Rules);
 		Send(P,ChangesMessage{LastChange,G.Now,true,{},CompareGames(Nothing,{},Known,KnownSeats)});
+		if(ReadMessage(WriteMessage(Skin.Offer))) //Else its name is not one for all systems
+		{
+			Send(P,Skin.Offer);
+		}
 		P.HasRules=P.HasMatch=true;
 	}
 }
@@ -509,6 +517,17 @@ void Host::TellPlaces(void)
 		{
 			M.Ack=P.Handled;
 			Net.Send(P.Number,Channel::Places,WriteMessage(M));
+		}
+	}
+}
+
+void Host::SendSkin(void)
+{
+	for(Peer& P: Peers)
+	{
+		for(const BlockMessage& M: P.Skin.Send(Skin,Now))
+		{
+			Net.Send(P.Number,Channel::Skins,WriteMessage(M));
 		}
 	}
 }
@@ -549,6 +568,7 @@ void Host::Step(uint32_t Clock,const StepInput& Keys)
 	TellChanges();
 	TellNewcomers();
 	TellPlaces();
+	SendSkin();
 }
 
 void Host::Close(void)

@@ -51,6 +51,7 @@ add_library(bomber_net STATIC
 	src/net/messages.cpp
 	src/net/ownplayers.cpp
 	src/net/remoteplayers.cpp
+	src/net/skintransfer.cpp
 )
 target_compile_options(bomber_net PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_net PUBLIC bomber_core PRIVATE enet)

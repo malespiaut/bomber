@@ -9,6 +9,7 @@
 #include "net/gate.h"
 #include "net/ownplayers.h"
 #include "net/remoteplayers.h"
+#include "net/skintransfer.h"
 #include "net/transport.h"
 
 const int ANSWER_MS=5000; //From the start to the first match
@@ -57,6 +58,10 @@ public:
 	void Say(const ChatMessage& M); //From a player of this computer
 	std::vector<HeardText> TakeHeard(void); //What the others wrote since the last call
 
+	const std::optional<SkinMessage>& Skin(void) const {return HostSkin;} //Of the host, as soon as it is known
+	void GetSkin(void); //Asks for its files. It can fail: then nothing follows
+	std::optional<SkinData> TakeSkin(void); //Once, when all have arrived
+
 private:
 	Transport& Net;
 	const int Host; //Of Net
@@ -89,6 +94,8 @@ private:
 	std::deque<PlacesMessage> Places;
 	std::vector<MatchEvent> Events; //Of the changes in this step
 	std::vector<HeardText> Heard;
+	std::optional<SkinMessage> HostSkin;
+	std::optional<SkinReceiver> NewSkin; //On its way
 
 	uint32_t LastChange=0; //That arrived
 	uint32_t LastTime=0; //Its time
@@ -107,6 +114,8 @@ private:
 	bool TakeEnd(EndReason Why);
 	bool TakeChanges(const ChangesMessage& M,size_t Bytes);
 	void TakePlaces(const PlacesMessage& M);
+	void TakeSkinPart(const std::optional<Message>& M);
+	void AskForSkin(void);
 	bool TakeSaid(const SaidMessage& M,size_t Bytes);
 	bool Hear(const SaidMessage& M);
 	bool Apply(const Waiting& W);

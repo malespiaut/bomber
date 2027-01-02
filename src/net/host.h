@@ -8,6 +8,7 @@
 #include "net/fires.h"
 #include "net/gate.h"
 #include "net/remoteplayers.h"
+#include "net/skintransfer.h"
 #include "net/transport.h"
 
 const int JOIN_MS=3000; //From the connection to JOIN
@@ -23,6 +24,7 @@ struct HostSetup
 	std::string Map; //Empty for the default one
 	struct GameOptions Options;
 	std::vector<NewPlayer> Players; //On this computer
+	SkinData Skin={}; //Without files: the clients only get its name
 };
 
 //The one program that has the true match. It lets players in and out, plays the match, and tells each
@@ -64,6 +66,7 @@ private:
 		uint32_t CountedSince=0;
 		int NumMessages=0; //Since then
 		ChatLimit Chat{HOST_CHAT_BURST};
+		SkinSender Skin{};
 	};
 
 	Transport& Net;
@@ -71,6 +74,7 @@ private:
 	Seats Players={};
 	std::string Name;
 	RulesMessage Rules={};
+	const SkinData Skin;
 	std::vector<Peer> Peers;
 	uint8_t LastId;
 	uint32_t Now=0;
@@ -117,5 +121,6 @@ private:
 	void TellChanges(void);
 	void TellNewcomers(void);
 	void TellPlaces(void);
+	void SendSkin(void);
 };
 #endif

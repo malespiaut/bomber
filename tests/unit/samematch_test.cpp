@@ -403,6 +403,53 @@ static void TestJoinDuringMatch(void)
 	CHECK(P.AreAllSame());
 }
 
+//With 1 Mbit/s and 30 ms each way, he plays as before while 1.3 MB come
+static void TestSkinOnSlowLine(void)
+{
+	const uint32_t SIZES[]={786486,300000,250000};
+	uint32_t BehindMs[2];
+	for(const bool HasSkin: {false,true})
+	{
+		Party P({Human("host")},5);
+		HostSetup Setup={"","",ShortRounds(),{Human("host")}};
+		for(const uint32_t Size: SIZES)
+		{
+			Setup.Skin.Files.push_back(std::string(Size,'x'));
+			Setup.Skin.Offer.Files.push_back({std::to_string(Size)+".wav",Size});
+		}
+		Setup.Skin.Offer.Skin="skin";
+		P.H=std::make_unique<Host>(*P.pHostNet,P.G,Setup);
+		StartMatch(P.G);
+		NewRound(P.G,P.H->Options());
+		Line Slow={30,5,1};
+		Slow.BytesPerMs=125;
+		Client& C=*P.Join({Human("a")},Slow).C;
+		P.Run(1000);
+		if(HasSkin)
+		{
+			C.GetSkin();
+		}
+		uint32_t Ms=0;
+		bool IsThere=false;
+		for(;(Ms<20000)||(HasSkin&&!IsThere&&(Ms<60000));Ms+=10)
+		{
+			P.Run(10);
+			const bool IsNew=C.TakeSkin().has_value();
+			IsThere=IsThere||IsNew;
+			if(IsNew)
+			{
+				printf("	the skin took %u ms\n",unsigned(Ms));
+				break;
+			}
+		}
+		BehindMs[HasSkin]=P.BehindMs/P.PlayedMs;
+		printf("	picture %u ms behind, stood still %u ms, put back %d times, %d deaths, %d late, %d undone\n",unsigned(BehindMs[HasSkin]),unsigned(P.WaitedMs),P.NumPutBack,P.NumDeaths,P.NumLateDeaths,P.NumUndone);
+		CHECK((IsThere==HasSkin)&&C.IsPlaying()&&(P.WaitedMs==0)&&(P.NumLateDeaths+P.NumUndone==0)&&(P.NumWrong==0));
+		CHECK(P.AreAllSame());
+	}
+	CHECK(BehindMs[1]<=BehindMs[0]+80);
+}
+
 //The bomb key stays down all the time. Nobody has to stand still for it
 static void TestHeldBombKey(void)
 {
@@ -545,6 +592,7 @@ int main(int argc,char** argv)
 	RUN(TestTeleport);
 	RUN(TestDeadLine);
 	RUN(TestJoinDuringMatch);
+	RUN(TestSkinOnSlowLine);
 	RUN(TestHeldBombKey);
 	RUN(TestHostLeaves);
 	RUN(TestDelayOfEach);

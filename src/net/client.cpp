@@ -105,6 +105,64 @@ bool Client::TakeSaid(const SaidMessage& M,size_t Bytes)
 	return QueueBytes<=MAX_WAITING;
 }
 
+//A skin is no part of the match: what is wrong only ends the transfer
+static bool IsSkinPart(const std::string& Data)
+{
+	static const char OFFER=WriteMessage(SkinMessage{})[0],BLOCK=WriteMessage(BlockMessage{})[0];
+	return !Data.empty()&&((Data[0]==OFFER)||(Data[0]==BLOCK));
+}
+
+void Client::TakeSkinPart(const std::optional<Message>& M)
+{
+	const auto* const pOffer=M?std::get_if<SkinMessage>(&*M):nullptr;
+	const auto* const pBlock=M?std::get_if<BlockMessage>(&*M):nullptr;
+	if((pOffer!=nullptr)&&!HostSkin)
+	{
+		HostSkin=*pOffer;
+		return;
+	}
+	if((pBlock==nullptr)||!NewSkin||!NewSkin->Take(*pBlock,Clock))
+	{
+		NewSkin.reset();
+	}
+}
+
+void Client::GetSkin(void)
+{
+	if(HostSkin&&!HostSkin->Files.empty())
+	{
+		NewSkin.emplace(*HostSkin,Clock);
+	}
+}
+
+void Client::AskForSkin(void)
+{
+	if(!NewSkin)
+	{
+		return;
+	}
+	const std::optional<GetBlockMessage> Get=NewSkin->Ask(Clock);
+	if(Get)
+	{
+		Net.Send(Host,Channel::Skins,WriteMessage(*Get));
+	}
+	if(!NewSkin->IsComplete()&&NewSkin->IsLost(Clock))
+	{
+		NewSkin.reset();
+	}
+}
+
+std::optional<SkinData> Client::TakeSkin(void)
+{
+	if(!NewSkin||!NewSkin->IsComplete())
+	{
+		return std::nullopt;
+	}
+	SkinData Skin=std::move(NewSkin->Skin);
+	NewSkin.reset();
+	return Skin;
+}
+
 bool Client::Hear(const SaidMessage& M)
 {
 	if((M.From>=Known.NumPlayers)&&(M.From!=NOBODY_THERE))
@@ -333,7 +391,13 @@ bool Client::Take(const Message& M,size_t Bytes)
 void Client::Receive(const std::string& Data)
 {
 	const std::optional<Message> M=ReadMessage(Data);
-	if(!M||!MayCome(*M,Side::Host,Now)||!Take(*M,Data.size()))
+	const bool MayBe=M&&MayCome(*M,Side::Host,Now);
+	if(IsSkinPart(Data))
+	{
+		TakeSkinPart(MayBe?M:std::nullopt);
+		return;
+	}
+	if(!MayBe||!Take(*M,Data.size()))
 	{
 		Finish(EndReason::WrongMessage);
 	}
@@ -376,5 +440,6 @@ void Client::Step(uint32_t NewClock,float Seconds,const StepInput& Held)
 	if(IsPlaying())
 	{
 		Play(Seconds,Held,WasPlaying?Ms:0);
+		AskForSkin();
 	}
 }

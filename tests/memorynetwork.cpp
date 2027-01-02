@@ -29,6 +29,7 @@ struct MemoryNetwork::End
 	uint32_t LastNumber[NUM_CHANNELS]={};
 	uint32_t LastSeen=0; //In Channel::Places
 	size_t Unsent=0;
+	double FreeAt=0; //A slow line has passed all that was sent before
 };
 
 struct MemoryNetwork::Link
@@ -252,6 +253,7 @@ Line MemoryNetwork::LineBetween(const Link& L) const
 		Sum.JitterMs+=Found->second.JitterMs;
 		Sum.LossPercent=std::max(Sum.LossPercent,Found->second.LossPercent);
 		Sum.IsCut=Sum.IsCut||Found->second.IsCut;
+		Sum.BytesPerMs=std::max(Sum.BytesPerMs,Found->second.BytesPerMs); //One end only has it
 	}
 	return Sum;
 }
@@ -261,10 +263,17 @@ void MemoryNetwork::PutMessage(Link& L,End& To,Channel Which,const std::string& 
 	const int c=int(Which);
 	const Line Way=LineBetween(L);
 	const bool IsSure=Which!=Channel::Places;
-	uint32_t DueAt=Now;
+	uint32_t SentAt=Now;
+	if(Way.BytesPerMs>0)
+	{
+		const size_t HEADERS=40; //Of UDP and ENet
+		To.FreeAt=std::max<double>(To.FreeAt,Now)+double(Data.size()+HEADERS)/Way.BytesPerMs;
+		SentAt=uint32_t(To.FreeAt);
+	}
+	uint32_t DueAt=SentAt;
 	for(size_t Part=0;Part*DATAGRAM<Data.size();Part++)
 	{
-		uint32_t PartAt=Now+TripMs(Way,Dice);
+		uint32_t PartAt=SentAt+TripMs(Way,Dice);
 		const uint32_t FirstRetryMs=2*(Way.DelayMs+Way.JitterMs)+RETRY_MS;
 		uint32_t RetryMs=FirstRetryMs;
 		for(int Try=0;IsLost(Way,Dice)&&(Try<MAX_TRIES);Try++)

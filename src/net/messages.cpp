@@ -13,11 +13,11 @@ static const int MAX_LEFT_SCORES=8;
 static const int MAX_COUNTDOWN=5; //In seconds
 static const uint32_t FIRST_GROUP_ADDRESS=0xe0000000; //224.0.0.0: it and those above are not one computer
 
-static bool IsSkinFileName(const std::string& Name)
+bool IsSkinFileName(const std::string& Name)
 {
 	const size_t Dot=Name.rfind('.');
 	const std::string Type=Dot==std::string::npos?"":Name.substr(Dot);
-	return IsPathPart(Name)&&(IsSameName(Type,".bmp")||IsSameName(Type,".wav")||IsSameName(Type,".txt"));
+	return IsPathPart(Name)&&(Name.size()<=MAX_FILE_NAME)&&(IsSameName(Type,".bmp")||IsSameName(Type,".wav")||IsSameName(Type,".txt"));
 }
 
 static bool IsSkinOffer(const SkinMessage& M)
