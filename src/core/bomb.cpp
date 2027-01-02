@@ -1,4 +1,5 @@
 #include "core/game.h"
+#include <algorithm>
 #include <cstdlib>
 
 static const uint8_t MINE_TRIGGER_REACH=4;
@@ -420,4 +421,56 @@ void BurnBlasts(Game& G)
 		}
 	}
 	CountBlasts(G);
+}
+
+uint32_t BlastMs(uint8_t Type)
+{
+	return FIRST_BLAST_MS+BLAST_PICTURE_MS*(Type==TILE_CRATE?CRATE_PICTURES:BLAST_PICTURES);
+}
+
+//A time from another computer can be anything. What is yet to come just began
+static uint32_t AgeOf(uint32_t LitAt,uint32_t Now)
+{
+	return std::max<int32_t>(Now-LitAt,0);
+}
+
+static uint8_t PictureOf(const Bomb& B,uint32_t Now)
+{
+	const uint32_t Age=AgeOf(B.LitAt,Now);
+	if(B.MustExplode==2)
+	{
+		return PICTURE_LAST;
+	}
+	if(B.FirstPicture==PICTURE_MINE)
+	{
+		return PICTURE_MINE+(Age>MINE_READY_MS);
+	}
+	if(B.FirstPicture>=PICTURE_REMOTE)
+	{
+		return B.FirstPicture;
+	}
+	return std::min<uint32_t>(B.FirstPicture+Age/FUSE_PICTURE_MS,PICTURE_LAST);
+}
+
+void SetPictures(Game& G)
+{
+	for(auto& Bombs: G.Bombs)
+	{
+		for(Bomb& B: Bombs)
+		{
+			B.Picture=PictureOf(B,G.Now);
+		}
+	}
+	for(auto& Blasts: G.Blasts)
+	{
+		for(Blast& B: Blasts)
+		{
+			const uint32_t Age=AgeOf(B.LitAt,G.Now);
+			B.InUse=B.InUse&&(Age<BlastMs(B.Type));
+			if(Age>=FIRST_BLAST_MS)
+			{
+				B.Picture=B.InUse?(Age-FIRST_BLAST_MS)/BLAST_PICTURE_MS:0;
+			}
+		}
+	}
 }

@@ -429,6 +429,64 @@ static void TestAddBomb(void)
 	CHECK(!AddBomb(G,1,3,New)&&!IsBlocked(G,17,14));
 }
 
+//A copy without its pictures gets them back from the time alone
+static void TestPicturesFromTime(void)
+{
+	const uint8_t KINDS[]={BOMB_LONG,BOMB_NORMAL,BOMB_SHORT,BOMB_REMOTE,BOMB_MINE,BOMB_FAKE};
+	for(size_t k=0;k<sizeof(KINDS);k++)
+	{
+		MoveTo(0,3*k,3);
+		G.Tiles[3*k+1][3].Type=TILE_CRATE;
+		G.Bombers[0].BombsLeft=1;
+		PlaceBomb(G,0,KINDS[k]);
+	}
+	const uint32_t Start=G.Now;
+	int NumBlasts=0,NumReady=0;
+	for(;G.Now-Start<7000;G.Now+=7)
+	{
+		BurnBlasts(G);
+		BurnBombs(G);
+		struct Game Copy=G;
+		for(int b=0;b<MAX_BOMBS;b++)
+		{
+			Copy.Bombs[0][b].Picture=77;
+		}
+		for(int b=0;b<MAX_BLASTS;b++)
+		{
+			Copy.Blasts[0][b].Picture=Copy.Blasts[0][b].Type==TILE_CRATE?1:0; //As when it began
+		}
+		SetPictures(Copy);
+		for(int b=0;b<MAX_BOMBS;b++)
+		{
+			CHECK(!G.Bombs[0][b].InUse||(Copy.Bombs[0][b].Picture==G.Bombs[0][b].Picture));
+			NumReady+=G.Bombs[0][b].InUse&&(Copy.Bombs[0][b].Picture==PICTURE_MINE+1);
+		}
+		for(int b=0;b<MAX_BLASTS;b++)
+		{
+			CHECK(Copy.Blasts[0][b].InUse==G.Blasts[0][b].InUse);
+			CHECK(!G.Blasts[0][b].InUse||(Copy.Blasts[0][b].Picture==G.Blasts[0][b].Picture));
+			NumBlasts+=G.Blasts[0][b].InUse;
+		}
+	}
+	CHECK((NumBlasts>100)&&(NumReady>100));
+
+	//Times that can not be
+	struct Bomb& B=G.Bombs[1][0];
+	B={};
+	B.InUse=true;
+	struct Blast& F=G.Blasts[1][0];
+	F={0,0,1,true,0,BLAST_PICTURE_MS,TILE_CRATE};
+	for(const uint32_t Ago: {100000000u,2000000000u,0u-5,0u-2000000000})
+	{
+		B.LitAt=F.LitAt=G.Now-Ago;
+		F.InUse=true;
+		F.Picture=1;
+		SetPictures(G);
+		const bool IsOver=Ago<=2000000000;
+		CHECK((B.Picture==(IsOver?PICTURE_LAST:PICTURE_LONG))&&(F.InUse==!IsOver)&&(IsOver||(F.Picture==1)));
+	}
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -455,6 +513,7 @@ int main(int argc,char** argv)
 	RUN(TestMines);
 	RUN(TestOwnMine);
 	RUN(TestAddBomb);
+	RUN(TestPicturesFromTime);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
