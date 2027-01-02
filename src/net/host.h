@@ -35,7 +35,10 @@ public:
 	//it starts the next round, on a new board. Now: of a clock in milliseconds. Keys: of the own players
 	void Step(uint32_t Now,const StepInput& Keys={});
 	int DelayOf(int Player) const; //Of his program: to here and back, in milliseconds
+	const RulesMessage& AllRules(void) const {return Rules;}
 	const GameOptions& Options(void) const {return Rules.Options;} //With teams as soon as a player has one
+
+	const Seats& AllSeats(void) const {return Players;}
 
 	void SetRules(const GameOptions& Options,const std::string& Map); //All get them before the next change
 

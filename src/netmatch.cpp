@@ -1,5 +1,11 @@
 #include "netmatch.h"
+#include <algorithm>
+#include <chrono>
 #include <cstdio>
+#include <cstring>
+#include <thread>
+#include <utility>
+#include "core/text.h"
 #include "lstrings.h"
 #include "net/enettransport.h"
 
@@ -90,4 +96,143 @@ void Joining::Step(uint32_t Now)
 	{
 		Shown=EndText(*pClient);
 	}
+}
+
+void NameTeams(std::vector<SavedScore>& Scores,const char* const (&Names)[NUM_TEAMS+1])
+{
+	for(SavedScore& S: Scores)
+	{
+		for(int t=RED_TEAM;t<=NUM_TEAMS;t++)
+		{
+			if(strcmp(S.Name,TEAM_MARKS[t])==0)
+			{
+				CopyText(S.Name,sizeof(S.Name),Names[t]);
+				break;
+			}
+		}
+	}
+}
+
+std::string NetMatch::Open(void)
+{
+	OpenError Error;
+	pNet=OpenFreePort({0,GAME_PORT},NUM_GAME_PORTS,Error);
+	return pNet?"":LSZ_NONETWORK;
+}
+
+void NetMatch::Begin(Game& G,const HostSetup& Setup)
+{
+	pHost=std::make_unique<Host>(*pNet,G,Setup);
+	Guests.clear();
+	News.clear();
+	SeeGuests(G);
+	News.clear(); //Those of this computer were here first
+}
+
+void NetMatch::Follow(Joining&& J)
+{
+	pNet=std::move(J.pNet);
+	pClient=std::move(J.pClient);
+	Guests.clear();
+	News.clear();
+}
+
+void NetMatch::Stop(uint32_t Now)
+{
+	using Clock=std::chrono::steady_clock;
+	const Clock::time_point Start=Clock::now();
+	if(pClient)
+	{
+		pClient->Leave();
+	}
+	if(pHost)
+	{
+		pHost->Close();
+	}
+	while(pHost&&!pHost->IsClosed())
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+		pHost->Step(Now+std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-Start).count());
+	}
+	pClient.reset();
+	pHost.reset();
+	pNet.reset();
+}
+
+bool NetMatch::HasOthers(void) const
+{
+	return std::any_of(Guests.begin(),Guests.end(),[&](const Guest& One) {return One.Id!=Guests[0].Id;});
+}
+
+int NetMatch::DelayOf(int Player) const
+{
+	return pClient?pClient->DelayOf(Player):pHost?pHost->DelayOf(Player):0;
+}
+
+const RulesMessage& NetMatch::Rules(void) const
+{
+	return pClient?pClient->Rules():pHost->AllRules();
+}
+
+void NetMatch::SetRules(const GameOptions& Options,const std::string& Map)
+{
+	if(pHost)
+	{
+		pHost->SetRules(Options,Map);
+	}
+}
+
+//By the number of his program: it is never used again at once
+void NetMatch::SeeGuests(const Game& G)
+{
+	const Seats& S=pClient?pClient->Players():pHost->AllSeats();
+	std::vector<Guest> Now;
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		const Bomber& P=G.Bombers[p];
+		Now.push_back({S.Ids[p],P.Name,P.Kills,P.Suicides});
+	}
+	const auto Tell=[&](const std::vector<Guest>& All,const std::vector<Guest>& Others,const auto& TextOf)
+	{
+		for(const Guest& One: All)
+		{
+			if(std::none_of(Others.begin(),Others.end(),[&](const Guest& Other) {return Other.Id==One.Id;}))
+			{
+				char szText[BMAX_PATH];
+				TextOf(szText,One);
+				News.push_back(szText);
+			}
+		}
+	};
+	if(!Guests.empty())
+	{
+		Tell(Guests,Now,[](char (&szText)[BMAX_PATH],const Guest& One) {snprintf(szText,BMAX_PATH,LSZ_DP_sGOESWdANDd,One.Name.c_str(),One.Kills,One.Suicides);});
+		Tell(Now,Guests,[](char (&szText)[BMAX_PATH],const Guest& One) {snprintf(szText,BMAX_PATH,LSZ_DP_sENTERED,One.Name.c_str());});
+	}
+	Guests=std::move(Now);
+}
+
+std::vector<std::string> NetMatch::TakeNews(void)
+{
+	return std::exchange(News,{});
+}
+
+void NetMatch::Step(uint32_t Now,Game& G,const StepInput& Keys)
+{
+	if(pHost)
+	{
+		pHost->Step(Now,Keys);
+	}
+	if(pClient)
+	{
+		pClient->Step(Now,G.StepSeconds,Keys);
+		if(!pClient->IsPlaying()&&(pClient->End()!=EndReason::HostLeft)) //Who leaves tells the last scores
+		{
+			return; //The last picture stays
+		}
+		const Random Dice=G.Dice;
+		G=pClient->Picture();
+		G.Dice=Dice;
+	}
+	SeeGuests(G);
 }

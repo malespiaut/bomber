@@ -1,5 +1,6 @@
 //A player types an address in the menu and gets into the game of a host, or reads why not. With ENet
 #include "netmatch.h"
+#include <algorithm>
 #include <chrono>
 #include <functional>
 #include <thread>
@@ -203,6 +204,81 @@ static void TestGameName(void)
 	CHECK(!M.Step({{WindowEventType::Letters,"Émile"},{WindowEventType::EnterKey,""}})&&IsReady&&(strcmp(szName,"Émile")==0));
 }
 
+//One computer creates the game and the other one joins it, as bomber.cpp does
+static void TestNetMatch(void)
+{
+	const char* const FRENCH[]={"","Rouge","Bleue"};
+	const char* const ENGLISH[]={"","Red","Blue"};
+	Game G={},Other={};
+	NetMatch A,B;
+	CHECK(!A.IsOn()&&(A.Port()==0)&&A.EndText().empty());
+	CHECK(A.Open().empty()&&(A.Port()>=GAME_PORT)&&(A.Port()<GAME_PORT+NUM_GAME_PORTS)&&!A.IsOn());
+	G.Now=5000;
+	A.Begin(G,{"game","map",UsualOptions(),{{"Ann",RED_TEAM,false}}});
+	StartMatch(G);
+	NewRound(G,A.Rules().Options);
+	CHECK(A.IsOn()&&!A.IsClient()&&!A.HasOthers());
+
+	Joining J;
+	J.Start("127.0.0.1:"+std::to_string(A.Port()),{{"Bob",RED_TEAM,false},{"Cid",BLUE_TEAM,false}});
+	const auto Step=[&](const std::function<bool(void)>& IsDone)
+	{
+		for(int s=0;(s<3000)&&!IsDone();s++)
+		{
+			Now+=10;
+			G.Now+=10;
+			G.StepSeconds=Other.StepSeconds=0.01f;
+			A.Step(Now,G,{});
+			B.IsOn()?B.Step(Now,Other,{}):J.Step(Now);
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		}
+		return IsDone();
+	};
+	CHECK(Step([&](void) {return J.IsPlaying();}));
+	B.Follow(std::move(J));
+	Other.Dice.State=77;
+	CHECK(Step([&](void) {return Other.NumPlayers==3;}));
+	CHECK(B.IsClient()&&B.HasOthers()&&A.HasOthers()&&(Other.Dice.State==77)&&(B.Rules().Map=="map"));
+	CHECK((A.TakeNews()==std::vector<std::string>{"Bob entered the game","Cid entered the game"})&&A.TakeNews().empty());
+	CHECK(B.TakeNews().empty()); //Those were there before
+	G.Bombers[0].Kills=2;
+	G.Bombers[1].Kills=3;
+	CHECK(Step([&](void) {return Other.Bombers[1].Kills==3;}));
+	A.SetRules(UsualOptions(),"other");
+	CHECK(Step([&](void) {return B.Rules().Map=="other";})&&(B.Rules().Options.TEAMPLAY!=0));
+
+	//The match goes on without them. Their team has one score, whatever the language
+	B.Stop(Now);
+	CHECK(!B.IsOn()&&Step([&](void) {return G.NumPlayers==1;})&&!A.HasOthers());
+	CHECK(A.TakeNews()==std::vector<std::string>({"Bob exited with 3 Victims and 0 Autokills","Cid exited with 0 Victims and 0 Autokills"}));
+	std::vector<SavedScore> French=G.Scores,English=G.Scores;
+	NameTeams(French,FRENCH);
+	NameTeams(English,ENGLISH);
+	const auto Has=[](const std::vector<SavedScore>& All,const char* szName)
+	{
+		return std::count_if(All.begin(),All.end(),[&](const SavedScore& S) {return strcmp(S.Name,szName)==0;})==1;
+	};
+	CHECK(Has(French,"Rouge")&&Has(French,"Bleue")&&!Has(French,"Red")&&Has(English,"Red")&&Has(English,"Blue"));
+
+	//The host leaves: the other one reads why it is over, and has the last scores
+	Joining Again;
+	Again.Start("127.0.0.1:"+std::to_string(A.Port()),{{"Dan",VOID_TEAM,false}});
+	J=std::move(Again);
+	CHECK(Step([&](void) {return J.IsPlaying();}));
+	B.Follow(std::move(J));
+	CHECK(Step([&](void) {return Other.NumPlayers==2;}));
+	G.Bombers[0].Kills=9;
+	std::thread Closing([&](void) {A.Stop(Now);});
+	for(int s=0;(s<3000)&&B.EndText().empty();s++)
+	{
+		B.Step(Now+s,Other,{});
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	}
+	Closing.join();
+	CHECK((B.EndText()==LSZ_HOSTLEFT)&&(Other.NumPlayers==2)&&(Other.Bombers[0].Kills==9)&&!A.IsOn());
+	B.Stop(Now);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -213,6 +289,7 @@ int main(int argc,char** argv)
 	RUN(TestAgain);
 	RUN(TestPortText);
 	RUN(TestGameName);
+	RUN(TestNetMatch);
 	CloseDrawing();
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
