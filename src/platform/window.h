@@ -2,6 +2,7 @@
 #define _PLATFORM_WINDOW_H_
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -88,6 +89,9 @@ void SetScreenMode(ScreenMode Mode);
 void SetPointer(Pointer New);
 void SetWindowTitle(const std::string& Title);
 void ShowPicture(void);
+//Windows stops the program while the player holds the title bar or an edge of the window. This goes on
+//then, and may draw but not read events. Empty: only the picture stays
+void SetHeldStep(std::function<void(void)> Step);
 std::vector<WindowEvent> ReadWindowEvents(void); //Since the last call. Call it in each frame
 void WaitForEvents(int MaxMs); //Until there is one to read
 std::string KeyOfLayout(uint8_t Place); //What the key of this place writes on the keyboard of the player. It can be empty
