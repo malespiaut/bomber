@@ -5,6 +5,8 @@
 #include <vector>
 #include "net/messages.h"
 
+const uint16_t GAME_PORT=31998; //Of a host. If it is in use, one of the next ones
+const int NUM_GAME_PORTS=4;
 const int MAX_PEERS=16;
 const int LOST_MS=5000; //Without a sign of life
 //In bytes, for one peer: sent but not arrived, or arrived but not in turn, as an earlier one was lost

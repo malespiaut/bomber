@@ -6,7 +6,8 @@ One game is the **host**, all others are **clients**. Clients talk only to the
 host. Messages go through [ENet](http://enet.bespin.org) 1.3.18, over UDP.
 
 The game does not use this protocol yet: it still plays with DirectPlay.
-`src/net/messages.h` holds the messages. The list on the local network is not written yet.
+`src/net/messages.h` holds the messages, `host.h` and `client.h` the two sides. So far, players can join
+and leave, and each time all clients get the whole match. The rest is not written yet.
 
 Nothing is encrypted or compressed. ENet knows only IPv4, and so does the game.
 
@@ -87,7 +88,7 @@ Players of the host and bots burn in the fires of now.
 
 | | |
 |---|---|
-| Port | UDP 31998. If it is in use: 31999, 32000, 32001 |
+| Port | UDP 31998. If it is in use: 31999, 32000, 32001. IANA has given them to nobody (January 2027) |
 | Peers of a host | 16: clients, spectators, and those that are not in yet |
 | Largest message | 24576 bytes. ENet cuts it into packets and refuses a larger one |
 | Lost | Nothing received for 5000 ms |
@@ -388,6 +389,9 @@ In the order of the successors: who joined first. Sent again after each change.
 within 5000 ms the player reads that there is no game at this address. That is also
 what he sees of a game that has ended.
 
+Two players can have the same name. They share one line of the last scores, as on one computer. Programs
+behind one address differ by their port.
+
 **During a match.** New players are on the list and have a score at once. They are dead
 until the next round, and watch. When only one played, his round ends 3 seconds
 later by the normal rule, and the new one starts for all.
@@ -402,7 +406,8 @@ and records. The countdown is in the match record.
 score record, so that the last table is the same for all.
 
 **Leaving.** A client ends its connection. Or the host hears nothing for 5000 ms. Then
-the host takes away his players with their bombs, and the match goes on.
+the host takes away his players with their bombs, and the match goes on. Two of a team that leave together
+both count in the score of their team.
 
 **The host leaves.** See below.
 
@@ -481,7 +486,8 @@ at which one reached the old host.
 
 **Steps.**
 
-1. The host sends `LEAVING`, after its last `CHANGES`, and goes when it has arrived.
+1. The host sends `LEAVING`, after its last `CHANGES`, and goes when it has arrived, or after 1000 ms. Who is not in
+   yet loses the connection, and reads that there is no game.
    Or it is silent for 5000 ms. The match stands still from now on for all.
 2. The heir applies all changes that it has, also those that V has not reached, and sets V to
    the last one. This copy is now the true match, with V as its time. It takes away the players of the old host, and keeps the others.

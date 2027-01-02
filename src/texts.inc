@@ -837,3 +837,51 @@ GAME_TEXT(ENDSFORALL,
 GAME_TEXT(DP_HOSTQUIT,
 	"L'hôte a quitté, reconnexion en cours ...",
 	"Host has exited, reconnecting ...")
+GAME_TEXT(ADDRESS,
+	"Adresse:",
+	"Address:")
+GAME_TEXT(ADDRESSHELP,
+	"Par exemple 192.168.1.2 ou 192.168.1.2:31999",
+	"For example 192.168.1.2 or 192.168.1.2:31999")
+GAME_TEXT(JOIN,
+	"Rejoindre",
+	"Join")
+GAME_TEXT(GAMENAME,
+	"Nom de la partie:",
+	"Name of the game:")
+GAME_TEXT(LOOKSFOR,
+	"Recherche de la partie...",
+	"Looking for the game...")
+GAME_TEXT(BADADDRESS,
+	"Ce n'est pas une adresse",
+	"This is not an address")
+GAME_TEXT(NOCOMPUTER,
+	"Aucun ordinateur n'a ce nom",
+	"No computer has this name")
+GAME_TEXT(NONETWORK,
+	"Le réseau ne répond pas",
+	"The network does not work")
+GAME_TEXT(NOANSWER,
+	"Il n'y a pas de partie à cette adresse",
+	"There is no game at this address")
+GAME_TEXT(OTHERVERSIONdd,
+	"La partie a la version %d du réseau, et la vôtre la version %d",
+	"The game has network version %d, and yours version %d")
+GAME_TEXT(NOSPECTATORS,
+	"Cette partie n'accepte pas de spectateurs",
+	"This game does not take spectators")
+GAME_TEXT(MANYSPECTATORS,
+	"Il y a déjà trop de spectateurs",
+	"There are too many spectators already")
+GAME_TEXT(HOSTLEFT,
+	"L'hôte a quitté la partie",
+	"The host has left the game")
+GAME_TEXT(LINELOST,
+	"La connexion à la partie est perdue",
+	"The connection to the game is lost")
+GAME_TEXT(WRONGMESSAGE,
+	"L'hôte a envoyé un message incorrect",
+	"The host sent a wrong message")
+GAME_TEXT(OTHERPORTd,
+	"Les autres doivent ajouter :%d à votre adresse",
+	"The others must add :%d to your address")

@@ -264,6 +264,55 @@ static void TestNewPlayer(void)
 	CHECK(strcmp(P.Name,"a name of more than thirty-one ")==0);
 }
 
+//Each of the four has a bomb, a crate that burns and a mark of his own
+static void TestPlayerLeaves(void)
+{
+	for(int Leaver=0;Leaver<MAX_PLAYERS;Leaver++)
+	{
+		SetupMatch();
+		for(int p=0;p<MAX_PLAYERS;p++)
+		{
+			MoveTo(p,2+4*p,7);
+			G.Bombers[p].Kills=10+p;
+			G.Bombers[p].Color=p;
+			G.Bombers[p].Keys=p;
+			G.Bots[p].X=20+p;
+			G.Tiles[3+4*p][1].Type=TILE_CRATE;
+			PlaceBomb(G,p,BOMB_NORMAL);
+			G.Blasts[p][5]={uint8_t(3+4*p),1,1,true,G.Now,17,TILE_CRATE};
+			G.Tiles[3+4*p][1]={TILE_FLOOR,0,0,BLOCKED_BY_BLAST};
+		}
+		CountBlasts(G);
+		RemovePlayer(G,Leaver);
+
+		CHECK(G.NumPlayers==MAX_PLAYERS-1);
+		for(int p=0;p<MAX_PLAYERS;p++)
+		{
+			const bool IsHere=p!=Leaver;
+			CHECK(G.Tiles[2+4*p][7].Blocked==(IsHere?BLOCKED_BY_BOMB:0));
+			CHECK(G.Tiles[3+4*p][1].Blocked==(IsHere?BLOCKED_BY_BLAST:0));
+		}
+		for(int p=0;p<G.NumPlayers;p++)
+		{
+			const int Old=p<Leaver?p:p+1;
+			const Bomber& P=G.Bombers[p];
+			CHECK((P.Kills==10+Old)&&(P.Keys==Old)&&(P.Color==p)&&(G.Bots[p].X==20+Old));
+			CHECK((FindBomb(G,p,2+4*Old,7)==0)&&(G.NumBombs[p]==1));
+			CHECK(G.Blasts[p][5].InUse&&(G.Blasts[p][5].X==3+4*Old)&&(G.NumBlasts[p]==6));
+		}
+		const int FREE=MAX_PLAYERS-1;
+		CHECK(!G.Bombers[FREE].InGame&&!G.Bombs[FREE][0].InUse&&!G.Blasts[FREE][5].InUse);
+		CHECK((G.NumBombs[FREE]==0)&&(G.NumBlasts[FREE]==0));
+
+		//The match goes on, and the bombs of the others free their cells
+		Step(400);
+		for(int p=0;p<MAX_PLAYERS;p++)
+		{
+			CHECK((G.Tiles[2+4*p][7].Blocked==0)&&(G.Tiles[3+4*p][1].Blocked==0));
+		}
+	}
+}
+
 static void TestStepLength(void)
 {
 	CHECK((LimitStep(0.02f)==0.02f)&&(LimitStep(0.1f)==0.1f));
@@ -433,6 +482,7 @@ int main(int argc,char** argv)
 	RUN(TestOwnMineWaits);
 	RUN(TestNewRound);
 	RUN(TestNewPlayer);
+	RUN(TestPlayerLeaves);
 	RUN(TestStepLength);
 	RUN(TestLastPlayerWins);
 	RUN(TestLastTeamWins);

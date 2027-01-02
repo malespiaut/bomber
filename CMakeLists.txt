@@ -41,7 +41,11 @@ target_compile_options(bomber_core
 
 # What the programs of a network match tell each other. Only the rules are below it.
 add_library(bomber_net STATIC
+	src/net/address.cpp
+	src/net/changes.cpp
+	src/net/client.cpp
 	src/net/enettransport.cpp
+	src/net/host.cpp
 	src/net/messages.cpp
 )
 target_compile_options(bomber_net PRIVATE -Wall -Wextra)
@@ -65,6 +69,7 @@ add_library(bomber_ui STATIC
 	src/ui/control.cpp
 	src/ui/controlview.cpp
 	src/ui/controlsscreen.cpp
+	src/ui/joinscreen.cpp
 	src/ui/keytext.cpp
 	src/ui/mappreview.cpp
 	src/ui/matchview.cpp
@@ -83,6 +88,11 @@ add_library(bomber_ui STATIC
 )
 target_compile_options(bomber_ui PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_ui PUBLIC bomber_platform)
+
+# The side of the game in a network match.
+add_library(bomber_netmatch STATIC src/netmatch.cpp)
+target_compile_options(bomber_netmatch PRIVATE -Wall -Wextra)
+target_link_libraries(bomber_netmatch PUBLIC bomber_ui bomber_net)
 
 if(NOT WIN32)
 	option(SANITIZE "Stop at bad memory access and undefined behaviour" ON)

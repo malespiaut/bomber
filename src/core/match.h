@@ -13,6 +13,7 @@ struct StepInput
 };
 
 void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules); //With the keys of the same number, and no score
+void RemovePlayer(Game& G,int Num); //With his bombs. Those after him move down by one
 void StartPlayer(Game& G,int Num,const GameRules& Rules); //In a new round
 void StartMatch(Game& G); //Before the first round
 void StartRound(Game& G,const GameRules& Rules); //On the board that is there

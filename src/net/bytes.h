@@ -5,6 +5,21 @@
 #include <vector>
 #include "core/text.h"
 
+//They could move the text, or hide a part of it
+inline bool HasControl(const std::string& Text)
+{
+	for(size_t b=0;b<Text.size();b++)
+	{
+		const uint8_t Byte=Text[b];
+		const bool IsHigh=(Byte==0xc2)&&(uint8_t(Text[b+1])<0xa0); //U+0080 to U+009F
+		if((Byte<' ')||(Byte==0x7f)||IsHigh)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 //Writer and Reader have the same functions, so that one description of a message serves for both.
 //A number has the lowest byte first
 
@@ -152,21 +167,6 @@ private:
 			Items.emplace_back();
 			Visit(Items.back());
 		}
-	}
-
-	//They could move the text, or hide a part of it
-	static bool HasControl(const std::string& Text)
-	{
-		for(size_t b=0;b<Text.size();b++)
-		{
-			const uint8_t Byte=Text[b];
-			const bool IsHigh=(Byte==0xc2)&&(uint8_t(Text[b+1])<0xa0); //U+0080 to U+009F
-			if((Byte<' ')||(Byte==0x7f)||IsHigh)
-			{
-				return true;
-			}
-		}
-		return false;
 	}
 };
 #endif

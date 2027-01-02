@@ -449,3 +449,26 @@ std::unique_ptr<Transport> OpenEnet(Address Own,OpenError& Error,int LostMs)
 	Error=IsPort?OpenError::PortInUse:OpenError::NoNetwork;
 	return nullptr;
 }
+
+std::unique_ptr<Transport> OpenFreePort(Address First,int NumPorts,OpenError& Error)
+{
+	std::unique_ptr<Transport> pOpened;
+	for(int p=0;(p<NumPorts)&&!pOpened;p++)
+	{
+		pOpened=OpenEnet({First.Ip,uint16_t(First.Port+p)},Error);
+	}
+	return pOpened;
+}
+
+bool FindComputer(const std::string& Name,uint32_t& Ip)
+{
+	ENetAddress Found={};
+	if(enet_initialize()!=0)
+	{
+		return false;
+	}
+	const bool IsFound=enet_address_set_host(&Found,Name.c_str())==0;
+	enet_deinitialize();
+	Ip=ENET_NET_TO_HOST_32(Found.host);
+	return IsFound;
+}

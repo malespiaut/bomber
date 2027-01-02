@@ -101,7 +101,7 @@ older), nor the reverse: the file-transfer format changed, and so did the
 identifier that DirectPlay uses to find games.
 
 DirectPlay will give way to ENet. The [new protocol](docs/protocol.md) is written
-down, but the game does not use it yet.
+down, and its code can already host and join a game. But only the tests use it yet.
 
 ## Add skins and maps
 
