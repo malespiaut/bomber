@@ -91,8 +91,27 @@ static int ChooseVictim(Game& G,int Num,const GameRules& Rules)
 	return p;
 }
 
+static bool HasFreeCell(const Game& G)
+{
+	for(int x=0;x<BOARD_WIDTH;x++)
+	{
+		for(int y=0;y<BOARD_HEIGHT;y++)
+		{
+			if(!IsBlocked(G,x,y))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 static void Teleport(Game& G,int Num,const GameRules& Rules)
 {
+	if(!HasFreeCell(G)) //Full of fake bombs: the search below would never end
+	{
+		return;
+	}
 	int p;
 	do
 	{

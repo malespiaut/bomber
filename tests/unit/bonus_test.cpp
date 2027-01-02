@@ -283,6 +283,23 @@ static void TestTeleportOther(void)
 	CHECK(IsAt(1,1,1)&&HasEvent(EventType::Teleported,0,1));
 }
 
+static void TestTeleportOnFullBoard(void)
+{
+	for(auto& Column: G.Tiles)
+	{
+		for(struct Tile& T: Column)
+		{
+			T.Blocked=BLOCKED_BY_BOMB;
+		}
+	}
+	const float X=G.Bombers[1].X;
+	Take(BONUS_TELEPORT,GetRules());
+	CHECK((G.Dice.State==1)&&(G.Bombers[0].X==10*32+16)&&(G.Bombers[1].X==X)&&(CountEvents(EventType::Teleported)==0));
+	G.Tiles[3][4].Blocked=0;
+	Take(BONUS_TELEPORT,GetRules());
+	CHECK(CountEvents(EventType::Teleported)==1);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -300,6 +317,7 @@ int main(int argc,char** argv)
 	RUN(TestNuclear);
 	RUN(TestTeleport);
 	RUN(TestTeleportOther);
+	RUN(TestTeleportOnFullBoard);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
