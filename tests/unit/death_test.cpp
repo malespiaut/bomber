@@ -114,6 +114,23 @@ static void TestTeam(void)
 	CHECK(IsDead(0)&&(G.Bombers[1].Kills==1));
 }
 
+static void TestKilledInTwoSteps(void)
+{
+	SetupPlayer();
+	G.Bombers[0].Team=G.Bombers[1].Team=RED_TEAM;
+	CHECK(CanBurn(G,0,1,Rules));
+	Rules.IsTeamPlay=true;
+	CHECK(!CanBurn(G,0,1,Rules)&&CanBurn(G,0,0,Rules)&&CanBurn(G,0,2,Rules));
+
+	KillPlayer(G,0,{});
+	CHECK(!IsDead(0)&&G.Events.empty());
+	KillPlayer(G,0,{true,false,true,true}); //His own one does not count then
+	CHECK(IsDead(0)&&(G.Bombers[0].Suicides==0)&&(G.Bombers[1].Kills==0)&&(G.Bombers[2].Kills==1)&&(G.Bombers[3].Kills==1));
+	CHECK((CountEvents(EventType::PlayerKilled)==2)&&(CountEvents(EventType::DeathHeard)==1));
+	KillPlayer(G,1,{false,true});
+	CHECK(IsDead(1)&&(G.Bombers[1].Suicides==1)&&(CountEvents(EventType::PlayerSuicide)==1));
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -124,6 +141,7 @@ int main(int argc,char** argv)
 	RUN(TestTwoKillers);
 	RUN(TestSuicide);
 	RUN(TestTeam);
+	RUN(TestKilledInTwoSteps);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

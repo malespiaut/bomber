@@ -23,6 +23,7 @@ struct GameRules
 	uint32_t BotLevel; //0 to 3, the best
 	bool EndsRounds; //False when another computer decides that
 	bool IsRemote[MAX_PLAYERS]; //Another computer moves this player
+	bool DecidesForAll; //This computer also kills and teleports the players that another one moves
 	uint32_t TellMs; //How often the other computers hear of a player
 };
 #endif

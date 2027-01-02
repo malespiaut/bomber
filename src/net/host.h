@@ -2,14 +2,18 @@
 #define _NET_HOST_H_
 #include <string>
 #include <vector>
+#include "core/match.h"
 #include "net/changes.h"
+#include "net/fires.h"
 #include "net/gate.h"
+#include "net/remoteplayers.h"
 #include "net/transport.h"
 
 const int JOIN_MS=3000; //From the connection to JOIN
 //Messages of one client in one second
 const int HANDLED_MESSAGES=200;
 const int MAX_MESSAGE_RATE=1000;
+const uint32_t PLACES_MS=33;
 
 struct HostSetup
 {
@@ -19,18 +23,24 @@ struct HostSetup
 	std::vector<NewPlayer> Players; //On this computer
 };
 
-//The one program that has the true match. It lets players in and out, and tells them the match. The
-//caller plays it and starts the rounds, between two steps. Net and G must live longer
+//The one program that has the true match. It lets players in and out, plays the match, and tells each
+//program what changed in it. Net and G must live longer
 class Host
 {
 public:
 	//Takes all players out of G and puts the own ones in. The board stays
 	Host(Transport& Net,Game& G,const HostSetup& Setup);
 
-	void Step(uint32_t Now); //Of a clock in milliseconds, not of the match
+	//Before: the caller sets Now and StepSeconds of the match. After: it uses and empties the events. At RoundOver
+	//it starts the next round, on a new board. Now: of a clock in milliseconds. Keys: of the own players
+	void Step(uint32_t Now,const StepInput& Keys={});
+	int DelayOf(int Player) const; //Of his program: to here and back, in milliseconds
+	const RulesMessage& AllRules(void) const {return Rules;}
 	const GameOptions& Options(void) const {return Rules.Options;} //With teams as soon as a player has one
 
-	void SetRules(const GameOptions& Options,const std::string& Map); //All get them before the next round
+	const Seats& AllSeats(void) const {return Players;}
+
+	void SetRules(const GameOptions& Options,const std::string& Map); //All get them before the next change
 
 	void Close(void); //Nobody comes in any more. Goes on with Step until IsClosed
 	bool IsClosed(void) const; //All know it, or had time enough
@@ -43,6 +53,9 @@ private:
 		Stage Now=Stage::Connected;
 		uint8_t Id=0; //Once it plays
 		bool HasRules=false;
+		bool HasMatch=false; //Then it gets what changes
+		uint32_t Handled=0; //Its last sample
+		uint32_t SeenAt=0; //The time in it
 		uint32_t CountedSince=0;
 		int NumMessages=0; //Since then
 	};
@@ -51,12 +64,18 @@ private:
 	Game& G;
 	Seats Players={};
 	std::string Name;
-	RulesMessage Rules;
+	RulesMessage Rules={};
 	std::vector<Peer> Peers;
 	uint8_t LastId;
 	uint32_t Now=0;
+	Game Known={}; //What all clients have, as soon as everything has arrived
+	Seats KnownSeats={};
 	uint32_t LastChange=0;
-	bool HasNews=false; //Somebody came or left, or other rules, or a new round
+	FireLog Fires; //Of Known
+	RemotePlayers Remote;
+	size_t NumSeen=0; //Events of G
+	std::vector<MatchEvent> NewEvents;
+	uint32_t PlacesAt=0;
 	uint32_t ToldRound=0; //Of the last step
 	uint32_t ToldStart=0;
 	bool IsClosing=false;
@@ -65,7 +84,8 @@ private:
 	void AddPlayers(uint8_t Id,const std::vector<NewPlayer>& New);
 	void TakeOut(uint8_t Id);
 	void SetTeamPlay(void);
-	void AskForRules(void);
+	bool IsRemote(int Player) const;
+	std::vector<int> HumansOf(const Peer& P) const;
 	uint8_t FreeId(void);
 	Peer* Find(int Number);
 	void Send(const Peer& P,const Message& M);
@@ -76,8 +96,17 @@ private:
 	void Receive(int Number,const std::string& Data);
 	void Take(Peer& P,const HelloMessage& M);
 	void Take(Peer& P,const JoinMessage& M);
+	void Take(Peer& P,const MovesMessage& M);
+	void TakeSample(const Peer& P,const Sample& One,const GameRules& Rules);
+	void ReceiveAll(void);
 	void DropStrangers(void);
+	GameRules RulesForAll(void) const;
 	void SeeNewRound(void);
-	void TellNews(void);
+	void SeeEvents(void);
+	void Play(const StepInput& Keys);
+	void Tell(ChangesMessage M);
+	void TellChanges(void);
+	void TellNewcomers(void);
+	void TellPlaces(void);
 };
 #endif

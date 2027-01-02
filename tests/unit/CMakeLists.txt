@@ -7,7 +7,7 @@ foreach(test board_test bomb_test bonus_test bot_test botview_test crates_test d
 	set_tests_properties(${test} PROPERTIES TIMEOUT 120)
 endforeach()
 
-foreach(test address_test changes_test gate_test messages_test)
+foreach(test address_test changes_test fires_test gate_test messages_test)
 	add_executable(${test} ${test}.cpp)
 	target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 	target_link_libraries(${test} PRIVATE bomber_net)
@@ -15,11 +15,13 @@ foreach(test address_test changes_test gate_test messages_test)
 	set_tests_properties(${test} PROPERTIES TIMEOUT 120)
 endforeach()
 
-add_executable(session_test session_test.cpp ${PROJECT_SOURCE_DIR}/tests/memorynetwork.cpp)
-target_include_directories(session_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
-target_link_libraries(session_test PRIVATE bomber_net)
-add_test(NAME session_test COMMAND session_test)
-set_tests_properties(session_test PROPERTIES TIMEOUT 120)
+foreach(test samematch_test session_test)
+	add_executable(${test} ${test}.cpp ${PROJECT_SOURCE_DIR}/tests/memorynetwork.cpp)
+	target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+	target_link_libraries(${test} PRIVATE bomber_net)
+	add_test(NAME ${test} COMMAND ${test})
+	set_tests_properties(${test} PROPERTIES TIMEOUT 300)
+endforeach()
 
 add_executable(transport_test transport_test.cpp ${PROJECT_SOURCE_DIR}/tests/badline.cpp ${PROJECT_SOURCE_DIR}/tests/memorynetwork.cpp)
 target_include_directories(transport_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
@@ -228,3 +230,12 @@ set_tests_properties(texts_used_refused PROPERTIES
 	PASS_REGULAR_EXPRESSION "NOWHERE.*IN_LINE.*IN_BLOCK.*START"
 	FAIL_REGULAR_EXPRESSION "GOOD;AFTER_STARS"
 )
+
+# Real programs. Without Windows: it needs a shell
+if(NOT WIN32)
+	add_executable(net_node ${PROJECT_SOURCE_DIR}/tests/net_node.cpp ${PROJECT_SOURCE_DIR}/tests/badline.cpp ${PROJECT_SOURCE_DIR}/tests/memorynetwork.cpp)
+	target_include_directories(net_node PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+	target_link_libraries(net_node PRIVATE bomber_net enet)
+	add_test(NAME net_processes COMMAND ${PROJECT_SOURCE_DIR}/tests/net_processes.sh $<TARGET_FILE:net_node>)
+	set_tests_properties(net_processes PROPERTIES TIMEOUT 120)
+endif()

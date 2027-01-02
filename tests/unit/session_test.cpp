@@ -1,165 +1,13 @@
 //A host and its clients, each with its own match, over a network in memory or over ENet
 #include <chrono>
 #include <functional>
-#include <memory>
 #include <thread>
-#include "check.h"
-#include "gametext.h"
-#include "memorynetwork.h"
-#include "net/client.h"
+#include "core/bomb.h"
 #include "net/enettransport.h"
-#include "net/host.h"
-#include "netmatchgame.h"
 #include "smallestmessages.h"
+#include "world.h"
 
 static void Setup(void) {}
-
-static const uint16_t HOST_PORT=31998;
-static const int STEP_MS=10;
-
-static NewPlayer Human(const std::string& Name,uint8_t Team=VOID_TEAM)
-{
-	return {Name,Team,false};
-}
-
-static NewPlayer Bot(const std::string& Name,uint8_t Team=VOID_TEAM)
-{
-	return {Name,Team,true};
-}
-
-struct OwnClient
-{
-	std::unique_ptr<Transport> pNet;
-	std::unique_ptr<Client> C;
-};
-
-//A program that sends what it likes
-struct RawPeer
-{
-	std::unique_ptr<Transport> pNet;
-	int Other=-1; //Who connected last
-	std::vector<Message> Got;
-	bool IsGone=false;
-
-	void Step(void)
-	{
-		for(const NetEvent& E: pNet->Receive(0))
-		{
-			Other=E.What==NetEvent::Kind::Connected?E.Peer:Other;
-			IsGone=IsGone||(E.What==NetEvent::Kind::Gone);
-			const auto M=ReadMessage(E.Data);
-			if(M)
-			{
-				Got.push_back(*M);
-			}
-		}
-	}
-
-	void Send(const Message& M)
-	{
-		pNet->Send(Other,Channel::Match,WriteMessage(M));
-	}
-
-	template<class T> int Count(void) const
-	{
-		int Nb=0;
-		for(const Message& M: Got)
-		{
-			Nb+=std::holds_alternative<T>(M);
-		}
-		return Nb;
-	}
-
-	template<class T> T Last(void) const
-	{
-		T Found={};
-		for(const Message& M: Got)
-		{
-			const T* const p=std::get_if<T>(&M);
-			Found=p!=nullptr?*p:Found;
-		}
-		return Found;
-	}
-};
-
-//A host and all others
-struct World
-{
-	MemoryNetwork Net;
-	Game G={};
-	std::unique_ptr<Transport> pHostNet;
-	std::unique_ptr<Host> H;
-	std::vector<std::unique_ptr<OwnClient>> Clients;
-	std::vector<std::unique_ptr<RawPeer>> Raws;
-	int NumRounds=0;
-
-	explicit World(const std::vector<NewPlayer>& Own,uint32_t Seed=39): Net(Seed)
-	{
-		G.Now=70000; //Not the clock of the computer
-		G.Dice.State=Seed;
-		pHostNet=Net.Open(HOST_PORT);
-		H=std::make_unique<Host>(*pHostNet,G,HostSetup{"Émile's game","circus",UsualOptions(),Own});
-		StartMatch(G);
-		NewRound(G,H->Options());
-	}
-
-	//Over a line of its own
-	OwnClient& Join(const std::vector<NewPlayer>& Players,const Line& Like={})
-	{
-		auto p=std::make_unique<OwnClient>();
-		p->pNet=Net.Open();
-		Net.LineOf(p->pNet->Port())=Like;
-		p->C=std::make_unique<Client>(*p->pNet,MemoryNetwork::At(HOST_PORT),Players,Net.Now);
-		Clients.push_back(std::move(p));
-		return *Clients.back();
-	}
-
-	RawPeer& Connect(void)
-	{
-		auto p=std::make_unique<RawPeer>();
-		p->pNet=Net.Open();
-		p->pNet->Connect(MemoryNetwork::At(HOST_PORT));
-		Raws.push_back(std::move(p));
-		return *Raws.back();
-	}
-
-	void StepNet(void)
-	{
-		Net.Now+=STEP_MS;
-		H->Step(Net.Now);
-		for(const auto& p: Clients)
-		{
-			p->C->Step(Net.Now);
-		}
-		for(const auto& p: Raws)
-		{
-			p->Step();
-		}
-	}
-
-	void Step(int Ms=STEP_MS)
-	{
-		for(;Ms>0;Ms-=STEP_MS)
-		{
-			StepNet();
-			if(Play(G,H->Options(),STEP_MS))
-			{
-				NumRounds++;
-				NewRound(G,H->Options());
-			}
-		}
-	}
-
-	std::string Names(const Game& Of) const
-	{
-		std::string All;
-		for(int p=0;p<Of.NumPlayers;p++)
-		{
-			All+=std::string(Of.Bombers[p].Name)+" ";
-		}
-		return All;
-	}
-};
 
 static void TestJoin(void)
 {
@@ -205,8 +53,7 @@ static void TestSameAddressAndName(void)
 	CHECK(W.NumRounds>0);
 	W.G.Bombers[0].Kills=7;
 	W.Clients[0]->C->Leave();
-	W.StepNet();
-	W.StepNet();
+	W.Step(100);
 	CHECK((W.Names(W.Clients[1]->C->Match())=="Same Other Last ")&&(W.Names(W.Clients[2]->C->Match())=="Same Other Last "));
 	CHECK((W.G.Scores.size()==1)&&(W.G.Scores[0].Kills==7)&&(W.G.Bombers[0].Keys>=FIRST_BOT_KEYS));
 }
@@ -348,7 +195,7 @@ static void CheckLeaver(bool IsCut)
 	else
 	{
 		B.C->Leave();
-		W.Step(50);
+		W.Step(150);
 		CHECK((B.C->End()==EndReason::None)&&!B.C->IsPlaying());
 		CHECK((FindBomb(W.G,0,Left.X,Left.Y)>=0)||(FindBomb(W.G,1,Left.X,Left.Y)>=0)||(FindBomb(W.G,2,Left.X,Left.Y)>=0)||((W.G.Tiles[Left.X][Left.Y].Blocked&BLOCKED_BY_BOMB)==0));
 	}
@@ -556,7 +403,7 @@ static void TestRulesMapAndRound(void)
 	}
 	const auto HaveAll=[&](const std::string& Map,int StartBombs)
 	{
-		for(int s=0;s<5;s++)
+		for(int s=0;s<12;s++)
 		{
 			W.StepNet();
 		}
@@ -647,8 +494,9 @@ static void TestOnlyHost(void)
 			W.StepNet();
 		}
 		const std::string Before=TextOf(W.G);
-		const size_t NumOther=Other.Got.size();
-		const size_t NumOwn=R.Got.size();
+		const auto CountGot=[](const RawPeer& P) {return P.Got.size()-P.Count<PlacesMessage>();}; //Those come all the time
+		const size_t NumOther=CountGot(Other);
+		const size_t NumOwn=CountGot(R);
 		CHECK((W.G.NumPlayers==(IsIn?4:3))&&(NumOther>=3));
 
 		const auto SendAll=[&](const Message& M)
@@ -684,12 +532,201 @@ static void TestOnlyHost(void)
 			W.StepNet();
 		}
 		CHECK((TextOf(W.G)==Before)&&(W.H->Options().NBBOMB==1)&&(W.H->Options().TEAMPLAY==1));
-		CHECK((Other.Got.size()==NumOther)&&(R.Got.size()==NumOwn)&&!R.IsGone);
+		CHECK((CountGot(Other)==NumOther)&&(CountGot(R)==NumOwn)&&!R.IsGone);
 		CHECK(A.C->IsPlaying()&&(TextOf(A.C->Match())==Before)&&(A.C->Rules().Options.NBBOMB==1));
 	}
 }
 
 //They hold the places of others, but not for long
+//A program that sends the places and deeds of its player as it likes, on a board without crates
+struct Cheater
+{
+	World W{{Human("host"),Human("other")}};
+	RawPeer& R=W.Connect();
+	Bomber& P=W.G.Bombers[2];
+	uint32_t Number=1;
+
+	Cheater(void)
+	{
+		GameOptions Options=UsualOptions();
+		Options.BLOC_COND=0;
+		Options.SDDEATH_TOUT=0;
+		W.H->SetRules(Options,"");
+		W.StepNet();
+		R.Send(HelloMessage{});
+		R.Send(JoinMessage{JoinKind::Play,{Human("cheater")}});
+		W.Step(50);
+		NewRound(W.G,Options);
+		W.Step(50);
+	}
+
+	uint8_t Jump(void) const //The last one that he was told
+	{
+		uint8_t Last=0;
+		for(const Message& M: R.Got)
+		{
+			const auto* const pChanges=std::get_if<ChangesMessage>(&M);
+			for(size_t r=0;(pChanges!=nullptr)&&(r<pChanges->Records.size());r++)
+			{
+				const auto* const pPlayer=std::get_if<PlayerRecord>(&pChanges->Records[r]);
+				Last=(pPlayer!=nullptr)&&(pPlayer->Number==2)?pPlayer->Jump:Last;
+			}
+		}
+		return Last;
+	}
+
+	void Sends(float X,float Y,uint8_t Jump,Deed Does=Deed::None,uint32_t Ago=10)
+	{
+		R.Send(MovesMessage{Number++,1,{{W.G.Now-Ago,{{{uint16_t(X),uint16_t(Y)},Jump,{LOOK_RIGHT,0,0},Does}}}}});
+		W.Step(20);
+	}
+};
+
+static void TestWrongPlaces(void)
+{
+	Cheater C;
+	const float X=C.P.X,Y=C.P.Y;
+	const uint8_t First=C.Jump();
+	C.Sends(X,Y+10,First);
+	CHECK((C.P.Y==Y+10)&&(C.Jump()==First));
+	C.W.Step(1200);
+
+	//Over a wall at once, with a place behind it that is free
+	C.Sends(X-64,Y+10,First);
+	CHECK((C.P.X==X)&&(C.P.Y==Y+10)&&(C.Jump()==uint8_t(First+1)));
+	C.Sends(X,Y+12,First); //He should know better
+	CHECK(C.P.Y==Y+10);
+	C.Sends(X,Y+12,First+1);
+	CHECK((C.P.Y==Y+12)&&(C.Jump()==uint8_t(First+1)));
+
+	//Into a wall, a crate
+	C.W.G.Tiles[TileOf(X)][TileOf(Y)+1].Type=TILE_CRATE;
+	C.Sends(X,Y+22,First+1);
+	CHECK((C.P.Y==Y+12)&&(C.Jump()==uint8_t(First+2)));
+	C.W.G.Tiles[TileOf(X)][TileOf(Y)+1].Type=TILE_FLOOR;
+
+	//Small steps, but too many: 450 pixels saved at most, and 20 ms for each
+	int Pixels=0;
+	C.W.Step(3000);
+	float At=C.P.Y;
+	for(int s=0;(s<100)&&(C.Jump()==uint8_t(First+2));s++)
+	{
+		At+=s%2==0?30:-30;
+		C.Sends(X,At,First+2);
+		Pixels+=30;
+	}
+	CHECK((C.Jump()==uint8_t(First+3))&&(Pixels>300)&&(Pixels<800));
+
+	//A legal speed for long
+	C.W.Step(2000);
+	const uint8_t Last=C.Jump();
+	At=C.P.Y;
+	for(int s=0;s<300;s++)
+	{
+		At+=s%20<10?5:-5;
+		C.Sends(X,At,Last);
+	}
+	CHECK(C.Jump()==Last);
+}
+
+static void TestWrongSamples(void)
+{
+	Cheater C;
+	const float X=C.P.X,Y=C.P.Y;
+	const uint8_t Jump=C.Jump();
+	C.Sends(X,Y,Jump);
+	C.W.G.Bombers[2].MinesLeft=0;
+	const auto IsIgnored=[&](const MovesMessage& M)
+	{
+		const std::string Before=TextOf(C.W.G);
+		const float Was=C.P.Y;
+		C.R.Send(M);
+		C.W.StepNet();
+		C.W.StepNet();
+		return (TextOf(C.W.G)==Before)&&(C.P.Y==Was)&&!C.R.IsGone;
+	};
+	const auto One=[&](uint32_t SeenAt,Deed Does) {return Sample{SeenAt,{{{uint16_t(X),uint16_t(Y+5)},Jump,{LOOK_UP,0,0},Does}}};};
+	const uint32_t Now=C.W.G.Now;
+	CHECK(IsIgnored({C.Number+1,1,{One(Now,Deed::Bomb)}})); //One is missing
+	CHECK(IsIgnored({C.Number,1,{One(Now+1000,Deed::Bomb)}})); //Of the future
+	CHECK(IsIgnored({C.Number,1,{One(Now-500,Deed::Bomb)}})); //Before the last one
+	CHECK(IsIgnored({C.Number,1,{One(Now,Deed::Bomb),One(Now-5,Deed::None)}})); //Nothing of it is used
+	CHECK(IsIgnored({C.Number,0,{{Now,{}}}})); //Without the player
+	CHECK(IsIgnored({1,1,{One(Now-10,Deed::Bomb)}})); //The first one again
+	CHECK(IsIgnored({0xffffffff,1,{One(Now,Deed::Bomb)}}));
+	C.Sends(X,Y,Jump,Deed::Mine); //He has none
+	C.Sends(X,Y,Jump,Deed::FakeBomb);
+	CHECK(C.W.G.NumBombs[2]==0);
+	C.Sends(X,Y,Jump,Deed::Bomb);
+	CHECK(C.W.G.NumBombs[2]==1);
+}
+
+//The last news of the host arrive before its farewell. What the others do after it does not count
+static void TestLastNews(void)
+{
+	World W({Human("host")});
+	const OwnClient& A=W.Join({Human("a")},{20,0,0});
+	W.Step(1000);
+	NewRound(W.G,W.H->Options());
+	W.G.Bombers[1].Kills=7; //The program did this after the last step
+	W.H->Close();
+	const std::string Last=TextOf(W.G);
+	W.Step(200);
+	CHECK((A.C->End()==EndReason::HostLeft)&&(TextOf(A.C->Match())==Last));
+	CHECK((TextOf(W.G)==Last)&&(A.C->Match().Bombers[1].Kills==7));
+
+	Cheater C;
+	const float Y=C.P.Y;
+	C.W.H->Close();
+	C.Sends(C.P.X,Y+10,C.Jump(),Deed::Bomb);
+	CHECK((C.R.Count<LeavingMessage>()==1)&&(C.P.Y==Y)&&(C.W.G.NumBombs[2]==0));
+}
+
+//A changed program never says that it burns, or looks at an old time for ever. He burns all the same
+static void TestFireForCheaters(void)
+{
+	const auto Burn=[](Cheater& C)
+	{
+		C.W.G.Blasts[0][0]={uint8_t(TileOf(C.P.X)),uint8_t(TileOf(C.P.Y)),0,true,C.W.G.Now,BLAST_PICTURE_MS,TILE_FLOOR};
+		CountBlasts(C.W.G);
+	};
+	Cheater Silent;
+	Burn(Silent);
+	Silent.W.Step(900);
+	CHECK(Silent.P.Look!=LOOK_DEAD);
+	Silent.W.Step(300);
+	CHECK((Silent.P.Look==LOOK_DEAD)&&(Silent.W.G.Bombers[0].Kills==1));
+
+	Cheater Old;
+	Old.Sends(Old.P.X,Old.P.Y,Old.Jump());
+	const uint32_t Seen=Old.W.G.Now-10;
+	Burn(Old);
+	for(int s=0;s<60;s++)
+	{
+		Old.Sends(Old.P.X,Old.P.Y,Old.Jump(),Deed::None,Old.W.G.Now-Seen);
+	}
+	CHECK(Old.P.Look==LOOK_DEAD);
+
+	//He skips the time of the fire
+	Cheater Skips;
+	Skips.Sends(Skips.P.X,Skips.P.Y,Skips.Jump());
+	Burn(Skips);
+	Skips.W.Step(500);
+	CHECK(Skips.P.Look!=LOOK_DEAD);
+	Skips.Sends(Skips.P.X,Skips.P.Y,Skips.Jump());
+	CHECK(Skips.P.Look==LOOK_DEAD);
+}
+
+//The host thought him beside it. Else he could stay in the wall, and the round would never end
+static void TestWallOnRemotePlayer(void)
+{
+	Cheater C;
+	C.W.G.IsSudden=true;
+	C.W.G.Tiles[TileOf(C.P.X)][TileOf(C.P.Y)].Type=TILE_WALL;
+	C.W.StepNet();
+	CHECK((C.P.Look==LOOK_DEAD)&&(C.P.Suicides==1)&&(C.W.G.Bombers[0].Look!=LOOK_DEAD));
+}
+
 static void TestStrangers(void)
 {
 	World W({Human("host")});
@@ -867,6 +904,46 @@ static void TestHostileHost(void)
 }
 
 //One that connects to a client finds no host
+//Changes for a time that the client has not reached fill its memory
+static void TestTooManyChanges(void)
+{
+	for(const int NumMessages: {50,100})
+	{
+		World W({Human("host")});
+		RawPeer R;
+		R.pNet=W.Net.Open(4000);
+		auto pNet=W.Net.Open();
+		Client C(*pNet,MemoryNetwork::At(4000),{Human("a")},W.Net.Now);
+		const auto Step=[&](void)
+		{
+			W.Net.Now+=10;
+			R.Step();
+			C.Step(W.Net.Now);
+		};
+		for(int s=0;s<10;s++)
+		{
+			Step();
+		}
+		R.Send(WelcomeMessage{2,1,false,""});
+		R.Send(RulesMessage{UsualOptions(),""});
+		R.Send(ChangesMessage{1,1,true,{},{}});
+		Step();
+		Step();
+		const std::vector<Record> Many(2000,TileRecord{{1,1},{TILE_WALL,0,0,0}}); //14 kB
+		for(int m=0;m<NumMessages;m++)
+		{
+			if(m==50)
+			{
+				Step(); //Not too many on the way
+			}
+			R.Send(ChangesMessage{uint32_t(m+2),300,false,{},Many});
+		}
+		Step();
+		Step();
+		CHECK(C.End()==(NumMessages==50?EndReason::None:EndReason::WrongMessage));
+	}
+}
+
 static void TestClientIsNoHost(void)
 {
 	World W({Human("host")});
@@ -971,10 +1048,16 @@ int main(int argc,char** argv)
 	RUN(TestWrongJoins);
 	RUN(TestRulesMapAndRound);
 	RUN(TestOnlyHost);
+	RUN(TestWrongPlaces);
+	RUN(TestWrongSamples);
+	RUN(TestLastNews);
+	RUN(TestFireForCheaters);
+	RUN(TestWallOnRemotePlayer);
 	RUN(TestStrangers);
 	RUN(TestFloods);
 	RUN(TestManyVisitors);
 	RUN(TestHostileHost);
+	RUN(TestTooManyChanges);
 	RUN(TestClientIsNoHost);
 	RUN(TestBadLine);
 	RUN(TestCleanNames);

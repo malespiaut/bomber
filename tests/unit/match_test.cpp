@@ -467,6 +467,41 @@ static void TestWholeMatch(void)
 	CHECK((G.Round==2)&&(CountSides(G,Among::Living)==MAX_PLAYERS));
 }
 
+static void TestDeeds(void)
+{
+	SetupMatch();
+	struct Bomber& P=G.Bombers[0];
+	P.Does.Detonator=true;
+	CHECK(ChooseDeed(G,0)==Deed::None);
+	P.MinesLeft=1;
+	CHECK(ChooseDeed(G,0)==Deed::Mine);
+	P.HasRemote=true;
+	DoDeed(G,0,Deed::Bomb);
+	CHECK((G.Bombs[0][0].FirstPicture==PICTURE_REMOTE)&&(ChooseDeed(G,0)==Deed::Mine)); //Too early to blow it up
+	G.Now+=10;
+	CHECK(ChooseDeed(G,0)==Deed::Detonator);
+	P.Does.Fake=true;
+	CHECK(ChooseDeed(G,0)==Deed::Detonator);
+	P.Does.Detonator=false;
+	CHECK(ChooseDeed(G,0)==Deed::None);
+	P.HasFakes=true;
+	CHECK(ChooseDeed(G,0)==Deed::FakeBomb);
+	P.Does.Bomb=true;
+	CHECK(ChooseDeed(G,0)==Deed::Bomb);
+}
+
+//Another computer may ask for anything
+static void TestDeedsWithoutKit(void)
+{
+	SetupMatch();
+	G.Bombers[0].BombsLeft=0;
+	for(const Deed D: {Deed::None,Deed::Bomb,Deed::Detonator,Deed::Mine,Deed::FakeBomb})
+	{
+		DoDeed(G,0,D);
+		CHECK((FindBomb(G,0,0,0)<0)&&(G.Bombers[0].MinesLeft==0)&&(G.Bombers[0].BombsLeft==0)&&G.Events.empty());
+	}
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -491,6 +526,8 @@ int main(int argc,char** argv)
 	RUN(TestNewMatch);
 	RUN(TestNextRound);
 	RUN(TestWholeMatch);
+	RUN(TestDeeds);
+	RUN(TestDeedsWithoutKit);
 
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

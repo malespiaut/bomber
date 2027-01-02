@@ -254,15 +254,6 @@ struct PlacesMessage
 	std::vector<PlayerPlace> Players;
 };
 
-enum class Deed: uint8_t
-{
-	None,
-	Bomb,
-	Detonator,
-	Mine,
-	FakeBomb
-};
-
 struct OwnPlace
 {
 	struct PixelPlace At;

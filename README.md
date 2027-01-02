@@ -1,9 +1,9 @@
 # Bomber
 
 A BomberMan-style game for Windows, written by Fabien Petitgrand between 1998
-and 2000. Up to four players share one computer, or play over a network with
-DirectPlay. Any player can be computer-controlled. The texts of the game are in
-French or English. Only the dialogs of DirectPlay are always in French.
+and 2000. Up to four players share one computer, or play over a network. Any
+player can be computer-controlled. The texts of the game are in French or
+English.
 
 This repository holds the source code of version 1.0.2.7 and the game data of
 version 1.0.2.8, cleaned up so that it builds with current tools.
@@ -72,8 +72,7 @@ key above `S`, also where that key writes Z. In the options, keys have the names
 of your own keyboard.
 
 The texts are in French on a French system, and in English on any other. The
-options can choose another language. The dialogs of DirectPlay stay in French
-until they are replaced.
+options can choose another language.
 
 To move the game elsewhere, take both DLLs along with `bomber.exe` and the data.
 
@@ -86,8 +85,7 @@ without a player, the start screen shows a demonstration.
 
 The window can have any size, and Alt+Enter switches to the full screen and
 back. Escape ends a match and shows its scores, and the close button ends the
-program. The scores of all matches are in the start screen. A dedicated server
-has no window: Ctrl+Alt+O opens and closes its console, and Ctrl+Alt+Q ends it.
+program. The scores of all matches are in the start screen.
 
 The [manual](docs/manual.fr.md) (in French) lists the controls, bonuses,
 options and command-line switches. It describes the older version 1.0.2.1: the
@@ -96,12 +94,21 @@ switches `-CHECKDX`, `-HEL`, `-HAL`, `-COLOR`, `-FORCECOLOR`, `-ENUMMODES` and
 
 ### Network play
 
-This version cannot join games hosted by the original releases (1.0.2.8 and
-older), nor the reverse: the file-transfer format changed, and so did the
-identifier that DirectPlay uses to find games.
+One player creates a game in the start screen, the others join it with the
+address of his computer, for example `192.168.1.2`. They can come during a
+match, and play from the next round on. F12 shows the delay of each player.
 
-DirectPlay will give way to ENet. The [new protocol](docs/protocol.md) is written
-down, and its code can already host and join a game. But only the tests use it yet.
+The game uses the UDP port 31998, or 31999 to 32001 if that one is in use: the
+host reads then what the others have to add to his address. To play over the
+Internet, his router must pass this port on. Only IPv4 works, and nothing is
+encrypted. The [network protocol](docs/protocol.md) tells the rest.
+
+DirectPlay gave way to ENet, and these parts are not back yet: chat and quick
+messages, skins from the host, the list of the games on the local network,
+watching, and the dedicated server (`-DEDTCP` and `-DEDIPX` do nothing). When
+the host leaves, the match ends for all.
+
+This version cannot play with older ones, nor can they with this one.
 
 ## Add skins and maps
 

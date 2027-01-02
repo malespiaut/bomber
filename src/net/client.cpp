@@ -1,5 +1,13 @@
 #include "net/client.h"
 #include <algorithm>
+#include "core/bomb.h"
+#include "core/rules.h"
+#include "core/walk.h"
+
+static const int32_t FAR_BEHIND_MS=50; //Then V runs at double speed
+static const int32_t MOST_BEHIND_MS=500;
+static const uint32_t SILENT_MS=1000; //Of the host
+static const size_t MOST_PLACES=64; //Two seconds
 
 static EndReason ReasonOf(const RefusedMessage& M)
 {
@@ -36,20 +44,215 @@ void Client::Leave(void)
 	Net.Receive(0); //It goes out now
 }
 
-bool Client::TakeChanges(const ChangesMessage& M)
+bool Client::TakeChanges(const ChangesMessage& M,size_t Bytes)
 {
-	const bool IsNext=(Now==Stage::Playing)&&(M.Number==LastChange+1);
-	if((!M.IsWhole&&!IsNext)||!ApplyChanges(Known,KnownSeats,M))
+	const Waiting New={NewRules,M,Bytes};
+	if(M.IsWhole)
+	{
+		Queue.clear();
+		QueueBytes=0;
+		Places.clear();
+		Newest=V=M.Time;
+	}
+	else if((Now!=Stage::Playing)||(M.Number!=LastChange+1)||(int32_t(M.Time-LastTime)<0))
 	{
 		return false;
 	}
 	LastChange=M.Number;
-	Now=Stage::Playing;
+	LastTime=M.Time;
+	NewRules.reset();
+	if(M.IsWhole)
+	{
+		if(!Apply(New))
+		{
+			return false;
+		}
+		Now=Stage::Playing;
+		return true;
+	}
+	Newest=int32_t(M.Time-Newest)>0?M.Time:Newest;
+	QueueBytes+=Bytes;
+	Queue.push_back(New);
+	return QueueBytes<=MAX_WAITING;
+}
+
+void Client::TakePlaces(const PlacesMessage& M)
+{
+	if(Now!=Stage::Playing) //It was faster than the match
+	{
+		return;
+	}
+	Own.Arrived(M.Ack);
+	Places.push_back(M);
+	if(Places.size()>MOST_PLACES)
+	{
+		Places.pop_front();
+	}
+}
+
+bool Client::Apply(const Waiting& W)
+{
+	if(!ApplyChanges(Known,KnownSeats,W.Changes))
+	{
+		return false;
+	}
+	HostRules=W.Rules.value_or(HostRules);
+	Fires.Take(W.Changes);
+	Applied=W.Changes.Number;
+	Events.insert(Events.end(),W.Changes.Events.begin(),W.Changes.Events.end());
+	return true;
+}
+
+bool Client::IsOwn(int Player) const
+{
+	return (KnownSeats.Ids[Player]==OwnId)&&(Known.Bombers[Player].Keys<FIRST_BOT_KEYS);
+}
+
+void Client::UsePlaces(const PlacesMessage& M)
+{
+	Own.Answered(M.Ack);
+	if((M.LastChange!=Applied)||(M.Roster!=KnownSeats.Roster)||(M.Players.size()!=size_t(Known.NumPlayers)))
+	{
+		return;
+	}
+	PlacesAt=Clock;
+	for(int p=0;p<Known.NumPlayers;p++)
+	{
+		const PlayerPlace& New=M.Players[p];
+		Bomber& P=Known.Bombers[p];
+		Delays[p]=New.DelayMs;
+		if(IsOwn(p))
+		{
+			continue;
+		}
+		P.X=New.At.X;
+		P.Y=New.At.Y;
+		P.Look=P.Look==LOOK_DEAD?P.Look:New.Goes.Look;
+		P.DX=New.Goes.X*WALK_SPEED;
+		P.DY=New.Goes.Y*WALK_SPEED;
+	}
+}
+
+//Those that the host sent before this change
+void Client::UsePlacesBefore(uint32_t Change)
+{
+	while(!Places.empty()&&(int32_t(V-Places.front().Time)>=0)&&(Places.front().LastChange<Change))
+	{
+		UsePlaces(Places.front());
+		Places.pop_front();
+	}
+}
+
+void Client::MoveTime(uint32_t Ms)
+{
+	for(const PlacesMessage& M: Places)
+	{
+		if((M.LastChange<=LastChange)&&(int32_t(M.Time-Newest)>0))
+		{
+			Newest=M.Time;
+		}
+	}
+	if(int32_t(Newest-V)>MOST_BEHIND_MS)
+	{
+		V=Newest-MOST_BEHIND_MS;
+	}
+	const uint32_t Behind=Newest-V;
+	V+=std::min(Behind,int32_t(Behind)>FAR_BEHIND_MS?2*Ms:Ms);
+}
+
+//False if a change can not be
+bool Client::FollowTime(void)
+{
+	while(!Queue.empty()&&(int32_t(V-Queue.front().Changes.Time)>=0))
+	{
+		UsePlacesBefore(Queue.front().Changes.Number);
+		if(!Apply(Queue.front()))
+		{
+			return false;
+		}
+		QueueBytes-=Queue.front().Bytes;
+		Queue.pop_front();
+	}
+	UsePlacesBefore(Applied+1);
+	return true;
+}
+
+void Client::WalkOthers(float Seconds)
+{
+	Known.Now=V;
+	Known.StepSeconds=Seconds;
+	for(int p=0;p<Known.NumPlayers;p++)
+	{
+		if(IsOwn(p))
+		{
+			continue;
+		}
+		if(Clock-PlacesAt>GUESS_MS)
+		{
+			Known.Bombers[p].DX=Known.Bombers[p].DY=0;
+		}
+		GuessWalk(Known,p);
+	}
+}
+
+//For the eyes and the ears of this player. What his own deeds made in the picture is not heard yet
+void Client::ShowEvents(void)
+{
+	Shown.Events.clear();
+	for(const MatchEvent& E: Events)
+	{
+		const std::optional<Event> Heard=EventOf(E);
+		if(Heard)
+		{
+			Shown.Events.push_back(*Heard);
+		}
+	}
+	Events.clear();
+	if((Known.SecondsLeft>0)&&!Known.IsSudden)
+	{
+		Shown.Events.push_back({EventType::CountdownSeen,-1,0,0,Known.SecondsLeft,-1});
+	}
+}
+
+void Client::Play(float Seconds,const StepInput& Held,uint32_t Ms)
+{
+	MoveTime(Ms);
+	if(!FollowTime())
+	{
+		Finish(EndReason::WrongMessage);
+		return;
+	}
+	Seconds=LimitStep(Seconds);
+	WalkOthers(Seconds);
+	MayAct=!Own.IsFull()&&(Clock-HeardAt<=SILENT_MS);
+	Shown=Known;
+	Own.Step(Shown,KnownSeats,OwnId,Held,Fires,RulesOf(HostRules.Options),Clock,MayAct);
+	ShowEvents();
+	const std::optional<MovesMessage> Moves=Own.Message(Clock);
+	if(Moves)
+	{
+		Net.Send(Host,Channel::Places,WriteMessage(*Moves));
+	}
+}
+
+//What V has not reached yet counts too: then all have the same last scores
+bool Client::TakeEnd(EndReason Why)
+{
+	V=int32_t(LastTime-V)>0?LastTime:V;
+	if(!FollowTime())
+	{
+		return false;
+	}
+	Known.Now=V;
+	Shown=Known;
+	SetPictures(Shown);
+	ShowEvents();
+	Finish(Why);
 	return true;
 }
 
 //False if it can not be
-bool Client::Take(const Message& M)
+bool Client::Take(const Message& M,size_t Bytes)
 {
 	if(const auto* pRefused=std::get_if<RefusedMessage>(&M))
 	{
@@ -64,16 +267,20 @@ bool Client::Take(const Message& M)
 	}
 	else if(const auto* pRules=std::get_if<RulesMessage>(&M))
 	{
-		HostRules=*pRules;
+		NewRules=*pRules;
 		Now=std::max(Now,Stage::Ruled);
 	}
 	else if(const auto* pChanges=std::get_if<ChangesMessage>(&M))
 	{
-		return TakeChanges(*pChanges);
+		return TakeChanges(*pChanges,Bytes);
+	}
+	else if(const auto* pPlaces=std::get_if<PlacesMessage>(&M))
+	{
+		TakePlaces(*pPlaces);
 	}
 	else if(const auto* pLeaving=std::get_if<LeavingMessage>(&M))
 	{
-		Finish(pLeaving->Reason==LeaveReason::HostLeaves?EndReason::HostLeft:EndReason::TooManyMessages);
+		return TakeEnd(pLeaving->Reason==LeaveReason::HostLeaves?EndReason::HostLeft:EndReason::TooManyMessages);
 	}
 	return true;
 }
@@ -81,14 +288,17 @@ bool Client::Take(const Message& M)
 void Client::Receive(const std::string& Data)
 {
 	const std::optional<Message> M=ReadMessage(Data);
-	if(!M||!MayCome(*M,Side::Host,Now)||!Take(*M))
+	if(!M||!MayCome(*M,Side::Host,Now)||!Take(*M,Data.size()))
 	{
 		Finish(EndReason::WrongMessage);
 	}
 }
 
-void Client::Step(uint32_t Clock)
+void Client::Step(uint32_t NewClock,float Seconds,const StepInput& Held)
 {
+	const uint32_t Ms=NewClock-Clock;
+	const bool WasPlaying=IsPlaying();
+	Clock=NewClock;
 	for(const NetEvent& E: Net.Receive(0))
 	{
 		if(E.Peer!=Host)
@@ -107,12 +317,19 @@ void Client::Step(uint32_t Clock)
 			Net.Send(Host,Channel::Match,WriteMessage(HelloMessage{}));
 			Net.Send(Host,Channel::Match,WriteMessage(Join));
 			break;
-		case NetEvent::Kind::Received: Receive(E.Data); break;
+		case NetEvent::Kind::Received:
+			HeardAt=Clock;
+			Receive(E.Data);
+			break;
 		case NetEvent::Kind::Gone: Finish(IsPlaying()?EndReason::LineLost:EndReason::NoAnswer); break;
 		}
 	}
 	if(!IsPlaying()&&(Clock-StartedAt>=uint32_t(ANSWER_MS)))
 	{
 		Finish(EndReason::NoAnswer);
+	}
+	if(IsPlaying())
+	{
+		Play(Seconds,Held,WasPlaying?Ms:0);
 	}
 }

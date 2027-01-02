@@ -23,8 +23,8 @@ void DropWall(Game& G,int X,int Y,const GameRules& Rules)
 		{
 			continue;
 		}
-		//Every computer runs this. Only the player's own one tells the others
-		if(Rules.IsRemote[p])
+		//Without DecidesForAll, every computer runs this. Only the player's own one tells the others
+		if(Rules.IsRemote[p]&&!Rules.DecidesForAll)
 		{
 			continue;
 		}

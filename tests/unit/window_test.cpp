@@ -705,6 +705,27 @@ static void TestRealKeys(void)
 }
 #endif
 
+//Windows stops the program in the middle of ReadWindowEvents, and SDL then asks for new pictures
+static void TestHeldWindow(void)
+{
+	CHECK(OpenGameWindow("t",ScreenMode::Window,Pace::Free));
+	int NumSteps=0;
+	SDL_Event E={};
+	E.type=SDL_EVENT_WINDOW_EXPOSED;
+	SetHeldStep([&](void)
+	{
+		NumSteps++;
+		SDL_PushEvent(&E); //Not again inside
+		ShowPicture();
+	});
+	SDL_PushEvent(&E);
+	SDL_PushEvent(&E);
+	CHECK(NumSteps==2);
+	SetHeldStep({});
+	SDL_PushEvent(&E);
+	CHECK(NumSteps==2);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -724,6 +745,7 @@ int main(int argc,char** argv)
 	RUN(TestWait);
 	RUN(TestComesBack);
 	RUN(TestTitle);
+	RUN(TestHeldWindow);
 	RUN(TestNoWindow);
 #ifdef _WIN32
 	RUN(TestRealWindow);

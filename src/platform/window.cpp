@@ -47,13 +47,24 @@ static bool MakeRenderer(void)
 	return pTexture!=NULL;
 }
 
-//Windows stops the program while the player drags an edge of the window: SDL calls this meanwhile
+static std::function<void(void)> HeldStep;
+
+void SetHeldStep(std::function<void(void)> Step)
+{
+	HeldStep=std::move(Step);
+}
+
+//Windows stops the program while the player holds the window: SDL calls this meanwhile
 static bool SDLCALL ShowAgain(void*,SDL_Event* pEvent)
 {
-	if(pEvent->type==SDL_EVENT_WINDOW_EXPOSED)
+	static bool IsInside;
+	if((pEvent->type!=SDL_EVENT_WINDOW_EXPOSED)||IsInside)
 	{
-		ShowPicture();
+		return true;
 	}
+	IsInside=true;
+	HeldStep?HeldStep():ShowPicture();
+	IsInside=false;
 	return true;
 }
 

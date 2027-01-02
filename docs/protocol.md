@@ -5,10 +5,9 @@ How the programs of one match talk to each other. Version 1.
 One game is the **host**, all others are **clients**. Clients talk only to the
 host. Messages go through [ENet](http://enet.bespin.org) 1.3.18, over UDP.
 
-The game does not use this protocol yet: it still plays with DirectPlay.
-`src/net/messages.h` holds the messages, `host.h` and `client.h` the two sides. So far, players can join
-and leave, and the host can change the rules and start rounds: each time all clients get the whole match.
-The rest is not written yet.
+The game plays its network matches with it. `src/net/messages.h` holds the messages, `host.h` and
+`client.h` the two sides. Not written yet: chat, skins, the list on the local network, spectators, the
+dedicated server, and what comes after the host left.
 
 Nothing is encrypted or compressed. ENet knows only IPv4, and so does the game.
 
@@ -51,15 +50,29 @@ A client shows the match as it was a moment ago. That time is called **V**:
 - A change is applied when V reaches its time, never before.
 - More than 50 ms behind, V runs at double speed. More than 500 ms behind, it
   jumps to 500 ms.
+- When the host leaves, all that has arrived is applied at once. So the last scores are the same for all.
 
 Lost packets make V stop for a moment. They never make a client skip a change.
+
+Measured in `tests/unit/samematch_test.cpp`, with steps of 5 to 20 ms. Nobody had to stand still,
+also not two players on one client who hold the bomb key:
+
+| Each way | Lost | The picture is behind |
+|---|---|---|
+| 0 ms | 0% | 25 ms |
+| 100 to 120 ms | 5% | 160 ms |
+| 250 to 300 ms | 10% | 440 to 510 ms |
+
+With the last one, a player sometimes dies without having seen the fire, or sees himself burn for a second and
+then walks again. With the others that never happened.
 
 ### Own player
 
 He walks on the client at once, with the same rules as on one computer
 (`MovePlayer`), on the board that the client shows. Every 33 ms, and also in
 the step of each deed and of each burn, the client takes a **sample**: V, place,
-direction, deed.
+direction, deed. It takes it before he walks in this step: at this place it looked for fires.
+A deed that does nothing in his picture, like a bomb on another one, is no deed: a held key would soon fill all samples.
 
 The client keeps each sample until the host answers it and the answer is in the picture.
 Until then the picture also holds what the sample did: the bomb is there, the bonus under the player is
@@ -291,7 +304,7 @@ new round about 2 kB.
 - Time counts when LastChange has arrived. Ack stops the repeating at once, but a sample leaves the
   picture only when V has reached the change of LastChange. Else a bomb could vanish between the
   picture of the client and the record of the host.
-- A `PLACES` with a Time before the last applied change is ignored: it could show the round before.
+- Places that come after a later change are ignored: they could show the round before. Their Ack counts.
 - Places count only with the same roster. Between two of them, other players walk on
   (`GuessWalk`).
 
@@ -404,7 +417,8 @@ later by the normal rule, and the new one starts for all.
 `CHANGES`. Nobody waits for anybody.
 
 **Sudden death.** The host's time decides. Walls arrive as tiles, deaths as events
-and records. The countdown is in the match record.
+and records. A player who says that he is where a wall just fell dies too, although the host thought him beside it:
+else he could stay in the wall, and the round would never end. The countdown is in the match record.
 
 **Scores.** Kills, suicides and rounds are in the player record. Who leaves gets a
 score record, so that the last table is the same for all.
@@ -413,7 +427,7 @@ score record, so that the last table is the same for all.
 the host takes away his players with their bombs, and the match goes on. Two of a team that leave together
 both count in the score of their team.
 
-**The host leaves.** See below.
+**The host leaves.** See below. After `LEAVING` it ignores what still arrives, so that nothing changes any more.
 
 ### Spectators
 

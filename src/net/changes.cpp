@@ -144,6 +144,60 @@ std::vector<Record> CompareGames(const Game& Known,const Seats& KnownSeats,const
 	return Changes;
 }
 
+struct EventPair
+{
+	EventType InGame;
+	MatchEventType InMessage;
+	int NumPlayers; //That it needs
+};
+
+static const EventPair EVENTS[]={
+	{EventType::BombExploded,MatchEventType::BombExploded,1},
+	{EventType::BonusHeard,MatchEventType::Bonus,1},
+	{EventType::CowHeard,MatchEventType::Cow,1},
+	{EventType::TeleportHeard,MatchEventType::Teleport,1},
+	{EventType::DeathHeard,MatchEventType::Death,1},
+	{EventType::BeepHeard,MatchEventType::Beep,0},
+	{EventType::PlayerKilled,MatchEventType::Killed,2},
+	{EventType::PlayerSuicide,MatchEventType::Suicide,1},
+	{EventType::SuddenDeathStarted,MatchEventType::SuddenDeath,0},
+};
+
+std::optional<MatchEvent> MessageOf(const Event& E)
+{
+	for(const EventPair& Pair: EVENTS)
+	{
+		if(Pair.InGame==E.Type)
+		{
+			MatchEvent M={Pair.InMessage,NOBODY_THERE,{0,0},NOBODY_THERE};
+			M.Player=Pair.NumPlayers>=1?E.Player:M.Player;
+			M.Other=Pair.NumPlayers>=2?E.Other:M.Other;
+			M.At={uint8_t(E.X),uint8_t(E.Y)};
+			return M;
+		}
+	}
+	return std::nullopt;
+}
+
+std::optional<Event> EventOf(const MatchEvent& M)
+{
+	const auto Number=[](uint8_t Player) {return Player==NOBODY_THERE?-1:int(Player);};
+	for(const EventPair& Pair: EVENTS)
+	{
+		if(Pair.InMessage!=M.Type)
+		{
+			continue;
+		}
+		const int NumPlayers=(M.Player==NOBODY_THERE)?0:M.Other==NOBODY_THERE?1:2;
+		if(NumPlayers<Pair.NumPlayers)
+		{
+			return std::nullopt;
+		}
+		return Event{Pair.InGame,Number(M.Player),M.At.X,M.At.Y,0,Number(M.Other)};
+	}
+	return std::nullopt;
+}
+
 void TakeOutPlayer(Game& G,Seats& S,int Num)
 {
 	RemovePlayer(G,Num);

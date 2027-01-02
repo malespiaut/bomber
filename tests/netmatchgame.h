@@ -22,12 +22,9 @@ inline void NewRound(Game& G,const GameOptions& Options,const MapPlan& Plan=Defa
 	StartRound(G,RulesOf(Options));
 }
 
-//One step. Bots play, players stand still. True if a round ended: a new one must start
-inline bool Play(Game& G,const GameOptions& Options,int StepMs=10)
+//True if a round ended: a new one must start
+inline bool TakeRoundOver(Game& G)
 {
-	G.Now+=StepMs;
-	G.StepSeconds=StepMs/1000.0f;
-	StepMatch(G,{},RulesOf(Options));
 	bool IsOver=false;
 	for(const Event& E: G.Events)
 	{
@@ -35,5 +32,14 @@ inline bool Play(Game& G,const GameOptions& Options,int StepMs=10)
 	}
 	G.Events.clear();
 	return IsOver;
+}
+
+//One step. Bots play, players stand still
+inline bool Play(Game& G,const GameOptions& Options,int StepMs=10)
+{
+	G.Now+=StepMs;
+	G.StepSeconds=StepMs/1000.0f;
+	StepMatch(G,{},RulesOf(Options));
+	return TakeRoundOver(G);
 }
 #endif

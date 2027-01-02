@@ -618,7 +618,7 @@ void AddAnswers(struct Screen& S,Menu& M,std::function<void(void)> Keep,std::fun
 	S.Controls.push_back(MakeButton(AnswerSlot(2),LSZ_DEFAULT,Reset));
 }
 
-bool RunMenu(Menu& M)
+bool RunMenu(Menu& M,const std::function<void(void)>& Meanwhile)
 {
 	using Clock=std::chrono::steady_clock;
 	const int LONGEST_WAIT_MS=25; //A button that stays down repeats
@@ -629,6 +629,10 @@ bool RunMenu(Menu& M)
 		const Clock::time_point Start=Clock::now(); //After the step: another menu can be open in it for a long time
 		ShowPicture();
 		WaitForEvents(LONGEST_WAIT_MS);
+		if(Meanwhile)
+		{
+			Meanwhile();
+		}
 		Ms=std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-Start).count();
 	}
 	SetPointer(Pointer::HiddenInFullScreen);

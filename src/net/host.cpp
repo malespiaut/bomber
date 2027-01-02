@@ -1,12 +1,16 @@
 #include "net/host.h"
 #include <algorithm>
+#include <cmath>
+#include <utility>
 #include "core/match.h"
 #include "core/rules.h"
 #include "core/scores.h"
 #include "core/text.h"
+#include "core/walk.h"
 
 static const uint8_t HOST_ID=1;
 static const int SECOND_MS=1000;
+static const int MOST_DELAY_MS=UINT16_MAX;
 static const uint32_t CLOSE_MS=1000; //For LEAVING to arrive. Who did not get it notices the silence
 
 //Another computer may not take a name that only this system allows. It gets the board anyway
@@ -18,19 +22,28 @@ static std::string CleanMap(const std::string& Map)
 
 Host::Host(Transport& Net,Game& G,const HostSetup& Setup): Net(Net),G(G),Name(CleanText(Setup.Name)),LastId(HOST_ID)
 {
-	SetRules(Setup.Options,Setup.Map);
 	ClearBombs(G);
 	G.NumPlayers=0;
 	G.Scores.clear();
+	SetRules(Setup.Options,Setup.Map);
 	AddPlayers(HOST_ID,CleanPlayers(Setup.Players));
 }
 
 void Host::SetRules(const GameOptions& Options,const std::string& Map)
 {
-	Rules={Options,CleanMap(Map)};
-	LimitGameOptions(&Rules.Options); //Else nobody would take them
-	SetTeamPlay();
-	AskForRules();
+	RulesMessage New={Options,CleanMap(Map)};
+	LimitGameOptions(&New.Options); //Else nobody would take them
+	const auto HasTeam=[](const Bomber& P) {return P.Team!=VOID_TEAM;};
+	New.Options.TEAMPLAY=std::any_of(G.Bombers,G.Bombers+G.NumPlayers,HasTeam);
+	if(WriteMessage(New)==WriteMessage(Rules))
+	{
+		return;
+	}
+	Rules=New;
+	for(Peer& P: Peers)
+	{
+		P.HasRules=false;
+	}
 }
 
 void Host::AddPlayers(uint8_t Id,const std::vector<NewPlayer>& New)
@@ -47,14 +60,15 @@ void Host::AddPlayers(uint8_t Id,const std::vector<NewPlayer>& New)
 		Players.Ids[p]=Id;
 		Players.Jumps[p]=0;
 		Players.Roster++;
+		Remote.Enter(G,p);
 	}
 	SetTeamPlay();
-	HasNews=true;
 }
 
-//All scores before the first one leaves: two of a team count both for it
+//All scores before the first one leaves: two of a team count both for it. What changed before goes out before
 void Host::TakeOut(uint8_t Id)
 {
+	TellChanges();
 	for(int p=0;p<G.NumPlayers;p++)
 	{
 		if(Players.Ids[p]==Id)
@@ -66,34 +80,42 @@ void Host::TakeOut(uint8_t Id)
 	{
 		if(Players.Ids[p]==Id)
 		{
+			Tell({0,0,false,{},{PlayerLeftRecord{uint8_t(p)}}});
 			TakeOutPlayer(G,Players,p);
+			Remote.Leave(p);
 			Players.Roster++;
 		}
 	}
 	SetTeamPlay();
-	HasNews=true;
 }
 
 void Host::SetTeamPlay(void)
 {
-	const auto HasTeam=[](const Bomber& P) {return P.Team!=VOID_TEAM;};
-	const bool IsTeamPlay=std::any_of(G.Bombers,G.Bombers+G.NumPlayers,HasTeam);
-	if(IsTeamPlay==(Rules.Options.TEAMPLAY!=0))
-	{
-		return;
-	}
-	Rules.Options.TEAMPLAY=IsTeamPlay;
-	AskForRules();
+	SetRules(Rules.Options,Rules.Map);
 }
 
-//They go out with the next match
-void Host::AskForRules(void)
+bool Host::IsRemote(int Player) const
 {
-	HasNews=true;
-	for(Peer& P: Peers)
+	return (Player<G.NumPlayers)&&(Players.Ids[Player]!=HOST_ID)&&(G.Bombers[Player].Keys<FIRST_BOT_KEYS);
+}
+
+std::vector<int> Host::HumansOf(const Peer& P) const
+{
+	std::vector<int> Humans;
+	for(int p=0;p<G.NumPlayers;p++)
 	{
-		P.HasRules=false;
+		if((Players.Ids[p]==P.Id)&&IsRemote(p))
+		{
+			Humans.push_back(p);
+		}
 	}
+	return Humans;
+}
+
+int Host::DelayOf(int Player) const
+{
+	const auto Found=std::find_if(Peers.begin(),Peers.end(),[&](const Peer& P) {return P.Id==Players.Ids[Player];});
+	return Found==Peers.end()?0:std::clamp(Net.DelayOf(Found->Number),0,MOST_DELAY_MS);
 }
 
 //Not one that just left: what is on the way could still name him
@@ -168,14 +190,8 @@ bool Host::IsFlood(Peer& P)
 
 bool Host::MayTake(const Peer& P,const Message& M) const
 {
-	int NumPlayers=0,NumHumans=0;
-	for(int p=0;p<G.NumPlayers;p++)
-	{
-		const bool IsOwn=Players.Ids[p]==P.Id;
-		NumPlayers+=IsOwn;
-		NumHumans+=IsOwn&&(G.Bombers[p].Keys<FIRST_BOT_KEYS);
-	}
-	return MayCome(M,Side::Client,P.Now)&&IsForOwn(M,NumPlayers,NumHumans);
+	const int NumPlayers=std::count(Players.Ids,Players.Ids+G.NumPlayers,P.Id);
+	return MayCome(M,Side::Client,P.Now)&&IsForOwn(M,NumPlayers,HumansOf(P).size());
 }
 
 void Host::Receive(int Number,const std::string& Data)
@@ -197,6 +213,10 @@ void Host::Receive(int Number,const std::string& Data)
 	else if(const auto* pJoin=std::get_if<JoinMessage>(&*M))
 	{
 		Take(*P,*pJoin);
+	}
+	else if(const auto* pMoves=std::get_if<MovesMessage>(&*M))
+	{
+		Take(*P,*pMoves);
 	}
 }
 
@@ -224,6 +244,7 @@ void Host::Take(Peer& P,const JoinMessage& M)
 	}
 	P.Id=FreeId();
 	P.Now=Stage::Playing;
+	P.SeenAt=G.Now;
 	Send(P,WelcomeMessage{P.Id,HOST_ID,false,Name});
 	AddPlayers(P.Id,M.Players);
 }
@@ -245,6 +266,51 @@ void Host::DropStrangers(void)
 	}
 }
 
+void Host::Take(Peer& P,const MovesMessage& M)
+{
+	if(M.First>P.Handled+1)
+	{
+		return; //Some are missing
+	}
+	const size_t NumOld=P.Handled+1-M.First; //Sent again
+	for(const Sample& One: M.Samples)
+	{
+		const bool IsNew=size_t(&One-M.Samples.data())>=NumOld;
+		if(IsNew&&((int32_t(G.Now-One.SeenAt)<0)||(int32_t(One.SeenAt-P.SeenAt)<0)))
+		{
+			return; //Nobody sees what is to come
+		}
+	}
+	const GameRules Rules=RulesForAll();
+	for(size_t s=NumOld;s<M.Samples.size();s++)
+	{
+		TakeSample(P,M.Samples[s],Rules);
+		P.Handled++;
+		P.SeenAt=M.Samples[s].SeenAt;
+	}
+}
+
+void Host::TakeSample(const Peer& P,const Sample& One,const GameRules& Rules)
+{
+	const std::vector<int> Humans=HumansOf(P);
+	for(size_t k=0;k<Humans.size();k++)
+	{
+		Remote.Take(G,Players,Humans[k],One.Players[k],One.SeenAt,Fires,Rules);
+		SeeEvents();
+	}
+}
+
+GameRules Host::RulesForAll(void) const
+{
+	GameRules R=RulesOf(Rules.Options);
+	R.DecidesForAll=true;
+	for(int p=0;p<MAX_PLAYERS;p++)
+	{
+		R.IsRemote[p]=IsRemote(p);
+	}
+	return R;
+}
+
 //The caller has started one, or the whole match again: that gives a new time
 void Host::SeeNewRound(void)
 {
@@ -254,26 +320,67 @@ void Host::SeeNewRound(void)
 	}
 	ToldRound=G.Round;
 	ToldStart=G.StartedAt;
-	HasNews=true;
 	for(int p=0;p<G.NumPlayers;p++)
 	{
 		Players.Jumps[p]++;
+		Remote.Put(G,p);
 	}
 }
 
-//All get the whole match, and the same bytes
-void Host::TellNews(void)
+//After each rule: a player who was put elsewhere must not use his old samples
+void Host::SeeEvents(void)
 {
-	if(!HasNews)
+	for(;NumSeen<G.Events.size();NumSeen++)
+	{
+		const Event& E=G.Events[NumSeen];
+		if(E.Type==EventType::Teleported)
+		{
+			Players.Jumps[E.Other]++;
+			Remote.Put(G,E.Other);
+		}
+		const std::optional<MatchEvent> M=MessageOf(E);
+		if(M&&(NewEvents.size()<MAX_MATCH_EVENTS))
+		{
+			NewEvents.push_back(*M);
+		}
+	}
+}
+
+void Host::Play(const StepInput& Keys)
+{
+	if((G.NumPlayers==0)||IsClosing)
 	{
 		return;
 	}
-	HasNews=false;
-	const Game Nothing={};
-	const Message Whole=ChangesMessage{++LastChange,G.Now,true,{},CompareGames(Nothing,{},G,Players)};
+	const GameRules R=RulesForAll();
+	G.StepSeconds=LimitStep(G.StepSeconds);
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		if(R.IsRemote[p])
+		{
+			Remote.StepBefore(G,p,Fires,R);
+		}
+	}
+	StepMatch(G,Keys,R);
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		if(R.IsRemote[p])
+		{
+			Remote.StepAfter(G,p,R);
+		}
+	}
+	SeeEvents();
+}
+
+//The same bytes for all who have the match. This program writes it down as they do
+void Host::Tell(ChangesMessage M)
+{
+	M.Number=++LastChange;
+	M.Time=G.Now;
+	const std::string Data=WriteMessage(M);
 	for(Peer& P: Peers)
 	{
-		if(P.Now!=Stage::Playing)
+		if(!P.HasMatch)
 		{
 			continue;
 		}
@@ -282,14 +389,67 @@ void Host::TellNews(void)
 			Send(P,Rules);
 			P.HasRules=true;
 		}
-		Send(P,Whole);
+		Net.Send(P.Number,Channel::Match,Data);
+	}
+	ApplyChanges(Known,KnownSeats,M);
+	Fires.Take(M);
+}
+
+void Host::TellChanges(void)
+{
+	const std::vector<Record> Changes=CompareGames(Known,KnownSeats,G,Players);
+	const auto NeedsRules=[](const Peer& P) {return P.HasMatch&&!P.HasRules;};
+	if(!Changes.empty()||!NewEvents.empty()||std::any_of(Peers.begin(),Peers.end(),NeedsRules))
+	{
+		Tell({0,0,false,std::exchange(NewEvents,{}),Changes});
 	}
 }
 
-void Host::Step(uint32_t Clock)
+//The whole match, as all others have it now
+void Host::TellNewcomers(void)
 {
-	Now=Clock;
-	SeeNewRound();
+	for(Peer& P: Peers)
+	{
+		if((P.Now!=Stage::Playing)||P.HasMatch)
+		{
+			continue;
+		}
+		const Game Nothing={};
+		Send(P,Rules);
+		Send(P,ChangesMessage{LastChange,G.Now,true,{},CompareGames(Nothing,{},Known,KnownSeats)});
+		P.HasRules=P.HasMatch=true;
+	}
+}
+
+void Host::TellPlaces(void)
+{
+	if(Now-PlacesAt<PLACES_MS)
+	{
+		return;
+	}
+	PlacesAt=Now-PlacesAt<2*PLACES_MS?PlacesAt+PLACES_MS:Now; //As often with long steps
+	PlacesMessage M={G.Now,LastChange,Players.Roster,0,{}};
+	const auto Way=[](int Speed) {return int8_t((Speed>0)-(Speed<0));};
+	for(int p=0;p<G.NumPlayers;p++)
+	{
+		const Bomber& P=G.Bombers[p];
+		const bool IsDead=P.Look==LOOK_DEAD;
+		const struct Speed Goes=IsDead?Speed{0,0}:IsRemote(p)?Speed{P.DX,P.DY}:SpeedOf(P);
+		const PixelPlace At={uint16_t(lrintf(P.X)),uint16_t(lrintf(P.Y))};
+		M.Players.push_back({At,{IsDead?LOOK_RIGHT:P.Look,Way(Goes.X),Way(Goes.Y)},uint16_t(DelayOf(p))});
+	}
+	for(const Peer& P: Peers)
+	{
+		if(P.HasMatch)
+		{
+			M.Ack=P.Handled;
+			Net.Send(P.Number,Channel::Places,WriteMessage(M));
+		}
+	}
+}
+
+void Host::ReceiveAll(void)
+{
 	for(const NetEvent& E: Net.Receive(0))
 	{
 		switch(E.What)
@@ -302,12 +462,28 @@ void Host::Step(uint32_t Clock)
 			}
 			Peers.push_back({E.Peer,Now});
 			break;
-		case NetEvent::Kind::Received: Receive(E.Peer,E.Data); break;
+		case NetEvent::Kind::Received:
+			if(!IsClosing) //The match is over, and the others know it already
+			{
+				Receive(E.Peer,E.Data);
+			}
+			break;
 		case NetEvent::Kind::Gone: Drop(E.Peer); break;
 		}
 	}
+}
+
+void Host::Step(uint32_t Clock,const StepInput& Keys)
+{
+	Now=Clock;
+	NumSeen=G.Events.size();
+	SeeNewRound();
+	ReceiveAll();
 	DropStrangers();
-	TellNews();
+	Play(Keys);
+	TellChanges();
+	TellNewcomers();
+	TellPlaces();
 }
 
 void Host::Close(void)
@@ -316,6 +492,8 @@ void Host::Close(void)
 	{
 		return;
 	}
+	SeeNewRound();
+	TellChanges(); //The caller may have started a round since the last step
 	IsClosing=true;
 	ClosingSince=Now;
 	for(size_t p=Peers.size();p-->0;)
