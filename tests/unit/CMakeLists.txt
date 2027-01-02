@@ -15,6 +15,12 @@ foreach(test changes_test messages_test)
 	set_tests_properties(${test} PROPERTIES TIMEOUT 120)
 endforeach()
 
+add_executable(session_test session_test.cpp ${PROJECT_SOURCE_DIR}/tests/memorynetwork.cpp)
+target_include_directories(session_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_link_libraries(session_test PRIVATE bomber_net)
+add_test(NAME session_test COMMAND session_test)
+set_tests_properties(session_test PROPERTIES TIMEOUT 120)
+
 add_executable(transport_test transport_test.cpp ${PROJECT_SOURCE_DIR}/tests/badline.cpp ${PROJECT_SOURCE_DIR}/tests/memorynetwork.cpp)
 target_include_directories(transport_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_link_libraries(transport_test PRIVATE bomber_net enet)

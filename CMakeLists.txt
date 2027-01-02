@@ -42,7 +42,9 @@ target_compile_options(bomber_core
 # What the programs of a network match tell each other. Only the rules are below it.
 add_library(bomber_net STATIC
 	src/net/changes.cpp
+	src/net/client.cpp
 	src/net/enettransport.cpp
+	src/net/host.cpp
 	src/net/messages.cpp
 )
 target_compile_options(bomber_net PRIVATE -Wall -Wextra)

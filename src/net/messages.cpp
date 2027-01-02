@@ -1,4 +1,5 @@
 #include "net/messages.h"
+#include <algorithm>
 #include <cstring>
 #include "core/bomb.h"
 #include "core/text.h"
@@ -393,6 +394,38 @@ template<class Visitor> static void Visit(Visitor& V,BlockMessage& M)
 	V.U8(M.File,0,MAX_SKIN_FILES-1);
 	V.U32(M.Number,0,MAX_SKIN_BLOCKS-1);
 	V.Bytes(M.Data,SKIN_BLOCK,1);
+}
+
+std::string CleanText(const std::string& Text,size_t MaxBytes)
+{
+	std::string Clean;
+	const std::string All=ToUtf8(Text);
+	const std::vector<size_t> Edges=LetterEdges(All);
+	for(size_t e=1;e<Edges.size();e++)
+	{
+		const std::string Letter=All.substr(Edges[e-1],Edges[e]-Edges[e-1]);
+		if(Clean.size()+Letter.size()>MaxBytes)
+		{
+			break;
+		}
+		if(!HasControl(Letter))
+		{
+			Clean+=Letter;
+		}
+	}
+	return Clean;
+}
+
+std::vector<NewPlayer> CleanPlayers(std::vector<NewPlayer> Players)
+{
+	Players.resize(std::min<size_t>(Players.size(),MAX_PLAYERS));
+	for(NewPlayer& P: Players)
+	{
+		P.Name=CleanText(P.Name);
+		P.Name=P.Name.empty()?"?":P.Name;
+		P.Team=ValidTeam(P.Team);
+	}
+	return Players;
 }
 
 std::string WriteMessage(Message M)
