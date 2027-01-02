@@ -118,9 +118,12 @@ struct World
 		return *Raws.back();
 	}
 
-	void StepNet(void)
+	//Ms: of the match. A round that is over is followed by a new one
+	void StepNet(int Ms=0)
 	{
 		Net.Now+=STEP_MS;
+		G.Now+=Ms;
+		G.StepSeconds=Ms/1000.0f;
 		H->Step(Net.Now);
 		for(const auto& p: Clients)
 		{
@@ -130,18 +133,18 @@ struct World
 		{
 			p->Step();
 		}
+		if(TakeRoundOver(G))
+		{
+			NumRounds++;
+			NewRound(G,H->Options());
+		}
 	}
 
 	void Step(int Ms=STEP_MS)
 	{
 		for(;Ms>0;Ms-=STEP_MS)
 		{
-			StepNet();
-			if(Play(G,H->Options(),STEP_MS))
-			{
-				NumRounds++;
-				NewRound(G,H->Options());
-			}
+			StepNet(STEP_MS);
 		}
 	}
 

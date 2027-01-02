@@ -49,6 +49,7 @@ add_library(bomber_net STATIC
 	src/net/gate.cpp
 	src/net/host.cpp
 	src/net/messages.cpp
+	src/net/remoteplayers.cpp
 )
 target_compile_options(bomber_net PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_net PUBLIC bomber_core PRIVATE enet)
