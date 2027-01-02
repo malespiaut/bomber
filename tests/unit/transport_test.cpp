@@ -750,6 +750,67 @@ static void TestStrangers(void)
 	CHECK(!IsGone(P.Client));
 }
 
+//A part of a few bytes can announce a long message, and ENet takes the memory for all of it
+static void TestLyingParts(void)
+{
+	const struct
+	{
+		uint16_t Size;
+		uint32_t Count,Number,Total,Offset;
+		bool IsRefused;
+	} PARTS[]={
+		{548,3,0,1200,0,false}, //As ENet cuts for the smallest packets
+		{548,3,1,1200,548,false},
+		{104,3,2,1200,1096,false},
+		{30,1,0,MAX_MESSAGE,0,true},
+		{1200,1,0,1200,0,true}, //Needs no parts
+		{30,3,0,MAX_MESSAGE,0,true},
+		{547,3,0,1200,0,true},
+		{548,3,3,1200,1644,true},
+		{548,3,0,MAX_MESSAGE,0,true}, //Too few parts
+		{548,MAX_MESSAGE,0,MAX_MESSAGE,0,true},
+		{548,46,0,MAX_MESSAGE+1,0,true},
+		{548,3,1,1200,500,true},
+		{30,3,2,1200,1096,true}, //The last one leaves a hole
+		{1,2,1,MAX_MESSAGE,MAX_MESSAGE-1,true},
+	};
+	WithEnet Net(LOST_MS);
+	Pair P(Net,{});
+	for(const auto& Part: PARTS)
+	{
+		Stranger S(P.Host.Net->Port(),NUM_CHANNELS);
+		CHECK(Net.Wait(P.Both(),[&](void) {S.Step();return S.IsConnected()&&enet_list_empty(&S.pPeer->sentReliableCommands);}));
+		ENetProtocol Lie={};
+		Lie.header.command=ENET_PROTOCOL_COMMAND_SEND_FRAGMENT|ENET_PROTOCOL_COMMAND_FLAG_ACKNOWLEDGE;
+		Lie.sendFragment.startSequenceNumber=ENET_HOST_TO_NET_16(1);
+		Lie.sendFragment.dataLength=ENET_HOST_TO_NET_16(Part.Size);
+		Lie.sendFragment.fragmentCount=ENET_HOST_TO_NET_32(Part.Count);
+		Lie.sendFragment.fragmentNumber=ENET_HOST_TO_NET_32(Part.Number);
+		Lie.sendFragment.totalLength=ENET_HOST_TO_NET_32(Part.Total);
+		Lie.sendFragment.fragmentOffset=ENET_HOST_TO_NET_32(Part.Offset);
+		S.pPeer->channels[0].outgoingReliableSequenceNumber=Part.Number; //Part 0 has number 1
+		const std::string Data(Part.Size,'x');
+		enet_peer_queue_outgoing_command(S.pPeer,&Lie,enet_packet_create(Data.data(),Data.size(),ENET_PACKET_FLAG_RELIABLE),0,Part.Size);
+
+		//The host confirms what it takes
+		const uint32_t Start=Net.Now();
+		bool IsTaken=false;
+		CHECK(Net.Wait(P.Both(),[&](void)
+		{
+			S.Step();
+			IsTaken=enet_list_empty(&S.pPeer->sentReliableCommands)&&enet_list_empty(&S.pPeer->outgoingSendReliableCommands);
+			return IsTaken||(Part.IsRefused&&(Net.Now()-Start>200));
+		}));
+		if(IsTaken==Part.IsRefused)
+		{
+			printf("part %u of %u, %u bytes of %u\n",(unsigned)Part.Number,(unsigned)Part.Count,(unsigned)Part.Size,(unsigned)Part.Total);
+			CHECK(!"refused");
+		}
+		enet_peer_disconnect_now(S.pPeer,0);
+	}
+	CHECK((P.Host.Count(NetEvent::Kind::Received)==0)&&!IsGone(P.Client));
+}
+
 //He leaves out a message, so that all later ones wait for it
 static void TestMissingMessage(void)
 {
@@ -1028,6 +1089,7 @@ int main(int argc,char** argv)
 	RUN(TestWithEnet);
 	RUN(TestPortInUse);
 	RUN(TestStrangers);
+	RUN(TestLyingParts);
 	RUN(TestMissingMessage);
 	RUN(TestManyAtOnce);
 	RUN(TestPause);

@@ -26,6 +26,31 @@ static void* ENET_CALLBACK AllocateZeros(size_t Size)
 	return calloc(1,Size);
 }
 
+//ENet takes the memory for the whole message at its first part, so a few bytes could announce much.
+//ENet cuts a message in equal parts, only the last one can be shorter
+static bool IsLyingPart(const ENetProtocolSendFragment& Part)
+{
+	const size_t HEADERS_SIZE=sizeof(ENetProtocolHeader)+sizeof(ENetProtocolSendFragment);
+	const size_t SMALLEST=ENET_PROTOCOL_MINIMUM_MTU-HEADERS_SIZE;
+	const size_t LARGEST=ENET_PROTOCOL_MAXIMUM_MTU-HEADERS_SIZE;
+	const size_t Size=ENET_NET_TO_HOST_16(Part.dataLength);
+	const size_t Count=ENET_NET_TO_HOST_32(Part.fragmentCount);
+	const size_t Number=ENET_NET_TO_HOST_32(Part.fragmentNumber);
+	const size_t Total=ENET_NET_TO_HOST_32(Part.totalLength);
+	const size_t Offset=ENET_NET_TO_HOST_32(Part.fragmentOffset);
+	if((Total>MAX_MESSAGE)||(Count<2)||(Count>Total)||(Number>=Count)||(Offset>=Total))
+	{
+		return true;
+	}
+	const bool IsLast=Number==Count-1;
+	const size_t Usual=IsLast?Offset/Number:Size;
+	if((Usual<SMALLEST)||(Usual>LARGEST)||(Offset!=Number*Usual)||((Count-1)*Usual>=Total)||(Count*Usual<Total))
+	{
+		return true;
+	}
+	return IsLast&&(Size!=Total-Offset);
+}
+
 //A changed program could fill the memory with parts that ENet does not count. So a datagram that
 //ENet would not send for this game is ignored: 0 for a good one
 static int ENET_CALLBACK RefuseStrange(ENetHost* pHost,ENetEvent*)
@@ -57,7 +82,13 @@ static int ENET_CALLBACK RefuseStrange(ENetHost* pHost,ENetEvent*)
 		{
 		case ENET_PROTOCOL_COMMAND_SEND_RELIABLE: DataSize=ENET_NET_TO_HOST_16(Part.sendReliable.dataLength); break;
 		case ENET_PROTOCOL_COMMAND_SEND_UNRELIABLE: DataSize=ENET_NET_TO_HOST_16(Part.sendUnreliable.dataLength); break;
-		case ENET_PROTOCOL_COMMAND_SEND_FRAGMENT: DataSize=ENET_NET_TO_HOST_16(Part.sendFragment.dataLength); break;
+		case ENET_PROTOCOL_COMMAND_SEND_FRAGMENT:
+			if(IsLyingPart(Part.sendFragment))
+			{
+				return 1;
+			}
+			DataSize=ENET_NET_TO_HOST_16(Part.sendFragment.dataLength);
+			break;
 		case ENET_PROTOCOL_COMMAND_SEND_UNSEQUENCED:
 		case ENET_PROTOCOL_COMMAND_SEND_UNRELIABLE_FRAGMENT: return 1;
 		default: continue; //Without data
