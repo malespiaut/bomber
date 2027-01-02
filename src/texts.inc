@@ -885,3 +885,24 @@ GAME_TEXT(WAITSHOST,
 GAME_TEXT(OTHERPORTd,
 	"Les autres doivent ajouter :%d à votre adresse",
 	"The others must add :%d to your address")
+GAME_TEXT(TOALL,
+	"à tous",
+	"to all")
+GAME_TEXT(TOTEAM,
+	"à l'équipe",
+	"to the team")
+GAME_TEXT(TOs,
+	"à %s",
+	"to %s")
+GAME_TEXT(TOYOU,
+	"à vous",
+	"to you")
+GAME_TEXT(HOST,
+	"Hôte",
+	"Host")
+GAME_TEXT(NOTHEREs,
+	"%s n'est plus là",
+	"%s is not here any more")
+GAME_TEXT(TOOMUCHCHAT,
+	"Trop de messages : attendez un peu",
+	"Too many messages: wait a moment")

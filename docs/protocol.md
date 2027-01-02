@@ -6,7 +6,7 @@ One game is the **host**, all others are **clients**. Clients talk only to the
 host. Messages go through [ENet](http://enet.bespin.org) 1.3.18, over UDP.
 
 The game plays its network matches with it. `src/net/messages.h` holds the messages, `host.h` and
-`client.h` the two sides. Not written yet: chat, skins, the list on the local network, spectators, the
+`client.h` the two sides. Not written yet: skins, the list on the local network, spectators, the
 dedicated server, and what comes after the host left.
 
 Nothing is encrypted or compressed. ENet knows only IPv4, and so does the game.
@@ -358,9 +358,13 @@ The host handles each sample once, in order:
 | Text | `text 127` | Not empty |
 
 The host sends it only to programs that have such a player, and not back to the one
-that wrote it: that one shows it at once. A team message needs a team. At most 5 at
-once, then one each second. The quick messages F1 to F8 are normal chat. Spectators
-cannot write.
+that wrote it: that one shows it at once. A team message needs a team. The quick messages
+F1 to F8 are normal chat. Spectators cannot write.
+
+- Each program sends 5 at once at most, then one each second, and tells its player when it is too
+  much. The host takes 10 at once from a client: after a lost packet, those of some seconds arrive together.
+- The host sends the last `CHANGES` before `SAID`. The client shows a text when V has
+  reached that change: before, From could be another player.
 
 ### 11 HEIRS
 
