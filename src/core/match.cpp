@@ -1,5 +1,6 @@
 #include "core/match.h"
 #include <algorithm>
+#include <cstring>
 #include "core/bonus.h"
 #include "core/death.h"
 #include "core/game.h"
@@ -49,6 +50,49 @@ void AddPlayer(Game& G,int Num,const char* Name,const GameRules& Rules)
 	P.Kills=0;
 	P.Suicides=0;
 	P.Rounds=0;
+}
+
+//What he leaves on the board must not block a cell until the next round
+static void FreeCells(Game& G,int Num)
+{
+	for(const Bomb& B: G.Bombs[Num])
+	{
+		if(B.InUse)
+		{
+			G.Tiles[B.X][B.Y].Blocked&=~BLOCKED_BY_BOMB;
+		}
+	}
+	for(const Blast& B: G.Blasts[Num])
+	{
+		if(B.InUse&&(B.Type==TILE_CRATE))
+		{
+			G.Tiles[B.X][B.Y].Blocked&=~BLOCKED_BY_BLAST;
+		}
+	}
+}
+
+//Those after him move down by one, and the last place is empty
+template<class T> static void TakeOut(T (&All)[MAX_PLAYERS],int Num)
+{
+	const int LAST=MAX_PLAYERS-1;
+	memmove(&All[Num],&All[Num+1],(LAST-Num)*sizeof(T));
+	memset(&All[LAST],0,sizeof(T));
+}
+
+void RemovePlayer(Game& G,int Num)
+{
+	FreeCells(G,Num);
+	TakeOut(G.Bombs,Num);
+	TakeOut(G.NumBombs,Num);
+	TakeOut(G.Blasts,Num);
+	TakeOut(G.NumBlasts,Num);
+	TakeOut(G.Bombers,Num);
+	TakeOut(G.Bots,Num);
+	G.NumPlayers--;
+	for(int p=Num;p<G.NumPlayers;p++)
+	{
+		G.Bombers[p].Color=p;
+	}
 }
 
 void StartMatch(Game& G)
