@@ -101,11 +101,18 @@ target_link_libraries(menu_test PRIVATE bomber_ui SDL3::SDL3)
 add_test(NAME menu_test COMMAND menu_test)
 set_tests_properties(menu_test PROPERTIES TIMEOUT 120)
 
+add_executable(netmatch_test netmatch_test.cpp)
+target_include_directories(netmatch_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+target_compile_definitions(netmatch_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
+target_link_libraries(netmatch_test PRIVATE bomber_netmatch)
+add_test(NAME netmatch_test COMMAND netmatch_test)
+set_tests_properties(netmatch_test PROPERTIES TIMEOUT 120)
+
 # Each screen of the menus in both languages
 add_executable(screens_test screens_test.cpp ${PROJECT_SOURCE_DIR}/tests/samplescreen.cpp)
 target_include_directories(screens_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(screens_test PRIVATE DATA_FOLDER="${PROJECT_SOURCE_DIR}/data/")
-target_link_libraries(screens_test PRIVATE bomber_ui)
+target_link_libraries(screens_test PRIVATE bomber_netmatch)
 add_test(NAME screens_test COMMAND screens_test)
 set_tests_properties(screens_test PROPERTIES TIMEOUT 120)
 

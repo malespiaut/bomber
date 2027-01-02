@@ -102,6 +102,14 @@ static struct Screen MakeJoin(const char* szStatus)
 	return MakeJoinScreen(TheMenu,szAddress,[]{},[szStatus](void) {return std::string(szStatus);});
 }
 
+//With the longest numbers
+static struct Screen MakeJoinWith(const char* szFormat)
+{
+	static char szStatus[BMAX_PATH];
+	snprintf(szStatus,sizeof(szStatus),szFormat,UINT16_MAX,UINT16_MAX);
+	return MakeJoin(szStatus);
+}
+
 struct NamedScreen
 {
 	const char* szName;
@@ -156,6 +164,21 @@ static const struct NamedScreen SCREENS[]={
 	{"messages",[](Language) {return MakeMessagesScreen(TheMenu,Options.TM,Options.TM);}},
 	{"new network game",[](Language) {return MakeGameNameScreen(TheMenu,szGameName,IsReady);}},
 	{"address of a game",[](Language) {return MakeJoin("");}},
+	{"search of a game",[](Language) {return MakeJoin(LSZ_LOOKSFOR);}},
+	{"bad address",[](Language) {return MakeJoin(LSZ_BADADDRESS);}},
+	{"unknown computer",[](Language) {return MakeJoin(LSZ_NOCOMPUTER);}},
+	{"no network",[](Language) {return MakeJoin(LSZ_NONETWORK);}},
+	{"no game",[](Language) {return MakeJoin(LSZ_NOANSWER);}},
+	{"game of another version",[](Language) {return MakeJoinWith(LSZ_OTHERVERSIONdd);}},
+	{"full game",[](Language) {return MakeJoin(LSZ_DP_FULL);}},
+	{"game without spectators",[](Language) {return MakeJoin(LSZ_NOSPECTATORS);}},
+	{"game with too many spectators",[](Language) {return MakeJoin(LSZ_MANYSPECTATORS);}},
+	{"refused for an unknown reason",[](Language) {return MakeJoin(LSZ_DP_CANTJOIN);}},
+	{"host who left",[](Language) {return MakeJoin(LSZ_HOSTLEFT);}},
+	{"excluded player",[](Language) {return MakeJoin(LSZ_DP_EJECTED);}},
+	{"lost connection",[](Language) {return MakeJoin(LSZ_LINELOST);}},
+	{"wrong message",[](Language) {return MakeJoin(LSZ_WRONGMESSAGE);}},
+	{"host on another port",[](Language) {return MakeJoinWith(LSZ_OTHERPORTd);}},
 	{"start",[](Language) {return MakeStartScreen(TheMenu,Choice,"v255.255.255.255",[]{},[]{});}},
 };
 

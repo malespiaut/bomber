@@ -89,6 +89,11 @@ add_library(bomber_ui STATIC
 target_compile_options(bomber_ui PRIVATE -Wall -Wextra)
 target_link_libraries(bomber_ui PUBLIC bomber_platform)
 
+# The side of the game in a network match.
+add_library(bomber_netmatch STATIC src/netmatch.cpp)
+target_compile_options(bomber_netmatch PRIVATE -Wall -Wextra)
+target_link_libraries(bomber_netmatch PUBLIC bomber_ui bomber_net)
+
 if(NOT WIN32)
 	option(SANITIZE "Stop at bad memory access and undefined behaviour" ON)
 	if(SANITIZE)
