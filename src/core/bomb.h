@@ -23,6 +23,9 @@ const uint8_t PICTURE_LAST=11;
 const uint8_t PICTURE_REMOTE=12;
 const uint8_t PICTURE_MINE=13; //The next one when it is ready
 
+const uint16_t FUSE_PICTURE_MS=500; //Bomb::PictureMs
+const uint32_t BLAST_PICTURE_MS=17; //Blast::PictureMs, after the first one
+
 //Goes as it is through the network
 struct Bomb
 {

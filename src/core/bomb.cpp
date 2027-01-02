@@ -1,12 +1,10 @@
 #include "core/game.h"
 #include <cstdlib>
 
-static const uint16_t FUSE_PICTURE_MS=500;
 static const uint8_t MINE_TRIGGER_REACH=4;
 static const uint32_t MINE_READY_MS=4000;
 
 static const uint32_t FIRST_BLAST_MS=90; //Of the first picture
-static const uint32_t BLAST_PICTURE_MS=17;
 static const int BLAST_PICTURES=4;
 static const int CRATE_PICTURES=6; //Of a crate that burns
 

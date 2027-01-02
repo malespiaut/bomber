@@ -7,11 +7,13 @@ foreach(test board_test bomb_test bonus_test bot_test botview_test crates_test d
 	set_tests_properties(${test} PROPERTIES TIMEOUT 120)
 endforeach()
 
-add_executable(messages_test messages_test.cpp)
-target_include_directories(messages_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
-target_link_libraries(messages_test PRIVATE bomber_net)
-add_test(NAME messages_test COMMAND messages_test WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-set_tests_properties(messages_test PROPERTIES TIMEOUT 120)
+foreach(test changes_test messages_test)
+	add_executable(${test} ${test}.cpp)
+	target_include_directories(${test} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+	target_link_libraries(${test} PRIVATE bomber_net)
+	add_test(NAME ${test} COMMAND ${test} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+	set_tests_properties(${test} PROPERTIES TIMEOUT 120)
+endforeach()
 
 add_executable(transport_test transport_test.cpp ${PROJECT_SOURCE_DIR}/tests/badline.cpp ${PROJECT_SOURCE_DIR}/tests/memorynetwork.cpp)
 target_include_directories(transport_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
