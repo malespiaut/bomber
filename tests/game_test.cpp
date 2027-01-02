@@ -25,6 +25,7 @@
 #include "platform/sound.h"
 #include "ibomber.h"
 #include "resource.h"
+#include <atomic>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -624,29 +625,45 @@ static void TestChatKey(void)
 	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
 }
 
+static const std::vector<SDL_Event>* pKeysOfMenu; //NULL: a call that comes too late does nothing
+static std::atomic<bool> IsAsked; //One call at a time waits, or a slow menu would get them all at once
+
 //Not before the first picture of a menu: a key that came earlier would close the menu before it is
 //drawn. Then again and again, for the menus that come next
-static Uint32 SDLCALL PushWhenDrawn(void* pEvents,SDL_TimerID,Uint32 Ms)
+static void SDLCALL PushWhenDrawn(void*)
 {
-	if((GetPicture()==NULL)||(ColorAt(0,0)==BLACK))
+	IsAsked=false;
+	if((pKeysOfMenu==NULL)||(GetPicture()==NULL)||(ColorAt(0,0)==BLACK))
 	{
-		return Ms;
+		return;
 	}
-	for(SDL_Event& E: *(std::vector<SDL_Event>*)pEvents)
+	for(SDL_Event E: *pKeysOfMenu)
 	{
 		SDL_PushEvent(&E);
+	}
+}
+
+//In the thread of the timer: the main one can free the picture at any time
+static Uint32 SDLCALL AskToPush(void*,SDL_TimerID,Uint32 Ms)
+{
+	if(!IsAsked.exchange(true)&&!SDL_RunOnMainThread(PushWhenDrawn,NULL,false))
+	{
+		IsAsked=false;
 	}
 	return Ms;
 }
 
 //Events: what the player does, in this order, when he sees a menu
-static void ShowTo(const std::function<void(void)>& Show,std::vector<SDL_Event> Events)
+static void ShowTo(const std::function<void(void)>& Show,const std::vector<SDL_Event>& Events)
 {
 	const Uint32 LOOK_MS=10;
 	FillArea(0,0,PICTURE_WIDTH,PICTURE_HEIGHT,BLACK);
-	const SDL_TimerID Timer=SDL_AddTimer(LOOK_MS,PushWhenDrawn,&Events);
+	pKeysOfMenu=&Events;
+	IsAsked=false; //SDL forgets a call when the window closes
+	const SDL_TimerID Timer=SDL_AddTimer(LOOK_MS,AskToPush,NULL);
 	Show();
 	SDL_RemoveTimer(Timer);
+	pKeysOfMenu=NULL;
 }
 
 static int PlayersAfter(SDL_Event E)
