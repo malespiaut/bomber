@@ -113,6 +113,66 @@ void NameTeams(std::vector<SavedScore>& Scores,const char* const (&Names)[NUM_TE
 	}
 }
 
+//As this computer writes it: for Windows, capitals make no other name
+static std::optional<std::string> FindSkin(const GameFolders& Folders,const std::string& Name)
+{
+	if(Name.empty())
+	{
+		return Name;
+	}
+	for(const std::string& Skin: ListSkins(Folders))
+	{
+		if(IsSameName(Skin,Name))
+		{
+			return Skin;
+		}
+	}
+	return std::nullopt;
+}
+
+SkinData ReadSkin(const GameFolders& Folders,const std::string& Name,Sending What)
+{
+	const SkinData Nothing={{Name,{}},{}};
+	SkinData Skin=Nothing;
+	if(Name.empty()||(What==Sending::Name))
+	{
+		return Nothing;
+	}
+	const std::string Folder=SkinFolder(Folders,Name);
+	for(const std::string& File: ListFiles(Folder))
+	{
+		std::string Data;
+		if(!IsSkinFileName(File)||!LoadFileData(Folder+File,Data,MAX_SKIN_FILE)||Data.empty())
+		{
+			continue;
+		}
+		Skin.Offer.Files.push_back({File,uint32_t(Data.size())});
+		Skin.Files.push_back(std::move(Data));
+		if(!ReadMessage(WriteMessage(Skin.Offer))) //It checks as the others will
+		{
+			return Nothing;
+		}
+	}
+	return Skin;
+}
+
+bool SaveSkin(const GameFolders& Folders,const SkinData& Skin)
+{
+	const std::string ALL=Folders.Data+"skins/",New=ALL+RECEIVED_SKIN,Last=ALL+Skin.Offer.Skin;
+	RemoveFolder(New);
+	bool IsSaved=MakeFolder(New); //Else it could be a link to elsewhere
+	for(size_t f=0;f<Skin.Files.size();f++)
+	{
+		IsSaved=IsSaved&&SaveFileData(New+"/"+Skin.Offer.Files[f].Name,Skin.Files[f]);
+	}
+	IsSaved=IsSaved&&!FindSkin(Folders,Skin.Offer.Skin)&&IsNameFree(Last)&&RenameFile(New,Last); //Windows would replace a file
+	if(!IsSaved)
+	{
+		RemoveFolder(New);
+	}
+	return IsSaved;
+}
+
 std::string NetMatch::Open(void)
 {
 	OpenError Error;
@@ -134,6 +194,7 @@ void NetMatch::Follow(Joining&& J)
 {
 	pNet=std::move(J.pNet);
 	pClient=std::move(J.pClient);
+	IsSkinSeen=false;
 	Guests.clear();
 	News.clear();
 	Chat.clear();
@@ -217,6 +278,27 @@ void NetMatch::SeeGuests(const Game& G)
 std::vector<std::string> NetMatch::TakeNews(void)
 {
 	return std::exchange(News,{});
+}
+
+std::optional<std::string> NetMatch::NewSkin(const GameFolders& Folders,bool MayReceive)
+{
+	if(!pClient||!pClient->Skin())
+	{
+		return std::nullopt;
+	}
+	const std::string& Name=pClient->Skin()->Skin;
+	if(!IsSkinSeen)
+	{
+		IsSkinSeen=true;
+		const std::optional<std::string> Own=FindSkin(Folders,Name);
+		if(!Own&&MayReceive&&CanBeSkin(Name))
+		{
+			pClient->GetSkin();
+		}
+		return Own;
+	}
+	const std::optional<SkinData> New=IsQuiet?pClient->TakeSkin():std::nullopt;
+	return New&&SaveSkin(Folders,*New)?FindSkin(Folders,Name):std::nullopt;
 }
 
 int NetMatch::NumberOf(uint8_t Id,int Nth) const
@@ -326,6 +408,12 @@ void NetMatch::Step(uint32_t Now,Game& G,const StepInput& Keys)
 		const Random Dice=G.Dice;
 		G=pClient->Picture();
 		G.Dice=Dice;
+		const auto Walks=[&](const Bomber& P)
+		{
+			return (AllSeats().Ids[&P-G.Bombers]==OwnId())&&(P.Keys<FIRST_BOT_KEYS)&&(P.Look!=LOOK_DEAD);
+		};
+		IsQuiet=(G.Round!=LastRound)||std::none_of(G.Bombers,G.Bombers+G.NumPlayers,Walks);
+		LastRound=G.Round;
 	}
 	SeeGuests(G);
 }

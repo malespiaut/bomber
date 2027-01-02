@@ -496,7 +496,8 @@ The host reads the files once, at the start. When they are more or larger than t
 
 The files stay in memory until the last one is complete. Then they go into the new folder
 `skins/~recv`, which gets its name at the very end. A start of the game removes
-`~recv`, and the game never lists it. A link in its place is removed, not followed. So a transfer that stops leaves nothing. What is in the files is checked when they
+`~recv`, and the game never lists it. To save and load a skin stops the picture for a quarter of a second
+(measured under Wine), so this waits until a round starts or the players of this computer are dead. A link in its place is removed, not followed. So a transfer that stops leaves nothing. What is in the files is checked when they
 are loaded, before decoding: a picture of 512x512 at most, a sound of 47 seconds.
 
 ## When the host leaves
