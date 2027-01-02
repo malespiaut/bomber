@@ -3,6 +3,9 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "platform/drawing.h"
+
+const int LINE_WIDTH=PICTURE_WIDTH-2*4; //A margin on each side
 
 //Texts that stay inside their area
 enum class CutSide
