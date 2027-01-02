@@ -904,6 +904,46 @@ static void TestHostileHost(void)
 }
 
 //One that connects to a client finds no host
+//Changes for a time that the client has not reached fill its memory
+static void TestTooManyChanges(void)
+{
+	for(const int NumMessages: {50,100})
+	{
+		World W({Human("host")});
+		RawPeer R;
+		R.pNet=W.Net.Open(4000);
+		auto pNet=W.Net.Open();
+		Client C(*pNet,MemoryNetwork::At(4000),{Human("a")},W.Net.Now);
+		const auto Step=[&](void)
+		{
+			W.Net.Now+=10;
+			R.Step();
+			C.Step(W.Net.Now);
+		};
+		for(int s=0;s<10;s++)
+		{
+			Step();
+		}
+		R.Send(WelcomeMessage{2,1,false,""});
+		R.Send(RulesMessage{UsualOptions(),""});
+		R.Send(ChangesMessage{1,1,true,{},{}});
+		Step();
+		Step();
+		const std::vector<Record> Many(2000,TileRecord{{1,1},{TILE_WALL,0,0,0}}); //14 kB
+		for(int m=0;m<NumMessages;m++)
+		{
+			if(m==50)
+			{
+				Step(); //Not too many on the way
+			}
+			R.Send(ChangesMessage{uint32_t(m+2),300,false,{},Many});
+		}
+		Step();
+		Step();
+		CHECK(C.End()==(NumMessages==50?EndReason::None:EndReason::WrongMessage));
+	}
+}
+
 static void TestClientIsNoHost(void)
 {
 	World W({Human("host")});
@@ -1017,6 +1057,7 @@ int main(int argc,char** argv)
 	RUN(TestFloods);
 	RUN(TestManyVisitors);
 	RUN(TestHostileHost);
+	RUN(TestTooManyChanges);
 	RUN(TestClientIsNoHost);
 	RUN(TestBadLine);
 	RUN(TestCleanNames);
