@@ -135,9 +135,16 @@ static std::vector<std::string> ShortEnough(std::vector<std::string> Names,const
 	return Names;
 }
 
+bool CanBeSkin(const std::string& Name)
+{
+	return !ShortEnough({Name},"skins//explosion.wav").empty()&&!IsSameName(Name,RECEIVED_SKIN);
+}
+
 std::vector<std::string> ListSkins(const GameFolders& Folders)
 {
-	return ShortEnough(ListFolders(Folders.Data+"skins/"),"skins//explosion.wav");
+	std::vector<std::string> Names=ListFolders(Folders.Data+"skins/");
+	Names.erase(std::remove_if(Names.begin(),Names.end(),[](const std::string& Name) {return !CanBeSkin(Name);}),Names.end());
+	return Names;
 }
 
 std::vector<std::string> ListMaps(const GameFolders& Folders)
@@ -160,6 +167,12 @@ bool DoesFileExist(const std::string& Path)
 {
 	std::error_code Error;
 	return fs::is_regular_file(ToPath(Path),Error);
+}
+
+bool IsNameFree(const std::string& Path)
+{
+	std::error_code Error;
+	return fs::symlink_status(ToPath(Path),Error).type()==fs::file_type::not_found;
 }
 
 bool IsSameFile(const std::string& A,const std::string& B)
@@ -211,10 +224,20 @@ void RemoveFile(const std::string& Path)
 	}
 }
 
-void MakeFolder(const std::string& Path)
+bool MakeFolder(const std::string& Path)
 {
 	std::error_code Error;
-	fs::create_directory(ToPath(Path),Error);
+	return fs::create_directory(ToPath(Path),Error)&&!Error;
+}
+
+void RemoveFolder(const std::string& Path)
+{
+	std::error_code Error;
+	const std::string Name=Path.substr(0,Path.find_last_not_of('/')+1); //With a slash, it would be the folder behind a link
+	if(!Name.empty())
+	{
+		fs::remove_all(ToPath(Name),Error);
+	}
 }
 
 bool LoadFileData(const std::string& Path,std::string& Data,size_t MaxSize)
