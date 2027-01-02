@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "net/changes.h"
+#include "net/chat.h"
 #include "net/fires.h"
 #include "net/gate.h"
 #include "net/ownplayers.h"
@@ -53,6 +54,8 @@ public:
 	uint8_t Id(void) const {return OwnId;} //In Seats::Ids
 	const std::string& GameName(void) const {return Name;}
 	const RulesMessage& Rules(void) const {return HostRules;}
+	void Say(const ChatMessage& M); //From a player of this computer
+	std::vector<HeardText> TakeHeard(void); //What the others wrote since the last call
 
 private:
 	Transport& Net;
@@ -79,11 +82,13 @@ private:
 		std::optional<RulesMessage> Rules;
 		struct ChangesMessage Changes;
 		size_t Bytes;
+		std::vector<SaidMessage> Said={}; //After these changes
 	};
 	std::deque<Waiting> Queue;
 	size_t QueueBytes=0;
 	std::deque<PlacesMessage> Places;
 	std::vector<MatchEvent> Events; //Of the changes in this step
+	std::vector<HeardText> Heard;
 
 	uint32_t LastChange=0; //That arrived
 	uint32_t LastTime=0; //Its time
@@ -102,6 +107,8 @@ private:
 	bool TakeEnd(EndReason Why);
 	bool TakeChanges(const ChangesMessage& M,size_t Bytes);
 	void TakePlaces(const PlacesMessage& M);
+	bool TakeSaid(const SaidMessage& M,size_t Bytes);
+	bool Hear(const SaidMessage& M);
 	bool Apply(const Waiting& W);
 	void UsePlaces(const PlacesMessage& M);
 	void UsePlacesBefore(uint32_t Change);

@@ -1,5 +1,6 @@
 #include "net/client.h"
 #include <algorithm>
+#include <utility>
 #include "core/bomb.h"
 #include "core/rules.h"
 #include "core/walk.h"
@@ -8,6 +9,7 @@ static const int32_t FAR_BEHIND_MS=50; //Then V runs at double speed
 static const int32_t MOST_BEHIND_MS=500;
 static const uint32_t SILENT_MS=1000; //Of the host
 static const size_t MOST_PLACES=64; //Two seconds
+static const size_t MOST_HEARD=32; //Texts that the game has not taken yet
 
 static EndReason ReasonOf(const RefusedMessage& M)
 {
@@ -90,6 +92,45 @@ void Client::TakePlaces(const PlacesMessage& M)
 	}
 }
 
+//Not before the changes that came before it: the numbers of the players could be others
+bool Client::TakeSaid(const SaidMessage& M,size_t Bytes)
+{
+	if(Queue.empty())
+	{
+		return Hear(M);
+	}
+	Queue.back().Said.push_back(M);
+	Queue.back().Bytes+=Bytes;
+	QueueBytes+=Bytes;
+	return QueueBytes<=MAX_WAITING;
+}
+
+bool Client::Hear(const SaidMessage& M)
+{
+	if((M.From>=Known.NumPlayers)&&(M.From!=NOBODY_THERE))
+	{
+		return false;
+	}
+	if(Heard.size()<MOST_HEARD)
+	{
+		Heard.push_back(HeardOf(Known,M));
+	}
+	return true;
+}
+
+void Client::Say(const ChatMessage& M)
+{
+	if(IsPlaying())
+	{
+		Net.Send(Host,Channel::Match,WriteMessage(M));
+	}
+}
+
+std::vector<HeardText> Client::TakeHeard(void)
+{
+	return std::exchange(Heard,{});
+}
+
 bool Client::Apply(const Waiting& W)
 {
 	if(!ApplyChanges(Known,KnownSeats,W.Changes))
@@ -100,7 +141,7 @@ bool Client::Apply(const Waiting& W)
 	Fires.Take(W.Changes);
 	Applied=W.Changes.Number;
 	Events.insert(Events.end(),W.Changes.Events.begin(),W.Changes.Events.end());
-	return true;
+	return std::all_of(W.Said.begin(),W.Said.end(),[&](const SaidMessage& M) {return Hear(M);});
 }
 
 bool Client::IsOwn(int Player) const
@@ -277,6 +318,10 @@ bool Client::Take(const Message& M,size_t Bytes)
 	else if(const auto* pPlaces=std::get_if<PlacesMessage>(&M))
 	{
 		TakePlaces(*pPlaces);
+	}
+	else if(const auto* pSaid=std::get_if<SaidMessage>(&M))
+	{
+		return TakeSaid(*pSaid,Bytes);
 	}
 	else if(const auto* pLeaving=std::get_if<LeavingMessage>(&M))
 	{

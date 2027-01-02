@@ -508,7 +508,8 @@ static void TestOnlyHost(void)
 		};
 		for(const Message& M: SmallestMessages())
 		{
-			if(!std::holds_alternative<JoinMessage>(M))
+			//A client may send these two
+			if(!std::holds_alternative<JoinMessage>(M)&&!std::holds_alternative<ChatMessage>(M))
 			{
 				SendAll(M);
 			}
@@ -581,6 +582,150 @@ struct Cheater
 		W.Step(20);
 	}
 };
+
+//"a>to text" of each text since the last call. Everybody has to take them, or they wait
+static std::string Heard(std::vector<HeardText> All)
+{
+	std::string Text;
+	for(const HeardText& T: All)
+	{
+		Text+=T.From+">"+std::to_string(int(T.To))+" "+T.Text+"\n";
+	}
+	return Text;
+}
+
+static void TestChat(void)
+{
+	const int ALL=NOBODY_THERE;
+	World W({Human("host",RED_TEAM)});
+	Client& A=*W.Join({Human("ann",RED_TEAM),Human("bob")}).C;
+	W.Step(50);
+	Client& B=*W.Join({Human("cid",BLUE_TEAM)}).C;
+	W.Step(50);
+	const auto Hear=[&](void)
+	{
+		W.Step(300);
+		return std::vector<std::string>{Heard(W.H->TakeHeard()),Heard(A.TakeHeard()),Heard(B.TakeHeard())};
+	};
+	using Texts=std::vector<std::string>;
+	const Texts NOTHING(3);
+	const uint8_t Roster=W.H->AllSeats().Roster;
+	CHECK(W.G.NumPlayers==4);
+
+	A.Say({1,ChatTo::All,ALL,Roster,"Été 日"});
+	CHECK(Hear()==Texts({"bob>0 Été 日\n","","bob>0 Été 日\n"}));
+	W.H->Say({0,ChatTo::All,ALL,Roster,"hi"});
+	CHECK(Hear()==Texts({"","host>0 hi\n","host>0 hi\n"}));
+	A.Say({0,ChatTo::Team,ALL,Roster,"red"});
+	CHECK(Hear()==Texts({"ann>1 red\n","",""}));
+	W.H->Say({0,ChatTo::Team,ALL,Roster,"red"});
+	CHECK(Hear()==Texts({"","host>1 red\n",""}));
+	A.Say({1,ChatTo::Team,ALL,Roster,"he has no team"});
+	B.Say({0,ChatTo::Team,ALL,Roster,"nobody else is blue"});
+	CHECK(Hear()==NOTHING);
+	B.Say({0,ChatTo::Player,0,Roster,"a"});
+	B.Say({0,ChatTo::Player,2,Roster,"b"});
+	CHECK(Hear()==Texts({"cid>2 a\n","cid>2 b\n",""}));
+	A.Say({1,ChatTo::Player,3,Roster,"c"});
+	CHECK(Hear()==Texts({"","","bob>2 c\n"}));
+	B.Say({0,ChatTo::Player,0,uint8_t(Roster-1),"old number"});
+	W.H->Say({0,ChatTo::Player,3,uint8_t(Roster-1),"old number"});
+	W.H->Say({1,ChatTo::All,ALL,Roster,"not his own player"});
+	CHECK(Hear()==NOTHING);
+
+	A.Leave();
+	W.Step(50);
+	B.Say({0,ChatTo::Player,3,W.H->AllSeats().Roster,"no such player"});
+	CHECK((Hear()==NOTHING)&&B.IsPlaying()&&(W.G.NumPlayers==2));
+}
+
+//What the picture shows is older than what arrives, and the numbers of the players change in between
+static void TestChatAfterLeaver(void)
+{
+	World W({Human("host")});
+	OwnClient& A=W.Join({Human("ann")});
+	W.Step(50);
+	OwnClient& B=W.Join({Human("bob")},{200,100,0});
+	W.Step(2000);
+	OwnClient& C=W.Join({Human("cid")});
+	W.Step(1000);
+	W.H->Say({0,ChatTo::All,NOBODY_THERE,0,"1"});
+	C.C->Say({0,ChatTo::All,NOBODY_THERE,0,"2"});
+	W.Step(STEP_MS);
+	A.C->Leave();
+	W.Step(STEP_MS);
+	C.C->Say({0,ChatTo::All,NOBODY_THERE,0,"3"});
+	W.Step(1000);
+	CHECK(B.C->IsPlaying()&&(Heard(B.C->TakeHeard())=="host>0 1\ncid>0 2\ncid>0 3\n"));
+
+	//He writes in the step in which he comes
+	RawPeer& R=W.Connect();
+	W.StepNet();
+	R.Send(HelloMessage{});
+	R.Send(JoinMessage{JoinKind::Play,{Human("dan")}});
+	R.Send(ChatMessage{0,ChatTo::All,NOBODY_THERE,0,"4"});
+	W.Step(1000);
+	CHECK(C.C->IsPlaying()&&(Heard(C.C->TakeHeard())=="host>0 1\ndan>0 4\n"));
+	CHECK(B.C->IsPlaying()&&(Heard(B.C->TakeHeard())=="dan>0 4\n"));
+}
+
+//A program with one player speaks and walks for two, for none, or for one who is not his own
+static void TestForAnother(void)
+{
+	Cheater C;
+	C.R.Got.clear();
+	const auto Ack=[&](void) {C.W.Step(50);return C.R.Last<PlacesMessage>().Ack;};
+	const OwnPlace Here={{uint16_t(C.P.X),uint16_t(C.P.Y)},C.Jump(),{LOOK_RIGHT,0,0},Deed::Bomb};
+	const auto Moves=[&](uint8_t Count) {return MovesMessage{1,Count,{{C.W.G.Now-10,std::vector<OwnPlace>(Count,Here)}}};};
+	C.R.Send(Moves(0));
+	C.R.Send(Moves(2));
+	C.R.Send(Moves(3));
+	CHECK((Ack()==0)&&(FindBomb(C.W.G,2,C.P.X,C.P.Y)<0));
+	for(const uint8_t From: {1,2,3})
+	{
+		C.R.Send(ChatMessage{From,ChatTo::All,NOBODY_THERE,C.W.H->AllSeats().Roster,"I am another one"});
+	}
+	C.W.Step(50);
+	CHECK(C.W.H->TakeHeard().empty());
+
+	C.R.Send(Moves(1));
+	C.R.Send(ChatMessage{0,ChatTo::All,NOBODY_THERE,0,"It is me"});
+	CHECK((Ack()==1)&&(Heard(C.W.H->TakeHeard())=="cheater>0 It is me\n")&&!C.R.IsGone);
+}
+
+static void TestTooMuchChat(void)
+{
+	World W({Human("host")});
+	Client& A=*W.Join({Human("ann")}).C;
+	W.Step(50);
+	RawPeer& R=W.Connect();
+	W.StepNet();
+	R.Send(HelloMessage{});
+	R.Send(JoinMessage{JoinKind::Play,{Human("bob")}});
+	W.Step(20000); //Silence saves up nothing
+	const ChatMessage Good={0,ChatTo::All,NOBODY_THERE,0,std::string(127,'x')};
+	for(const std::string& Bad: {std::string(128,'x'),std::string(),std::string("a\nb"),std::string("\xff"),std::string("\xc2\x9b")})
+	{
+		R.Send(ChatMessage{0,ChatTo::All,NOBODY_THERE,0,Bad});
+	}
+	W.Step(50);
+	CHECK(W.H->TakeHeard().empty()&&A.TakeHeard().empty());
+	for(int m=0;m<100;m++)
+	{
+		R.Send(Good);
+	}
+	W.Step(50);
+	CHECK((W.H->TakeHeard().size()==HOST_CHAT_BURST)&&(A.TakeHeard().size()==HOST_CHAT_BURST)&&!R.IsGone);
+	int NumHeard=0;
+	for(int s=0;s<10;s++)
+	{
+		R.Send(Good);
+		R.Send(Good);
+		W.Step(1000);
+		NumHeard+=A.TakeHeard().size();
+	}
+	CHECK((NumHeard>=9)&&(NumHeard<=10));
+}
 
 static void TestWrongPlaces(void)
 {
@@ -1048,6 +1193,10 @@ int main(int argc,char** argv)
 	RUN(TestWrongJoins);
 	RUN(TestRulesMapAndRound);
 	RUN(TestOnlyHost);
+	RUN(TestChat);
+	RUN(TestChatAfterLeaver);
+	RUN(TestForAnother);
+	RUN(TestTooMuchChat);
 	RUN(TestWrongPlaces);
 	RUN(TestWrongSamples);
 	RUN(TestLastNews);

@@ -99,16 +99,28 @@ bool Host::IsRemote(int Player) const
 	return (Player<G.NumPlayers)&&(Players.Ids[Player]!=HOST_ID)&&(G.Bombers[Player].Keys<FIRST_BOT_KEYS);
 }
 
-std::vector<int> Host::HumansOf(const Peer& P) const
+uint8_t Host::Id(void) const
 {
-	std::vector<int> Humans;
+	return HOST_ID;
+}
+
+std::vector<int> Host::PlayersOf(uint8_t Id) const
+{
+	std::vector<int> Found;
 	for(int p=0;p<G.NumPlayers;p++)
 	{
-		if((Players.Ids[p]==P.Id)&&IsRemote(p))
+		if(Players.Ids[p]==Id)
 		{
-			Humans.push_back(p);
+			Found.push_back(p);
 		}
 	}
+	return Found;
+}
+
+std::vector<int> Host::HumansOf(const Peer& P) const
+{
+	std::vector<int> Humans=PlayersOf(P.Id);
+	Humans.erase(std::remove_if(Humans.begin(),Humans.end(),[&](int p) {return !IsRemote(p);}),Humans.end());
 	return Humans;
 }
 
@@ -190,8 +202,7 @@ bool Host::IsFlood(Peer& P)
 
 bool Host::MayTake(const Peer& P,const Message& M) const
 {
-	const int NumPlayers=std::count(Players.Ids,Players.Ids+G.NumPlayers,P.Id);
-	return MayCome(M,Side::Client,P.Now)&&IsForOwn(M,NumPlayers,HumansOf(P).size());
+	return MayCome(M,Side::Client,P.Now)&&IsForOwn(M,PlayersOf(P.Id).size(),HumansOf(P).size());
 }
 
 void Host::Receive(int Number,const std::string& Data)
@@ -217,6 +228,13 @@ void Host::Receive(int Number,const std::string& Data)
 	else if(const auto* pMoves=std::get_if<MovesMessage>(&*M))
 	{
 		Take(*P,*pMoves);
+	}
+	else if(const auto* pChat=std::get_if<ChatMessage>(&*M))
+	{
+		if(P->Chat.Take(Now))
+		{
+			PassOn(P->Id,*pChat);
+		}
 	}
 }
 
@@ -288,6 +306,53 @@ void Host::Take(Peer& P,const MovesMessage& M)
 		P.Handled++;
 		P.SeenAt=M.Samples[s].SeenAt;
 	}
+}
+
+//To each program with a player for whom it is, but not back to the one that wrote it
+void Host::PassOn(uint8_t Id,const ChatMessage& M)
+{
+	const int From=PlayersOf(Id)[M.From];
+	const uint8_t Team=G.Bombers[From].Team;
+	if(((M.To==ChatTo::Team)&&(Team==VOID_TEAM))
+		||((M.To==ChatTo::Player)&&((M.Roster!=Players.Roster)||(M.Player>=G.NumPlayers))))
+	{
+		return;
+	}
+	const auto IsFor=[&](uint8_t Other)
+	{
+		const std::vector<int> All=PlayersOf(Other);
+		return (Other!=Id)&&((M.To==ChatTo::All)||std::any_of(All.begin(),All.end(),[&](int p)
+		{
+			return M.To==ChatTo::Team?G.Bombers[p].Team==Team:p==M.Player;
+		}));
+	};
+
+	TellChanges(); //They must know the one who wrote it
+	const SaidMessage Said={uint8_t(From),M.To,M.Text};
+	for(const Peer& P: Peers)
+	{
+		if(P.HasMatch&&IsFor(P.Id))
+		{
+			Send(P,Said);
+		}
+	}
+	if(IsFor(HOST_ID))
+	{
+		Heard.push_back(HeardOf(G,Said));
+	}
+}
+
+void Host::Say(const ChatMessage& M)
+{
+	if(!IsClosing&&(M.From<PlayersOf(HOST_ID).size()))
+	{
+		PassOn(HOST_ID,M);
+	}
+}
+
+std::vector<HeardText> Host::TakeHeard(void)
+{
+	return std::exchange(Heard,{});
 }
 
 void Host::TakeSample(const Peer& P,const Sample& One,const GameRules& Rules)
