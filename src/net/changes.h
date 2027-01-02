@@ -22,5 +22,9 @@ std::vector<Record> CompareGames(const Game& Known,const Seats& KnownSeats,const
 //False if it can not be: then nothing changes
 bool ApplyChanges(Game& Known,Seats& KnownSeats,const ChangesMessage& M);
 
+//Only those for the eyes and the ears: nothing for the others, or for a player who is missing
+std::optional<MatchEvent> MessageOf(const Event& E);
+std::optional<Event> EventOf(const MatchEvent& E);
+
 void TakeOutPlayer(Game& G,Seats& S,int Num);
 #endif

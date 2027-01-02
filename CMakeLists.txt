@@ -45,6 +45,7 @@ add_library(bomber_net STATIC
 	src/net/changes.cpp
 	src/net/client.cpp
 	src/net/enettransport.cpp
+	src/net/fires.cpp
 	src/net/gate.cpp
 	src/net/host.cpp
 	src/net/messages.cpp
