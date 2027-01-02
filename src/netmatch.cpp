@@ -125,6 +125,7 @@ void NetMatch::Begin(Game& G,const HostSetup& Setup)
 	pHost=std::make_unique<Host>(*pNet,G,Setup);
 	Guests.clear();
 	News.clear();
+	Chat.clear();
 	SeeGuests(G);
 	News.clear(); //Those of this computer were here first
 }
@@ -135,6 +136,7 @@ void NetMatch::Follow(Joining&& J)
 	pClient=std::move(J.pClient);
 	Guests.clear();
 	News.clear();
+	Chat.clear();
 }
 
 void NetMatch::Stop(uint32_t Now)
@@ -185,12 +187,12 @@ void NetMatch::SetRules(const GameOptions& Options,const std::string& Map)
 //By the number of his program: it is never used again at once
 void NetMatch::SeeGuests(const Game& G)
 {
-	const Seats& S=pClient?pClient->Players():pHost->AllSeats();
+	const Seats& S=AllSeats();
 	std::vector<Guest> Now;
 	for(int p=0;p<G.NumPlayers;p++)
 	{
 		const Bomber& P=G.Bombers[p];
-		Now.push_back({S.Ids[p],P.Name,P.Kills,P.Suicides});
+		Now.push_back({S.Ids[p],P.Name,P.Kills,P.Suicides,P.Team,P.Color,P.Keys>=FIRST_BOT_KEYS});
 	}
 	const auto Tell=[&](const std::vector<Guest>& All,const std::vector<Guest>& Others,const auto& TextOf)
 	{
@@ -215,6 +217,97 @@ void NetMatch::SeeGuests(const Game& G)
 std::vector<std::string> NetMatch::TakeNews(void)
 {
 	return std::exchange(News,{});
+}
+
+int NetMatch::NumberOf(uint8_t Id,int Nth) const
+{
+	for(size_t g=0;g<Guests.size();g++)
+	{
+		if((Guests[g].Id==Id)&&(Nth--==0))
+		{
+			return g;
+		}
+	}
+	return -1;
+}
+
+ChatWay NetMatch::NextWay(const ChatWay& Way) const
+{
+	const int Own=NumberOf(OwnId(),Way.From);
+	const uint8_t Team=Own<0?VOID_TEAM:Guests[Own].Team;
+	const auto IsMate=[&](const Guest& One) {return (One.Id!=OwnId())&&(One.Team==Team);};
+	std::vector<ChatWay> All={{Way.From,ChatTo::All,0,0,""}};
+	if((Team!=VOID_TEAM)&&std::any_of(Guests.begin(),Guests.end(),IsMate))
+	{
+		All.push_back({Way.From,ChatTo::Team,0,0,""});
+	}
+	for(size_t g=0;g<Guests.size();g++)
+	{
+		const uint8_t Id=Guests[g].Id;
+		if((Id!=OwnId())&&!Guests[g].IsBot)
+		{
+			const int Nth=std::count_if(Guests.begin(),Guests.begin()+g,[&](const Guest& One) {return One.Id==Id;});
+			All.push_back({Way.From,ChatTo::Player,Id,Nth,Guests[g].Name});
+		}
+	}
+	const auto IsSame=[&](const ChatWay& One) {return (One.To==Way.To)&&(One.Id==Way.Id)&&(One.Nth==Way.Nth);};
+	const size_t Now=std::find_if(All.begin(),All.end(),IsSame)-All.begin();
+	return All[Now+1<All.size()?Now+1:0];
+}
+
+//Name (to whom): text
+static std::string ChatStart(const std::string& Name,const std::string& To)
+{
+	return Name+(To.empty()?"":" ("+To+")")+": ";
+}
+
+static std::string ReceiverText(const ChatWay& Way)
+{
+	char szText[BMAX_PATH];
+	snprintf(szText,sizeof(szText),LSZ_TOs,Way.Name.c_str());
+	return Way.To==ChatTo::All?LSZ_TOALL:Way.To==ChatTo::Team?LSZ_TOTEAM:szText;
+}
+
+ChatLine NetMatch::StartOf(const ChatWay& Way) const
+{
+	const int Own=NumberOf(OwnId(),Way.From);
+	const Guest Writer=Own<0?Guest{}:Guests[Own];
+	return {ChatStart(Writer.Name,ReceiverText(Way)),Writer.Color};
+}
+
+std::string NetMatch::Say(uint32_t Now,const ChatWay& Way,const std::string& Text)
+{
+	const int Own=NumberOf(OwnId(),Way.From);
+	const int To=Way.To==ChatTo::Player?NumberOf(Way.Id,Way.Nth):NOBODY_THERE;
+	const std::string Clean=CleanText(Text,BMAX_PATH-1);
+	if((Own<0)||Clean.empty())
+	{
+		return "";
+	}
+	if(To<0)
+	{
+		char szText[BMAX_PATH];
+		snprintf(szText,sizeof(szText),LSZ_NOTHEREs,Way.Name.c_str());
+		return szText;
+	}
+	if(!Limit.Take(Now))
+	{
+		return LSZ_TOOMUCHCHAT;
+	}
+	const ChatMessage M={uint8_t(Way.From),Way.To,uint8_t(To),AllSeats().Roster,Clean};
+	pClient?pClient->Say(M):pHost->Say(M);
+	Chat.push_back({ChatStart(Guests[Own].Name,Way.To==ChatTo::All?"":ReceiverText(Way))+Clean,Guests[Own].Color});
+	return "";
+}
+
+std::vector<ChatLine> NetMatch::TakeChat(void)
+{
+	for(const HeardText& T: pClient?pClient->TakeHeard():pHost?pHost->TakeHeard():std::vector<HeardText>())
+	{
+		const char* const szTo=T.To==ChatTo::All?"":T.To==ChatTo::Team?LSZ_TOTEAM:LSZ_TOYOU;
+		Chat.push_back({ChatStart(T.From.empty()?LSZ_HOST:T.From,szTo)+T.Text,T.Color});
+	}
+	return std::exchange(Chat,{});
 }
 
 void NetMatch::Step(uint32_t Now,Game& G,const StepInput& Keys)

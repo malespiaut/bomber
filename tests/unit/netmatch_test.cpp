@@ -279,6 +279,89 @@ static void TestNetMatch(void)
 	B.Stop(Now);
 }
 
+//Ann and a bot on one computer, Bob and Cid on another. Tab chooses the next one who reads it
+static void TestChat(void)
+{
+	SetLanguage(Language::English);
+	Game G={},Other={};
+	NetMatch A,B;
+	CHECK(!A.HasOwn(0)&&A.TakeChat().empty());
+	CHECK(A.Open().empty());
+	A.Begin(G,{"game","",UsualOptions(),{{"Ann",RED_TEAM,false},{"Bot",RED_TEAM,true}}});
+	StartMatch(G);
+	NewRound(G,A.Rules().Options);
+	CHECK(A.HasOwn(0)&&!A.HasOwn(2)&&(A.NextWay({}).To==ChatTo::All)); //Nobody else is there
+
+	Joining J;
+	J.Start("127.0.0.1:"+std::to_string(A.Port()),{{"Bob",RED_TEAM,false},{"Cid",BLUE_TEAM,false}});
+	const auto Step=[&](int NumSteps)
+	{
+		for(int s=0;s<NumSteps;s++)
+		{
+			Now+=10;
+			G.Now+=10;
+			A.Step(Now,G,{});
+			J.IsPlaying()?B.Follow(std::move(J)):B.IsOn()?B.Step(Now,Other,{}):J.Step(Now);
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		}
+	};
+	const auto Lines=[](NetMatch& N)
+	{
+		std::string All;
+		for(const ChatLine& L: N.TakeChat())
+		{
+			All+=std::to_string(L.Color)+" "+L.Text+"\n";
+		}
+		return All;
+	};
+	for(int s=0;(s<3000)&&(Other.NumPlayers<4);s++)
+	{
+		Step(1);
+	}
+	CHECK(B.HasOwn(0)&&B.HasOwn(1)&&!B.HasOwn(2));
+
+	ChatWay Way;
+	CHECK(A.StartOf(Way).Text=="Ann (to all): ");
+	CHECK(A.Say(Now,Way,"hi\n")=="");
+	CHECK(A.StartOf(Way=A.NextWay(Way)).Text=="Ann (to the team): ");
+	CHECK(A.Say(Now,Way,"red")=="");
+	CHECK(A.StartOf(Way=A.NextWay(Way)).Text=="Ann (to Bob): ");
+	CHECK(A.StartOf(Way=A.NextWay(Way)).Text=="Ann (to Cid): ");
+	CHECK((A.Say(Now,Way,"psst")=="")&&(A.Say(Now,Way,"")=="")&&(A.Say(Now,Way,"\x1b")==""));
+	CHECK(A.NextWay(Way).To==ChatTo::All);
+	CHECK(Lines(A)=="0 Ann: hi\n0 Ann (to the team): red\n0 Ann (to Cid): psst\n");
+	Step(50);
+	CHECK(Lines(B)=="0 Ann: hi\n0 Ann (to the team): red\n0 Ann (to you): psst\n");
+
+	//The other way round: a bot reads nothing, and each name is the one of this computer
+	Way={1};
+	CHECK(B.StartOf(Way=B.NextWay(Way)).Text=="Cid (to Ann): "); //No other one is blue
+	CHECK(B.StartOf(Way).Color==3);
+	CHECK(B.Say(Now,Way,"what?")=="");
+	CHECK(B.NextWay(Way).To==ChatTo::All);
+	Step(50);
+	CHECK((Lines(A)=="3 Cid (to you): what?\n")&&(Lines(B)=="3 Cid (to Ann): what?\n"));
+
+	//Too many
+	for(int m=0;m<CHAT_BURST;m++)
+	{
+		CHECK(B.Say(Now+10000,{},std::string(200,'x'))=="");
+	}
+	CHECK(B.Say(Now+10000,{},"x")==LSZ_TOOMUCHCHAT);
+	CHECK(Lines(B).size()==CHAT_BURST*(std::string("2 Bob: \n").size()+127));
+	CHECK(B.Say(Now+11000,{},"x")=="");
+
+	//The one he writes to leaves. Nobody else gets the text
+	Way=A.NextWay(A.NextWay({}));
+	CHECK(Way.Name=="Bob");
+	B.Stop(Now);
+	Step(100);
+	Lines(A);
+	CHECK((A.StartOf(Way).Text=="Ann (to Bob): ")&&(A.Say(Now,Way,"secret")=="Bob is not here any more")&&Lines(A).empty());
+	CHECK(A.NextWay(Way).To==ChatTo::All);
+	A.Stop(Now);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -290,6 +373,7 @@ int main(int argc,char** argv)
 	RUN(TestPortText);
 	RUN(TestGameName);
 	RUN(TestNetMatch);
+	RUN(TestChat);
 	CloseDrawing();
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;
