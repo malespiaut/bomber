@@ -6,7 +6,7 @@ One game is the **host**, all others are **clients**. Clients talk only to the
 host. Messages go through [ENet](http://enet.bespin.org) 1.3.18, over UDP.
 
 The game plays its network matches with it. `src/net/messages.h` holds the messages, `host.h` and
-`client.h` the two sides. Not written yet: chat, skins, the list on the local network, spectators, the
+`client.h` the two sides. Not written yet: the list on the local network, spectators, the
 dedicated server, and what comes after the host left.
 
 Nothing is encrypted or compressed. ENet knows only IPv4, and so does the game.
@@ -358,9 +358,13 @@ The host handles each sample once, in order:
 | Text | `text 127` | Not empty |
 
 The host sends it only to programs that have such a player, and not back to the one
-that wrote it: that one shows it at once. A team message needs a team. At most 5 at
-once, then one each second. The quick messages F1 to F8 are normal chat. Spectators
-cannot write.
+that wrote it: that one shows it at once. A team message needs a team. The quick messages
+F1 to F8 are normal chat. Spectators cannot write.
+
+- Each program sends 5 at once at most, then one each second, and tells its player when it is too
+  much. The host takes 10 at once from a client: after a lost packet, those of some seconds arrive together.
+- The host sends the last `CHANGES` before `SAID`. The client shows a text when V has
+  reached that change: before, From could be another player.
 
 ### 11 HEIRS
 
@@ -473,8 +477,13 @@ host's skin and has it loads it at once. It asks for it only if it has no folder
 and allows downloads. **It never changes a skin that it has.** Without the skin it plays with its own one.
 The match never waits.
 
-The client asks for 32 blocks with one `GET`. When they are all there, it asks for the next,
-50 times each second at most. Nothing for 10 seconds: it gives up.
+The client asks for 8 blocks with one `GET`, or for the rest of a file. When they are all there, it asks for the next,
+50 times each second at most. Nothing for 10 seconds: it gives up. The host answers only a `GET` for the next
+block that this client has not had, one each 20 ms at most: nobody can ask for the same again and again.
+
+With so little on the way, the match keeps its place on a slow line. Measured with 1 Mbit/s and 30 ms each way: a skin of
+1.3 MB takes 23 seconds, and the picture is 76 ms behind instead of 59. With 32 blocks it would be 230.
+On a fast line it is 480 kB each second at most.
 
 Everything must fit before the first `GET`, else there is no transfer:
 
@@ -483,9 +492,12 @@ Everything must fit before the first `GET`, else there is no transfer:
 - Only `.bmp`, `.wav` and `.txt`. No name twice, without looking at capitals.
 - Sizes as above.
 
-The files stay in memory until the last one is complete. Then they go into the folder
+The host reads the files once, at the start. When they are more or larger than that, it offers the name only.
+
+The files stay in memory until the last one is complete. Then they go into the new folder
 `skins/~recv`, which gets its name at the very end. A start of the game removes
-`~recv`. So a transfer that stops leaves nothing. What is in the files is checked when they
+`~recv`, and the game never lists it. To save and load a skin stops the picture for a quarter of a second
+(measured under Wine), so this waits until a round starts or the players of this computer are dead. A link in its place is removed, not followed. So a transfer that stops leaves nothing. What is in the files is checked when they
 are loaded, before decoding: a picture of 512x512 at most, a sound of 47 seconds.
 
 ## When the host leaves

@@ -4,7 +4,6 @@
 #include <algorithm>
 
 const int MIDDLE=PICTURE_WIDTH/2;
-const int WIDEST=PICTURE_WIDTH-2*4; //A margin on each side
 
 std::string FitText(const std::string& Text,int Width,CutSide Side)
 {
@@ -56,7 +55,7 @@ std::vector<std::string> WrapText(const std::string& Text,int Width)
 void DrawMessage(const std::string& Text,int Top,uint32_t Color)
 {
 	const uint32_t LIGHT=0xc8c8c8;
-	const std::string Line=FitText(Text,WIDEST);
+	const std::string Line=FitText(Text,LINE_WIDTH);
 	WriteText(Line,MIDDLE,Top,LIGHT);
 	WriteText(Line,MIDDLE-1,Top,LIGHT);
 	WriteText(Line,MIDDLE,Top-1,LIGHT);
@@ -66,7 +65,7 @@ void DrawMessage(const std::string& Text,int Top,uint32_t Color)
 void DrawTyped(const std::string& Text,uint32_t Color)
 {
 	const uint32_t BLACK=0;
-	const std::string Line=FitText(Text,WIDEST,CutSide::Start);
+	const std::string Line=FitText(Text,LINE_WIDTH,CutSide::Start);
 	const int Top=PICTURE_HEIGHT-GetTextSize().Height;
 	WriteText(Line,MIDDLE+1,Top-1,Color);
 	WriteText(Line,MIDDLE,Top,BLACK);

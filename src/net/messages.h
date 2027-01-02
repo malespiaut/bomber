@@ -360,6 +360,8 @@ struct BlockMessage
 using Message=std::variant<HelloMessage,RefusedMessage,JoinMessage,WelcomeMessage,RulesMessage,ChangesMessage,PlacesMessage,MovesMessage,
 	ChatMessage,SaidMessage,HeirsMessage,LeavingMessage,SkinMessage,GetBlockMessage,BlockMessage>;
 
+bool IsSkinFileName(const std::string& Name); //A file that a host may send
+
 //What a message can hold of a text of this computer: a settings file could have anything
 std::string CleanText(const std::string& Text,size_t MaxBytes=BMAX_NAME-1);
 std::vector<NewPlayer> CleanPlayers(std::vector<NewPlayer> Players);

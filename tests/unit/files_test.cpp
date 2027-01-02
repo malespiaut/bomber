@@ -45,6 +45,28 @@ static void TestSaveAndLoad(void)
 	CHECK(CountFiles()==1);
 }
 
+//A link to a folder is not that folder
+static void TestRemoveFolder(void)
+{
+	CHECK(MakeFolder(FOLDER+"a")&&!MakeFolder(FOLDER+"a")&&!MakeFolder(FOLDER+"none/b"));
+	CHECK(SaveFileData(FOLDER+"a/f","f")&&MakeFolder(FOLDER+"a/b")&&SaveFileData(FOLDER+"a/b/g","g"));
+	std::error_code Error;
+	fs::create_directory_symlink(fs::absolute(FOLDER+"a"),FOLDER+"link",Error);
+	const bool HasLink=fs::is_symlink(fs::symlink_status(FOLDER+"link",Error)); //Windows may not allow it, and old Wine only says that it did
+#ifndef _WIN32
+	CHECK(HasLink);
+#endif
+	CHECK(!HasLink||!MakeFolder(FOLDER+"link"));
+	CHECK(!IsNameFree(FOLDER+"a")&&!IsNameFree(FOLDER+"a/f")&&IsNameFree(FOLDER+"a/none")&&IsNameFree(FOLDER+"none/a"));
+	CHECK(!HasLink||!IsNameFree(FOLDER+"link"));
+	RemoveFolder(FOLDER+"link/");
+	CHECK(!fs::exists(fs::symlink_status(FOLDER+"link"))&&(ReadBack(FOLDER+"a/b/g")=="g"));
+	RemoveFolder(FOLDER+"a/");
+	RemoveFolder(FOLDER+"none");
+	RemoveFolder("");
+	CHECK(CountFiles()==0);
+}
+
 static void TestNoFile(void)
 {
 	std::string Data="before";
@@ -170,6 +192,8 @@ static void TestChoices(void)
 	CHECK((MapPath(Folders,"")==FOLDER+"game/bmap.txt")&&(MapPath(Folders,"m")==FOLDER+"game/maps/m/bmap.txt"));
 	CHECK((ConfigPath(Folders,"")==FOLDER+"user/settings.txt")&&(ConfigPath(Folders,"c")==FOLDER+"user/configs/c.txt"));
 	CHECK(ListSkins(Folders).empty()&&ListMaps(Folders).empty()&&ListConfigs(Folders).empty());
+	fs::create_directories(Folders.Data+"skins/~recv"); //One that is not complete
+	CHECK(ListSkins(Folders).empty()&&!CanBeSkin("~RECV")&&CanBeSkin(std::string(107,'s'))&&!CanBeSkin(std::string(108,'s')));
 
 	//The longest path of each still has one byte less than BMAX_PATH
 	const std::string Skin(107,'s'),Map(113,'m'),Config(123,'c');
@@ -307,6 +331,7 @@ int main(int argc,char** argv)
 	InitChecks(argc,argv);
 
 	RUN(TestSaveAndLoad);
+	RUN(TestRemoveFolder);
 	RUN(TestNoFile);
 	RUN(TestLongFile);
 	RUN(TestNotReplaced);

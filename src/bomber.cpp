@@ -144,6 +144,7 @@ static DWORD QuitAskedUntil; //0: not asked
 static NetMatch Net; //The match with other computers, without DirectPlay
 static struct HostSetup NewNetGame;
 static DWORD LastPingShown;
+static ChatWay Way; //Of the text that the player types
 GUID PlayerGUID;
 BOOL bSendLobbyMessages;
 
@@ -232,7 +233,9 @@ static void BeginNetMatch(void)
 	{
 		NewNetGame.Map=szCurMap;
 		NewNetGame.Options=Settings.GO;
+		NewNetGame.Skin=ReadSkin(Folders,Settings.szSelSkin,Settings.TELSVR?Sending::Files:Sending::Name);
 		Net.Begin(TheGame,NewNetGame);
+		NewNetGame.Skin={};
 		const std::string PortNews=PortText(Net.Port());
 		if(!PortNews.empty())
 			AddMessage(PortNews.c_str(),10000,RGB(0,0,240));
@@ -843,6 +846,7 @@ void InitFolders(const std::string& Data,const std::string& User)
 	Folders.Saves=ChooseSaveFolder(Data,User);
 	Folders.Skin.clear();
 	MakeFolder(Folders.Data+"skins");
+	RemoveFolder(SkinFolder(Folders,RECEIVED_SKIN)); //The game stopped while it wrote it
 	MakeFolder(Folders.Data+"maps");
 	MakeFolder(Folders.Saves+"configs");
 	return;
@@ -1903,7 +1907,8 @@ void DeleteChatChar(void)
 
 void AddChatChar(const char* szLetter)
 {
-	if(strlen(ChatText)+strlen(szLetter)>BMAX_PATH-BMAX_NAME-3) //Room for "name: "
+	const size_t MaxTyped=Net.IsOn()?BMAX_PATH-1:BMAX_PATH-BMAX_NAME-3; //DirectPlay needs room for "name: "
+	if(strlen(ChatText)+strlen(szLetter)>MaxTyped)
 		return;
 	strcat(ChatText,szLetter);
 	return;
@@ -1913,22 +1918,44 @@ void ShowChatText(void)
 {
 	if(!bChat)
 		return;
+	if(Net.IsOn())
+	{
+		//What does not fit is cut in the text: he always sees to whom he writes
+		const ChatLine Start=Net.StartOf(Way);
+		const std::string Before=FitText(Start.Text,LINE_WIDTH/2);
+		DrawTyped(Before+FitText(ChatText,LINE_WIDTH-GetTextWidth(Before),CutSide::Start),PLAYER_COLORS[Start.Color]);
+		return;
+	}
 	char szChatText[BMAX_PATH];
 	FormatText(szChatText,BMAX_PATH,"%s: %s",Bombers[ChatNum].Name,ChatText);
 	DrawTyped(szChatText,GetBomberColor(ChatNum));
 	return;
 }
 
+//Player: in a network match, which one of this computer
 static void OpenChat(int Player)
 {
-	if(!bConnected||bPause||bChat||(Player>=NumPlayers)||!IsLocalPlayer(Player))
+	const bool MayChat=Net.IsOn()?Net.HasOwn(Player):bConnected&&(Player<NumPlayers)&&IsLocalPlayer(Player);
+	if(!MayChat||bPause||bChat)
 	{
 		return;
 	}
+	Way={Player};
 	ChatText[0]='\0';
 	bChat=bChatFirst=TRUE;
 	ChatNum=Player;
 	return;
+}
+
+//False if it can not: the player reads why
+static bool SendChat(const ChatWay& To,const char* szText)
+{
+	const std::string Why=Net.Say(NetClock(),To,szText);
+	if(!Why.empty())
+	{
+		AddMessage(Why.c_str(),2500,RGB(240,0,0));
+	}
+	return Why.empty();
 }
 
 //Message: 0 for F1
@@ -1936,7 +1963,11 @@ static void SendPreparedText(int Message)
 {
 	const struct TextMessages& TM=Settings.TM;
 	const char* const TEXTS[]={TM.F1TxtMsg,TM.F2TxtMsg,TM.F3TxtMsg,TM.F4TxtMsg,TM.F5TxtMsg,TM.F6TxtMsg,TM.F7TxtMsg,TM.F8TxtMsg};
-	if(bConnected&&(NumPlayers>1))
+	if(Net.IsOn()&&(NumPlayers>1))
+	{
+		SendChat({},TEXTS[Message]);
+	}
+	else if(bConnected&&(NumPlayers>1))
 	{
 		ChatMessage(FROM_FIRSTLOCALPLAYER,-1,TEXTS[Message],TRUE);
 	}
@@ -1981,6 +2012,7 @@ static void UseHotkey(int Place)
 	}
 	if(bChat)
 	{
+		Way=(Place==PLACE_TAB)&&Net.IsOn()?Net.NextWay(Way):Way;
 		return;
 	}
 
@@ -2037,7 +2069,14 @@ static void TypeInChat(const struct WindowEvent& E)
 		break;
 
 	case WindowEventType::EnterKey:
-		if(ChatText[0]!='\0')
+		if(Net.IsOn())
+		{
+			if(!SendChat(Way,ChatText))
+			{
+				break; //He can send it later, or to another one
+			}
+		}
+		else if(ChatText[0]!='\0')
 		{
 			ChatMessage(ChatNum,-1,ChatText,TRUE);
 		}
@@ -2466,6 +2505,13 @@ static void StepNetMatch(void)
 	{
 		AddMessage(News.c_str(),2500,RGB(0,0,240));
 	}
+	for(const ChatLine& Said: Net.TakeChat())
+	{
+		for(const std::string& Line: WrapText(Said.Text,LINE_WIDTH))
+		{
+			AddMessage(Line.c_str(),2500,PLAYER_COLORS[Said.Color]);
+		}
+	}
 	if(Net.IsClient()&&(Net.Rules().Map!=szCurMap))
 	{
 		CopyText(szCurMap,BMAX_PATH,Net.Rules().Map.c_str());
@@ -2475,6 +2521,11 @@ static void StepNetMatch(void)
 	if(Net.IsClient()&&(TheGame.Round!=Round))
 	{
 		GereLastFirst();
+	}
+	const std::optional<std::string> Skin=Settings.LOADSKIN?Net.NewSkin(Folders,Settings.TELCLNT):std::nullopt;
+	if(Skin)
+	{
+		LoadSkin(Skin->c_str());
 	}
 	ShowPings();
 	if(Net.IsWaiting())
@@ -3597,7 +3648,7 @@ void AddMessage(const char* Msg,DWORD Delay,DWORD Color)
 		}
 
 	if (V==-1) return;
-	CopyText(txtMsg[V].Text,BMAX_PATH,Msg);
+	CopyText(txtMsg[V].Text,sizeof(txtMsg[V].Text),Msg);
 	txtMsg[V].Delay=Delay;
 	txtMsg[V].Shown=0;
 	txtMsg[V].Valide=TRUE;

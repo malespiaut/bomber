@@ -508,7 +508,8 @@ static void TestOnlyHost(void)
 		};
 		for(const Message& M: SmallestMessages())
 		{
-			if(!std::holds_alternative<JoinMessage>(M))
+			//A client may send these two
+			if(!std::holds_alternative<JoinMessage>(M)&&!std::holds_alternative<ChatMessage>(M))
 			{
 				SendAll(M);
 			}
@@ -581,6 +582,150 @@ struct Cheater
 		W.Step(20);
 	}
 };
+
+//"a>to text" of each text since the last call. Everybody has to take them, or they wait
+static std::string Heard(std::vector<HeardText> All)
+{
+	std::string Text;
+	for(const HeardText& T: All)
+	{
+		Text+=T.From+">"+std::to_string(int(T.To))+" "+T.Text+"\n";
+	}
+	return Text;
+}
+
+static void TestChat(void)
+{
+	const int ALL=NOBODY_THERE;
+	World W({Human("host",RED_TEAM)});
+	Client& A=*W.Join({Human("ann",RED_TEAM),Human("bob")}).C;
+	W.Step(50);
+	Client& B=*W.Join({Human("cid",BLUE_TEAM)}).C;
+	W.Step(50);
+	const auto Hear=[&](void)
+	{
+		W.Step(300);
+		return std::vector<std::string>{Heard(W.H->TakeHeard()),Heard(A.TakeHeard()),Heard(B.TakeHeard())};
+	};
+	using Texts=std::vector<std::string>;
+	const Texts NOTHING(3);
+	const uint8_t Roster=W.H->AllSeats().Roster;
+	CHECK(W.G.NumPlayers==4);
+
+	A.Say({1,ChatTo::All,ALL,Roster,"Été 日"});
+	CHECK(Hear()==Texts({"bob>0 Été 日\n","","bob>0 Été 日\n"}));
+	W.H->Say({0,ChatTo::All,ALL,Roster,"hi"});
+	CHECK(Hear()==Texts({"","host>0 hi\n","host>0 hi\n"}));
+	A.Say({0,ChatTo::Team,ALL,Roster,"red"});
+	CHECK(Hear()==Texts({"ann>1 red\n","",""}));
+	W.H->Say({0,ChatTo::Team,ALL,Roster,"red"});
+	CHECK(Hear()==Texts({"","host>1 red\n",""}));
+	A.Say({1,ChatTo::Team,ALL,Roster,"he has no team"});
+	B.Say({0,ChatTo::Team,ALL,Roster,"nobody else is blue"});
+	CHECK(Hear()==NOTHING);
+	B.Say({0,ChatTo::Player,0,Roster,"a"});
+	B.Say({0,ChatTo::Player,2,Roster,"b"});
+	CHECK(Hear()==Texts({"cid>2 a\n","cid>2 b\n",""}));
+	A.Say({1,ChatTo::Player,3,Roster,"c"});
+	CHECK(Hear()==Texts({"","","bob>2 c\n"}));
+	B.Say({0,ChatTo::Player,0,uint8_t(Roster-1),"old number"});
+	W.H->Say({0,ChatTo::Player,3,uint8_t(Roster-1),"old number"});
+	W.H->Say({1,ChatTo::All,ALL,Roster,"not his own player"});
+	CHECK(Hear()==NOTHING);
+
+	A.Leave();
+	W.Step(50);
+	B.Say({0,ChatTo::Player,3,W.H->AllSeats().Roster,"no such player"});
+	CHECK((Hear()==NOTHING)&&B.IsPlaying()&&(W.G.NumPlayers==2));
+}
+
+//What the picture shows is older than what arrives, and the numbers of the players change in between
+static void TestChatAfterLeaver(void)
+{
+	World W({Human("host")});
+	OwnClient& A=W.Join({Human("ann")});
+	W.Step(50);
+	OwnClient& B=W.Join({Human("bob")},{200,100,0});
+	W.Step(2000);
+	OwnClient& C=W.Join({Human("cid")});
+	W.Step(1000);
+	W.H->Say({0,ChatTo::All,NOBODY_THERE,0,"1"});
+	C.C->Say({0,ChatTo::All,NOBODY_THERE,0,"2"});
+	W.Step(STEP_MS);
+	A.C->Leave();
+	W.Step(STEP_MS);
+	C.C->Say({0,ChatTo::All,NOBODY_THERE,0,"3"});
+	W.Step(1000);
+	CHECK(B.C->IsPlaying()&&(Heard(B.C->TakeHeard())=="host>0 1\ncid>0 2\ncid>0 3\n"));
+
+	//He writes in the step in which he comes
+	RawPeer& R=W.Connect();
+	W.StepNet();
+	R.Send(HelloMessage{});
+	R.Send(JoinMessage{JoinKind::Play,{Human("dan")}});
+	R.Send(ChatMessage{0,ChatTo::All,NOBODY_THERE,0,"4"});
+	W.Step(1000);
+	CHECK(C.C->IsPlaying()&&(Heard(C.C->TakeHeard())=="host>0 1\ndan>0 4\n"));
+	CHECK(B.C->IsPlaying()&&(Heard(B.C->TakeHeard())=="dan>0 4\n"));
+}
+
+//A program with one player speaks and walks for two, for none, or for one who is not his own
+static void TestForAnother(void)
+{
+	Cheater C;
+	C.R.Got.clear();
+	const auto Ack=[&](void) {C.W.Step(50);return C.R.Last<PlacesMessage>().Ack;};
+	const OwnPlace Here={{uint16_t(C.P.X),uint16_t(C.P.Y)},C.Jump(),{LOOK_RIGHT,0,0},Deed::Bomb};
+	const auto Moves=[&](uint8_t Count) {return MovesMessage{1,Count,{{C.W.G.Now-10,std::vector<OwnPlace>(Count,Here)}}};};
+	C.R.Send(Moves(0));
+	C.R.Send(Moves(2));
+	C.R.Send(Moves(3));
+	CHECK((Ack()==0)&&(FindBomb(C.W.G,2,C.P.X,C.P.Y)<0));
+	for(const uint8_t From: {1,2,3})
+	{
+		C.R.Send(ChatMessage{From,ChatTo::All,NOBODY_THERE,C.W.H->AllSeats().Roster,"I am another one"});
+	}
+	C.W.Step(50);
+	CHECK(C.W.H->TakeHeard().empty());
+
+	C.R.Send(Moves(1));
+	C.R.Send(ChatMessage{0,ChatTo::All,NOBODY_THERE,0,"It is me"});
+	CHECK((Ack()==1)&&(Heard(C.W.H->TakeHeard())=="cheater>0 It is me\n")&&!C.R.IsGone);
+}
+
+static void TestTooMuchChat(void)
+{
+	World W({Human("host")});
+	Client& A=*W.Join({Human("ann")}).C;
+	W.Step(50);
+	RawPeer& R=W.Connect();
+	W.StepNet();
+	R.Send(HelloMessage{});
+	R.Send(JoinMessage{JoinKind::Play,{Human("bob")}});
+	W.Step(20000); //Silence saves up nothing
+	const ChatMessage Good={0,ChatTo::All,NOBODY_THERE,0,std::string(127,'x')};
+	for(const std::string& Bad: {std::string(128,'x'),std::string(),std::string("a\nb"),std::string("\xff"),std::string("\xc2\x9b")})
+	{
+		R.Send(ChatMessage{0,ChatTo::All,NOBODY_THERE,0,Bad});
+	}
+	W.Step(50);
+	CHECK(W.H->TakeHeard().empty()&&A.TakeHeard().empty());
+	for(int m=0;m<100;m++)
+	{
+		R.Send(Good);
+	}
+	W.Step(50);
+	CHECK((W.H->TakeHeard().size()==HOST_CHAT_BURST)&&(A.TakeHeard().size()==HOST_CHAT_BURST)&&!R.IsGone);
+	int NumHeard=0;
+	for(int s=0;s<10;s++)
+	{
+		R.Send(Good);
+		R.Send(Good);
+		W.Step(1000);
+		NumHeard+=A.TakeHeard().size();
+	}
+	CHECK((NumHeard>=9)&&(NumHeard<=10));
+}
 
 static void TestWrongPlaces(void)
 {
@@ -903,6 +1048,179 @@ static void TestHostileHost(void)
 	Check(ALL,Changes(2,false,{Tile,PlayerLeftRecord{0}})); //Nobody plays
 }
 
+static SkinData SomeSkin(const std::vector<size_t>& Sizes)
+{
+	SkinData Skin={{"skin",{}},{}};
+	for(size_t f=0;f<Sizes.size();f++)
+	{
+		std::string Data;
+		for(size_t b=0;b<Sizes[f];b++)
+		{
+			Data+=char(b*7+b/256+f);
+		}
+		Skin.Offer.Files.push_back({std::to_string(f)+".wav",uint32_t(Sizes[f])});
+		Skin.Files.push_back(Data);
+	}
+	return Skin;
+}
+
+//Two clients at once, over a bad line. The one that does not ask gets the name only
+static void TestSkin(void)
+{
+	World W({Human("host")});
+	const size_t GET=BLOCKS_OF_GET*SKIN_BLOCK;
+	const SkinData Sent=SomeSkin({1,SKIN_BLOCK,SKIN_BLOCK+1,GET,GET+1,200000});
+	HostSetup Setup={"","",UsualOptions(),{Human("host")}};
+	Setup.Skin=Sent;
+	W.H=std::make_unique<Host>(*W.pHostNet,W.G,Setup);
+	for(const char* szName: {"a","b","c"})
+	{
+		W.Join({Human(szName)},{50,20,5});
+	}
+	W.Step(1000);
+	for(const size_t c: {0,1})
+	{
+		CHECK(W.Clients[c]->C->Skin().has_value());
+		W.Clients[c]->C->GetSkin();
+	}
+	int Ms=0;
+	std::optional<SkinData> A,B;
+	for(;(!A||!B)&&(Ms<60000);Ms+=STEP_MS)
+	{
+		W.Step();
+		A=A?A:W.Clients[0]->C->TakeSkin();
+		B=B?B:W.Clients[1]->C->TakeSkin();
+	}
+	CHECK(A&&B&&(A->Files==Sent.Files)&&(B->Files==Sent.Files)&&(A->Offer.Files[5].Name=="5.wav"));
+	CHECK(!W.Clients[0]->C->TakeSkin()&&(W.Clients[2]->C->Skin()->Files.size()==6)&&!W.Clients[2]->C->TakeSkin());
+
+	//It can not have them twice
+	W.Clients[0]->C->GetSkin();
+	W.Step(SKIN_LOST_MS+1000);
+	CHECK(W.Clients[0]->C->IsPlaying()&&!W.Clients[0]->C->TakeSkin());
+
+	//Nobody can use this name everywhere
+	Setup.Skin.Offer.Skin="~x";
+	W.H=std::make_unique<Host>(*W.pHostNet,W.G,Setup);
+	const Client& D=*W.Join({Human("d")}).C;
+	W.Step(1000);
+	CHECK(D.IsPlaying()&&!D.Skin());
+}
+
+//A client asks for what does not come next: nothing comes. It gets each block once
+static void TestWrongGets(void)
+{
+	World W({Human("host")});
+	HostSetup Setup={"","",UsualOptions(),{Human("host")}};
+	Setup.Skin=SomeSkin({10*SKIN_BLOCK,5});
+	W.H=std::make_unique<Host>(*W.pHostNet,W.G,Setup);
+	RawPeer& R=W.Connect();
+	W.StepNet();
+	R.Send(HelloMessage{});
+	R.Send(GetBlockMessage{0,0}); //It is not in yet
+	W.Step(50);
+	R.Send(JoinMessage{JoinKind::Play,{Human("a")}});
+	W.Step(50);
+	for(const GetBlockMessage M: {GetBlockMessage{0,1},GetBlockMessage{1,0},GetBlockMessage{15,13981}})
+	{
+		R.Send(M);
+	}
+	W.Step(100);
+	CHECK((R.Count<SkinMessage>()==1)&&(R.Count<BlockMessage>()==0));
+	const auto Ask=[&](uint8_t File,uint32_t From)
+	{
+		for(int m=0;m<50;m++)
+		{
+			R.Send(GetBlockMessage{File,From});
+		}
+		W.Step(1000);
+		return R.Count<BlockMessage>();
+	};
+	CHECK((Ask(0,0)==8)&&(Ask(0,0)==8)&&(Ask(0,8)==10)&&(Ask(0,10)==10)&&(Ask(1,0)==11)&&(Ask(1,0)==11)&&(Ask(2,0)==11));
+	CHECK(!R.IsGone&&(R.Last<BlockMessage>().Data==Setup.Skin.Files[1]));
+}
+
+//What a host can do wrong with a skin. The client plays on, and has nothing of it
+static void TestHostileSkin(void)
+{
+	const std::string Offer=WriteMessage(SkinMessage{"skin",{{"a.bmp",SKIN_BLOCK+2}}});
+	const auto Block=[](uint8_t File,uint32_t Number,size_t Size) {return WriteMessage(BlockMessage{File,Number,std::string(Size,'x')});};
+	const auto Named=[](const char* szSkin,const char* szFile,uint32_t Size=5) {return WriteMessage(SkinMessage{szSkin,{{szFile,Size}}});};
+	const std::string First=Block(0,0,SKIN_BLOCK),Second=Block(0,1,2);
+	const struct {std::vector<std::string> Sent; bool IsGood;} CASES[]={
+		{{Offer,First,Second},true},
+		{{Offer,Offer,First,Second},false}, //Only once
+		{{First,Offer,Second},false},
+		{{Offer,Second,First},false},
+		{{Offer,First,First},false},
+		{{Offer,First,Block(0,1,3)},false}, //More than it said
+		{{Offer,First,Block(0,1,1)},false},
+		{{Offer,Block(0,0,SKIN_BLOCK-1),Second},false},
+		{{Offer,First,Block(1,1,2)},false},
+		{{Offer,First,Block(0,2,2)},false},
+		{{Offer,First,Second.substr(0,Second.size()-1)},false},
+		{{Offer,First,Block(0,1,SKIN_BLOCK+1)},false},
+		{{Offer,First},false}, //It stops
+		{{Named("../skin","a.bmp"),Block(0,0,5)},false},
+		{{Named("~recv","a.bmp"),Block(0,0,5)},false},
+		{{Named("skin","..\\a.bmp"),Block(0,0,5)},false},
+		{{Named("skin","/a.bmp"),Block(0,0,5)},false},
+		{{Named("skin","a.exe"),Block(0,0,5)},false},
+		{{Named("skin","a.bmp:b.bmp"),Block(0,0,5)},false},
+		{{Named("skin","con.bmp"),Block(0,0,5)},false},
+		{{Named("skin","a.bmp",MAX_SKIN_FILE+1),Block(0,0,SKIN_BLOCK)},false},
+		{{Named("skin","a.bmp"),Block(0,0,5)},true},
+	};
+	for(const auto& Case: CASES)
+	{
+		MemoryNetwork Net(1);
+		RawPeer Other;
+		Other.pNet=Net.Open(HOST_PORT);
+		const auto pNet=Net.Open();
+		Client C(*pNet,MemoryNetwork::At(HOST_PORT),{Human("a")},Net.Now);
+		bool HasAsked=false;
+		int NumTaken=0;
+		const auto Step=[&](void)
+		{
+			Net.Now+=STEP_MS;
+			Other.Step();
+			C.Step(Net.Now);
+			NumTaken+=C.TakeSkin().has_value();
+			if(C.Skin()&&!HasAsked)
+			{
+				HasAsked=true;
+				C.GetSkin();
+			}
+		};
+		Step();
+		Step();
+		for(const Message& M: std::vector<Message>{WelcomeMessage{2,1,false,""},RulesMessage{UsualOptions(),""},ChangesMessage{1,1,true,{},{}}})
+		{
+			Other.Send(M);
+		}
+		for(const std::string& M: Case.Sent)
+		{
+			Other.pNet->Send(Other.Other,Channel::Match,M);
+			Step();
+			Step();
+			Step();
+		}
+		for(uint32_t Ms=0;Ms<SKIN_LOST_MS;Ms+=STEP_MS)
+		{
+			if(Ms%500==0)
+			{
+				Other.Send(PlacesMessage{1,1,0,0,{}});
+			}
+			Step();
+		}
+		CHECK(C.IsPlaying()&&((NumTaken==1)==Case.IsGood)&&(NumTaken<=1));
+		Other.Send(BlockMessage{0,1,"xx"}); //Too late
+		Step();
+		Step();
+		CHECK(C.IsPlaying()&&!C.TakeSkin());
+	}
+}
+
 //One that connects to a client finds no host
 //Changes for a time that the client has not reached fill its memory
 static void TestTooManyChanges(void)
@@ -1048,6 +1366,10 @@ int main(int argc,char** argv)
 	RUN(TestWrongJoins);
 	RUN(TestRulesMapAndRound);
 	RUN(TestOnlyHost);
+	RUN(TestChat);
+	RUN(TestChatAfterLeaver);
+	RUN(TestForAnother);
+	RUN(TestTooMuchChat);
 	RUN(TestWrongPlaces);
 	RUN(TestWrongSamples);
 	RUN(TestLastNews);
@@ -1057,6 +1379,9 @@ int main(int argc,char** argv)
 	RUN(TestFloods);
 	RUN(TestManyVisitors);
 	RUN(TestHostileHost);
+	RUN(TestSkin);
+	RUN(TestWrongGets);
+	RUN(TestHostileSkin);
 	RUN(TestTooManyChanges);
 	RUN(TestClientIsNoHost);
 	RUN(TestBadLine);

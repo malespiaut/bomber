@@ -4,9 +4,11 @@
 #include <vector>
 #include "core/match.h"
 #include "net/changes.h"
+#include "net/chat.h"
 #include "net/fires.h"
 #include "net/gate.h"
 #include "net/remoteplayers.h"
+#include "net/skintransfer.h"
 #include "net/transport.h"
 
 const int JOIN_MS=3000; //From the connection to JOIN
@@ -14,6 +16,7 @@ const int JOIN_MS=3000; //From the connection to JOIN
 const int HANDLED_MESSAGES=200;
 const int MAX_MESSAGE_RATE=1000;
 const uint32_t PLACES_MS=33;
+const int HOST_CHAT_BURST=2*CHAT_BURST; //On a bad line, those of some seconds arrive at once
 
 struct HostSetup
 {
@@ -21,6 +24,7 @@ struct HostSetup
 	std::string Map; //Empty for the default one
 	struct GameOptions Options;
 	std::vector<NewPlayer> Players; //On this computer
+	SkinData Skin={}; //Without files: the clients only get its name
 };
 
 //The one program that has the true match. It lets players in and out, plays the match, and tells each
@@ -39,6 +43,9 @@ public:
 	const GameOptions& Options(void) const {return Rules.Options;} //With teams as soon as a player has one
 
 	const Seats& AllSeats(void) const {return Players;}
+	uint8_t Id(void) const; //Of this program, in Seats::Ids
+	void Say(const ChatMessage& M); //From a player of this computer
+	std::vector<HeardText> TakeHeard(void); //What the others wrote since the last call
 
 	void SetRules(const GameOptions& Options,const std::string& Map); //All get them before the next change
 
@@ -58,6 +65,8 @@ private:
 		uint32_t SeenAt=0; //The time in it
 		uint32_t CountedSince=0;
 		int NumMessages=0; //Since then
+		ChatLimit Chat{HOST_CHAT_BURST};
+		SkinSender Skin{};
 	};
 
 	Transport& Net;
@@ -65,6 +74,7 @@ private:
 	Seats Players={};
 	std::string Name;
 	RulesMessage Rules={};
+	const SkinData Skin;
 	std::vector<Peer> Peers;
 	uint8_t LastId;
 	uint32_t Now=0;
@@ -75,6 +85,7 @@ private:
 	RemotePlayers Remote;
 	size_t NumSeen=0; //Events of G
 	std::vector<MatchEvent> NewEvents;
+	std::vector<HeardText> Heard;
 	uint32_t PlacesAt=0;
 	uint32_t ToldRound=0; //Of the last step
 	uint32_t ToldStart=0;
@@ -85,6 +96,7 @@ private:
 	void TakeOut(uint8_t Id);
 	void SetTeamPlay(void);
 	bool IsRemote(int Player) const;
+	std::vector<int> PlayersOf(uint8_t Id) const;
 	std::vector<int> HumansOf(const Peer& P) const;
 	uint8_t FreeId(void);
 	Peer* Find(int Number);
@@ -97,6 +109,7 @@ private:
 	void Take(Peer& P,const HelloMessage& M);
 	void Take(Peer& P,const JoinMessage& M);
 	void Take(Peer& P,const MovesMessage& M);
+	void PassOn(uint8_t Id,const ChatMessage& M);
 	void TakeSample(const Peer& P,const Sample& One,const GameRules& Rules);
 	void ReceiveAll(void);
 	void DropStrangers(void);
@@ -108,5 +121,6 @@ private:
 	void TellChanges(void);
 	void TellNewcomers(void);
 	void TellPlaces(void);
+	void SendSkin(void);
 };
 #endif

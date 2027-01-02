@@ -2,6 +2,7 @@
 #include "netmatch.h"
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
 #include <functional>
 #include <thread>
 #include "core/keyboard.h"
@@ -279,6 +280,257 @@ static void TestNetMatch(void)
 	B.Stop(Now);
 }
 
+//Ann and a bot on one computer, Bob and Cid on another. Tab chooses the next one who reads it
+static void TestChat(void)
+{
+	SetLanguage(Language::English);
+	Game G={},Other={};
+	NetMatch A,B;
+	CHECK(!A.HasOwn(0)&&A.TakeChat().empty());
+	CHECK(A.Open().empty());
+	A.Begin(G,{"game","",UsualOptions(),{{"Ann",RED_TEAM,false},{"Bot",RED_TEAM,true}}});
+	StartMatch(G);
+	NewRound(G,A.Rules().Options);
+	CHECK(A.HasOwn(0)&&!A.HasOwn(2)&&(A.NextWay({}).To==ChatTo::All)); //Nobody else is there
+
+	Joining J;
+	J.Start("127.0.0.1:"+std::to_string(A.Port()),{{"Bob",RED_TEAM,false},{"Cid",BLUE_TEAM,false}});
+	const auto Step=[&](int NumSteps)
+	{
+		for(int s=0;s<NumSteps;s++)
+		{
+			Now+=10;
+			G.Now+=10;
+			A.Step(Now,G,{});
+			J.IsPlaying()?B.Follow(std::move(J)):B.IsOn()?B.Step(Now,Other,{}):J.Step(Now);
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		}
+	};
+	const auto Lines=[](NetMatch& N)
+	{
+		std::string All;
+		for(const ChatLine& L: N.TakeChat())
+		{
+			All+=std::to_string(L.Color)+" "+L.Text+"\n";
+		}
+		return All;
+	};
+	for(int s=0;(s<3000)&&(Other.NumPlayers<4);s++)
+	{
+		Step(1);
+	}
+	CHECK(B.HasOwn(0)&&B.HasOwn(1)&&!B.HasOwn(2));
+
+	ChatWay Way;
+	CHECK(A.StartOf(Way).Text=="Ann (to all): ");
+	CHECK(A.Say(Now,Way,"hi\n")=="");
+	CHECK(A.StartOf(Way=A.NextWay(Way)).Text=="Ann (to the team): ");
+	CHECK(A.Say(Now,Way,"red")=="");
+	CHECK(A.StartOf(Way=A.NextWay(Way)).Text=="Ann (to Bob): ");
+	CHECK(A.StartOf(Way=A.NextWay(Way)).Text=="Ann (to Cid): ");
+	CHECK((A.Say(Now,Way,"psst")=="")&&(A.Say(Now,Way,"")=="")&&(A.Say(Now,Way,"\x1b")==""));
+	CHECK(A.NextWay(Way).To==ChatTo::All);
+	CHECK(Lines(A)=="0 Ann: hi\n0 Ann (to the team): red\n0 Ann (to Cid): psst\n");
+	Step(50);
+	CHECK(Lines(B)=="0 Ann: hi\n0 Ann (to the team): red\n0 Ann (to you): psst\n");
+
+	//The other way round: a bot reads nothing, and each name is the one of this computer
+	Way={1};
+	CHECK(B.StartOf(Way=B.NextWay(Way)).Text=="Cid (to Ann): "); //No other one is blue
+	CHECK(B.StartOf(Way).Color==3);
+	CHECK(B.Say(Now,Way,"what?")=="");
+	CHECK(B.NextWay(Way).To==ChatTo::All);
+	Step(50);
+	CHECK((Lines(A)=="3 Cid (to you): what?\n")&&(Lines(B)=="3 Cid (to Ann): what?\n"));
+
+	//Too many
+	for(int m=0;m<CHAT_BURST;m++)
+	{
+		CHECK(B.Say(Now+10000,{},std::string(200,'x'))=="");
+	}
+	CHECK(B.Say(Now+10000,{},"x")==LSZ_TOOMUCHCHAT);
+	CHECK(Lines(B).size()==CHAT_BURST*(std::string("2 Bob: \n").size()+127));
+	CHECK(B.Say(Now+11000,{},"x")=="");
+
+	//The one he writes to leaves. Nobody else gets the text
+	Way=A.NextWay(A.NextWay({}));
+	CHECK(Way.Name=="Bob");
+	B.Stop(Now);
+	Step(100);
+	Lines(A);
+	CHECK((A.StartOf(Way).Text=="Ann (to Bob): ")&&(A.Say(Now,Way,"secret")=="Bob is not here any more")&&Lines(A).empty());
+	CHECK(A.NextWay(Way).To==ChatTo::All);
+	A.Stop(Now);
+}
+
+static const std::string FOLDER="netmatch_test.tmp/";
+static const std::string OLD="old pictures";
+
+static std::string ReadBack(const std::string& Path)
+{
+	std::string Data;
+	CHECK(LoadFileData(Path,Data));
+	return Data;
+}
+
+static std::vector<std::string> ListAll(const std::string& Folder)
+{
+	std::vector<std::string> Names;
+	for(const auto& Entry: std::filesystem::directory_iterator(Folder))
+	{
+		Names.push_back(Entry.path().filename().u8string());
+	}
+	std::sort(Names.begin(),Names.end());
+	return Names;
+}
+
+static GameFolders NewPlayerFolders(void)
+{
+	std::filesystem::remove_all(FOLDER);
+	std::filesystem::create_directories(FOLDER+"skins/mine");
+	CHECK(SaveFileData(FOLDER+"skins/mine/sprites.bmp",OLD));
+	return {FOLDER,FOLDER,""};
+}
+
+static const GameFolders HOST_FOLDERS={DATA_FOLDER,"",""};
+
+static void TestReadSkin(void)
+{
+	const SkinData Skin=ReadSkin(HOST_FOLDERS,"sdkskin",Sending::Files);
+	CHECK((Skin.Offer.Skin=="sdkskin")&&(Skin.Offer.Files.size()==8)&&(Skin.Files.size()==8));
+	for(size_t f=0;f<Skin.Files.size();f++)
+	{
+		CHECK((Skin.Offer.Files[f].Size==Skin.Files[f].size())&&(Skin.Files[f]==ReadBack(DATA_FOLDER "skins/sdkskin/"+Skin.Offer.Files[f].Name)));
+	}
+	CHECK(ReadSkin(HOST_FOLDERS,"sdkskin",Sending::Name).Offer.Files.empty()&&ReadSkin(HOST_FOLDERS,"",Sending::Files).Offer.Files.empty());
+
+	//Only what the others take
+	const GameFolders Own=NewPlayerFolders();
+	for(const char* szOther: {"a.exe","b.wav.tmp","empty.wav"})
+	{
+		CHECK(SaveFileData(FOLDER+"skins/mine/"+szOther,szOther[0]=='e'?"":"x"));
+	}
+	CHECK(SaveFileData(FOLDER+"skins/mine/long.wav",std::string(MAX_SKIN_FILE+1,'x')));
+	CHECK(SaveFileData(FOLDER+"skins/mine/READ.TXT","x"));
+	CHECK(ReadSkin(Own,"mine",Sending::Files).Offer.Files.size()==2);
+	for(int f=0;f<15;f++)
+	{
+		CHECK(SaveFileData(FOLDER+"skins/mine/"+std::to_string(f)+".wav","x"));
+	}
+	const SkinData TooMany=ReadSkin(Own,"mine",Sending::Files);
+	CHECK((TooMany.Offer.Skin=="mine")&&TooMany.Offer.Files.empty()&&TooMany.Files.empty());
+	std::filesystem::remove_all(FOLDER);
+}
+
+static void TestSaveSkin(void)
+{
+	using Names=std::vector<std::string>;
+	const GameFolders Folders=NewPlayerFolders();
+	const SkinData Good={{"new",{{"sprites.bmp",3},{"read me.txt",4}}},{"bmp","text"}};
+	const auto Named=[&](const char* szName) {SkinData S=Good;S.Offer.Skin=szName;return S;};
+	CHECK(SaveFileData(FOLDER+"skins/file","a file")&&MakeFolder(FOLDER+"skins/~recv")&&SaveFileData(FOLDER+"skins/~recv/old.exe","old"));
+	CHECK(SaveSkin(Folders,Good));
+	CHECK((ListAll(FOLDER+"skins")==Names{"file","mine","new"})&&(ListAll(FOLDER+"skins/new")==Names{"read me.txt","sprites.bmp"}));
+	CHECK((ReadBack(FOLDER+"skins/new/sprites.bmp")=="bmp")&&(ReadBack(FOLDER+"skins/new/read me.txt")=="text"));
+
+	//Nothing that is there changes, and nothing else stays
+	for(const char* szThere: {"mine","MINE","new","file"})
+	{
+		CHECK(!SaveSkin(Folders,Named(szThere)));
+	}
+	SkinData Bad=Named("bad");
+	Bad.Offer.Files[1].Name="no folder/a.txt"; //The second file fails
+	CHECK(!SaveSkin(Folders,Bad));
+	CHECK((ListAll(FOLDER+"skins")==Names{"file","mine","new"})&&(ReadBack(FOLDER+"skins/mine/sprites.bmp")==OLD)&&(ReadBack(FOLDER+"skins/file")=="a file"));
+
+	//Never through a link. Windows may not allow to make one, and old Wine only says that it did
+	std::error_code Error;
+	std::filesystem::create_directory(FOLDER+"elsewhere");
+	CHECK(SaveFileData(FOLDER+"elsewhere/keep","keep"));
+	std::filesystem::create_directory_symlink(std::filesystem::absolute(FOLDER+"elsewhere"),FOLDER+"skins/~recv",Error);
+	std::filesystem::create_directory_symlink(std::filesystem::absolute(FOLDER+"nowhere"),FOLDER+"skins/lost",Error);
+	const bool HasLink=std::filesystem::is_symlink(std::filesystem::symlink_status(FOLDER+"skins/lost",Error));
+#ifndef _WIN32
+	CHECK(HasLink);
+#endif
+	CHECK(SaveSkin(Folders,Named("other")));
+	CHECK(!HasLink||!SaveSkin(Folders,Named("lost")));
+	CHECK((ListAll(FOLDER+"elsewhere")==Names{"keep"})&&!std::filesystem::exists(FOLDER+"nowhere")&&!std::filesystem::is_symlink(FOLDER+"skins/other"));
+	std::filesystem::remove_all(FOLDER);
+}
+
+enum class Ends
+{
+	Never,
+	Host, //Once the transfer is half done
+	Round //Another one starts long after the transfer, and she plays already
+};
+
+//What a client uses in the end. It plays on all the time
+static std::optional<std::string> SkinAfter(const GameFolders& Folders,const std::string& HostSkin,bool MayReceive,Ends End=Ends::Never)
+{
+	OpenGame Host({{"host",VOID_TEAM,false}});
+	HostSetup Setup={"game","",UsualOptions(),{{"host",VOID_TEAM,false}}};
+	Setup.Skin=ReadSkin(HOST_FOLDERS,HostSkin,Sending::Files);
+	Host.H=std::make_unique<::Host>(*Host.pNet,Host.G,Setup);
+	Joiner A("Ann");
+	A.Type(Host.Address());
+	CHECK(Wait({&A},&Host,[&](void) {return A.J.IsPlaying();}));
+	NetMatch Net;
+	Net.Follow(std::move(A.J));
+	Game G={};
+	std::optional<std::string> Skin;
+	const int ROUND_ENDS=2000;
+	for(int s=0;(s<8000)&&!Skin&&Net.EndText().empty();s++)
+	{
+		Now+=5;
+		if((End==Ends::Round)&&((s==0)||(s==ROUND_ENDS)))
+		{
+			NewRound(Host.G,Host.H->Options());
+		}
+		Host.G.Now+=5;
+		if((End!=Ends::Host)||(s<300))
+		{
+			Host.H->Step(Now);
+		}
+		Net.Step(Now,G,{});
+		Skin=Net.NewSkin(Folders,MayReceive);
+		CHECK(!Skin||(End!=Ends::Round)||((s>=ROUND_ENDS)&&(s<ROUND_ENDS+100)));
+		std::this_thread::sleep_for(std::chrono::microseconds(200));
+		if(!MayReceive&&(s>1000))
+		{
+			break;
+		}
+	}
+	CHECK((End==Ends::Host)||(Net.EndText().empty()&&!Net.NewSkin(Folders,MayReceive)));
+	Net.Stop(Now);
+	return Skin;
+}
+
+static void TestSkinOfHost(void)
+{
+	using Names=std::vector<std::string>;
+	const GameFolders Folders=NewPlayerFolders();
+	const std::string SKINS=FOLDER+"skins";
+	CHECK(!SkinAfter(Folders,"sdkskin",false)&&(ListAll(SKINS)==Names{"mine"}));
+	CHECK(!SkinAfter(Folders,"sdkskin",true,Ends::Host)&&(ListAll(SKINS)==Names{"mine"}));
+	CHECK(SkinAfter(Folders,"",false)=="");
+
+	CHECK((SkinAfter(Folders,"beach",true,Ends::Round)=="beach")&&(ListAll(SKINS)==Names{"beach","mine"}));
+	std::filesystem::remove_all(SKINS+"/beach");
+	CHECK((SkinAfter(Folders,"sdkskin",true)=="sdkskin")&&(ListAll(SKINS)==Names{"mine","sdkskin"}));
+	CHECK(ListAll(SKINS+"/sdkskin").size()==8);
+	for(const std::string& File: ListAll(SKINS+"/sdkskin"))
+	{
+		CHECK(ReadBack(SKINS+"/sdkskin/"+File)==ReadBack(DATA_FOLDER "skins/sdkskin/"+File));
+	}
+
+	//It is there now, and stays as it is
+	CHECK(SaveFileData(SKINS+"/sdkskin/sprites.bmp",OLD));
+	CHECK((SkinAfter(Folders,"sdkskin",true)=="sdkskin")&&(ReadBack(SKINS+"/sdkskin/sprites.bmp")==OLD));
+	std::filesystem::remove_all(FOLDER);
+}
+
 int main(int argc,char** argv)
 {
 	InitChecks(argc,argv);
@@ -290,6 +542,10 @@ int main(int argc,char** argv)
 	RUN(TestPortText);
 	RUN(TestGameName);
 	RUN(TestNetMatch);
+	RUN(TestChat);
+	RUN(TestReadSkin);
+	RUN(TestSaveSkin);
+	RUN(TestSkinOfHost);
 	CloseDrawing();
 	printf("%d failed\n",NbFailed);
 	return NbFailed!=0;

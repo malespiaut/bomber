@@ -123,7 +123,7 @@ struct TEXTMESSAGE
 	BOOL	Valide;
 	BOOL	Shown;
 	DWORD	FirstTime;
-	char	Text[BMAX_PATH];;
+	char	Text[2*BMAX_PATH]; //A line of chat holds names too
 	DWORD	Delay;
 	DWORD	Color;
 };
